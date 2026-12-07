@@ -1,0 +1,544 @@
+@media screen {
+  .page-help { display:grid; place-items:center; flex:none; width:21px; height:21px; padding:0; border:1px solid var(--line-strong); border-radius:50%; background:transparent; color:var(--muted); font:inherit; font-size:11px; cursor:help; }
+  .page-help:hover { color:var(--primary); border-color:var(--primary); background:var(--primary-soft); }
+  .workspace-subnav { margin-top:0; margin-bottom:16px; }
+  .workspace-subnav button { min-height:40px; padding-bottom:12px; }
+  .asset-page-heading { margin-bottom:12px; }
+  .asset-page-heading h2 { font-size:15px; }
+  .asset-page-heading p:last-child { display:none; }
+  .life-toolbar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 20px; }
+  .life-tabs { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+  .life-tabs button { min-height:36px; padding:8px 12px; color:var(--muted); background:transparent; border:0; border-radius:8px; font:inherit; font-size:12px; }
+  .life-tabs button.active { color:var(--primary); background:var(--primary-soft); font-weight:600; }
+  .life-toolbar > .primary-button { margin-left:auto; }
+  /* 两组筛选竖排：状态一行、观影年份一行，避免挤成一条看不懂的长条。 */
+  .life-filter-stack { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .life-year-tabs { display:flex; align-items:center; gap:8px; }
+  .life-year-tabs > span { font-size:11px; color:var(--muted); letter-spacing:.04em; }
+  .life-year-tabs .life-tabs button { min-height:28px; padding:4px 10px; font-size:11.5px; }
+  .life-search { display:flex; align-items:center; gap:9px; padding:0 12px; background:var(--surface); border:1px solid var(--line); border-radius:9px; min-width:0; }
+  .life-search .ui-icon { width:15px; height:15px; color:var(--muted); }
+  .life-search input { width:200px; min-width:0; min-height:38px; border:0; background:none; color:var(--text); font:inherit; font-size:12px; outline:none; }
+  .life-search:focus-within { outline:2px solid var(--primary); outline-offset:2px; }
+  .life-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-bottom:20px; }
+  /* 六项用三列两行。四、五项在宽屏上各排一行。 */
+  @media (min-width: 900px) {
+    .life-metrics:has(> article:nth-child(4)):not(:has(> article:nth-child(5))) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .life-metrics:has(> article:nth-child(5)):not(:has(> article:nth-child(6))) { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  }
+  @media (max-width: 899px) {
+    .life-metrics:has(> article:nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .life-metrics:has(> article:nth-child(4)) > article:last-child:nth-child(odd) { grid-column:1 / -1; }
+  }
+  .life-metrics article { min-width:0; background:var(--surface); padding:18px 20px; border:1px solid var(--line); border-radius:13px; }
+  .life-metrics small,.life-metrics span { display:block; color:var(--muted); font-size:11px; line-height:1.65; }
+  .life-metrics strong { display:block; font-size:27px; line-height:1.3; margin:7px 0; font-weight:620; font-variant-numeric:tabular-nums; letter-spacing:-.035em; overflow-wrap:anywhere; }
+  .book-shelf { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+  .book-card { padding:0; overflow:hidden; }
+  .book-cover { position:relative; display:flex; flex-direction:column; min-height:170px; padding:22px 28px; gap:14px; background:#e7eee8; color:#315343; border-left:9px solid #afc2b3; box-shadow:inset 5px 0 10px rgb(30 45 30 / .04); }
+  .book-cover.tone-1 { background:#ede8df; color:#725d42; border-color:#cbbb9e; }
+  .book-cover.tone-2 { background:#e7ebf2; color:#4f6080; border-color:#b0bdd1; }
+  .book-cover.tone-3 { background:#eee7ec; color:#77566c; border-color:#c5afbd; }
+  .book-cover > span { font-size:10px; letter-spacing:.08em; }
+  .book-cover > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .movie-stars.is-douban { color: var(--muted); font-size: 11.5px; letter-spacing: 0; }
+  .book-cover h3 { font-size:23px; line-height:1.45; font-weight:550; margin:0; max-width:80%; overflow-wrap:anywhere; }
+  .book-cover small { font-size:11px; margin-top:auto; }
+  .book-cover .ui-icon { position:absolute; right:24px; bottom:23px; opacity:.45; width:28px; height:28px; }
+  .book-card-body,.trip-card-body { padding:20px; }
+  .life-card-heading { display:flex; justify-content:space-between; align-items:start; gap:12px; min-width:0; }
+  .life-card-heading > strong { font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+  .life-card-heading .status-tag { white-space:nowrap; flex:none; }
+  .book-card-body > .muted { margin:6px 0 16px; font-size:12px; }
+  .life-progress { height:5px; background:var(--bg-elevated); border-radius:8px; overflow:hidden; margin-block:12px; }
+  .life-progress i { display:block; height:100%; background:var(--primary); border-radius:inherit; }
+  .life-progress.is-over i { background:var(--red); }
+  .life-meta { color:var(--muted); font-size:11px; line-height:1.8; margin:7px 0; overflow-wrap:anywhere; }
+  .life-card-actions { display:flex; gap:12px; justify-content:space-between; align-items:center; padding-top:16px; margin-top:16px; border-top:1px solid var(--line); }
+  .life-card-actions button { font-size:12px; }
+  .life-notes { border-top:1px solid var(--line); margin-top:16px; padding-top:13px; }
+  .life-notes summary { font-size:12px; color:var(--text-soft); cursor:pointer; line-height:1.7; }
+  .life-notes > p { font-size:12px; color:var(--text-soft); white-space:pre-wrap; line-height:1.9; overflow-wrap:anywhere; margin:12px 0 0; }
+  .life-empty { display:grid; justify-items:center; text-align:center; gap:14px; padding:56px 24px; border:1px dashed var(--line-strong); border-radius:16px; background:var(--surface); }
+  .life-empty > .ui-icon { width:38px; height:38px; color:var(--primary); }
+  .life-empty h3 { margin:0; font-size:18px; font-weight:600; }
+  .life-empty p { max-width:400px; margin:0; font-size:13px; line-height:1.9; color:var(--muted); }
+  .trip-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+  .trip-card { padding:0; overflow:hidden; }
+  .trip-banner { display:flex; align-items:center; gap:12px; padding:20px; color:var(--primary); background:var(--primary-soft); }
+  .trip-banner > .ui-icon { width:25px; height:25px; }
+  .trip-banner > span:not(.status-tag) { font-size:15px; font-weight:550; min-width:0; overflow-wrap:anywhere; }
+  .trip-banner .status-tag { margin-left:auto; flex-shrink:0; background:var(--surface); }
+  .trip-card-body > h3 { font-size:20px; font-weight:600; margin:0 0 9px; overflow-wrap:anywhere; }
+  .trip-finance { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:20px 0; }
+  .trip-finance small { display:block; color:var(--muted); font-size:11px; }
+  .trip-finance strong { display:block; font-size:23px; font-weight:600; margin-top:8px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .life-inline-actions { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin-top:16px; }
+  .life-inline-actions button { font-size:12px; }
+  .trip-log-link { display:flex; justify-content:space-between; gap:16px; padding:12px 0; border-bottom:1px solid var(--line); font-size:12px; }
+  .trip-log-link .link-button:first-child { min-width:0; overflow-wrap:anywhere; text-align:left; }
+  .trip-log-link .link-button:last-child { white-space:nowrap; }
+  .vision-section { margin: 0 0 26px; }
+  .vision-section > header { display:flex; align-items:baseline; gap:10px; margin:0 0 12px; }
+  .vision-section > header h2 { margin:0; font-size:14px; font-weight:600; }
+  .vision-section > header h2 b { margin-left:6px; font-size:11px; font-weight:500; color:var(--muted); }
+  .vision-section > header p { margin:0; font-size:11px; color:var(--muted); }
+  .vision-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(272px,1fr)); gap:16px; }
+  .vision-card { position:relative; display:flex; flex-direction:column; gap:8px; padding:16px 18px 14px; min-width:0; }
+  .vision-card::before { content:""; position:absolute; inset:0 auto 0 0; width:3px; border-radius:3px 0 0 3px; background:var(--line); }
+  .vision-card.kind-goal::before { background:#4f7d63; }
+  .vision-card.kind-experience::before { background:#8a6f3f; }
+  .vision-card.kind-subscription::before { background:#5a6f95; }
+  .vision-card.kind-shopping::before { background:#8a5a7a; }
+  .vision-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .vision-kind { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); }
+  .vision-kind .ui-icon { width:13px; height:13px; }
+  .vision-priority { font-size:10px; padding:1px 7px; border-radius:999px; background:var(--surface-soft,#f2f4f6); color:var(--muted); }
+  .vision-priority.prio-high { background:var(--primary-soft); color:var(--primary); }
+  .vision-card h3 { margin:2px 0 0; font-size:15.5px; font-weight:600; line-height:1.45; overflow-wrap:anywhere; }
+  .vision-when { margin:0; font-size:11.5px; color:var(--muted); }
+  .vision-when.is-soon { color:#a8761f; }
+  .vision-when.is-overdue { color:var(--danger,#b4472f); }
+  .vision-when.is-done { color:var(--primary); }
+  .vision-money { display:flex; align-items:baseline; gap:7px; margin:2px 0 0; }
+  .vision-money strong { font-size:19px; font-weight:620; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .vision-money small { font-size:10.5px; color:var(--muted); }
+  .vision-note { margin:2px 0 0; font-size:11.5px; line-height:1.65; color:var(--text-soft); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .vision-actions { margin-top:auto; padding-top:8px; }
+  .vision-actions .secondary-button,.vision-actions .link-button { min-height:26px; padding:2px 8px; font-size:11px; }
+  .vision-empty { padding:44px 20px; text-align:center; border:1px dashed var(--line); border-radius:14px; }
+  .vision-empty-icons { display:flex; justify-content:center; gap:12px; color:var(--primary); opacity:.7; margin-bottom:14px; }
+  .vision-empty-icons .ui-icon { width:24px; height:24px; }
+  .vision-empty h3 { margin:0 0 6px; font-size:16px; }
+  .vision-empty p { margin:0 0 18px; font-size:12.5px; color:var(--muted); line-height:1.8; }
+  .vision-empty-actions { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .vision-note { color:var(--text-soft); white-space:pre-wrap; font-size:12px; line-height:1.9; overflow-wrap:anywhere; }
+  .life-dialog textarea { width:100%; }
+  .review-toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; font-size:12px; }
+  .review-toolbar > label { display:flex; align-items:center; gap:10px; color:var(--muted); }
+  #review-year { width:100px; min-height:38px; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--text); padding:8px 12px; font:inherit; font-size:15px; }
+  .review-intro { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:0 0 20px; }
+  .review-intro span { display:none; }
+  .review-intro h2 { margin:0 0 6px; font-size:16px; font-weight:550; }
+  .review-intro p { margin:0; color:var(--muted); font-size:11px; line-height:1.7; }
+  .review-intro > button { flex:none; }
+  .review-financial { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr); gap:20px; margin-bottom:20px; }
+  .review-chart,.review-payroll { padding:22px; min-width:0; }
+  .review-chart h3,.review-payroll h3,.review-life-card h3,.review-writing h3 { font-size:15px; margin:0 0 15px; font-weight:600; }
+  .review-chart-legend { display:flex; align-items:center; gap:6px; color:var(--muted); font-size:10px; }
+  .review-chart-legend i { width:7px; height:7px; background:var(--primary); border-radius:2px; }
+  .review-chart-legend i:last-child { background:var(--red); }
+  .review-months { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:8px; height:170px; align-items:end; }
+  .review-months > div { min-width:0; display:flex; align-items:center; flex-direction:column; gap:10px; height:100%; }
+  .review-bars { display:flex; gap:3px; align-items:end; height:140px; width:100%; border-bottom:1px solid var(--line); }
+  .review-bars i { flex:1; background:var(--primary); border-radius:3px 3px 0 0; min-width:0; }
+  .review-bars i:last-child { background:color-mix(in srgb,var(--red) 70%,var(--surface)); }
+  .review-months small { color:var(--muted); font-size:10px; }
+  .review-month-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; padding:10px 0; font-size:12px; border-bottom:1px solid var(--line); }
+  .review-month-row strong { text-align:right; font-weight:500; overflow-wrap:anywhere; }
+  .review-payroll > div { display:flex; justify-content:space-between; gap:12px; padding:14px 0; border-bottom:1px solid var(--line); font-size:12px; }
+  .review-payroll > div > span { color:var(--muted); }
+  .review-payroll > p { font-size:11px; line-height:1.9; color:var(--muted); margin:16px 0; }
+  .review-life-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; margin-bottom:20px; }
+  .review-life-card { padding:22px; min-width:0; }
+  .review-life-card h3 { display:flex; align-items:center; justify-content:space-between; }
+  .review-life-card h3 b { font-size:25px; font-weight:550; color:var(--primary); }
+  .review-life-card p { font-size:12px; line-height:1.8; margin:10px 0; overflow-wrap:anywhere; }
+  .review-life-card p small { display:block; color:var(--muted); }
+  .review-writing { padding:24px; }
+  .review-writing textarea { resize:vertical; }
+  .review-save-row { display:flex; justify-content:space-between; gap:16px; align-items:center; margin-top:20px; }
+  #review-save-status { font-size:12px; color:var(--muted); }
+}
+@media screen and (max-width:1200px) {
+  .book-shelf,.vision-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .life-toolbar > .life-search { margin-left:auto; }
+  .review-financial { grid-template-columns:minmax(0,1fr); }
+}
+@media screen and (max-width:768px) {
+  .page-help { width:19px; height:19px; font-size:10px; }
+  .life-metrics { gap:9px; margin-bottom:16px; }
+  .life-metrics article { padding:13px 12px; }
+  .life-metrics strong { font-size:22px; }
+  .life-metrics span { display:none; }
+  .life-metrics small { font-size:10px; }
+  .life-toolbar { gap:10px; margin-bottom:16px; }
+  .life-tabs { flex:1 1 100%; gap:3px; }
+  .life-tabs button { padding:8px 11px; min-height:40px; font-size:12px; }
+  .life-search { flex:1; }
+  .life-search input { width:100%; min-height:40px; font-size:14px; }
+  .life-toolbar > .primary-button { margin-left:0; flex:none; }
+  .book-shelf,.trip-grid,.vision-grid { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .book-cover { min-height:160px; }
+  .trip-finance strong { font-size:21px; }
+  .vision-create-row { gap:10px; }
+  .vision-create-row > span { flex-basis:100%; font-size:11px; }
+  .review-life-grid { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .review-intro { align-items:start; flex-wrap:wrap; }
+  .review-intro h2 { font-size:15px; }
+  .review-intro > button { min-height:38px; }
+  .review-months { gap:5px; }
+  .review-chart,.review-payroll,.review-life-card,.review-writing { padding:18px; }
+  .review-chart .panel-heading { flex-wrap:wrap; }
+  .review-payroll > div { gap:10px; }
+  .review-payroll > div strong { text-align:right; overflow-wrap:anywhere; }
+  .review-save-row { flex-wrap:wrap; }
+  .review-save-row button { margin-left:auto; }
+  .life-empty { padding:40px 18px; }
+  #view-review .life-metrics { grid-template-columns:1fr; }
+  #view-review .life-metrics article { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  #view-review .life-metrics strong { font-size:23px; }
+}
+@media screen and (max-width: 360px) {
+  .life-metrics article { padding-inline: 10px; }
+  .life-metrics strong { font-size: 19px; }
+}
+
+/* ── 人生保障板块：保险 / 投资 / 证件 / 健康 ───────────────── */
+@media screen {
+  .life-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 13px; }
+  .life-record-card { min-width: 0; padding: 18px; display: flex; flex-direction: column; gap: 9px; }
+  .life-record-card h3 { font-size: 14.5px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .life-finance-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-soft); }
+  .life-finance-row small { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+  .life-finance-row strong { font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .life-finance-row strong small { display: inline; margin-left: 2px; }
+  .status-tag.is-muted { opacity: .65; }
+  .life-footnote { margin: 12px 2px 0; font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .invest-bars { display: flex; gap: 3px; margin: 2px 0 12px; border-radius: 8px; overflow: hidden; min-height: 34px; }
+  .invest-bars > span { display: flex; flex-direction: column; justify-content: flex-end; padding: 4px 6px; background: var(--primary-soft); border-left: 1px solid var(--surface); min-width: 52px; overflow: hidden; }
+  .invest-bars i { display: block; height: 3px; border-radius: 2px; background: var(--primary); margin-bottom: 3px; }
+  .invest-bars small { font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .doc-list, .health-list { display: flex; flex-direction: column; gap: 9px; }
+  .doc-row, .health-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  .health-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .doc-row.is-expired { border-color: var(--red); background: var(--red-soft); }
+  .doc-row.is-soon { border-color: var(--amber); }
+  .doc-row-main strong { display: block; font-size: 13px; }
+  .doc-row-main small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .doc-row-dates { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .health-amounts { display: flex; gap: 14px; align-items: center; font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .health-amounts strong { font-size: 13px; }
+  /* 药物管理：库存条 + 效期。过期卡片只换描边色，不整块变红——药品档案本身没出错。 */
+  .life-record-card.is-expired { border-color: var(--red); }
+  .med-stock { display: grid; gap: 6px; }
+  .med-stock-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); }
+  .med-stock-head strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .med-stock-head em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .med-stock .life-progress { margin-block: 0; }
+  @media (max-width: 640px) {
+    .life-grid { grid-template-columns: minmax(0, 1fr); }
+    .doc-row { grid-template-columns: minmax(0, 1fr); }
+    .doc-row-dates { text-align: left; flex-direction: row; gap: 10px; }
+    .health-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 440px) {
+    .life-finance-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; }
+    .life-finance-row > :first-child { grid-column: 1 / -1; }
+  }
+}
+
+/* ── 贷款提前还款模拟 ─────────────────────────────────────── */
+@media screen {
+  .loan-sim-input { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-soft); margin-bottom: 8px; }
+  .loan-sim-input input { width: 110px; }
+  .loan-sim-result { font-size: 12px; line-height: 1.8; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .loan-sim-result strong { font-size: 12.5px; }
+}
+
+/* ── 电影：海报卡片 ─────────────────────────────────────── */
+@media screen {
+  .movie-grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 16px; }
+  .movie-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  /* 海报是 2:3；加载失败时露出底下的胶片图标，不出现破图。 */
+  .movie-poster { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; background: linear-gradient(150deg, var(--primary-soft), var(--surface-soft)); color: var(--primary); }
+  .movie-poster svg { width: 30px; height: 30px; opacity: .65; }
+  .movie-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* 卡片只留「片名 + 元信息 + 评分日期」；按钮不占位，hover 时半透明浮层压在文字上。
+     元信息统一两行、超出省略，保证一排卡片高度完全一致。 */
+  .movie-body { position: relative; display: grid; gap: 4px; min-width: 0; padding: 10px 12px 12px; }
+  .movie-body .life-meta { min-height: 3em; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .movie-facts { min-height: 18px; }
+  .movie-actions { position: absolute; right: 0; bottom: 0; left: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 6px 10px 8px; background: linear-gradient(to top, var(--surface) 42%, color-mix(in srgb, var(--surface) 72%, transparent) 78%, transparent); opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+  .movie-actions .secondary-button, .movie-actions .link-button { min-height: 22px; padding: 1px 6px; font-size: 11px; }
+  .movie-card:hover .movie-actions, .movie-card:focus-within .movie-actions { opacity: 1; pointer-events: auto; }
+  @media (hover: none) { .movie-actions { position: static; opacity: 1; pointer-events: auto; background: none; padding: 2px 0 0; } }
+  .movie-body .life-card-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .movie-body .life-card-heading strong { min-width: 0; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .movie-body .life-meta { margin: 0; color: var(--muted); font-size: 12px; }
+  .movie-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 11.5px; color: var(--muted); }
+  .movie-stars { color: var(--amber); font-size: 13px; letter-spacing: 1px; }
+  .movie-stars b { font-weight: 400; }
+  .movie-stars i { color: var(--line-strong); font-style: normal; }
+  .movie-stars.is-empty { color: var(--muted); font-size: 11.5px; letter-spacing: 0; }
+  @media (max-width: 640px) {
+    .movie-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .movie-body { padding: 10px 11px 12px; }
+  }
+}
+
+/* ── 网络拓扑 ─────────────────────────────────────────────── */
+@media screen {
+  /* min-width:0：flex/grid 子项默认 min-width:auto，SVG 的固定宽度会把卡片撑破视口。 */
+  .net-board { padding: 18px; min-width: 0; }
+  .net-board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .net-board-head p { margin: 0; font-size: 12px; color: var(--muted); }
+  /* 单链环境（出口 → 路由 → 交换机 → NAS）的图很窄，居中而不是贴在左边。 */
+  /* safe center：图比容器窄时居中，比容器宽时从左边开始滚动（普通 center 会把左侧裁掉）。 */
+  .net-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); padding: 8px; display: flex; justify-content: safe center; background-image: radial-gradient(circle, color-mix(in srgb, var(--line) 60%, transparent) 1px, transparent 1.1px); background-size: 20px 20px; }
+  /* flex 子项默认会被压缩：SVG 有固定 width 属性，压到 298px 后字只有 3px 高。
+     保持原尺寸，让容器横向滚动。 */
+  .net-scroll > svg { flex: 0 0 auto; }
+  /* 连线：细、偏淡，让节点成为视觉主角；无线用虚线并降一档存在感。 */
+  .net-edge { fill: none; stroke: color-mix(in srgb, var(--line-strong), var(--text) 22%); stroke-width: 1.4; stroke-linecap: round; }
+  .net-edge.is-wireless { stroke: color-mix(in srgb, var(--cyan), var(--text) 25%); opacity: .8; }
+  .net-node { cursor: pointer; }
+  /* 节点是「图标圆 + 名称 + IP」：默认无底，hover 才浮出浅底，避免一堆白卡片排成表格。 */
+  /* 全局 svg 规则是 stroke: currentColor（为线性图标准备的），
+     rect / text 不显式关掉描边就会被描成黑框、文字也糊成加粗。 */
+  .net-node-hit { fill: transparent; stroke: none; transition: fill .15s ease; }
+  .net-node:hover .net-node-hit { fill: var(--surface-soft); }
+  /* 图标底盘按设备类型着色（浅色底 + 同类色描边），一眼能分出存储 / 智能家居 / 终端。 */
+  .net-node-disc { fill: color-mix(in srgb, var(--tone, var(--muted)) 9%, var(--surface)); stroke: color-mix(in srgb, var(--tone, var(--line)) 30%, var(--surface)); stroke-width: 1; transition: stroke .15s ease; }
+  /* 根节点外的浅色光环：强调"这里是网络中心"，也让放射出去的线有个落点。 */
+  .net-root-halo { fill: color-mix(in srgb, var(--primary) 9%, transparent); }
+  .net-node:hover .net-node-disc { stroke: var(--primary); stroke-width: 1.6; }
+  /* 根节点（出口 / 路由）：实心主色圆，整张图的锚点。 */
+  .net-node.is-root .net-node-disc { fill: var(--primary); stroke: var(--primary); }
+  .net-node.is-root .net-node-hit { fill: transparent; }
+  .net-status { fill: var(--muted); stroke: var(--surface); stroke-width: 2; }
+  .net-status.is-online { fill: var(--green); }
+  .net-status.is-offline { fill: var(--red); }
+  .net-name { font-size: 12px; font-weight: 600; fill: var(--text); stroke: none; }
+  .net-sub { font-size: 10.5px; fill: var(--muted); stroke: none; font-variant-numeric: tabular-nums; }
+  .net-node-icon svg { width: 20px; height: 20px; }
+  .net-detail { padding: 18px; margin-top: 13px; }
+  .net-link-solid { display:inline-block; width:18px; height:0; border-top:2px solid var(--line-strong); vertical-align:middle; margin-right:4px; }
+  .net-link-dash { display:inline-block; width:18px; height:0; border-top:2px dashed var(--cyan); vertical-align:middle; margin-right:4px; }
+  .net-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; }
+  .net-dot.is-online { background: var(--green); }
+  .net-dot.is-offline { background: var(--red); }
+  /* 环境分组：家 / 公司 / 老家各自一张独立拓扑图，互不干扰。 */
+  .net-sites { display: grid; gap: 15px; }
+  .net-site-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .net-site-head h3 { font-size: 14px; letter-spacing: -.01em; }
+  .net-site-head p { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
+  .net-site-actions { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+  .net-site-empty { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  /* 空态里并排两个入口（新增环境 / 添加设备）。 */
+  .life-empty-actions { display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; }
+}
+/* ── 首启定位对话框 ───────────────────────────────────────── */
+@media screen {
+  .profile-onboard-dialog { border: none; border-radius: var(--radius-overlay); padding: 26px; width: min(560px, 92vw); box-shadow: var(--shadow-md); }
+  .profile-onboard-dialog h2 { font-size: 19px; margin: 6px 0 8px; letter-spacing: -.02em; }
+  .profile-step { margin-top: 16px; }
+  .profile-step > strong { display: block; font-size: 12.5px; margin-bottom: 8px; }
+  .profile-roles { display: flex; flex-wrap: wrap; gap: 7px; }
+  .profile-role { padding: 7px 12px; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-soft); cursor: pointer; }
+  .profile-role.is-active { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .profile-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .profile-preset { position: relative; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface-soft); cursor: pointer; }
+  .profile-preset strong { display: block; font-size: 12.5px; }
+  .profile-preset small { font-size: 11px; color: var(--muted); }
+  .profile-preset[data-recommended="1"] { border-color: var(--primary); }
+  .profile-preset[data-recommended="1"] i { position: absolute; top: -7px; right: 8px; font-style: normal; font-size: 10px; background: var(--primary); color: #fff; border-radius: 6px; padding: 1px 6px; }
+  .profile-preset.is-selected { background: var(--primary-soft); border-color: var(--primary); }
+  .profile-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+}
+
+/* ── 旅行地图：省级区点阵 + 年份分组 ───────────────────────── */
+@media screen {
+  .travel-map { padding: 18px; }
+  .travel-map-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .travel-map-head h2 { font-size: 15px; letter-spacing: -.01em; }
+  .travel-map-head p { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .travel-map-head strong { color: var(--primary); font-variant-numeric: tabular-nums; }
+  /* 9 列 × 9 行：格子按省份的方位排布，空位自然留白。 */
+  .travel-map-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
+  .geo-cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    padding: 4px 2px;
+    font-size: 11px;
+    line-height: 1.25;
+    color: var(--muted);
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-tile);
+    background: var(--surface-soft);
+    cursor: default;
+    overflow-wrap: anywhere;
+    transition: color .15s ease, background .15s ease, border-color .15s ease;
+  }
+  .geo-cell.is-visited { color: var(--primary); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary), var(--line) 55%); font-weight: 620; }
+  .geo-cell.is-planned { color: var(--text-soft); border-style: dashed; border-color: color-mix(in srgb, var(--primary), transparent 45%); }
+  .geo-cell.is-visited:hover { border-color: var(--primary); }
+  /* 右上角次数角标：只标数字，避免把省份名挤出格子。 */
+  .geo-cell b { position: absolute; top: 2px; right: 4px; font-size: 9.5px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+  .geo-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+  .geo-dot.is-visited { background: var(--primary); }
+  .geo-dot.is-planned { border: 1px dashed var(--primary); background: transparent; }
+  .geo-dot.is-none { background: var(--surface-soft); border: 1px solid var(--line); }
+  .travel-map-abroad { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 11.5px; color: var(--muted); }
+  .geo-country { padding: 3px 9px; color: var(--primary); background: var(--primary-soft); border-radius: var(--radius-pill); font-size: 11px; }
+  .travel-map-note { margin: 10px 0 0; font-size: 11px; line-height: 1.65; color: var(--muted); }
+  /* 年份分组：旅行天然是时间轴。 */
+  .trip-year + .trip-year { margin-top: 22px; }
+  .trip-year-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
+  .trip-year-head h2 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+  .trip-year-head span { font-size: 11.5px; color: var(--muted); }
+  @media (max-width: 560px) {
+    .travel-map-grid { gap: 3px; }
+    .geo-cell { min-height: 32px; font-size: 10px; border-radius: 6px; }
+    .geo-cell b { font-size: 9px; right: 2px; }
+  }
+}
+
+/* ── 旅行地图：ECharts 离线中国地图 ─────────────────────────── */
+@media screen {
+  .travel-map-canvas { height: 420px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); overflow: hidden; }
+  .travel-map-canvas > div:not(.travel-map-inset) { height: 100% !important; }
+  .travel-map-loading { margin: 0; padding: 40px 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .travel-map-error { padding: 22px; }
+  .travel-map-error strong { display: block; margin-bottom: 6px; font-size: 13px; }
+  .travel-map-error p { margin: 0 0 4px; font-size: 12px; color: var(--text-soft); }
+  .travel-map-error .muted { color: var(--muted); }
+  /* 省份示意点阵收进可折叠区：有了真地图，它是补充视角而不是主角。 */
+  .travel-map-provinces { margin-top: 12px; }
+  .travel-map-provinces summary { font-size: 11.5px; color: var(--muted); cursor: pointer; user-select: none; }
+  .travel-map-provinces[open] summary { margin-bottom: 10px; }
+  @media (max-width: 560px) {
+    .travel-map-canvas { height: 300px; }
+  }
+}
+
+/* 南海诸岛小图：贴地图右下角，标准中国地图的画法。 */
+.travel-map-canvas { position: relative; }
+.travel-map-canvas > .travel-map-inset { position: absolute; right: 8px; bottom: 8px; width: 132px; height: 132px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 88%, transparent); pointer-events: none; }
+
+/* ── 网络环境总览 + 设备浮层 ───────────────────────────────── */
+@media screen {
+  /* 多环境时的总览网格：每个环境一张紧凑卡片，点进去才画大图。 */
+  .net-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .net-overview-card {
+    display: block;
+    padding: 16px 18px;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .net-overview-card:hover { border-color: var(--primary); box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.05)); }
+  .net-overview-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .net-overview-head h3 { font-size: 15px; letter-spacing: -.01em; }
+  /* 限制一行：地址长短不一时卡片内部高度会错位（进度条不在同一水平线上）。 */
+  .net-overview-head p { margin: 3px 0 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .net-overview-badge { flex: 0 0 auto; padding: 2px 8px; font-size: 10.5px; color: var(--muted); background: var(--surface-soft); border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; }
+  .net-overview-badge.is-ok { color: var(--primary); background: var(--primary-soft); }
+  .net-overview-bar { height: 4px; margin: 13px 0 10px; background: var(--surface-soft); border-radius: var(--radius-pill); overflow: hidden; }
+  .net-overview-bar i { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
+  .net-overview-kinds { margin: 0 0 12px; font-size: 11.5px; line-height: 1.6; color: var(--text-soft); }
+  .net-overview-go { font-size: 12px; font-weight: 550; color: var(--primary); }
+  /* 大图回到「全部环境」的入口。 */
+  .net-site-head .link-button { margin-bottom: 2px; }
+
+  /* 设备浮层：贴着节点弹，宽 300，超出视口自动翻转（见 app.js 的定位）。 */
+  .net-popover {
+    position: fixed;
+    z-index: var(--z-mobile-nav);
+    width: 300px;
+    max-height: min(72vh, 480px);
+    overflow-y: auto;
+    padding: 16px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-overlay);
+    box-shadow: var(--shadow-md, 0 12px 32px rgba(0,0,0,.12));
+  }
+  .net-popover .panel-heading { margin-bottom: 10px; }
+  .net-popover .panel-heading h3 { font-size: 15px; }
+  .net-popover .panel-heading .eyebrow { margin: 0 0 2px; }
+  .net-popover .doc-list { gap: 0; }
+  .net-popover .doc-row { padding: 8px 0; }
+  .net-popover .doc-row-main strong { font-size: 12.5px; }
+  .net-popover .doc-row-main small { font-size: 11px; }
+  .net-popover .settings-actions { margin-top: 12px; }
+  @media (max-width: 560px) {
+    .net-overview { grid-template-columns: minmax(0, 1fr); }
+    /* 手机上浮层改成底部抽屉，避免贴边被裁。 */
+    .net-popover { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 60vh; }
+  }
+}
+
+.purchase-panel, .purchase-log { margin-block: 12px; padding: clamp(12px,2vw,20px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); min-width: 0; }
+.purchase-panel > header, .purchase-log > div, .purchase-group summary, .purchase-source { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.purchase-panel h3 { margin: 0; font-size: 16px; }
+.purchase-panel header > div:last-child { text-align: right; }
+.purchase-panel small, .purchase-log small { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.purchase-panel header strong { font-variant-numeric: tabular-nums; font-size: 19px; }
+.purchase-group { border-top: 1px solid var(--line); }
+.purchase-group:first-of-type { margin-top: 12px; }
+.purchase-group summary { padding: 10px 0; cursor: pointer; list-style: none; }
+.purchase-group summary::-webkit-details-marker { display: none; }
+.purchase-group summary::after { content: '⌄'; color: var(--muted); }
+.purchase-group[open] summary::after { transform: rotate(180deg); }
+.purchase-group summary > span, .purchase-source > span:first-child { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.purchase-group summary b, .purchase-history b { font-weight: 600; }
+.purchase-history { padding: 8px 10px; margin-bottom: 8px; border-radius: 9px; background: var(--surface-soft); max-height: 320px; overflow: auto; }
+.purchase-source { width: 100%; text-align: start; padding: 8px 3px; color: var(--text); background: transparent; border: 0; }
+.purchase-source + .purchase-source { border-top: 1px solid var(--line); }
+.purchase-source:hover, .purchase-source:focus-visible { color: var(--primary); }
+.purchase-log details { margin-top: 8px; }
+.purchase-log summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.purchase-log label { display: grid; margin-block: 8px; gap: 4px; }
+.purchase-log label[hidden] { display: none; }
+.purchase-more > summary { cursor: pointer; font-size: 13px; color: var(--primary); padding-block: 9px; }
+
+@media (max-width: 620px) {
+  #digital-content .life-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  #digital-content .life-metrics article { min-height: 0; padding: 9px 12px; }
+  #digital-content .life-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px; }
+}
+
+/* ── 电影视图：「电影库 | 购票记录」两栏 ─────── */
+@media screen {
+  .movie-split { display: grid; grid-template-columns: minmax(0, 1fr) 336px; gap: 18px; align-items: start; }
+  .movie-side { min-width: 0; }
+  .movie-side .purchase-panel { margin: 0; }
+  .purchase-empty { margin: 0; padding: 4px 0 0; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1180px) {
+    .movie-split { grid-template-columns: 1fr; }
+    .movie-side .purchase-panel { margin-top: 4px; }
+  }
+}
+
+/* 愿景空态引导：一句定义 + 三个方向入口，不再堆统计 */
+.vision-hero{display:flex;gap:16px;align-items:flex-start;padding:22px 24px;margin:0 0 16px;border-radius:14px;background:var(--primary-soft)}
+.vision-hero>.ui-icon{width:26px;height:26px;flex:none;color:var(--primary);margin-top:2px}
+.vision-hero h2{margin:0 0 6px;font-size:16.5px;font-weight:600}
+.vision-hero p{margin:0;font-size:12.5px;line-height:1.8;color:var(--text-soft)}
+.vision-hero .vision-empty-actions{justify-content:flex-start;margin-top:14px}
+
+/* 影视类型标签：电影/剧集/纪录片在卡片上一眼可分 */
+.movie-kind-tag{padding:1px 7px;border:1px solid var(--line);border-radius:999px;font-size:9.5px;font-weight:400;color:var(--muted);white-space:nowrap}
+.movie-kind-tag.kind-documentary{border-color:color-mix(in srgb,var(--primary) 40%,transparent);color:var(--primary)}
+.movie-kind-tag.kind-series{border-color:var(--line);color:var(--text-soft)}
+.movie-card .life-meta .movie-kind-tag{margin-right:6px;vertical-align:1px}
+
+.loan-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.loan-unlinked { margin-bottom: 14px; padding: 12px 14px; }
+.loan-unlinked summary { cursor: pointer; color: var(--text-soft); }
+.loan-linked-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 10px 0; border-radius: var(--radius-control); background: var(--surface-soft); }
+.loan-linked-account small { display: block; color: var(--muted); font-size: 11px; }
+.loan-linked-account strong { font-size: 13px; overflow-wrap: anywhere; }
+.loan-record.is-focused { border-color: var(--primary); }
+.asset-loan-link { text-decoration: none; display: inline-flex; align-items: center; }
+.recurring-installments { margin-top: 15px; overflow: hidden; }
+.recurring-installments .panel-heading { margin: 0; padding: 13px 18px; }

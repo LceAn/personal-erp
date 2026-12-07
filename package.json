@@ -1,0 +1,32 @@
+{
+  "name": "personal-erp",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:all",
+    "test:web": "node --test tests/web-model.test.js tests/web-structure.test.js tests/session.test.js tests/calendar.test.js tests/life.test.js tests/workflow.test.js tests/games.test.js tests/review-security.test.js tests/attention.test.js tests/attention-view.test.js tests/product-foundation.test.js tests/network.test.js tests/travel-map.test.js tests/statement.test.js tests/phones.test.js",
+    "test:flows": "node scripts/verify-budget-import.mjs",
+    "test:server": "node --test tests/server.test.js tests/auth.test.js tests/integrations.test.js tests/notifications.test.js tests/push.test.js tests/mcp.test.js tests/totp.test.js tests/attention-delivery.test.js",
+    "test:all": "npm run check:web-shell && npm run test:web && npm run test:server",
+    "probe": "node scripts/run-probes.mjs",
+    "release:check": "bash scripts/release-check.sh",
+    "serve:web": "python3 -m http.server 4174 --directory Web",
+    "start": "node server/index.js",
+    "test:ui": "node scripts/verify-product-shell.mjs",
+    "check:web-shell": "node scripts/sync-web-shell.mjs --check",
+    "sync:web-shell": "node scripts/sync-web-shell.mjs"
+  },
+  "optionalDependencies": {
+    "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "playwright-core": "^1.49.0"
+  },
+  "description": "Self-hosted personal finance & life management: ledger, budgets, cards, assets, subscriptions, network topology.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LceAn/personal-erp.git"
+  }
+}

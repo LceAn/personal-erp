@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="个人账本">
+  <title>个人账本</title>
+  <defs>
+    <linearGradient id="tile" x1="96" y1="64" x2="424" y2="456" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1f8f74"/>
+      <stop offset=".55" stop-color="#176b59"/>
+      <stop offset="1" stop-color="#0f4d40"/>
+    </linearGradient>
+    <linearGradient id="page" x1="170" y1="150" x2="350" y2="372" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e9f5f0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(168 118) rotate(48) scale(300)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#41c39c" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#41c39c" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- 底：深绿圆角方 -->
+  <rect width="512" height="512" rx="116" fill="url(#tile)"/>
+  <rect width="512" height="512" rx="116" fill="url(#glow)"/>
+
+  <!-- 账本页：右上角折角 -->
+  <path d="M156 150a22 22 0 0 1 22-22h142l58 58v176a22 22 0 0 1-22 22H178a22 22 0 0 1-22-22V150Z" fill="url(#page)"/>
+  <path d="M320 128v40a18 18 0 0 0 18 18h40" fill="#cfe8df"/>
+  <path d="M320 128 378 186h-58v-58Z" fill="#a9d6c7"/>
+
+  <!-- 三道账目线：长短交错，像流水 -->
+  <rect x="196" y="212" width="132" height="18" rx="9" fill="#176b59" opacity=".82"/>
+  <rect x="196" y="250" width="96" height="18" rx="9" fill="#176b59" opacity=".45"/>
+  <rect x="196" y="288" width="112" height="18" rx="9" fill="#176b59" opacity=".3"/>
+
+  <!-- 金币：账本的落点，用 ¥ 明确"钱"这件事 -->
+  <circle cx="332" cy="338" r="44" fill="#e9b949"/>
+  <circle cx="332" cy="338" r="44" fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-width="5"/>
+  <path d="M314 316 332 342 350 316" fill="none" stroke="#6b4b0d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M332 342v22" stroke="#6b4b0d" stroke-width="11" stroke-linecap="round"/>
+  <path d="M315 348h34M315 358h34" stroke="#6b4b0d" stroke-width="9" stroke-linecap="round"/>
+</svg>

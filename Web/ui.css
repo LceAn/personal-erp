@@ -1,0 +1,343 @@
+/* Product presentation layer. Tokens, shared controls and page composition live
+   here; theme.css retains module-specific layouts and styles.css print output. */
+@media screen {
+  
+  
+  body { color: var(--text); letter-spacing: .005em; }
+  .ui-icon { display: block; width: 21px; height: 21px; flex: none; }
+  .main-content { max-width: 1840px; padding: 28px clamp(24px, 2.8vw, 48px) 64px; }
+  .topbar { margin-bottom: 24px; padding: 0 0 24px; gap: 14px; }
+  .page-identity h1 { font-size: 27px; font-weight: 720; letter-spacing: -.035em; }
+  .page-identity .eyebrow { margin-bottom: 7px; color: var(--muted); font-size: 11px; }
+  .page-description { margin-top: 8px; font-size: 12px; }
+  .topbar-search { min-width: 180px; min-height: 42px; box-shadow: none; }
+  .workspace-sync-status { padding: 8px; font-size: 11px; }
+  .topbar-log { min-height: 42px; padding-inline: 17px; }
+  .primary-button { font-weight: 600; box-shadow: none; }
+  .primary-button:hover { box-shadow: 0 3px 10px rgb(18 80 59 / .12); }
+  .secondary-button { border-color: var(--line-strong); font-weight: 550; }
+  .card { border-color: var(--line); box-shadow: var(--shadow-sm); }
+  .panel-heading h2, .panel-heading h3 { font-weight: 650; letter-spacing: -.02em; }
+  .panel-heading p { margin-top: 6px; }
+  .panel-heading { margin-bottom: 22px; }
+  .data-caption { color: var(--muted); }
+  .brand-row { min-height: 96px; padding: 24px 16px; border-bottom: 0; }
+  .brand-mark { border-radius: 11px; }
+  .brand strong { font-size: 15px; }
+  .brand small { font-size: 10px; color: var(--muted); }
+  .nav-list { padding: 8px 12px 18px; gap: 5px; }
+  .nav-label { font-size: 10px; margin: 18px 12px 10px; color: var(--muted); }
+  .nav-label:first-child { margin-top: 0; }
+  .nav-item { min-height: 44px; padding: 11px 13px; font-size: 13px; gap: 12px; border-radius: 9px; }
+  .sidebar .nav-item.active { color: #fff; background: #205b49; box-shadow: 0 2px 4px rgb(22 62 46 / .08); }
+  .sidebar .nav-item.active svg { opacity: 1; }
+  .sidebar .nav-item.active .nav-badge { color: #fff; background: rgb(255 255 255 / .14); }
+  [data-theme="dark"] .sidebar .nav-item.active { background: #304d40; color: #d9f6e6; }
+  .nav-sub { margin: 6px 0 8px 23px; }
+  .nav-sub-item { min-height: 36px; font-size: 12px; }
+  .sidebar-persistent { padding-block: 12px; }
+  .sidebar-user { padding-block: 16px; }
+  .sidebar-user-avatar { border-radius: 11px; }
+  .sidebar-user-copy strong { font-size: 12px; }
+  .workspace-subnav { gap: 24px; padding: 0; margin: -8px 0 24px; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .workspace-subnav button { position: relative; min-height: 46px; padding: 10px 2px 15px; border-radius: 0; font-size: 13px; }
+  .workspace-subnav button.active { background: transparent; color: var(--primary); }
+  .workspace-subnav button.active::after { content: ""; position: absolute; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); bottom: -1px; left: 0; right: 0; }
+  .workspace-subnav button:hover { background: transparent; color: var(--primary); }
+
+  /* Overview: balance and cash flow lead; evidence and tasks form the next row. */
+  .welcome-row { margin: 0 0 22px; row-gap: 8px; }
+  .welcome-row h2 { font-weight: 550; font-size: 13px; }
+  .welcome-row #today-label { margin-left: auto; font-size: 11px; }
+  .welcome-row #today-label::before, .welcome-row #day-summary::before { content: none; }
+  .welcome-row #day-summary { flex-basis: 100%; margin: 0; font-size: 12px; }
+  .dashboard-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+  .dashboard-workspace > .dashboard-summary, .dashboard-workspace > .metric-grid { grid-column: 1 / -1; }
+  .dashboard-summary { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.35fr); gap: 22px; }
+  .dashboard-summary .net-worth-card { min-height: 0; padding: 26px 28px; background: var(--hero-bg); border-color: transparent; color: var(--hero-text); display: flex; flex-direction: column; }
+  .net-worth-card::after { width: 240px; height: 240px; right: -145px; top: -135px; box-shadow: 0 0 0 28px rgb(222 239 195 / .025); }
+  .dashboard-summary .net-worth-value { font-size: clamp(30px, 3vw, 48px); margin: 22px 0 14px; letter-spacing: -.045em; font-weight: 620; line-height: 1.2; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .dashboard-summary .worth-breakdown { gap: 18px; font-size: 12px; color: var(--hero-muted); }
+  .dashboard-summary .worth-breakdown strong { display: block; margin-top: 5px; font-size: 15px; color: var(--hero-text); font-weight: 500; }
+  .dashboard-summary .worth-foot { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 16px; gap: 8px; font-size: 11px; }
+  .dashboard-summary #goal-slot { margin: 14px 0; }
+  .dashboard-summary .period-overview { margin: 0; padding: 22px 28px; min-width: 0; }
+  .dashboard-summary .period-overview .section-heading { align-items: center; margin-bottom: 18px; }
+  .dashboard-summary .period-overview h2 { font-size: 16px; font-weight: 650; }
+  .dashboard-summary .period-overview .heading-actions { align-items: center; gap: 14px; }
+  .dashboard-summary .period-overview .month-picker input { min-height: 36px; width: 133px; background: var(--surface-soft); }
+  .dashboard-summary .period-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px 22px; }
+  .dashboard-summary .period-kpi > strong { font-size: 27px; letter-spacing: -.035em; font-weight: 620; line-height: 1.2; margin-top: 6px; }
+  .dashboard-summary .period-kpi > p { font-size: 11px; margin-top: 6px; }
+  .dashboard-summary .period-overview > .data-caption { padding: 12px 0 0; background: transparent; border: 0; border-top: 1px solid var(--line); margin: 16px 0 0; border-radius: 0; }
+  #asset-metrics { margin: 0; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+  #asset-metrics .metric-card { position: relative; padding: 20px 24px; border: 0; border-right: 1px solid var(--line); border-radius: 0; box-shadow: none; background: transparent; }
+  #asset-metrics .metric-card:last-child { border-right: 0; }
+  #asset-metrics .metric-card:hover { background: var(--surface-soft); transform: none; }
+  #asset-metrics .metric-top { position: absolute; right: 20px; top: 20px; }
+  #asset-metrics .metric-icon { width: 32px; height: 32px; border-radius: 9px; background: var(--surface-soft); color: var(--muted); }
+  #asset-metrics .metric-icon .ui-icon { width: 18px; height: 18px; }
+  #asset-metrics .metric-change { display: none; }
+  #asset-metrics .metric-label { margin: 0 36px 8px 0; font-size: 12px; }
+  #asset-metrics .metric-value { margin: 0; font-size: 25px; font-weight: 620; }
+  #asset-metrics .metric-note { margin: 9px 0 0; font-size: 11px; }
+  #asset-metrics .metric-note > span { display: block; margin-top: 4px; }
+  .dashboard-main { display: grid; gap: 22px; min-width: 0; }
+  .dashboard-main .chart-grid { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 20px; order: initial; }
+  .dashboard-main .panel-card { padding: 24px; }
+  .dashboard-main .donut-layout { display: flex; flex-direction: column; gap: 20px; }
+  .dashboard-main .donut { width: 120px; height: 120px; }
+  .dashboard-main .donut-legend { width: 100%; font-size: 12px; }
+  .dashboard-main .chart-frame { min-height: 220px; }
+  .dashboard-rail { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; order: initial; }
+  .dashboard-rail .panel-card, .dashboard-rail .health-card { padding: 22px; }
+  .dashboard-rail .panel-heading { margin-bottom: 18px; }
+  .dashboard-rail .panel-heading h2 { font-size: 15px; }
+  .dashboard-rail .panel-heading p { font-size: 11px; }
+  .dashboard-rail .quick-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 6px; }
+  .dashboard-rail .quick-action { display: flex; flex-direction: column; justify-content: center; gap: 9px; border: 0; border-radius: 10px; background: transparent; padding: 6px 0; font-size: 11px; font-weight: 500; white-space: normal; }
+  .dashboard-rail .quick-action > span { display: grid; place-items: center; width: 39px; height: 39px; background: var(--surface-soft); border: 1px solid var(--line); border-radius: 12px; color: var(--primary); }
+  .dashboard-rail .quick-action:hover { color: var(--primary); background: var(--primary-soft); }
+  .dashboard-rail .quick-action .ui-icon { width: 19px; height: 19px; }
+  .dashboard-rail .upcoming-row { grid-template-columns: 34px minmax(0,1fr) auto; gap: 10px; }
+  .dashboard-rail .upcoming-row > strong { grid-column: auto; text-align: right; font-size: 12px; }
+  .dashboard-rail .upcoming-row small { font-size: 11px; }
+  .setup-card { padding: 20px 24px; background: var(--surface); border-style: solid; }
+  .setup-heading h2 { font-size: 17px; }
+  .setup-heading .eyebrow { display: none; }
+  .setup-step { padding: 12px; background: var(--surface); }
+  .setup-step small { font-size: 11px; }
+  .setup-progress { margin: 15px 0; }
+
+  /* All module pages share a quiet canvas, clear filters, and the same numbers. */
+  #view-assets .asset-module-nav { gap: 16px; margin-bottom: 22px; }
+  .asset-page-heading { margin: 0 0 18px; }
+  .asset-page-heading .eyebrow { display: none; }
+  .asset-page-heading h2 { font-size: 17px; margin: 0 0 6px; letter-spacing: -.02em; }
+  .asset-page-heading p:last-child { font-size: 12px; }
+  #view-assets:not(.is-overview) .asset-page-heading > div:first-child { display: none; }
+  #view-assets:not(.is-overview) .asset-page-heading { justify-content: flex-end; }
+  #view-assets .asset-module-heading { padding-bottom: 0; border: 0; }
+  #view-assets .asset-segmented { margin: 0; padding: 0; gap: 24px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; }
+  #view-assets .asset-segmented button { flex: 0 0 auto; position: relative; min-width: 0; padding: 12px 2px 15px; min-height: 46px; border-radius: 0; font-size: 13px; }
+  #view-assets .asset-segmented button.active { color: var(--primary); background: transparent; }
+  #view-assets .asset-segmented button.active::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--primary); border-radius: 3px 3px 0 0; }
+  #view-assets .asset-net-card, .income-cash-hero, .hobby-hero { background: var(--hero-bg); border-color: transparent; box-shadow: none; }
+  .asset-capital-card { padding: 24px; }
+  .asset-capital-card:hover, .asset-module-tile:hover { transform: none; box-shadow: 0 4px 14px rgb(30 45 50 / .05); }
+  .asset-capital-icon { background: var(--surface-soft); border: 1px solid var(--line); }
+  .asset-capital-card > strong { font-weight: 620; letter-spacing: -.035em; }
+  .asset-module-tile > span { background: var(--surface-soft); color: var(--text-soft); border: 1px solid var(--line); }
+  .asset-module-tile p { font-size: 12px; }
+  .asset-directory-toolbar, .report-toolbar, .portfolio-toolbar { border-radius: 12px; }
+  .asset-list-heading { background: var(--surface-soft); }
+  .annual-kpi, .summary-item, .overview-item, .credit-kpi, .budget-kpi, .insight-kpi, .hobby-kpi { border-radius: 14px; }
+  .annual-kpi strong, .summary-item strong, .overview-item strong, .credit-kpi strong, .budget-kpi strong, .insight-kpi strong, .hobby-kpi strong { font-weight: 620; }
+  .annual-kpi.is-primary { background: var(--primary-soft); border-color: color-mix(in srgb,var(--primary) 18%,var(--line)); }
+  .report-toolbar { padding: 16px 20px; }
+  .filter.active, .segmented button.active { font-weight: 650; }
+  #log-filters .filter { display: inline-flex; align-items: center; gap: 6px; }
+  #log-filters .ui-icon { width: 14px; height: 14px; }
+  .log-table-head { background: var(--surface-soft); border-radius: 8px; }
+  .log-row { border-color: var(--line); }
+  .log-title { font-weight: 550; }
+  .log-value { font-weight: 620; }
+  .settings-nav { box-shadow: none; border-color: var(--line); }
+  .settings-nav-item.active { color: var(--primary); background: var(--primary-soft); }
+  dialog::backdrop { background: rgb(17 25 34 / .43); backdrop-filter: blur(5px); }
+  .dialog-heading { padding-top: 26px; }
+  .dialog-actions { background: var(--surface-soft); }
+  .form-grid input:focus, .form-grid select:focus, .form-grid textarea:focus, .search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb,var(--primary) 10%,transparent); }
+  .amount-stage { border: 1px solid var(--line); background: var(--surface-soft); border-radius: 14px; }
+  .amount-stage .amount-input input { font-weight: 550; }
+  .entry-preview { border-radius: 10px; }
+  .auth-overlay { background: var(--bg); }
+  .auth-intro h1 { color: var(--text); font-weight: 600; }
+  .auth-card { border-radius: 22px; border-color: var(--line); box-shadow: 0 16px 60px rgb(20 40 60 / .06); }
+}
+
+@media screen and (max-width: 1200px) and (min-width: 769px) {
+  .main-content { padding-inline: 24px; }
+  .dashboard-workspace { grid-template-columns: minmax(0,1fr); }
+  .dashboard-rail { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dashboard-main .chart-grid { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
+  .dashboard-summary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+  .dashboard-summary .net-worth-card, .dashboard-summary .period-overview { padding: 22px; }
+  .dashboard-summary .period-overview .section-heading { flex-wrap: wrap; }
+  #asset-metrics .metric-card { padding: 18px; }
+  #asset-metrics .metric-top { right: 12px; }
+  #asset-metrics .metric-note { line-height: 1.7; }
+  .topbar-search { min-width: 42px; }
+}
+@media screen and (max-width: 768px) {
+  :root { --sidebar-width: 0px; }
+  .main-content { padding: 12px 18px calc(108px + env(safe-area-inset-bottom)); }
+  .topbar { padding: 12px 0 16px; margin-bottom: 20px; gap: 10px; }
+  .page-identity h1 { font-size: 23px; }
+  .page-description { font-size: 11px; line-height: 1.7; margin-top: 6px; }
+  .topbar-search { min-width: 42px; width: 42px; }
+  .workspace-subnav { gap: 22px; flex-wrap: nowrap; overflow-x: auto; margin: -4px 0 20px; }
+  .workspace-subnav button { white-space: nowrap; flex: 0 0 auto; }
+  .welcome-row { gap: 9px; margin-bottom: 18px; }
+  .welcome-row h2 { font-size: 13px; }
+  .welcome-row #today-label { margin: 0; font-size: 10px; }
+  .welcome-row #day-summary { font-size: 11px; line-height: 1.9; }
+  .dashboard-workspace { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .dashboard-summary { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .dashboard-summary .net-worth-card, .dashboard-summary .period-overview { padding: 22px; }
+  .dashboard-summary .net-worth-value { font-size: clamp(29px,8.5vw,42px); }
+  .dashboard-summary .worth-breakdown { gap: 30px; }
+  .dashboard-summary .worth-foot { align-items: start; }
+  .dashboard-summary .period-overview .section-heading { flex-direction: row; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+  .dashboard-summary .period-overview .heading-actions { width: auto; flex: 0 1 auto; margin-left: auto; justify-content: flex-end; gap: 10px; }
+  .dashboard-summary .period-kpis { gap: 20px 16px; }
+  .dashboard-summary .period-kpi > strong { font-size: 25px; }
+  #asset-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #asset-metrics .metric-card { padding: 18px; border-bottom: 1px solid var(--line); }
+  #asset-metrics .metric-card:nth-child(2) { border-right: 0; }
+  #asset-metrics .metric-card:nth-child(n+3) { border-bottom: 0; }
+  #asset-metrics .metric-top { right: 12px; top: 15px; }
+  #asset-metrics .metric-icon { width: 26px; height: 26px; }
+  #asset-metrics .metric-value { font-size: 23px; }
+  #asset-metrics .metric-note { font-size: 10px; line-height: 1.8; }
+  .dashboard-main { display: grid; gap: 16px; order: 3; }
+  .dashboard-main .chart-grid { grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .dashboard-main .panel-card { padding: 22px; }
+  .dashboard-main .donut-layout { flex-direction: row; gap: 22px; }
+  .dashboard-main .donut { flex-shrink: 0; width: 105px; height: 105px; }
+  .dashboard-main .donut-legend { min-width: 0; }
+  .dashboard-rail { grid-template-columns: minmax(0,1fr); gap: 16px; order: 2; }
+  .dashboard-rail .panel-card, .dashboard-rail .health-card { padding: 22px; }
+  .dashboard-rail .quick-grid { gap: 14px; }
+  .dashboard-rail .quick-action { font-size: 12px; min-height: 70px; }
+  .dashboard-rail .quick-action > span { width: 42px; height: 42px; }
+  .setup-card { padding: 20px; }
+  .setup-steps { gap: 8px; }
+  .setup-step { min-height: 64px; }
+  .setup-heading { gap: 10px; }
+  .setup-heading h2 { font-size: 16px; }
+  .setup-heading p:last-child { line-height: 1.7; }
+  .setup-foot { font-size: 11px; }
+  #view-assets .asset-segmented { gap: 22px; }
+  #view-assets .asset-segmented button { font-size: 13px; min-height: 48px; }
+  .asset-module-tile { padding: 18px; }
+  .asset-capital-card { padding: 18px; }
+  .asset-capital-icon { width: 36px; height: 36px; }
+  .asset-module-heading { gap: 12px; }
+  .asset-module-copy p { font-size: 11px; }
+  .report-toolbar { padding: 16px; }
+  .mobile-nav { border-color: var(--line); border-radius: 18px; padding: 7px; background: var(--surface); box-shadow: 0 6px 30px rgb(16 32 45 / .12); }
+  .mobile-nav .mobile-add { background: #205b49; color: #fff; border-radius: 13px; }
+  .mobile-nav button.active { background: var(--primary-soft); }
+  .log-dialog, .card-dialog, .record-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 18px; }
+  .dialog-heading { padding-top: 20px; }
+  .dialog-actions > button { min-height: 46px; }
+}
+@media screen and (max-width: 360px) {
+  .main-content { padding-inline: 12px; }
+  .dashboard-summary .net-worth-card, .dashboard-summary .period-overview { padding: 19px; }
+  .dashboard-summary .period-overview .heading-actions { justify-content: flex-start; flex-basis: 100%; }
+  .dashboard-main .donut-layout { flex-direction: column; }
+  #asset-metrics .metric-card { padding: 16px 12px; }
+  #asset-metrics .metric-value { font-size: 22px; }
+  #asset-metrics .metric-label { font-size: 11px; }
+  .dashboard-rail .upcoming-row { grid-template-columns: 32px minmax(0,1fr); }
+  .dashboard-rail .upcoming-row > strong { grid-column: 2; text-align: left; }
+}
+@media screen and (max-width: 480px) {
+  /* Exact annual/payroll amounts need a full row, including the decimal part. */
+  .annual-kpis, #view-income-monthly .insight-kpis { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .annual-kpi, #view-income-monthly .insight-kpi { padding: 17px 18px; }
+  .annual-kpi strong, #view-income-monthly .insight-kpi strong { font-size: 26px; line-height: 1.25; letter-spacing: -.025em; margin: 8px 0 0; }
+  .annual-kpi p, #view-income-monthly .insight-kpi p { margin-top: 6px; }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ── 顶栏中部：本页工具 ─────────────────────────────────────────
+   页面标题右边原本是一大片空白，而本页的月份切换、筛选、筛选项又另起一行。
+   现在把整行「标题 + 操作」搬进顶栏，标题在顶栏已有一份，这里只保留操作。 */
+.topbar-tools { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.topbar-tools::-webkit-scrollbar { display: none; }
+/* 标题不能被工具槽挤成「财务…」：标题定宽，工具槽负责让位与滚动 */
+.topbar .page-identity { flex: 0 0 auto; }
+.topbar .page-identity h1 { white-space: nowrap; }
+.topbar-tools:empty { display: none; }
+
+/* 搬进来的标题行：去掉外边距与下边框，横向排列 */
+.topbar-tools .section-heading,
+.topbar-tools .asset-page-heading,
+.topbar-tools .income-page-heading,
+.topbar-tools .review-toolbar,
+.topbar-tools .report-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* 标题与描述在顶栏已有一份，这里只留操作 */
+/* 只藏「标题块」：日志/后台/关于页的第一个子元素就是 .heading-actions 本身，
+   用裸 first-child 会把操作按钮一起藏掉。 */
+.topbar-tools .section-heading > div:first-child:not(.heading-actions),
+.topbar-tools .asset-page-heading > div:first-child:not(.asset-page-actions),
+.topbar-tools .income-page-heading > div:first-child:not(.income-page-nav) { display: none; }
+/* 月份选择在顶栏里不需要竖排标签，输入框自身可读 */
+.topbar-tools .month-picker > span { display: none; }
+.topbar-tools .month-picker { gap: 0; }
+.topbar-tools .eyebrow { display: none; }
+
+.topbar-tools .heading-actions,
+.topbar-tools .asset-page-actions,
+.topbar-tools .income-page-nav,
+.topbar-tools .review-date-controls,
+.topbar-tools .segmented { display: flex; align-items: center; gap: 8px; flex: none; }
+.topbar-tools .heading-actions { flex-wrap: nowrap; }
+
+/* 顶栏里按钮与控件的尺寸统一收紧一档 */
+.topbar-tools .primary-button,
+.topbar-tools .secondary-button,
+.topbar-tools .link-button { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+.topbar-tools .icon-button { width: 30px; height: 30px; min-height: 30px; }
+.topbar-tools .month-picker,
+.topbar-tools .budget-month,
+.topbar-tools input[type="month"] { min-height: 34px; font-size: 12px; }
+.topbar-tools .calendar-filters button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.topbar-tools .segmented button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+
+/* 生活模块（运行时渲染）的工具条：筛选 chips + 搜索 + 新增按钮。
+   与上面静态工具条同套紧凑语言：chips 收紧、不换行，超宽走工具槽横向滚动。 */
+.topbar-tools .life-toolbar,
+.topbar-tools .games-topbar,
+.topbar-tools .payment-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.topbar-tools .life-tabs { display: flex; align-items: center; gap: 6px; flex: none; flex-wrap: nowrap; }
+.topbar-tools .life-tabs button { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.topbar-tools .life-toolbar > .primary-button,
+.topbar-tools .life-toolbar > .secondary-button { margin-left: 0; flex: none; }
+.topbar-tools .life-toolbar > .life-search { margin-left: 0; flex: none; }
+.topbar-tools .life-search { min-height: 34px; padding: 0 10px; }
+.topbar-tools .life-search input { width: 150px; min-height: 34px; }
+.topbar-tools .games-topbar > div { gap: 8px; }
+/* 介绍文案留在页面里提供上下文，顶栏只留操作 */
+.topbar-tools .games-topbar > p,
+.topbar-tools .payment-toolbar > p { display: none; }
+
+/* 窄屏不提升（JS 也会跳过），顶栏保持只有标题与全局操作 */
+@media (max-width: 900px) {
+  .topbar-tools { display: none; }
+}

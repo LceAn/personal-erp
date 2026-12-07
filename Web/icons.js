@@ -1,0 +1,68 @@
+// Shared, decorative line icons. Names and paths are application-owned constants.
+const paths = {
+  chat: '<path d="M4 6h16v11H9l-5 3zM8 11h2m2 0h1m2 0h1"/>',
+  sparkles: '<path d="M11 2.5c.7 5.1 2.4 6.8 7.5 7.5-5.1.7-6.8 2.4-7.5 7.5-.7-5.1-2.4-6.8-7.5-7.5 5.1-.7 6.8-2.4 7.5-7.5ZM19 14v6m-3-3h6M5 16v5m-2.5-2.5h5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  send: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
+  expand: '<path d="m6 9 6 6 6-6"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
+  chart: '<path d="M4 3v18h17M8 16v-5M13 16V7M18 16V4"/>',
+  file: '<path d="M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5"/>',
+  car: '<path d="m5 10 2-5h10l2 5M3 10h18v8H3zM6 18v3M18 18v3M6 14h2M16 14h2"/>',
+  bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="m5.5 16.5 4-8h5l4 8M9 7h-2m9-3h2l1 2m-9 3 3 7.5h-7.5"/>',
+  heart: '<path d="M20 5a5 5 0 0 0-8 1 5 5 0 0 0-8-1c-4 4 1 10 8 15 7-5 12-11 8-15z"/>',
+  health: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+  // 药物管理：斜放的胶囊，中线区分两半——与其他生活模块的线性图标同语言。
+  pill: '<path d="m10.5 3.5 10 10a4 4 0 0 1-5.7 5.7l-10-10a4 4 0 0 1 5.7-5.7z"/><path d="m6.2 7.8 10 10"/>',
+  game: '<path d="M7 6h10c3 0 5 11 3 12s-4-3-5-3H9c-1 0-3 4-5 3S4 6 7 6zM6 10h4M8 8v4M16 10h.01M18 12h.01"/>',
+  film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  book: '<path d="M3 4h6a3 3 0 0 1 3 3v14a4 4 0 0 0-4-2H3zM21 4h-6a3 3 0 0 0-3 3M21 4v15h-5a4 4 0 0 0-4 2"/>',
+  travel: '<path d="m3 11 8-1 6-7 2 1-3 7 5 2-1 2-6-1-4 6-2-1 2-6-7 1z"/>',
+  cloud: '<path d="M7 18a5 5 0 0 1-1-9.9 6.5 6.5 0 0 1 12.2-1A5.5 5.5 0 0 1 17 18H7Z"/>',
+  wallet: '<path d="M20 8V5a2 2 0 0 0-2-2L5 5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V8H5a2 2 0 0 1 0-4"/><path d="M20 12h-5v5h5M16 14.5h.01"/>',
+  shield: '<path d="m12 3 8 4v5c0 5-5 8-8 9-3-1-8-4-8-9V7z"/><path d="m8 12 3 3 5-6"/>',
+  box: '<path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5V15"/>',
+  home: '<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/>',
+  card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 11h18M7 15h3M14 15h3"/>',
+  ticket: '<path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM15 6v2M15 11v2M15 16v2"/>',
+  repeat: '<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  outgoing: '<path d="M5 19 19 5M9 5h10v10"/>',
+  incoming: '<path d="M19 5 5 19M5 9v10h10"/>',
+  transfer: '<path d="M3 7h18l-4-4M21 17H3l4 4"/>',
+  sliders: '<path d="M3 7h6M13 7h8M3 17h10M17 17h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 2.6 2.8 15.4 0 18M12 3c-2.8 2.6-2.8 15.4 0 18"/>',
+  wifi: '<path d="M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10.5 10.5 0 0 1 13 0M8.6 16a6 6 0 0 1 6.8 0"/><circle cx="12" cy="19" r="1.4"/>',
+  server: '<rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h5M11 17h5"/>',
+  device: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  // 网络拓扑里的「未识别设备」：芯片形态比滑块更像一台硬件。
+  chip: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+  desktop: '<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M9 7h6M9 10h6M12 17.5h.01"/>',
+  laptop: '<path d="M4 16V5a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 5v11m-16 0h16l2 3a1 1 0 0 1-1 1.5H3A1 1 0 0 1 2 19zM10 18.5h4"/>',
+  memory: '<rect x="2.5" y="6.5" width="19" height="10" rx="1"/><path d="M6 10h2.5v3H6zm5 0h2.5v3H11zm5 0h2.5v3H16zM5 17v2m3-2v2m3-2v2m4-2v2m4-2v2"/>',
+  solidDrive: '<rect x="6" y="2.5" width="12" height="19" rx="1.5"/><rect x="9" y="7" width="6" height="6" rx="1"/><path d="M9 17v4m3-4v4m3-4v4M10 4.8h4"/>',
+  hardDrive: '<rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="10" r="4.5"/><path d="M12 10h.01m4.5 6.5L12 13m-5 5.5h4"/>',
+  graphics: '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/><circle cx="12" cy="12" r="3"/><path d="M3.5 8h-2v8h2m3 2v2h6v-2m2 0v2h3v-2M17 9h1m-1 6h1"/>',
+  board: '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="6" y="6" width="7" height="7" rx="1"/><path d="M16 6v7m2.5-7v7M6 16h12M6 18.5h7"/>',
+  router: '<rect x="3" y="13" width="18" height="7" rx="2"/><path d="M6 13V5m12 8V5M7 16.5h.01M10 16.5h.01m3.5 0H18"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1m3 0h1m3 0h1m3 0h.01M6 14h1m3 0h5m3 0h.01"/>',
+  mouse: '<rect x="6" y="2.5" width="12" height="19" rx="6"/><path d="M12 6v4"/>',
+  phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5.5h4m-3 13h2"/>',
+  tablet: '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M11 18.5h2"/>',
+  watch: '<rect x="6" y="6.5" width="12" height="11" rx="3"/><path d="m9 6.5.5-4h5l.5 4m-6 11 .5 4h5l.5-4m-3-8v2.5h2"/>',
+  headphones: '<path d="M4 13V11a8 8 0 0 1 16 0v2"/><rect x="3.5" y="12.5" width="4" height="7" rx="1.5"/><rect x="16.5" y="12.5" width="4" height="7" rx="1.5"/>',
+  speaker: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><circle cx="12" cy="14.5" r="3.5"/><circle cx="12" cy="7" r="1.25"/>',
+  accessory: '<path d="M4 7h6v8H4zM10 9h3v4h-3M4 11H2m11 0h4a3 3 0 0 1 0 6h-3"/><path d="M14 15v4"/>',
+  camera: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.4"/>',
+};
+
+export function uiIcon(name) {
+  return `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[name] || paths.wallet}</svg>`;
+}
+
+const logIcons = { all: "sliders", expense: "outgoing", purchaseRefund:"repeat", income: "incoming", transfer: "transfer", creditRepayment: "card", balanceAdjustment: "sliders", fixedAssetPurchase: "box", benefitRedemption: "ticket", commitmentTrigger: "calendar", payroll: "wallet" };
+export function logIcon(kind) { return uiIcon(logIcons[kind]); }

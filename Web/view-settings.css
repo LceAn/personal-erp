@@ -1,0 +1,69 @@
+.vs-shell { display:grid; gap:12px; min-width:0; color:var(--text); }
+.vs-categories,.vs-picker { display:flex; flex-wrap:wrap; align-items:center; gap:5px; }
+.vs-categories { padding:4px; width:fit-content; max-width:100%; background:var(--surface-soft); border:1px solid var(--line); border-radius:12px; }
+.vs-categories a,.vs-picker a,.vs-open { text-decoration:none; font-size:.82rem; line-height:1.45; }
+.vs-categories a { color:var(--text-soft); padding:7px 12px; border-radius:8px; }
+.vs-categories a[aria-current] { background:var(--surface); color:var(--primary); box-shadow:0 1px 5px #16362f20; font-weight:650; }
+.vs-picker { gap:6px; }
+.vs-picker a { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--line); border-radius:18px; padding:6px 10px; color:var(--text-soft); background:color-mix(in srgb,var(--surface) 78%, transparent); }
+.vs-picker .ui-icon { width:15px; height:15px; }
+.vs-picker a[aria-current] { color:var(--primary); border-color:color-mix(in srgb,var(--primary) 48%,var(--line)); background:var(--primary-soft); font-weight:600; }
+.vs-editor { border:1px solid var(--line); background:color-mix(in srgb,var(--surface) 92%,transparent); border-radius:17px; padding:0 clamp(13px,2vw,25px); min-width:0; }
+.vs-editor > header { display:flex; align-items:center; gap:11px; padding:17px 0; }
+.vs-icon { width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--primary-soft);color:var(--primary); }
+.vs-icon svg { width:19px;height:19px; }
+.vs-editor h2 { margin:0;font-size:1.07rem; }
+.vs-open { margin-left:auto;color:var(--primary); font-weight:600; padding:6px; }
+.vs-preview { background:linear-gradient(120deg,color-mix(in srgb,var(--primary-soft) 76%,var(--surface)),var(--surface-soft)); border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:8px; }
+.vs-preview header { display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px; }
+.vs-preview header b {color:var(--text-soft);font-size:.8rem}
+.vs-preview time,.vs-editor footer span { color:var(--muted);font-size:.75rem; }
+.vs-preview > div { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px; }
+.vs-date { display:grid;align-content:start;justify-items:center;gap:3px;color:var(--text);border-radius:9px;padding:7px 0; }
+.vs-date small,.vs-date span { color:var(--muted);font-size:.68rem; }
+.vs-date b { font-size:.94rem;line-height:1.28; }
+.vs-date.today { color:var(--hero-text);background:var(--hero-bg); }
+.vs-date.today small,.vs-date.today span { color:var(--hero-muted); }
+.vs-field { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;color:var(--text);min-height:48px; }
+.vs-field + .vs-field,.vs-editor footer { border-top:1px solid var(--line); }
+.vs-field > span { font-weight:550;font-size:.88rem; }
+.vs-field small { display:block;color:var(--muted);font-weight:400;font-size:.73rem; }
+.vs-field select { font:inherit;font-size:.84rem;color:var(--text);background:var(--surface-soft);border:1px solid var(--line-strong);border-radius:8px;padding:7px 10px;max-width:60%; }
+.vs-field input[role=switch] { appearance:none;position:relative;flex:none;background:var(--line-strong);border:1px solid var(--muted);border-radius:18px;width:39px;height:23px;margin:0;cursor:pointer; }
+.vs-field input[role=switch]::after { content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:white;box-shadow:0 1px 3px #0003; }
+.vs-field input[role=switch]:checked { background:var(--primary);border-color:var(--primary); }
+.vs-field input[role=switch]:checked::after { transform:translateX(16px); }
+.vs-field input:disabled { opacity:.45;cursor:default; }
+.vs-editor footer { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0; }
+.vs-editor footer button { font:inherit;font-size:.78rem;border:0;background:transparent;color:var(--primary);padding:6px;cursor:pointer; }
+.vs-editor footer button:disabled { color:var(--muted); opacity:.65;cursor:default; }
+.vs-shell a:focus-visible,.vs-shell :is(button,input,select):focus-visible { outline:2px solid var(--primary);outline-offset:2px; }
+.page-identity .vs-page-link { flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--muted); }
+.page-identity .vs-page-link:hover { color:var(--primary);background:var(--primary-soft); }
+.vs-page-link .ui-icon { width:16px;height:16px; }
+.page-identity .vs-page-link[hidden] { display:none; }
+.nav-list .nav-group-total { font-size:10px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:auto; }
+.nav-list .nav-group > .nav-item::after { margin-left:0; }
+.sidebar-collapsed .nav-group-total { display:none; }
+.nav-list .nav-sub-item:not(.active) .ui-icon {opacity:.7;}
+.nav-list .nav-sub-item.active {font-weight:650;}
+.cal-secondary-date { display:block;color:var(--muted);font-size:10px;line-height:1.25;margin-bottom:2px; }
+.calendar-day[data-date-style=lunar] .calendar-day-number,.calendar-day[data-date-style=chinese] .calendar-day-number { white-space:nowrap; }
+.view[data-hide-view-summary] :is(.life-metrics,#log-summary,#log-summary-scope,#credit-overview,#income-kpis,#insight-kpis,#budget-summary,#hobby-kpis),
+#view-dashboard[data-hide-optional] .quick-panel { display:none; }
+@media(max-width:760px) {
+  .vs-categories { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:0; }
+  .vs-categories a { padding:7px 2px;text-align:center;font-size:.76rem; }
+  .vs-picker a { padding:5px 8px;font-size:.77rem; }
+  .vs-editor > header { padding:12px 0; }
+  .vs-preview { padding:9px 5px; }
+  .vs-field { min-height:46px; }
+  .vs-preview .vs-date b { font-size:.79rem; }
+  .cal-secondary-date { font-size:9px; }
+}
+
+#view-payments[data-hide-optional] .payment-overview article > :is(small,strong),
+#view-network[data-hide-optional] .net-sub,
+#view-cards-billing[data-hide-optional] #credit-calendar,
+#view-cards-strategy[data-hide-optional] #benefit-scorecard-panel { display:none; }
+#view-cards-billing[data-hide-optional] .billing-layout { grid-template-columns:1fr; }

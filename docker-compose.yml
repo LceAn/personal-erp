@@ -1,0 +1,20 @@
+services:
+  personal-erp:
+    build: .
+    container_name: personal-erp
+    restart: unless-stopped
+    ports:
+      - "4173:4173"
+    volumes:
+      - erp-data:/app/data
+    environment:
+      - ERP_SESSION_TTL_DAYS=30
+      # 如需 MySQL，取消下方注释并填入 NAS 上的 MySQL 地址
+      # - ERP_STORAGE=mysql
+      # - MYSQL_HOST=192.168.x.x
+      # - MYSQL_DATABASE=personal_erp
+      # - MYSQL_USER=erp
+      # - MYSQL_PASSWORD=change-me
+
+volumes:
+  erp-data:

@@ -1,0 +1,67 @@
+{
+  "name": "家底册",
+  "short_name": "家底册",
+  "description": "个人与家庭的收支、资产、保障与生活全景管理",
+  "lang": "zh-CN",
+  "start_url": "./#calendar",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eaf0f7",
+  "theme_color": "#eaf0f7",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "id": "./",
+  "categories": [
+    "finance",
+    "lifestyle"
+  ],
+  "shortcuts": [
+    {
+      "name": "全景日历",
+      "short_name": "日历",
+      "url": "./#calendar",
+      "description": "查看每天收支与财务安排"
+    },
+    {
+      "name": "待办与提醒",
+      "short_name": "待办",
+      "url": "./#notifications",
+      "description": "查看还款、续费与近期安排"
+    },
+    {
+      "name": "收支账本",
+      "short_name": "账本",
+      "url": "./#logs",
+      "description": "核对收入与支出明细"
+    },
+    {
+      "name": "资产总览",
+      "short_name": "资产",
+      "url": "./#assets?tab=overview",
+      "description": "查看资产、账户与负债"
+    }
+  ]
+}

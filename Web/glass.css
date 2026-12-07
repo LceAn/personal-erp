@@ -1,0 +1,309 @@
+/* Floating controls refract the canvas. Ledger surfaces use a denser material
+   so that small numbers and status colors remain legible in both themes. */
+@media screen {
+  :root {
+    scroll-padding-top: 96px;
+    --bg: #f3f6f4;
+    --bg-elevated: #e9efeb;
+    --surface-soft: #f1f5f2;
+    --text: #16211c;
+    --text-soft: #3f4b45;
+    --muted: #6b7872;
+    --line: #e0e8e2;
+    --radius-control: 10px;
+    --radius-panel: 14px;
+    --radius-card: 16px;
+    --radius-overlay: 18px;
+    --glass-radius: 18px;
+    /* 画布光晕换成同一族绿系 + 一点暖砂，避免和深绿品牌色打架 */
+    --canvas-light: rgb(173 214 197 / .50);
+    --canvas-cool: rgb(233 185 73 / .18);
+    --canvas-warm: rgb(203 226 214 / .55);
+    --glass-opaque: #f8fafd;
+    --glass-clear: rgb(247 251 255 / .66);
+    --glass-dense: rgb(247 250 255 / .92);
+    --glass-panel: rgb(255 255 255 / .87);
+    --glass-edge: rgb(255 255 255 / .92);
+    --glass-rim: inset 0 1px 0 rgb(255 255 255 / .95), inset 0 -1px 0 rgb(112 151 185 / .11);
+    --glass-shadow: 0 8px 30px rgb(38 65 103 / .10), 0 2px 5px rgb(38 65 103 / .055);
+    --glass-panel-shadow: 0 3px 14px rgb(38 65 103 / .06);
+    --glass-shine: rgb(255 255 255 / .56);
+    --glass-lens-tint: 15%;
+    --glass-lens-ink: var(--primary);
+    --action-ink: #fff;
+    --action-fill: var(--primary-hover);
+    --worth-fill: #18374b;
+    --worth-lens: rgb(95 172 196 / .57);
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #101923;
+    --bg-elevated: #1a2633;
+    --surface: #1e2a37;
+    --surface-soft: #1a2632;
+    --surface-raised: #283647;
+    --text: #f0f5fb;
+    --text-soft: #c6d2e0;
+    --muted: #a9b9cc;
+    --line: #334455;
+    --canvas-light: rgb(38 92 74 / .50);
+    --canvas-cool: rgb(122 92 28 / .26);
+    --canvas-warm: rgb(30 78 62 / .42);
+    --glass-opaque: #223143;
+    --glass-clear: rgb(24 37 52 / .77);
+    --glass-dense: rgb(31 45 61 / .94);
+    --glass-panel: rgb(30 42 56 / .92);
+    --glass-edge: rgb(181 207 231 / .21);
+    --glass-rim: inset 0 1px 0 rgb(219 238 255 / .17), inset 0 -1px 0 rgb(3 9 17 / .31);
+    --glass-shadow: 0 8px 32px rgb(0 5 16 / .31), 0 2px 5px rgb(0 5 16 / .24);
+    --glass-panel-shadow: 0 3px 14px rgb(0 5 16 / .18);
+    --glass-shine: rgb(220 234 255 / .09);
+    --glass-lens-tint: 19%;
+    --glass-lens-ink: color-mix(in srgb, var(--primary) 72%, var(--text));
+    --action-ink: #152534;
+    --action-fill: var(--primary);
+    --worth-fill: #162c42;
+    --worth-lens: rgb(48 123 152 / .64);
+  }
+
+  body,
+  [data-theme="dark"] body,
+  .auth-overlay {
+    background:
+      radial-gradient(ellipse at 4% 8%, var(--canvas-light), transparent 59%),
+      radial-gradient(ellipse at 97% 0%, var(--canvas-cool), transparent 57%),
+      radial-gradient(ellipse at 65% 100%, var(--canvas-warm), transparent 62%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+
+  /* Clip horizontal spill without turning the body into a sticky container. */
+  @supports (overflow: clip) {
+    body { overflow-x: clip; }
+  }
+
+  /* Keep a solid color whenever a browser or an appearance setting disables blur. */
+  :root .sidebar,
+  .topbar,
+  .mobile-nav,
+  :root dialog,
+  .auth-card,
+  .page-identity .page-description {
+    background: linear-gradient(155deg, var(--glass-shine), transparent 63%), var(--glass-opaque);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--glass-rim), var(--glass-shadow);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sidebar, .topbar, .mobile-nav {
+      --glass-opaque: var(--glass-clear);
+      -webkit-backdrop-filter: blur(21px) saturate(145%);
+      backdrop-filter: blur(21px) saturate(145%);
+    }
+    dialog, .auth-card, .page-identity .page-description {
+      --glass-opaque: var(--glass-dense);
+      -webkit-backdrop-filter: blur(18px) saturate(125%);
+      backdrop-filter: blur(18px) saturate(125%);
+    }
+  }
+
+  .main-content { padding-top: 14px; }
+  .topbar {
+    top: 14px;
+    min-height: 68px;
+    margin-bottom: 20px;
+    padding: 9px 14px;
+    gap: 12px;
+    border-radius: var(--glass-radius);
+  }
+  .page-identity h1 { font-size: 23px; font-weight: 680; line-height: 1.3; }
+  .topbar .page-identity .eyebrow { display: none; }
+  .topbar .page-identity { display: flex; max-width: 48%; gap: 8px; }
+  .topbar .page-help { flex: none; }
+  .topbar .page-description { top: calc(100% + 18px); }
+  .topbar .workspace-sync-status { margin-inline-start: auto; }
+  .topbar-tools { padding-block: 3px; }
+  .topbar-tools :focus-visible { outline-offset: -2px; }
+
+  :root .sidebar .brand-mark,
+  :root .mobile-nav .mobile-add,
+  .topbar-log,
+  .primary-button {
+    color: var(--action-ink);
+    background: linear-gradient(173deg, rgb(255 255 255 / .18), transparent 73%), var(--action-fill);
+    border: 1px solid color-mix(in srgb, var(--action-fill) 75%, var(--glass-edge));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 3px 8px rgb(24 49 75 / .13);
+  }
+  :root[data-theme="dark"] .primary-button { color: var(--action-ink); }
+  .primary-button:hover { background-color: var(--primary-hover); }
+  .topbar-log, .topbar-search { border-radius: var(--radius-pill); }
+  .topbar-search, .secondary-button, :root .icon-button, .close-button {
+    background: linear-gradient(165deg, var(--glass-shine), transparent 85%), var(--glass-panel);
+    border-color: var(--line);
+    box-shadow: inset 0 1px 0 var(--glass-shine);
+  }
+
+  .sidebar .nav-item, .sidebar .nav-sub-item, .mobile-nav button { border-radius: 12px; }
+  .sidebar .nav-item.active,
+  [data-theme="dark"] .sidebar .nav-item.active,
+  .sidebar .nav-sub-item.active,
+  .mobile-nav button.active,
+  .workspace-subnav button.active,
+  .segmented button.active,
+  .calendar-filters button.active,
+  .primary-log-types .kind-option.active,
+  .settings-nav-item.active {
+    color: var(--glass-lens-ink);
+    background: linear-gradient(158deg, var(--glass-shine), transparent 79%),
+      color-mix(in srgb, var(--primary) var(--glass-lens-tint), var(--glass-panel));
+    box-shadow: var(--glass-rim), 0 0 0 1px color-mix(in srgb, var(--primary) 19%, transparent);
+    font-weight: 650;
+  }
+  .sidebar .nav-item.active .nav-badge { color: var(--primary); background: var(--glass-panel); }
+  .sidebar .nav-directory { background: var(--glass-panel); }
+  .sidebar :focus-visible { outline-color: var(--primary); }
+  .workspace-subnav {
+    width: fit-content;
+    max-width: 100%;
+    gap: 5px;
+    margin: -4px 0 19px;
+    padding: 4px;
+    border: 1px solid var(--glass-edge);
+    border-radius: var(--radius-panel);
+    background: var(--glass-panel);
+    box-shadow: var(--glass-rim);
+  }
+  .workspace-subnav button {
+    min-height: 35px;
+    padding: 6px 13px;
+    border-radius: var(--radius-control);
+  }
+  .workspace-subnav button.active::after { content: none; }
+
+  :root .card,
+  .attention-metrics > article,
+  .life-metrics > article,
+  #asset-metrics,
+  .budget-kpi, .insight-kpi, .hobby-kpi, .portfolio-kpi,
+  .settings-nav,
+  .feature-directory-groups .mobile-nav-category {
+    background-color: var(--glass-panel);
+    border-color: var(--glass-edge);
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-rim), var(--glass-panel-shadow);
+  }
+  :root .card.net-worth-card {
+    background:
+      radial-gradient(ellipse at 103% -14%, var(--worth-lens), transparent 68%),
+      linear-gradient(148deg, rgb(104 168 189 / .22), transparent 65%),
+      var(--worth-fill);
+    border-color: rgb(172 215 236 / .44);
+    box-shadow: inset 0 1px 0 rgb(222 243 255 / .22), 0 7px 23px rgb(17 43 65 / .16);
+  }
+  :root .card.income-cash-hero {
+    background: radial-gradient(ellipse at 100% 0%, rgb(107 163 124 / .25), transparent 68%), var(--hero-bg);
+    border-color: rgb(152 202 173 / .27);
+    box-shadow: inset 0 1px 0 rgb(184 231 201 / .16), 0 7px 23px rgb(20 59 43 / .15);
+  }
+  .net-worth-card::after {
+    width: 310px;
+    height: 200px;
+    top: -98px;
+    right: -54px;
+    transform: rotate(-25deg);
+    border-color: rgb(202 234 249 / .26);
+    box-shadow: 0 0 0 20px rgb(174 225 244 / .07), 0 0 0 43px rgb(185 223 246 / .04);
+  }
+
+  :root dialog { border-radius: var(--radius-overlay); }
+  dialog::backdrop { background: rgb(12 21 37 / .44); }
+  .auth-card { border-radius: 30px; }
+  .auth-intro h1 { color: var(--text); }
+}
+
+@media screen and (min-width: 769px) {
+  .sidebar {
+    inset: 14px auto 14px 12px;
+    width: calc(var(--sidebar-width) - 12px);
+    border-radius: var(--glass-radius);
+  }
+  .sidebar .brand-row, body.sidebar-collapsed .brand-row { min-height: 70px; padding-block: 13px; }
+  .sidebar .nav-list { padding-top: 10px; }
+  .mobile-nav { display: none; }
+  .topbar-log { display: inline-flex; }
+}
+
+@media screen and (max-width: 768px) {
+  :root { scroll-padding-top: 78px; scroll-padding-bottom: 79px; }
+  :root .sidebar { display: none; }
+  .main-content { padding-top: max(8px, env(safe-area-inset-top)); }
+  .topbar {
+    top: max(8px, env(safe-area-inset-top));
+    min-height: 60px;
+    margin-bottom: 15px;
+    padding: 7px 10px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+  .topbar .page-identity { max-width: none; flex: 1 1 auto; }
+  .page-identity h1 { font-size: 20px; }
+  .topbar-search { display: flex; flex: 0 0 38px; }
+  .topbar .page-description { max-width: min(360px, calc(100vw - 58px)); }
+  .mobile-nav {
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    min-height: 61px;
+    height: auto;
+    border-radius: 22px;
+    padding: 5px;
+  }
+  .mobile-nav .mobile-add { border-radius: 16px; }
+  .mobile-nav .mobile-add.active { color: var(--action-ink); }
+  .mobile-nav button { font-size: 10px; }
+  #log-dialog .primary-log-types {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.65fr) minmax(0, 1.5fr);
+  }
+  #log-dialog .primary-log-types .kind-option {
+    min-height: 44px;
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  :root .mobile-more-sheet { border-radius: var(--radius-overlay) var(--radius-overlay) 0 0; }
+}
+
+@media screen and (max-width: 360px) {
+  .topbar { gap: 6px; }
+  .topbar .page-identity { gap: 6px; }
+  .topbar .page-identity h1 { font-size: 19px; }
+}
+
+@media screen and (prefers-reduced-transparency: reduce), screen and (prefers-contrast: more) {
+  :root, :root[data-theme="dark"] {
+    --glass-clear: var(--surface-raised);
+    --glass-dense: var(--surface-raised);
+    --glass-panel: var(--surface);
+    --glass-edge: var(--line-strong);
+    --glass-shine: transparent;
+    --glass-rim: 0 0 0 transparent;
+  }
+  body, [data-theme="dark"] body, .auth-overlay { background: var(--bg); }
+  .sidebar, .topbar, .mobile-nav, dialog, .auth-card, .page-identity .page-description, dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media screen and (forced-colors: active) {
+  :root .sidebar, .topbar, .mobile-nav, :root .card, :root dialog, .auth-card {
+    background: Canvas;
+    border-color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+  .sidebar .nav-item.active, .mobile-nav button.active, .workspace-subnav button.active {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+}

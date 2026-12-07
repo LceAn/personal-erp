@@ -1,0 +1,107 @@
+/* Task categories: one expanded section, with page-local detail tabs. */
+.nav-sub-item{display:flex;align-items:center;justify-content:space-between;gap:8px}.nav-sub-item .nav-badge{margin-left:auto;font-size:9.5px;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--surface-soft);color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}.sidebar-persistent{flex:none}.nav-list>.nav-label{margin-top:16px}.nav-list>.nav-label:first-child{margin-top:0}.settings-nav-divider{height:1px;background:var(--line);margin:7px 12px}.mobile-nav-category{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:12px;overflow:hidden}.mobile-nav-category>summary{display:flex;align-items:center;gap:12px;padding:16px;cursor:pointer;list-style:none}.mobile-nav-category>summary::-webkit-details-marker{display:none}.mobile-nav-category>summary>.ui-icon{width:21px;height:21px;color:var(--primary);flex:none}.mobile-nav-category>summary>span{flex:1}.mobile-nav-category strong{font-size:13px;display:block;font-weight:600}.mobile-nav-category small{font-size:10px;color:var(--muted);line-height:1.8;display:block;margin-top:3px}.mobile-nav-category i{font-style:normal;color:var(--muted);transition:transform .15s}.mobile-nav-category[open] i{transform:rotate(180deg)}.mobile-nav-category[open]>summary{border-bottom:1px solid var(--line)}.mobile-nav-category>.mobile-more-grid{padding:12px;gap:8px}.mobile-nav-category>.mobile-more-grid button{font-size:11px;padding:13px 10px}.mobile-nav-category>.mobile-more-grid button>svg{display:none}.mobile-nav-category>.mobile-more-grid button>span{font-size:12px}.mobile-more-content .mobile-more-section{margin-top:16px}.mobile-more-content .mobile-more-title p{margin-bottom:14px}
+
+#view-assets.is-recurring #asset-tabs{display:none}#view-assets.is-recurring .asset-module-copy>.eyebrow{display:none}#view-assets.is-recurring #asset-module-title{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ── 设置 · 侧边栏与视图 ──────────────────────────────────────────
+   勾选清单：分组标题 + 每个模块一行（名称/说明 + 勾选框）。
+   未勾选的条目置灰加删除线，提醒「只是隐藏，不是删除」。 */
+.nav-visibility-group + .nav-visibility-group { margin-top: 20px; }
+.nav-visibility-group > h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; font-size: 13px; }
+.nav-visibility-group > h3 small { color: var(--muted); font-size: 11px; font-weight: 400; }
+.nav-visibility-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.nav-visibility-item:last-of-type { border-bottom: 0; }
+.nav-visibility-item > div { min-width: 0; }
+.nav-visibility-item strong { display: block; font-size: 13px; font-weight: 600; }
+.nav-visibility-item small { display: block; margin-top: 2px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.nav-visibility-item input { flex: none; width: 18px; height: 18px; margin: 0; cursor: pointer; }
+.nav-visibility-item.is-hidden strong { color: var(--muted); text-decoration: line-through; }
+.nav-visibility-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.nav-visibility-actions .calendar-badge { flex: none; }
+.nav-visibility-actions .secondary-button { flex: none; white-space: nowrap; }
+
+/* 场景预设：先给一个起点，再逐项微调 */
+.nav-visibility-scene { margin-bottom: 18px; }
+.nav-visibility-scene-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.nav-visibility-scene-head strong { font-size: 13px; }
+.nav-visibility-scene-head small { color: var(--muted); font-size: 11.5px; }
+.nav-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.nav-preset { display: grid; gap: 3px; padding: 12px 13px; text-align: left; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: inherit; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.nav-preset:hover { border-color: var(--primary); }
+.nav-preset.is-active { border-color: var(--primary); background: var(--primary-soft); }
+.nav-preset strong { font-size: 13px; }
+.nav-preset small { color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+.nav-preset.is-active strong { color: var(--primary); }
+
+/* 列表搜索：只过滤显示，不改配置 */
+.nav-visibility-search { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--muted); }
+.nav-visibility-search svg { width: 15px; height: 15px; flex: none; }
+.nav-visibility-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; outline: none; }
+
+/* 组级开关 + 已显示计数 */
+.nav-visibility-group > h3 { justify-content: flex-start; }
+.nav-visibility-group-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.nav-visibility-group-actions b { color: var(--muted); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.nav-visibility-group-actions .link-button { font-size: 11.5px; }
+
+/* 撤销按钮：批量改动后 6 秒内可回滚 */
+.toast.has-action { gap: 10px; }
+.toast-action { flex: none; padding: 4px 9px; border: 1px solid currentColor; border-radius: var(--radius-pill); background: transparent; color: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.toast-action:hover { background: color-mix(in srgb, currentColor, transparent 88%); }
+
+@media (max-width: 720px) {
+  .nav-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nav-visibility-scene-head { flex-wrap: wrap; gap: 4px; }
+}
+@media screen {
+  .nav-list > .daily-home-entry { margin-bottom: 6px; }
+  .daily-home-entry .nav-badge { margin-left: auto; }
+  #life-panorama-card { padding: 13px 16px; }
+  #life-panorama-card > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  #life-panorama-card[open] > summary { margin-bottom: 12px; }
+  #dashboard-calendar-link { white-space: nowrap; }
+}
+@media screen and (max-width: 440px) {
+  #workspace-subnav[data-navigation="home"] { gap: 2px; }
+  #workspace-subnav[data-navigation="home"] button { min-height: 38px; padding-inline: 8px; }
+}
+
+@media screen {
+  .workspace-subnav[data-navigation="payments"] { flex-wrap:wrap;gap:4px 16px;margin-bottom:14px; }
+  .workspace-subnav[data-navigation="payments"] button { min-height:40px; }
+  .workspace-subnav.workspace-subnav-detail { flex-wrap:wrap;gap:4px 20px;margin:0 0 18px;padding-bottom:6px; }
+  .workspace-subnav.workspace-subnav-detail button { min-height:38px; }
+}
+@media screen and (max-width: 480px) {
+  .workspace-subnav[data-navigation="payments"],.workspace-subnav.workspace-subnav-detail { gap:2px 8px; }
+  .workspace-subnav[data-navigation="payments"] button,.workspace-subnav.workspace-subnav-detail button { padding-inline:6px;font-size:12px; }
+}
+
+@media screen and (min-width: 769px) {
+  body.sidebar-collapsed .sidebar :is(.sidebar-footer, .nav-list, .sidebar-persistent) { min-inline-size: 0; }
+  body.sidebar-collapsed .sidebar .nav-more small { display: none; }
+  body.sidebar-collapsed .sidebar .nav-more { justify-content: center; gap: 0; }
+  body.sidebar-collapsed .sidebar :is(.sidebar-user, .sidebar-version-row) { padding-inline: 0; justify-content: center; }
+  body.sidebar-collapsed .sidebar .sidebar-user-info { flex: none; display: flex; padding: 3px; justify-content: center; gap: 0; }
+  body.sidebar-collapsed .sidebar .sidebar-version-info { margin-inline: 0; padding: 0; }
+  body.sidebar-collapsed .sidebar .nav-item .nav-badge:not([hidden]) { display: inline-flex; }
+}
+
+/* 底部工具条放不下所有入口：新的五个视图收进一个「工具」弹层。
+   弹层用 fixed 定位（由 JS 按按钮位置算坐标），避免被侧栏 overflow 裁掉。 */
+.sidebar-tool-menu {
+  position: fixed; z-index: 120;
+  display: grid; gap: 2px; min-width: 172px; padding: 6px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
+}
+.sidebar-tool-menu[hidden] { display: none; }
+.sidebar-tool-menu button {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
+  background: none; color: var(--text-soft); font-size: 12.5px; text-align: left;
+}
+.sidebar-tool-menu button:hover { background: var(--surface-soft); color: var(--text); }
+.sidebar-tool-menu button.active { background: var(--primary-soft); color: var(--primary); }
+.sidebar-tool-menu svg { width: 16px; height: 16px; flex: none; }

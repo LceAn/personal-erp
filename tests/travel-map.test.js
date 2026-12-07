@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {splitPlaces,resolvePlace,travelCoverage,provinceStatusOf,tripPlaceNames,GEO_PROVINCES,GEO_CITIES,travelPoints} from '../Web/geo-places.js';
+import {seededState,applyRecord} from '../Web/model.js';
+import {lifeFormHTML,travelMapDestinationsHTML,tripDetailHTML,tripsHTML,visibleTrips} from '../Web/life.js';
+import {groupTravelStops,normalizeTravelStops,travelRoute} from '../Web/travel-route.js';
+import {workspaceRoute} from '../Web/workspace.js';
+import {travelArrowPositions} from '../Web/travel-arrows.js';
+
+const trip=(patch={})=>({id:'t',title:'旅行',destination:'',places:'',status:'completed',...patch});
+
+test('place parser handles city, province, country and suffixes',()=>{
+  assert.deepEqual(resolvePlace('杭州'),{kind:'city',city:'杭州',province:'浙江',country:'中国'});
+  assert.deepEqual(resolvePlace('杭州市'),{kind:'city',city:'杭州',province:'浙江',country:'中国'});
+  assert.deepEqual(resolvePlace('东京'),{kind:'city',city:'东京',province:'',country:'日本'});
+  // 只写省份也算命中（地图点亮，但没有城市可记）
+  const yunnan=resolvePlace('云南省');
+  assert.equal(yunnan.kind,'province');
+  assert.equal(yunnan.province,'云南');
+  // 景点包含城市名时按最长命中
+  assert.equal(resolvePlace('杭州西湖').city,'杭州');
+  assert.equal(resolvePlace('东京迪士尼').country,'日本');
+  assert.equal(resolvePlace('西湖').kind,'unknown');
+  assert.equal(resolvePlace(''), null);
+});
+
+test('destination text splits on common separators',()=>{
+  assert.deepEqual(splitPlaces('杭州、乌镇, 西湖/苏州'),['杭州','乌镇','西湖','苏州']);
+  assert.deepEqual(tripPlaceNames(trip({destination:'成都',places:'九寨沟、都江堰'})),['成都','九寨沟','都江堰']);
+  // 目的地与途经城市重复时去重
+  assert.deepEqual(tripPlaceNames(trip({destination:'杭州',places:'杭州,乌镇'})),['杭州','乌镇']);
+});
+
+test('coverage only lights provinces actually visited',()=>{
+  const coverage=travelCoverage([
+    trip({destination:'杭州',places:'乌镇',status:'completed'}),
+    trip({destination:'成都',status:'travelling'}),
+    trip({destination:'大理',status:'planned'}),
+    trip({destination:'西安',status:'booked'}),
+    trip({destination:'哈尔滨',status:'cancelled'}),
+  ]);
+  assert.deepEqual([...coverage.provinces.keys()].sort(),['四川','浙江']);
+  assert.equal(coverage.cities.size,3);                       // 杭州 / 乌镇 / 成都
+  assert.equal(coverage.countries.has('中国'),true);
+  // 计划中不进 provinces，但会进 planned 供虚线格子使用
+  const status=provinceStatusOf(coverage);
+  assert.equal(status('云南').state,'planned');
+  assert.equal(status('陕西').state,'planned');                // booked 也算计划
+  assert.equal(status('黑龙江').state,'none');                 // cancelled 不点亮
+  assert.equal(status('浙江').state,'visited');
+  assert.deepEqual(status('浙江').cities.sort(),['乌镇','杭州']);
+});
+
+test('sights inside a recognised trip are not reported as unknown',()=>{
+  const coverage=travelCoverage([trip({destination:'杭州',places:'西湖,灵隐寺'})]);
+  assert.equal(coverage.provinces.size,1);
+  assert.deepEqual(coverage.unmatched,[],'同程景点不应报错');
+  // 整条都没认出来时才需要用户改
+  const lost=travelCoverage([trip({destination:'某个小岛'})]);
+  assert.deepEqual(lost.unmatched,['某个小岛']);
+  // 没去过的行程不产生未识别噪音
+  assert.deepEqual(travelCoverage([trip({destination:'某个小岛',status:'planned'})]).unmatched,[]);
+});
+
+test('province grid covers all 34 divisions without duplicate coordinates',()=>{
+  assert.equal(GEO_PROVINCES.length,34);
+  const cells=new Set(GEO_PROVINCES.map((item)=>`${item.col},${item.row}`));
+  assert.equal(cells.size,34,'格子坐标不能重叠');
+  const names=new Set(GEO_PROVINCES.map((item)=>item.name));
+  assert.equal(names.size,34);
+  // 每个省份都要能在城市表里找到归属，否则点亮逻辑永远命不中
+  for(const province of GEO_PROVINCES){
+    const owned=[...GEO_CITIES.values()].some((entry)=>entry.province===province.name);
+    assert.ok(owned,`${province.name} 没有任何城市归属`);
+  }
+});
+
+test('trip persists waypoint cities and they show up as map points',()=>{
+  // 回归：表单加了「途经城市」，但模型的 save 没写这个字段，
+  // 结果地图上只出现目的地一个点。这里同时锁住「存下来」和「画出来」。
+  const state={...seededState(),logs:[],trips:[]};
+  const next=applyRecord(state,{
+    recordType:'trip',title:'杭州周末',destination:'杭州',places:'乌镇,西塘',
+    status:'planned',startDate:'2026-04-03',endDate:'2026-04-05',
+  });
+  assert.equal(next.trips[0].places,'乌镇,西塘');
+  const names=travelPoints(next).points.map((point)=>point.name).sort();
+  assert.deepEqual(names,['乌镇','杭州','西塘'].sort());
+});
+
+test('the travel index counts trips once and filters the selected province by layer',()=>{
+  const trips=[
+    trip({id:'visit',title:'杭州 & 乌镇',destination:'杭州',places:'乌镇'}),
+    trip({id:'plan',title:'下次去宁波',destination:'宁波',status:'planned'}),
+  ];
+  const coverage=travelCoverage(trips);
+  const index=travelMapDestinationsHTML({trips},coverage);
+  assert.match(index,/到访 1 · 计划 1/);
+  const province=travelMapDestinationsHTML({trips},coverage,{mapRegion:'浙江',mapMode:'visited'});
+  assert.match(province,/data-map-trip="visit"/);
+  assert.match(province,/杭州 &amp; 乌镇/);
+  assert.doesNotMatch(province,/data-map-trip="plan"/);
+});
+
+test('a legacy itinerary can supply a more precise ordered route than the destination fields',()=>{
+  const route=travelRoute(trip({destination:'嘉兴',places:'西塘、湖州、乌镇',
+    itinerary:'第1天：西塘古镇 → 南浔古镇 → 乌镇西栅。'}));
+  assert.equal(route.source,'itinerary');
+  assert.deepEqual(route.stops.map(stop=>stop.name),['西塘古镇','南浔古镇','乌镇西栅']);
+  assert.equal(route.paths.length,1);
+  assert.equal(route.paths[0].length,3);
+});
+
+test('explicit routes preserve revisits and never connect across missing or region-level stops',()=>{
+  const routeStops=normalizeTravelStops('上海 → 苏州 → 上海\n某条小径\n观景台 | 104.5, 31.4\n西藏\n波密');
+  assert.throws(()=>normalizeTravelStops('错位 | 30.5, 120.8'),/坐标格式/);
+  assert.throws(()=>normalizeTravelStops([{name:'无坐标',lng:121}]),/坐标格式/);
+  const route=travelRoute(trip({destination:'杭州',routeStops}));
+  assert.equal(route.source,'edited');
+  assert.deepEqual(route.stops.map(stop=>stop.precision),['center','center','center','unlocated','pin','region','center']);
+  assert.equal(route.paths.length,1);
+  assert.equal(route.paths[0].length,3);
+  assert.deepEqual(route.paths[0][0],route.paths[0][2]);
+  assert.equal(travelRoute(trip({destination:'马来西亚'})).global,true);
+  assert.equal(travelRoute(trip({destination:'马来西亚'})).paths.length,0);
+});
+
+test('a documented return closes the route and groups the start and end at the same map point',()=>{
+  const legacy=trip({departureLocation:'上海',destination:'舟山',places:'舟山、朱家尖、金华、湖州',
+    endDate:'2026-11-22',itinerary:'12:00 驱车赴湖州\n20:30 返沪，吃晚饭'});
+  const route=travelRoute(legacy);
+  assert.deepEqual(route.stops.map(stop=>stop.name),['上海','舟山','朱家尖','金华','湖州','上海']);
+  assert.equal(route.loop,true);
+  assert.deepEqual(route.paths[0].at(-1),route.paths[0][0]);
+  assert.deepEqual(groupTravelStops(route.located)[0].numbers,[1,6]);
+  assert.equal(travelRoute({...legacy,itinerary:'12:00 抵达湖州'}).loop,false);
+  assert.equal(travelRoute({...legacy,itinerary:'20:00 返回上海\n次日到湖州'}).loop,false);
+  assert.equal(travelRoute({...legacy,itinerary:'抵达湖州，返沪改为次日'}).loop,false);
+  assert.equal(travelRoute({...legacy,itinerary:'',places:'舟山、朱家尖、金华、湖州、上海'}).loop,true);
+});
+
+test('changing just the route preserves trip details and overrides inferred stops',()=>{
+  const old=trip({id:'edited',title:'既有行程',status:'archived',budget:600,destination:'舟山',
+    places:'金华、湖州、上海',departureLocation:'上海',itinerary:'12:00 抵达湖州。20:30 返沪。'});
+  const state={...seededState(),trips:[old]};
+  const routeStops=[{name:'上海'},{name:'宁波',lng:121.54,lat:29.87}];
+  const edited=applyRecord(state,{recordType:'tripRoute',id:old.id,routeStops});
+  const {updatedAt,createdAt,...saved}=edited.trips[0];
+  assert.deepEqual(saved,{...old,routeStops});
+  assert.equal(travelRoute(edited.trips[0]).loop,false);
+  assert.throws(()=>applyRecord(state,{recordType:'tripRoute',id:'missing',routeStops}),/已不存在/);
+  assert.throws(()=>applyRecord(state,{recordType:'tripRoute',id:old.id,routeStops:[]}),/至少/);
+});
+
+test('editing a trip through the old shape preserves custom stops until explicitly cleared',()=>{
+  const entry={recordType:'trip',id:'t',title:'旅行',destination:'杭州',status:'planned'};
+  const state=applyRecord({...seededState(),trips:[]},{...entry,routeStops:'上海\n苏州'});
+  const edited=applyRecord(state,{...entry,title:'新版行程'});
+  assert.deepEqual(edited.trips[0].routeStops,[{name:'上海'},{name:'苏州'}]);
+  assert.deepEqual(travelPoints(edited).points.map(point=>point.name).sort(),['上海','杭州','苏州']);
+  assert.equal(travelRoute(applyRecord(edited,{...entry,routeStops:[]}).trips[0]).source,'places');
+});
+
+test('the route workspace renders one selected detail and supports navigation to saved trips',()=>{
+  const state={...seededState(),logs:[],trips:[trip({id:'first',title:'杭州 & 苏州',destination:'杭州',places:'苏州'}),
+    trip({id:'second',title:'北方',routeStops:[{name:'长春'}]})]};
+  const url=workspaceRoute('#travel?trip=first');
+  assert.deepEqual(url,{view:'travel',context:{trip:'first'}});
+  assert.deepEqual(workspaceRoute('#travel?trip=%00').context,{});
+  assert.deepEqual(visibleTrips(state,'all','长春').map(trip=>trip.id),['second']);
+  const html=tripsHTML(state,'all','', {tripID:url.context.trip});
+  assert.match(html,/data-map-trip="first" aria-pressed="true"/);
+  assert.match(html,/杭州 &amp; 苏州/);
+  assert.match(html,/data-route-stop="2"/);
+  assert.match(html,/data-travel-detail="first"/);
+  assert.doesNotMatch(html,/data-travel-detail="second"|关联流水/);
+  assert.match(tripDetailHTML(state,state.trips[0],'info'),/编辑行程资料/);
+  assert.match(tripDetailHTML(state,state.trips[0],'expenses'),/关联流水/);
+  assert.match(lifeFormHTML('trip',state.trips[0],state),/基本信息.*出行与权益.*安排与笔记/s);
+});
+
+test('route arrows face both directions on a return leg and stay in the visible map',()=>{
+  const paths=[[[30,60],[250,60],[30,60]],[[600,300],[690,300]],[[35,35],[42,35]]];
+  const arrows=travelArrowPositions(paths,point=>point,285,155);
+  assert.ok(arrows.length>=3);
+  assert.ok(arrows.some(arrow=>arrow.angle===0));
+  assert.ok(arrows.some(arrow=>arrow.angle===Math.PI));
+  assert.ok(arrows.every(arrow=>arrow.x>30&&arrow.x<250&&arrow.y===60));
+  const clipped=travelArrowPositions([[[-500,90],[700,90]]],point=>point,200,150);
+  assert.ok(clipped.length>0&&clipped.every(arrow=>arrow.x>=10&&arrow.x<=190));
+});

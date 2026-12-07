@@ -1,0 +1,27 @@
+CREATE DATABASE IF NOT EXISTS personal_erp
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE personal_erp;
+
+CREATE TABLE IF NOT EXISTS erp_state (
+  state_id VARCHAR(128) NOT NULL PRIMARY KEY,
+  state_json JSON NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 登录与多用户（服务端启动时会自动建表，以下语句供手动初始化参考）
+CREATE TABLE IF NOT EXISTS erp_user (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  display_name VARCHAR(64) NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS erp_session (
+  token_hash CHAR(44) NOT NULL PRIMARY KEY,
+  user_id CHAR(36) NOT NULL,
+  expires_at TIMESTAMP NOT NULL,
+  INDEX idx_erp_session_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

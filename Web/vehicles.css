@@ -1,0 +1,271 @@
+@media screen {
+  .garage-workspace { display: grid; grid-template-columns: minmax(176px, 210px) minmax(0, 1fr); align-items: start; gap: 12px; }
+  #view-vehicles .garage-sidebar { padding: 11px; min-width: 0; }
+  .garage-sidebar header, .garage-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .garage-sidebar h2 { margin: 0; font-size: 14px; white-space: nowrap; }
+  #view-vehicles .garage-add { display: inline-flex; align-items: center; gap: 4px; min-height: 31px; padding: 4px 7px; font-size: 11px; white-space: nowrap; }
+  .garage-add .ui-icon, .garage-hero-actions .ui-icon { width: 14px; height: 14px; }
+  .garage-vehicle-list { display: grid; gap: 4px; margin-top: 9px; }
+  .garage-vehicle-list button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    padding: 7px 6px;
+    color: var(--text);
+    text-align: start;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+  }
+  .garage-vehicle-list button[aria-pressed='true'], .garage-vehicle-list button:hover { border-color: color-mix(in srgb, var(--primary) 20%, var(--line)); background: var(--primary-soft); }
+  .garage-vehicle-list button[aria-pressed='true'] { color: var(--primary); }
+  .garage-vehicle-list button strong, .garage-vehicle-list button small { display: block; line-height: 1.4; overflow-wrap: anywhere; }
+  .garage-vehicle-list button strong { font-size: 12px; font-weight: 670; }
+  .garage-vehicle-list button small { margin-top: 3px; color: var(--muted); font-size: 10px; }
+  .garage-vehicle-list button > .ui-icon { width: 13px; height: 13px; color: var(--muted); }
+  .garage-selector-icon, .garage-stat > span, .garage-expense-icon {
+    display: grid;
+    place-items: center;
+    width: 29px;
+    height: 29px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: var(--surface-soft);
+    color: var(--primary);
+  }
+  .garage-selector-icon .ui-icon, .garage-stat > span .ui-icon, .garage-expense-icon .ui-icon { width: 16px; height: 16px; }
+  .garage-main { min-width: 0; display: grid; gap: 11px; }
+
+  .garage-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 192px;
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 15px;
+    padding: clamp(16px, 2.2vw, 26px);
+    border: 1px solid #314856;
+    border-radius: 17px;
+    background: radial-gradient(ellipse at 90% 15%, #244e63, transparent 56%), linear-gradient(130deg,#101d32,#152936 72%,#142d39);
+    color: #f4fbff;
+  }
+  .garage-hero.has-garage-photo { min-height: 200px; }
+  .garage-hero.has-plate {
+    grid-template-columns: minmax(0,1fr) minmax(0,min(42%,258px));
+    grid-template-areas: "title plate" "facts plate" "actions plate";
+    column-gap: clamp(8px,2vw,24px);
+  }
+  .garage-hero.has-plate > .garage-hero-copy { grid-area: title; }
+  .garage-hero.has-plate > .garage-facts { grid-area: facts; }
+  .garage-hero.has-plate > .garage-hero-actions { grid-area: actions; }
+  .garage-hero.has-garage-photo::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, #101d2f 2%, #101d2f 33%, rgb(13 27 43 / .94) 41%, rgb(13 26 43 / .26) 65%, rgb(13 26 43 / .05)), url('./vehicle-garage.webp?v=20261207.4') right 61% / 67% auto no-repeat;
+  }
+  .garage-hero-copy { min-width: 0; position: relative; }
+  .garage-hero-type { display: inline-flex; width: fit-content; padding: 4px 8px; border: 1px solid rgb(169 226 217 / .3); border-radius: 99px; background: rgb(85 163 156 / .15); color: #c4f0e5; font-size: 11px; }
+  .garage-hero h2 { margin: 6px 0 0; color: #f4fbff; font-size: clamp(20px, 2.75vw, 36px); line-height: 1.16; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  .garage-hero p { margin: 7px 0 0; color: #b3c8d4; font-size: 12px; }
+  .garage-plate-wrap {
+    grid-area: plate;
+    align-self: center;
+    justify-self: end;
+    width: 100%;
+    container-type: inline-size;
+  }
+  .garage-plate-wrap:has([data-plate-style='shanghai-ebike']) { max-width: 199px; }
+  .garage-plate {
+    --plate-face: linear-gradient(150deg,#155cbe,#123f97 72%,#123881);
+    --plate-ink: #f9fcff;
+    --plate-line: rgb(245 250 255 / .92);
+    --plate-rim: #a3c0ed;
+    --plate-ratio: 44 / 14;
+    display: grid;
+    position: relative;
+    isolation: isolate;
+    align-items: center;
+    aspect-ratio: var(--plate-ratio);
+    padding: 6% 4%;
+    border: 1px solid var(--plate-rim);
+    border-radius: clamp(4px,2.7cqi,8px);
+    background: var(--plate-face);
+    color: var(--plate-ink);
+    box-shadow: 0 1px 1px rgb(251 252 255 / .3) inset, 0 2px 0 rgb(4 10 23 / .6), 0 9px 16px rgb(4 10 23 / .35);
+  }
+  .garage-plate::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 4%;
+    border: max(1px,.65cqi) solid var(--plate-line);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .garage-plate::after {
+    content: '';
+    position: absolute;
+    inset: 7% 0 auto;
+    height: max(2px,1.45cqi);
+    background: radial-gradient(circle at 16% 50%,#e2ebf3 0 .43cqi,#344452 .52cqi .69cqi,transparent .78cqi),
+      radial-gradient(circle at 84% 50%,#e2ebf3 0 .43cqi,#344452 .52cqi .69cqi,transparent .78cqi);
+    pointer-events: none;
+  }
+  .garage-plate-content { display: grid; justify-items: center; min-width: 0; }
+  .garage-plate-number {
+    display: flex;
+    align-items: center;
+    gap: .26em;
+    max-width: 100%;
+    color: inherit;
+    font: 700 clamp(12px,14.1cqi,37px)/1 "DIN Alternate","Arial Narrow","Arial","PingFang SC",sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .055em;
+    text-shadow: 0 1px 0 rgb(0 0 0 / .2);
+  }
+  .garage-plate-number.is-unformatted {
+    display: block;
+    font-size: clamp(12px,9.8cqi,24px);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  .garage-plate-divider { width: .16em; height: .16em; border-radius: 50%; background: currentColor; }
+  .garage-plate[data-plate-style='shanghai-ebike'] {
+    --plate-face: linear-gradient(153deg,#1274c9,#0b5ab8 72%,#064892);
+    --plate-line: rgb(164 217 250 / .62);
+    --plate-rim: #84b9e6;
+    --plate-ratio: 2.12;
+  }
+  .garage-plate[data-plate-style='shanghai-ebike'] .garage-plate-content { gap: .8cqi; padding-top: 1cqi; }
+  .garage-plate-heading { font-size: clamp(8px,6.6cqi,13px); line-height: 1.18; font-weight: 700; letter-spacing: .13em; }
+  .garage-plate[data-plate-style='shanghai-ebike'] .garage-plate-number:not(.is-unformatted) { font-size: clamp(13px,15.8cqi,32px); }
+  .garage-plate[data-plate-style='car-green'] {
+    --plate-face: linear-gradient(180deg,#f1f6ea 3%,#d7edbd 54%,#84c373 100%);
+    --plate-ink: #121e19;
+    --plate-line: rgb(22 69 44 / .75);
+    --plate-rim: #b6d6b3;
+    --plate-ratio: 48 / 14;
+  }
+  .garage-plate[data-plate-style='car-green'] .garage-plate-number { gap: .18em; text-shadow: 0 1px 0 rgb(255 255 255 / .54); }
+  .garage-plate[data-plate-style='car-green'] .garage-plate-divider {
+    width: .52em;
+    height: .52em;
+    background: #287d4c;
+    display: grid;
+    place-items: center;
+  }
+  .garage-plate[data-plate-style='car-green'] .garage-plate-divider::after {
+    content: '';
+    width: 65%;
+    height: 75%;
+    background: #f2e58a;
+    clip-path: polygon(60% 0,8% 57%,49% 57%,40% 100%,92% 42%,55% 42%);
+  }
+  .garage-plate[data-plate-style='plain'] {
+    --plate-face: linear-gradient(150deg,#263d4e,#1d3241);
+    --plate-ink: #eef7fd;
+    --plate-line: transparent;
+    --plate-rim: #567384;
+    aspect-ratio: auto;
+    min-height: 44px;
+  }
+  .garage-plate[data-plate-style='plain']::after { display: none; }
+  .garage-hero-mark { position: absolute; z-index: -1; inset-inline-end: 7%; inset-block-start: 15%; color: rgb(166 220 228 / .17); transform: rotate(-9deg); }
+  .garage-hero-mark .ui-icon { width: clamp(104px, 21vw, 220px); height: clamp(104px, 21vw, 220px); stroke-width: .8; }
+  .garage-hero.has-garage-photo .garage-hero-mark { display: none; }
+  .garage-facts { display: flex; flex-wrap: wrap; gap: 9px clamp(12px, 1.8vw, 22px); margin: 0; }
+  .garage-facts > div { min-width: 0; }
+  .garage-facts dt { color: #b2c5d0; font-size: 10px; }
+  .garage-facts dd { margin: 3px 0 0; color: #edf9fc; font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .garage-hero-actions { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  #view-vehicles .garage-hero-actions button { display: inline-flex; align-items: center; gap: 4px; min-height: 35px; padding: 5px 9px; font-size: 12px; box-shadow: none; }
+  #view-vehicles .garage-hero-actions .primary-button { color: #112a2c; border-color: transparent; background: #b3e9d9; }
+  #view-vehicles .garage-hero-actions .secondary-button { color: #f2fdff; border-color: rgb(185 222 232 / .32); background: rgb(16 37 52 / .66); }
+  #view-vehicles .garage-hero-actions button:hover { filter: brightness(1.13); }
+  .garage-onboarding { min-height: 205px; }
+
+  .garage-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  #view-vehicles .garage-stat { min-width: 0; display: flex; align-items: start; gap: 8px; margin: 0; padding: 10px; }
+  .garage-stat > div { min-width: 0; }
+  .garage-stat small, .garage-stat p { display: block; margin: 0; color: var(--muted); font-size: 10px; }
+  .garage-stat strong { display: block; margin: 4px 0; color: var(--text); font-size: clamp(14px, 1.7vw, 21px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  #view-vehicles .garage-notes { padding: 8px 12px; }
+  .garage-notes summary { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; color: var(--primary); font-size: 12px; font-weight: 650; cursor: pointer; }
+  .garage-notes summary::-webkit-details-marker { display: none; }
+  .garage-notes summary::after { content: '⌄'; color: var(--muted); }
+  .garage-notes[open] summary::after { transform: rotate(180deg); }
+  .garage-notes summary .ui-icon { width: 15px; height: 15px; }
+  .garage-notes p { margin: 5px 0 3px; color: var(--text-soft); font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  .garage-costs { display: grid; grid-template-columns: minmax(0,1.7fr) minmax(175px,1fr); align-items: start; gap: 9px; }
+  #view-vehicles :is(.garage-expenses,.garage-breakdown) { min-width: 0; margin: 0; padding: 0; }
+  .garage-panel-heading { flex-wrap: wrap; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+  .garage-panel-heading h3 { margin: 0; color: var(--text); font-size: 14px; }
+  .garage-panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .garage-periods { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }
+  .garage-periods button { min-height: 27px; padding: 3px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: 11px; white-space: nowrap; }
+  .garage-periods button[aria-pressed='true'] { border-color: var(--line); background: var(--surface); color: var(--primary); font-weight: 700; }
+  .garage-expense-list, .garage-breakdown ul { margin: 0; padding: 0; list-style: none; }
+  .garage-expense-list > li + li { border-top: 1px solid var(--line); }
+  .garage-expense-row { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(45px,auto) 12px; gap: 7px; align-items: center; min-height: 51px; padding: 6px 10px; border: 0; background: transparent; text-align: start; color: var(--text); }
+  .garage-expense-row:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+  .garage-expense-row:focus-visible { outline-offset: -2px; }
+  .garage-expense-row b { max-width: 100px; font-size: 12px; text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .garage-expense-row > .ui-icon { width: 13px; height: 13px; color: var(--muted); }
+  .garage-expense-text strong, .garage-expense-text small { display: block; overflow-wrap: anywhere; }
+  .garage-expense-text strong { font-size: 12px; }
+  .garage-expense-text small { margin-top: 3px; color: var(--muted); font-size: 10px; }
+  .garage-expense-caption, .garage-breakdown-empty { margin: 0; padding: 8px 12px 10px; color: var(--muted); font-size: 11px; }
+  .garage-expense-caption { border-top: 1px solid var(--line); }
+  .garage-expense-empty { padding: 13px; }
+  .garage-expense-empty p { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+  .garage-breakdown ul { display: grid; gap: 10px; padding: 11px 12px 14px; }
+  .garage-breakdown li > div { display: flex; justify-content: space-between; gap: 5px; margin-bottom: 5px; color: var(--text); font-size: 12px; }
+  .garage-breakdown strong { text-align: end; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .garage-bar { display: block; height: 5px; overflow: hidden; border-radius: 20px; background: var(--surface-soft); }
+  .garage-bar i { display: block; height: 100%; border-radius: 20px; background: var(--primary); }
+  .garage-breakdown li[data-cost-type='maintenance'] .garage-bar i { background: var(--cyan); }
+  .garage-breakdown li[data-cost-type='insurance'] .garage-bar i { background: var(--purple); }
+
+  #life-dialog:is([data-life-type='vehicle'],[data-life-type='vehicleCost']) { width: min(600px, calc(100% - 24px)); }
+  #life-dialog:is([data-life-type='vehicle'],[data-life-type='vehicleCost']) #life-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; }
+  .garage-edit-section { min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-soft); }
+  .garage-edit-section h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: var(--text); font-size: 13px; }
+  .garage-edit-section .ui-icon { width: 15px; height: 15px; color: var(--primary); }
+  .garage-edit-section .form-grid { gap: 10px 12px; }
+  .garage-edit-section .form-grid :is(input,select) { min-height: 40px; padding-block: 7px; }
+}
+
+@media screen and (max-width: 1080px) { .garage-costs { grid-template-columns: minmax(0,1fr); } }
+@media screen and (max-width: 790px) {
+  .garage-workspace { grid-template-columns: minmax(0,1fr); gap: 8px; }
+  #view-vehicles .garage-sidebar { padding: 7px; }
+  .garage-sidebar header { padding: 0 3px; }
+  .garage-vehicle-list { display: flex; overflow: auto; scrollbar-width: thin; margin-top: 5px; }
+  .garage-vehicle-list button { flex: 0 0 auto; width: max-content; max-width: min(68vw,230px); }
+  .garage-vehicle-list button > .ui-icon { display: none; }
+  .garage-hero, .garage-hero.has-garage-photo { min-height: 168px; padding: 13px; gap: 11px; }
+  .garage-hero.has-plate {
+    grid-template-columns: minmax(0,1fr) minmax(0,min(45%,210px));
+    grid-template-areas: "title plate" "facts facts" "actions actions";
+  }
+  .garage-hero.has-garage-photo::before { background-size: auto, auto 146%; background-position: center, right 60%; }
+  .garage-hero h2 { font-size: clamp(18px,5.1vw,24px); }
+  .garage-main { gap: 8px; }
+  .garage-stats { gap: 5px; }
+  #view-vehicles .garage-stat { padding: 7px 6px; }
+  .garage-stat > span { display: none; }
+  .garage-expense-row b { max-width: 75px; }
+  #life-dialog:is([data-life-type='vehicle'],[data-life-type='vehicleCost']) { inset: auto 0 0; width: 100%; max-width: 100%; max-height: 90dvh; margin: 0; border-radius: 20px 20px 0 0; }
+}
+@media screen and (min-width: 360px) and (max-width: 560px) {
+  .garage-edit-section .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .garage-edit-section .form-grid :is(input,select) { min-width: 0; }
+}

@@ -1,0 +1,38 @@
+@media screen {
+  .quick-entry {
+    margin: 0 0 15px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: linear-gradient(140deg,var(--glass-shine),transparent 76%),var(--surface-soft);
+    box-shadow: var(--glass-rim);
+  }
+  .quick-entry summary {
+    display: flex; align-items: center; gap: 8px; min-height: 42px;
+    padding: 9px 13px; cursor: pointer; color: var(--primary); font-size: 13px; font-weight: 650;
+  }
+  .quick-entry summary::-webkit-details-marker { display:none; }
+  .quick-entry summary::after { content:'+'; margin-inline-start:auto; font-size:16px; line-height:1; }
+  .quick-entry[open] summary::after { content:'−'; }
+  .quick-entry-summary-detail { color:var(--muted); font-size:11px; font-weight:500; }
+  .quick-entry-input { display:flex; gap:8px; margin:0 12px 9px; }
+  .quick-entry-input input {
+    flex:1; min-width:0; border:1px solid var(--line-strong); border-radius:var(--radius-control);
+    background:var(--surface); color:var(--text); padding:8px 10px; min-height:40px;
+  }
+  .quick-entry-input button { flex:none; white-space:nowrap; }
+  .quick-entry-examples { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px; }
+  .quick-entry-examples button {
+    border:1px solid var(--line); border-radius:var(--radius-pill); background:var(--surface);
+    color:var(--text-soft); padding:4px 9px; min-height:28px; font-size:11px;
+  }
+  .quick-entry-examples button:hover { background:var(--primary-soft); color:var(--primary); }
+  .quick-entry-help,.quick-entry .form-error { padding:0 12px; margin:7px 0 10px; color:var(--muted); font-size:11px; }
+  .quick-entry .form-error { color:var(--red); }
+  .quick-entry .form-error:empty { display:none; }
+  .quick-entry-status { margin:0 0 12px; padding:8px 11px; border-radius:10px; color:var(--primary); background:var(--primary-soft); font-size:12px; }
+}
+@media screen and (max-width: 768px) {
+  .quick-entry-input input { font-size:16px; }
+  .quick-entry-input .primary-button { padding-inline:9px; }
+  .quick-entry-examples button { min-height:32px; }
+}

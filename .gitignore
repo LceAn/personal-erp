@@ -1,0 +1,19 @@
+# 运行数据：账本、会话、上传附件都不该进仓库
+data/
+backups/
+*.sqlite
+*.sqlite-journal
+
+# 依赖与构建产物
+node_modules/
+dist/
+*.log
+
+# 本地环境
+.env
+.env.*
+!.env.example
+
+# 系统文件
+.DS_Store
+Thumbs.db

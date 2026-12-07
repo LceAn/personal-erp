@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: 单元与接口测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 领域模型 + 接口测试
+        run: npm run test:all
+
+      # 浏览器探针（scripts/probe-*.mjs）需要启动服务与 Chromium，耗时较长，
+      # 放在本地 npm run probe 跑；这里只保证「装得上、测得过、能启动」。
+      - name: 冒烟：服务能起来并响应健康检查
+        run: |
+          ERP_DATA_FILE="$RUNNER_TEMP/state.json" PORT=4173 node server/index.js &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/api/health > /dev/null; then
+              echo "健康检查通过"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "服务未在 30 秒内就绪"
+          exit 1

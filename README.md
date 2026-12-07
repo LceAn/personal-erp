@@ -6,6 +6,8 @@
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases)
+[![CI](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml)
+[![Docker](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-2f7d5b)
 ![Docker](https://img.shields.io/badge/docker-compose-2f7d5b)
 
@@ -70,19 +72,39 @@ Personal ERP 把这些放进同一份数据里，用同一套投影计算，避�
 
 ### Docker（推荐）
 
+镜像已发布在 GHCR（linux/amd64 与 linux/arm64 多架构），不用克隆代码：
+
+```bash
+docker run -d --name personal-erp \
+  -p 4173:4173 \
+  -v erp-data:/app/data \
+  --restart unless-stopped \
+  ghcr.io/lcean/personal-erp:latest
+```
+
+打开 <http://localhost:4173>，首次访问注册管理员账号即可。
+
+或者用 compose（仓库里的 `docker-compose.yml` 已经指向这个镜像）：
+
 ```bash
 git clone https://github.com/LceAn/personal-erp.git
 cd personal-erp
 docker compose up -d
 ```
 
-打开 <http://localhost:4173>，首次访问注册管理员账号即可。
-
-数据保存在名为 `erp-data` 的卷里。想换成宿主机目录：
+数据保存在 `erp-data` 卷里。想换成宿主机目录（方便备份）：
 
 ```yaml
 volumes:
   - ./data:/app/data
+```
+
+想自己构建镜像，把 compose 里的 `image:` 换成 `build: .`，再 `docker compose up -d --build`。
+
+固定版本而不是跟 `latest`：
+
+```bash
+docker pull ghcr.io/lcean/personal-erp:1.59.4
 ```
 
 ### 从源码运行

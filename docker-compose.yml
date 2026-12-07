@@ -1,6 +1,9 @@
 services:
   personal-erp:
-    build: .
+    # 默认拉预构建镜像（linux/amd64 与 linux/arm64）
+    # 想自己构建：注释掉 image，取消 build 注释后 docker compose up -d --build
+    image: ghcr.io/lcean/personal-erp:latest
+    # build: .
     container_name: personal-erp
     restart: unless-stopped
     ports:
@@ -9,9 +12,10 @@ services:
       - erp-data:/app/data
     environment:
       - ERP_SESSION_TTL_DAYS=30
-      # 如需 MySQL，取消下方注释并填入 NAS 上的 MySQL 地址
+      # 只想本机访问：把上面的端口改成 "127.0.0.1:4173:4173"
+      # 如需 MySQL，取消下方注释并填入数据库地址
       # - ERP_STORAGE=mysql
-      # - MYSQL_HOST=192.168.x.x
+      # - MYSQL_HOST=127.0.0.1
       # - MYSQL_DATABASE=personal_erp
       # - MYSQL_USER=erp
       # - MYSQL_PASSWORD=change-me

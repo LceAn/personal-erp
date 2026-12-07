@@ -4,7 +4,7 @@
 
 一个不依赖云服务的家庭账本：浏览器打开即用，数据存在你自己的机器上。
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-2f7d5b.svg)](LICENSE)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-2f7d5b)
 ![Docker](https://img.shields.io/badge/docker-compose-2f7d5b)
 
@@ -184,4 +184,6 @@ PROBE_ONLY=network,statement npm run probe
 
 ## License
 
-[MIT](LICENSE) © 2026 LceAn
+[GNU Affero General Public License v3.0](LICENSE) © 2026 LceAn
+
+这是一个 **copyleft** 协议：你可以自由使用、修改和自托管，但如果把本程序（或修改版）作为网络服务提供给他人使用，必须向这些使用者提供完整的对应源代码。个人自用不受额外约束。

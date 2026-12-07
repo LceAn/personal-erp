@@ -5,6 +5,7 @@
 一个不依赖云服务的家庭账本：浏览器打开即用，数据存在你自己的机器上。
 
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases)
 ![Node](https://img.shields.io/badge/node-%E2%89%A522-2f7d5b)
 ![Docker](https://img.shields.io/badge/docker-compose-2f7d5b)
 

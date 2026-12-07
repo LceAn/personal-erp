@@ -31,7 +31,7 @@ const REGISTER = process.argv.includes("--register");
 const VIEWPORT = arg("viewport", "desktop") === "mobile" ? { width: 390, height: 844 } : { width: 1440, height: 1000 };
 const LIMIT_PER_ROUTE = Number(arg("limit", "8"));
 
-const browser = await chromium.launch({ });
+const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
 const page = await context.newPage();
 if (USER) {

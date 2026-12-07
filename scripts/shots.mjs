@@ -16,7 +16,6 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const PLAYWRIGHT_CORE = process.env.PLAYWRIGHT_MODULE || "playwright-core";
-const CHROME = process.env.CHROMIUM_PATH;
 
 const { chromium } = require(PLAYWRIGHT_CORE);
 

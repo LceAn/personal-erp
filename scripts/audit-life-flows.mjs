@@ -39,7 +39,7 @@ const MODULES = [
   { route: "hobbies", label: "兴趣爱好", action: /新增兴趣/ },
 ];
 
-const browser = await chromium.launch({ });
+const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 if (USER) {

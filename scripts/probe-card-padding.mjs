@@ -45,7 +45,7 @@ function collectPaddingRules(source) {
 }
 
 const declared = collectPaddingRules(css);
-const browser = await chromium.launch({ });
+const browser = await chromium.launch();
 const findings = new Map(); // key: selector+prop -> { declared, rendered:Set }
 
 for (const vp of VIEWPORTS) {

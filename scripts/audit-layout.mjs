@@ -7,7 +7,6 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
-const CHROME = process.env.CHROMIUM_PATH;
 
 // 视图清单从 index.html 解析，避免产品扩到 34 个视图后还在审 13 个。
 const ROUTES = (() => {

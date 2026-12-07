@@ -26,7 +26,7 @@ const USER = arg("user", process.env.AUDIT_USER || "");
 const PASSWORD = arg("password", process.env.AUDIT_PASSWORD || "");
 const REGISTER = process.argv.includes("--register");
 
-const browser = await chromium.launch({ });
+const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 if (USER) {

@@ -8,6 +8,7 @@
 //   ERP_DATA_FILE=/tmp/fr-research/data/state.json PORT=4179 node server/index.js &
 //   BASE=http://127.0.0.1:4179 node scripts/research-firstrun.mjs
 import { createRequire } from "node:module";
+import { homedir } from "node:os";
 import { mkdir, writeFile } from "node:fs/promises";
 
 const require = createRequire(import.meta.url);
@@ -16,13 +17,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core")
 const BASE = process.env.BASE || "http://127.0.0.1:4179";
 const OUT = process.env.OUT || "/tmp/fr-research";
 const SHOTS = `${OUT}/shots`;
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
 await mkdir(SHOTS, { recursive: true });
 
 const stamp = Date.now().toString().slice(-6);
 const USER = { username: `firstrun${stamp}`, password: "FirstRun!2026", displayName: "首次体验" };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 

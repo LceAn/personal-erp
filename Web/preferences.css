@@ -1,39 +1,4 @@
-/* 侧边栏版本、快捷键设置与错误诊断：都是「关于产品本身」的界面元素 */
-
-/* 侧边栏底部：版本号非常轻，只在需要报版本时会去找。
-   关于入口收成版本号旁的圆圈感叹号——比在设置页里多一个「关于与指南」分区更省一层。 */
-.sidebar-version-row { display: flex; align-items: center; gap: 5px; margin: 6px 10px 0; min-width: 0; }
-.sidebar-version {
-  margin: 0;
-  color: var(--muted);
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 22px 的圆形图标按钮：目标区域比字形大，鼠标不必精确到 1px。 */
-.sidebar-version-info {
-  flex: 0 0 auto;
-  display: grid;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  color: var(--muted);
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-  transition: color .15s ease, background .15s ease;
-}
-.sidebar-version-info:hover { color: var(--primary); background: var(--primary-soft); }
-/* 当前在关于页时保持点亮，与齿轮同语义（hover 只是过渡态）。 */
-.sidebar-version-info.active { color: var(--primary); background: var(--primary-soft); }
-.sidebar-version-info svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-/* 折叠态只留图标（版本号文字放不下），入口仍然可达。 */
-.sidebar-collapsed .sidebar-version-row { justify-content: center; margin-inline: 0; }
-.sidebar-collapsed .sidebar-version { display: none; }
+/* 快捷键设置与错误诊断 */
 
 /* 「更多（全部功能）」与设置同处底部常驻区 */
 .nav-more small {

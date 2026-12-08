@@ -839,3 +839,35 @@ test("asset opening inventory and valuations use authenticated serialized writes
   const blocked=await fetch(`${context.baseURL}/api/record`,{method:"POST",headers:{"content-type":"application/json",cookie:sessionCookieOf(other)},body:JSON.stringify({recordType:"assetValuation",possessionID:"owned",date:"2026-10-01",value:1})});
   assert.equal(blocked.status,422);
 });
+
+test('profile avatars are private, durable, and scoped to the signed-in member', async t => {
+  const context = await runningRuntime();
+  t.after(() => closeRuntime(context));
+  const request = (path, options) => fetch(context.baseURL + path, options);
+  const register = async username => {
+    const response = await request('/api/auth/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password: 'avatar-fixture-29' }),
+    });
+    assert.equal(response.status, 200);
+    return { cookie: sessionCookieOf(response), user: (await response.json()).user };
+  };
+  const put = (cookie, avatar, userId) => request('/api/auth/avatar', {
+    method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ avatar, userId }),
+  });
+  const get = cookie => request('/api/auth/avatar', { headers: { cookie } });
+  const owner = await register('avatar_owner');
+  const member = await register('avatar_member');
+  assert.equal((await request('/api/auth/avatar')).status, 401);
+  assert.equal((await put(owner.cookie, 'data:image/svg+xml;base64,Zm9v')).status, 422);
+  assert.equal((await put(owner.cookie, 'https://example.com/avatar.jpg')).status, 422);
+  assert.equal((await put(owner.cookie, 'cat', member.user.id)).status, 200);
+  const saved = await get(owner.cookie);
+  assert.match(saved.headers.get('cache-control'), /private, no-store/);
+  assert.deepEqual(await saved.json(), { avatar: 'cat' });
+  assert.deepEqual(await (await get(member.cookie)).json(), { avatar: '' });
+  const auth = new MultiUserJsonStore({ directory: context.directory });
+  await auth.init();
+  assert.equal(await auth.getAvatar(owner.user.id), 'cat');
+  assert.equal((await put(owner.cookie, '')).status, 200);
+  assert.deepEqual(await (await get(owner.cookie)).json(), { avatar: '' });
+});

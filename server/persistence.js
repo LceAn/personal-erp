@@ -238,6 +238,7 @@ const USER_MIGRATIONS = [
   "ALTER TABLE erp_user ADD COLUMN last_login_at TIMESTAMP NULL",
   "ALTER TABLE erp_user ADD COLUMN shared_ledger TINYINT(1) NOT NULL DEFAULT 0",
   "ALTER TABLE erp_user ADD COLUMN shared_role VARCHAR(16) NOT NULL DEFAULT ''",
+  "ALTER TABLE erp_user ADD COLUMN profile_avatar MEDIUMTEXT NULL",
 ];
 
 const SESSION_DDL = `CREATE TABLE IF NOT EXISTS erp_session (
@@ -360,6 +361,7 @@ export class MultiUserJsonStore {
     this.stateStores = new Map();
     this.initializedStores = new Set();
     this.authQueue = Promise.resolve();
+    this.usersWriteQueue = Promise.resolve();
   }
 
   async init() {
@@ -385,10 +387,13 @@ export class MultiUserJsonStore {
       oldest.role = "admin";
       await this.persistUsers();
     }
+    return this;
   }
 
   persistUsers() {
-    return atomicWriteJSON(this.usersFile, { users: this.users });
+    const operation = this.usersWriteQueue.then(() => writePrivateStorageJSON(this.usersFile, { users: this.users }));
+    this.usersWriteQueue = operation.catch(() => {});
+    return operation;
   }
 
   persistSessions() {
@@ -541,6 +546,23 @@ export class MultiUserJsonStore {
     stored.displayName = String(displayName || "").trim().slice(0, 64) || stored.username;
     await this.persistUsers();
     return toPublicUser(stored);
+  }
+
+  getAvatar(userID) {
+    return this.users.find(item => item.id === userID)?.profileAvatar || "";
+  }
+
+  updateAvatar(userID, avatar) {
+    const operation = this.authQueue.then(async () => {
+      const stored = this.users.find(item => item.id === userID);
+      if (!stored) throw Object.assign(new Error("账户不存在"), { statusCode: 404 });
+      const previous = stored.profileAvatar;
+      stored.profileAvatar = avatar || null;
+      try { await this.persistUsers(); }
+      catch (error) { stored.profileAvatar = previous; throw error; }
+    });
+    this.authQueue = operation.catch(() => {});
+    return operation;
   }
 
   async deleteAccount(userID, password) {
@@ -850,6 +872,7 @@ export class MultiUserMySQLStore {
     if (Number(admins[0]?.total) === 0) {
       await this.pool.execute("UPDATE erp_user SET role = 'admin' ORDER BY created_at ASC LIMIT 1");
     }
+    return this;
   }
 
   async register({ username, password, displayName }) {
@@ -1045,6 +1068,16 @@ export class MultiUserMySQLStore {
     const [rows] = await this.pool.execute("SELECT id, username, display_name FROM erp_user WHERE id = ? LIMIT 1", [userID]);
     const row = rows[0];
     return { id: row.id, username: row.username, displayName: row.display_name || row.username };
+  }
+
+  async getAvatar(userID) {
+    const [rows] = await this.pool.execute("SELECT profile_avatar FROM erp_user WHERE id = ?", [userID]);
+    return rows[0]?.profile_avatar || "";
+  }
+
+  async updateAvatar(userID, avatar) {
+    const [result] = await this.pool.execute("UPDATE erp_user SET profile_avatar = ? WHERE id = ?", [avatar || null, userID]);
+    if (result.affectedRows === 0) throw Object.assign(new Error("账户不存在"), { statusCode: 404 });
   }
 
   async deleteAccount(userID, password) {
@@ -1304,6 +1337,7 @@ export async function createRuntimeFromEnv(env = process.env) {
   const settings = await readStorageSettings(env);
   if (settings.backend === "mysql") {
     const runtime = new MultiUserMySQLStore({ url: settings.url, host: settings.mysql.host, port: settings.mysql.port, user: settings.mysql.user, password: settings.mysql.password, database: settings.mysql.database, registrationEnabled, sessionTTLMs });
+    runtime.directory = dirname(resolve(env.ERP_DATA_FILE || "data/state.json"));
     await runtime.init();
     return runtime;
   }
@@ -1325,9 +1359,8 @@ export async function readStorageConfig(env = process.env) {
 
 export async function writeStorageConfig(config, env = process.env) {
   const file = storageConfigPath(env);
-  const { writeFile } = await import("node:fs/promises");
   await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify({ ...config, updatedAt: new Date().toISOString() }, null, 2), "utf8");
+  await writePrivateStorageJSON(file,{...config,updatedAt:new Date().toISOString()});
   return file;
 }
 
@@ -1341,39 +1374,33 @@ export async function readStorageSettings(env = process.env) {
     password: file?.mysql?.password ?? (env.MYSQL_PASSWORD || ""),
     database: file?.mysql?.database || env.MYSQL_DATABASE || "personal_erp",
   };
-  return { backend, url: file?.mysql?.url || env.DATABASE_URL, mysql, source: file ? "file" : "env" };
+  return { backend, url: file?.mysql ? file.mysql.url : env.DATABASE_URL, mysql, source: file ? "file" : "env" };
 }
 
 export function normalizeMySQLConfig(input = {}) {
   const host = String(input.host || "").trim();
   const user = String(input.user || "").trim();
   const database = String(input.database || "").trim();
-  const port = Number(input.port || 3306);
-  if (!host) throw Object.assign(new Error("请填写数据库主机"), { statusCode: 422 });
-  if (!user) throw Object.assign(new Error("请填写数据库用户名"), { statusCode: 422 });
-  if (!database) throw Object.assign(new Error("请填写数据库名"), { statusCode: 422 });
+  const port = Number(input.port ?? 3306);
+  if (!host || host.length>253 || /[\s/\\@?#]/u.test(host)) throw Object.assign(new Error("请填写有效的数据库主机名或 IP"), { statusCode: 422 });
+  if (!user || user.length>64 || /[\p{C}]/u.test(user)) throw Object.assign(new Error("请填写有效的数据库用户名"), { statusCode: 422 });
+  if (!database || [...database].length>64 || /[./\\\p{C}]/u.test(database) || ['mysql','information_schema','performance_schema','sys'].includes(database.toLowerCase()))
+    throw Object.assign(new Error("请填写家底册专用的数据库名"), { statusCode: 422 });
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Object.assign(new Error("端口必须在 1-65535 之间"), { statusCode: 422 });
   return { host, port, user, password: String(input.password ?? ""), database };
 }
 
-export async function testMySQLConnection(config) {
-  let mysql;
-  try { mysql = await import("mysql2/promise"); }
-  catch (_) { throw Object.assign(new Error("服务器未安装 mysql2 依赖，暂不能使用 MySQL 后端"), { statusCode: 500 }); }
-  const pool = mysql.createPool({ ...config, connectionLimit: 1, connectTimeout: 6000 });
-  try {
-    await pool.execute("SELECT 1");
-    let version = "";
-    try { const [rows] = await pool.execute("SELECT VERSION() AS version"); version = rows?.[0]?.version || ""; } catch (_) { /* 某些托管环境禁用 VERSION() */ }
-    return { ok: true, version };
-  } catch (error) {
-    const message = /ECONNREFUSED/.test(error.message) ? "连接被拒绝：请确认主机与端口，以及数据库允许远程连接"
-      : /ETIMEDOUT|ENOTFOUND/.test(error.message) ? "连接超时或主机不存在：请核对地址"
-      : /ER_ACCESS_DENIED/.test(error.message) ? "用户名或密码错误"
-      : /ER_BAD_DB_ERROR/.test(error.message) ? `数据库 ${config.database} 不存在：请先创建（可参考 server/schema.sql）`
-      : `连接失败：${error.message}`;
-    throw Object.assign(new Error(message), { statusCode: 422 });
-  } finally { await pool.end().catch(() => {}); }
+export async function writePrivateStorageJSON(path,value){
+  const temporary=path+'.tmp-'+randomUUID();
+  const handle=await open(temporary,'wx',0o600);
+  try{
+    try{await handle.writeFile(JSON.stringify(value)+'\n','utf8');await handle.sync();}
+    finally{await handle.close();}
+    await rename(temporary,path);
+  }catch(error){
+    await rm(temporary,{force:true}).catch(()=>{});
+    throw error;
+  }
 }
 
 // ── 全量导出 / 导入 / 一致性校验：切换后端的迁移通道 ──────────
@@ -1385,64 +1412,72 @@ function stableStringify(value) {
   return JSON.stringify(value) ?? "null";
 }
 
-function publicUserForExport(user) {
-  // lastLoginAt 在迁移瞬间必然漂移，校验时忽略；其余字段必须逐字一致。
-  const { lastLoginAt, ...rest } = user;
-  return rest;
-}
+const isoSecond=value=>{
+  const timestamp=typeof value==='number'?value*1000:Date.parse(value||'');
+  return Number.isFinite(timestamp)?new Date(Math.floor(timestamp/1000)*1000).toISOString():null;
+};
+const migrationUser=user=>({
+  id:user.id,username:user.username,passwordHash:user.passwordHash,displayName:user.displayName||user.username,
+  role:user.role||'member',disabled:Boolean(user.disabled),createdAt:isoSecond(user.createdAt),lastLoginAt:isoSecond(user.lastLoginAt),
+  sharedLedger:Boolean(user.sharedLedger),sharedRole:user.sharedLedger?(user.sharedRole==='read'?'read':'write'):'',
+  totpSecret:user.totpSecret||null,totpEnabled:Boolean(user.totpEnabled),backupCodes:user.backupCodes||[],
+  profileAvatar:user.profileAvatar||null,
+});
 
 export async function exportRuntimeData(runtime) {
-  if (runtime.name === "mysql") {
-    const [users] = await runtime.pool.execute("SELECT id, username, password_hash, display_name, role, disabled, created_at FROM erp_user ORDER BY created_at, id");
-    const [states] = await runtime.pool.execute("SELECT state_id, state_json FROM erp_state");
+  if(runtime.name==='mysql'){
+    const [users]=await runtime.pool.execute(`SELECT id,username,password_hash,display_name,role,disabled,shared_ledger,shared_role,
+      totp_secret,totp_enabled,backup_codes,profile_avatar,UNIX_TIMESTAMP(created_at) AS created_epoch,UNIX_TIMESTAMP(last_login_at) AS login_epoch FROM erp_user ORDER BY id`);
+    const [states]=await runtime.pool.execute('SELECT state_id,state_json FROM erp_state');
     return {
-      users: users.map(row => ({ id: row.id, username: row.username, passwordHash: row.password_hash, displayName: row.display_name || "", role: row.role || "member", disabled: row.disabled === 1, createdAt: new Date(row.created_at).toISOString(), sharedLedger: false })),
-      states: Object.fromEntries(states.map(row => [row.state_id, JSON.parse(row.state_json)])),
+      users:users.map(row=>migrationUser({id:row.id,username:row.username,passwordHash:row.password_hash,displayName:row.display_name,
+        role:row.role,disabled:row.disabled,createdAt:Number(row.created_epoch),lastLoginAt:row.login_epoch==null?null:Number(row.login_epoch),
+        sharedLedger:row.shared_ledger,sharedRole:row.shared_role,totpSecret:row.totp_secret,totpEnabled:row.totp_enabled,
+        backupCodes:row.backup_codes?JSON.parse(row.backup_codes):[],profileAvatar:row.profile_avatar})),
+      states:Object.fromEntries(states.map(row=>[row.state_id,typeof row.state_json==='string'?JSON.parse(row.state_json):row.state_json])),
     };
   }
-  const users = runtime.users.map(user => ({ id: user.id, username: user.username, passwordHash: user.passwordHash, displayName: user.displayName || "", role: user.role || "member", disabled: user.disabled === true, createdAt: user.createdAt || new Date().toISOString(), sharedLedger: user.sharedLedger === true }));
-  const states = {};
-  for (const user of runtime.users) {
-    const ledgerID = user.sharedLedger === true ? "shared" : user.id;
-    if (states[ledgerID] !== undefined) continue;
-    const file = join(runtime.directory, ledgerID === "shared" ? "state-shared.json" : `state-${ledgerID}.json`);
-    try { states[ledgerID] = JSON.parse(await readFile(file, "utf8")); } catch (_) { /* 尚无账本文件 */ }
+  const users=runtime.users.map(migrationUser),states={};
+  for(const user of users){
+    const ledgerID=user.sharedLedger?'shared':user.id;
+    if(Object.hasOwn(states,ledgerID))continue;
+    try{states[ledgerID]=JSON.parse(await readFile(join(runtime.directory,`state-${ledgerID}.json`),'utf8'));}
+    catch(error){if(error.code!=='ENOENT')throw new PersistenceError('无法读取待迁移账本',error);}
   }
-  return { users, states };
+  return {users,states};
 }
 
-export async function importRuntimeData(runtime, data) {
-  if (!Array.isArray(data.users) || typeof data.states !== "object" || data.states === null) throw Object.assign(new Error("迁移数据结构无效"), { statusCode: 500 });
-  if (runtime.name === "mysql") {
-    for (const user of data.users) {
-      const createdAt = String(user.createdAt || "").slice(0, 19).replace("T", " ") || new Date().toISOString().slice(0, 19).replace("T", " ");
+export async function importRuntimeData(runtime,data,{insertOnly=false}={}){
+  if(!Array.isArray(data.users)||!data.states||typeof data.states!=='object')throw new PersistenceError('迁移数据结构无效');
+  if(runtime.name==='mysql'){
+    const epoch=value=>value?Math.floor(Date.parse(value)/1000):null;
+    for(const entry of data.users){
+      const user=migrationUser(entry);
       await runtime.pool.execute(
-        "INSERT INTO erp_user (id, username, password_hash, display_name, role, disabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), display_name = VALUES(display_name), role = VALUES(role), disabled = VALUES(disabled)",
-        [user.id, user.username, user.passwordHash, user.displayName || "", user.role || "member", user.disabled ? 1 : 0, createdAt],
+        `INSERT INTO erp_user (id,username,password_hash,display_name,role,disabled,created_at,last_login_at,shared_ledger,shared_role,totp_secret,totp_enabled,backup_codes,profile_avatar)
+         VALUES (?,?,?,?,?,?,COALESCE(FROM_UNIXTIME(?),CURRENT_TIMESTAMP),FROM_UNIXTIME(?),?,?,?,?,?,?)`+
+        (insertOnly?'':' ON DUPLICATE KEY UPDATE password_hash=VALUES(password_hash),display_name=VALUES(display_name),role=VALUES(role),disabled=VALUES(disabled),last_login_at=VALUES(last_login_at),shared_ledger=VALUES(shared_ledger),shared_role=VALUES(shared_role),totp_secret=VALUES(totp_secret),totp_enabled=VALUES(totp_enabled),backup_codes=VALUES(backup_codes),profile_avatar=VALUES(profile_avatar)'),
+        [user.id,user.username,user.passwordHash,user.displayName,user.role,Number(user.disabled),epoch(user.createdAt),epoch(user.lastLoginAt),
+          Number(user.sharedLedger),user.sharedRole,user.totpSecret,Number(user.totpEnabled),JSON.stringify(user.backupCodes),user.profileAvatar]
       );
     }
-    for (const [stateID, state] of Object.entries(data.states)) {
-      await runtime.pool.execute("INSERT INTO erp_state (state_id, state_json) VALUES (?, ?) ON DUPLICATE KEY UPDATE state_json = VALUES(state_json)", [stateID, JSON.stringify(state)]);
+    for(const [id,state] of Object.entries(data.states)){
+      await runtime.pool.execute('INSERT INTO erp_state (state_id,state_json) VALUES (?,?)'+(insertOnly?'':' ON DUPLICATE KEY UPDATE state_json=VALUES(state_json)'),[id,JSON.stringify(state)]);
     }
     return;
   }
-  runtime.users = data.users.map(user => ({ id: user.id, username: user.username, passwordHash: user.passwordHash, displayName: user.displayName || "", role: user.role || "member", disabled: user.disabled === true, sharedLedger: user.sharedLedger === true, createdAt: user.createdAt || new Date().toISOString(), lastLoginAt: null }));
-  await runtime.persistUsers();
-  for (const [ledgerID, state] of Object.entries(data.states)) {
-    const file = join(runtime.directory, ledgerID === "shared" ? "state-shared.json" : `state-${ledgerID}.json`);
-    await atomicWriteJSON(file, state);
-  }
+  runtime.users=data.users.map(migrationUser);
+  await writePrivateStorageJSON(runtime.usersFile,{users:runtime.users});
+  for(const [id,state] of Object.entries(data.states))await writePrivateStorageJSON(join(runtime.directory,`state-${id}.json`),state);
 }
 
-export function verifyRuntimeData(expected, actual) {
-  const expectedUsers = expected.users.map(publicUserForExport).sort((a, b) => String(a.id).localeCompare(String(b.id)));
-  const actualUsers = actual.users.map(publicUserForExport).sort((a, b) => String(a.id).localeCompare(String(b.id)));
-  const usersMatch = stableStringify(expectedUsers) === stableStringify(actualUsers);
-  const expectedKeys = Object.keys(expected.states).sort();
-  const actualKeys = Object.keys(actual.states).sort();
-  const statesMatch = stableStringify(expectedKeys) === stableStringify(actualKeys) && expectedKeys.every(key => stableStringify(expected.states[key]) === stableStringify(actual.states[key]));
-  const mismatched = usersMatch ? expectedKeys.filter(key => stableStringify(expected.states[key]) !== stableStringify(actual.states[key])) : [];
-  return { ok: usersMatch && statesMatch, usersMatch, statesMatch, mismatchedStates: mismatched, userCount: actual.users.length, stateCount: actualKeys.length };
+export function verifyRuntimeData(expected,actual){
+  const users=data=>data.users.map(migrationUser).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const usersMatch=stableStringify(users(expected))===stableStringify(users(actual));
+  const expectedKeys=Object.keys(expected.states).sort(),actualKeys=Object.keys(actual.states).sort();
+  const mismatchedStates=expectedKeys.filter(key=>stableStringify(expected.states[key])!==stableStringify(actual.states[key]));
+  const statesMatch=stableStringify(expectedKeys)===stableStringify(actualKeys)&&!mismatchedStates.length;
+  return {ok:usersMatch&&statesMatch,usersMatch,statesMatch,mismatchedStates,userCount:actual.users.length,stateCount:actualKeys.length};
 }
 
 export async function createStoreFromEnv(env = process.env) {

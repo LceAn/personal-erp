@@ -31,12 +31,12 @@ test('every product destination restores its exact view and asset subpage',()=>{
   assert.equal(new Set(items.map(item=>item.id)).size,items.length);
   assert.deepEqual(new Set(items.map(item=>item.view)),new Set(Object.keys(WORKSPACE_VIEWS)));
   for(const item of items){const route=workspaceRoute(item.route);assert.equal(route.view,item.view);if(item.tab)assert.equal(route.context.tab,item.tab);}
-  for(const tab of ['overview','accounts','benefits','possessions','commitments','security'])assert.equal(items.filter(item=>item.view==='assets'&&item.tab===tab).length,1);
+  for(const tab of ['accounts','benefits','possessions','commitments','security'])assert.equal(items.filter(item=>item.view==='assets'&&item.tab===tab).length,1);
   assert.ok(!navigationDestinations().some(item=>item.view==='admin'));
 });
 test('feature search finds finance synonyms and requires all query words',()=>{
   const items=navigationDestinations();
-  for(const [query,id] of [['五险一金','security'],['固定收入','recurring'],['订阅会员','digital'],['微信','payments'],['steam','games'],['ＥＰＩＣ','games'],['公积金 比例','security']])assert.ok(items.filter(item=>navigationMatches(item,query)).some(item=>item.id===id),query);
+  for(const [query,id] of [['资产总览','dashboard'],['我的钱','dashboard'],['账户余额','accounts'],['五险一金','security'],['固定收入','recurring'],['订阅会员','digital'],['微信','payments'],['steam','games'],['ＥＰＩＣ','games'],['公积金 比例','security']])assert.ok(items.filter(item=>navigationMatches(item,query)).some(item=>item.id===id),query);
   assert.ok(!items.some(item=>navigationMatches(item,'公积金 不存在的词')));
   const ranked=items.filter(item=>navigationMatches(item,'五险一金')).sort((a,b)=>navigationSearchScore(b,'五险一金')-navigationSearchScore(a,'五险一金'));
   assert.equal(ranked[0].id,'security','specific social contributions outrank the broader income description');
@@ -56,7 +56,7 @@ test('subpage identity distinguishes reading position from date filters',()=>{
   assert.deepEqual(workspaceRoute('#settings?tab=data&section=statement').context,{tab:'integrations',section:'access'});
   assert.deepEqual(workspaceRoute('#settings?tab=notifications&section=channels').context,{tab:'notifications',section:'channels'});
   assert.equal(workspacePage('about',{tab:'changelog'}).title,'更新记录');
-  assert.equal(workspacePage('assets',{tab:'bad'}).title,'资产总览');
+  assert.equal(workspacePage('assets',{tab:'bad'}).title,'账户明细');
   assert.notEqual(workspaceSectionKey('assets',{tab:'security'}),workspaceSectionKey('assets',{tab:'accounts'}));
   assert.equal(workspaceSectionKey('assets',{tab:'security',month:'2026-10'}),workspaceSectionKey('assets',{tab:'security',month:'2026-11'}));
 });

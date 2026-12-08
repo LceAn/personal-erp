@@ -1,6 +1,6 @@
 // Published nationwide holiday blocks and compensatory workdays. These are
 // Shanghai calendar dates. Update each year after the official notice is issued.
-import {addFinanceDays} from './recurrence.js?v=20261207.4';
+import {addFinanceDays} from './recurrence.js?v=20261208.12';
 
 const schedules = {
   2022: {

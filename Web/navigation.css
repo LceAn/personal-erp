@@ -81,27 +81,7 @@
   body.sidebar-collapsed .sidebar :is(.sidebar-footer, .nav-list, .sidebar-persistent) { min-inline-size: 0; }
   body.sidebar-collapsed .sidebar .nav-more small { display: none; }
   body.sidebar-collapsed .sidebar .nav-more { justify-content: center; gap: 0; }
-  body.sidebar-collapsed .sidebar :is(.sidebar-user, .sidebar-version-row) { padding-inline: 0; justify-content: center; }
+  body.sidebar-collapsed .sidebar .sidebar-user { padding-inline: 0; justify-content: center; }
   body.sidebar-collapsed .sidebar .sidebar-user-info { flex: none; display: flex; padding: 3px; justify-content: center; gap: 0; }
-  body.sidebar-collapsed .sidebar .sidebar-version-info { margin-inline: 0; padding: 0; }
   body.sidebar-collapsed .sidebar .nav-item .nav-badge:not([hidden]) { display: inline-flex; }
 }
-
-/* 底部工具条放不下所有入口：新的五个视图收进一个「工具」弹层。
-   弹层用 fixed 定位（由 JS 按按钮位置算坐标），避免被侧栏 overflow 裁掉。 */
-.sidebar-tool-menu {
-  position: fixed; z-index: 120;
-  display: grid; gap: 2px; min-width: 172px; padding: 6px;
-  border: 1px solid var(--line); border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
-}
-.sidebar-tool-menu[hidden] { display: none; }
-.sidebar-tool-menu button {
-  display: flex; align-items: center; gap: 10px;
-  width: 100%; padding: 9px 10px; border: 0; border-radius: 8px;
-  background: none; color: var(--text-soft); font-size: 12.5px; text-align: left;
-}
-.sidebar-tool-menu button:hover { background: var(--surface-soft); color: var(--text); }
-.sidebar-tool-menu button.active { background: var(--primary-soft); color: var(--primary); }
-.sidebar-tool-menu svg { width: 16px; height: 16px; flex: none; }

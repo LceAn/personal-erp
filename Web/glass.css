@@ -3,22 +3,24 @@
 @media screen {
   :root {
     scroll-padding-top: 96px;
-    --bg: #f3f6f4;
-    --bg-elevated: #e9efeb;
-    --surface-soft: #f1f5f2;
-    --text: #16211c;
-    --text-soft: #3f4b45;
-    --muted: #6b7872;
-    --line: #e0e8e2;
+    --bg: #eef3f2;
+    --surface: #fbfcfc;
+    --surface-raised: #fff;
+    --bg-elevated: #e5eeeb;
+    --surface-soft: #f0f5f3;
+    --text: #112723;
+    --text-soft: #39534e;
+    --muted: #576d67;
+    --line: #dce7e3;
+    --line-strong: #bdcfcb;
     --radius-control: 10px;
     --radius-panel: 14px;
     --radius-card: 16px;
     --radius-overlay: 18px;
     --glass-radius: 18px;
-    /* 画布光晕换成同一族绿系 + 一点暖砂，避免和深绿品牌色打架 */
-    --canvas-light: rgb(173 214 197 / .50);
-    --canvas-cool: rgb(233 185 73 / .18);
-    --canvas-warm: rgb(203 226 214 / .55);
+    --canvas-light: rgb(174 215 205 / .58);
+    --canvas-cool: rgb(188 215 232 / .50);
+    --canvas-warm: rgb(203 226 214 / .15);
     --glass-opaque: #f8fafd;
     --glass-clear: rgb(247 251 255 / .66);
     --glass-dense: rgb(247 250 255 / .92);
@@ -32,27 +34,28 @@
     --glass-lens-ink: var(--primary);
     --action-ink: #fff;
     --action-fill: var(--primary-hover);
-    --worth-fill: #18374b;
-    --worth-lens: rgb(95 172 196 / .57);
+    --worth-fill: #113c3b;
+    --worth-lens: rgb(93 169 157 / .60);
   }
 
   :root[data-theme="dark"] {
-    --bg: #101923;
-    --bg-elevated: #1a2633;
-    --surface: #1e2a37;
-    --surface-soft: #1a2632;
-    --surface-raised: #283647;
-    --text: #f0f5fb;
-    --text-soft: #c6d2e0;
-    --muted: #a9b9cc;
-    --line: #334455;
-    --canvas-light: rgb(38 92 74 / .50);
-    --canvas-cool: rgb(122 92 28 / .26);
-    --canvas-warm: rgb(30 78 62 / .42);
+    --bg: #0e1b20;
+    --bg-elevated: #18292e;
+    --surface: #19292f;
+    --surface-soft: #213238;
+    --surface-raised: #273d45;
+    --text: #edf7f5;
+    --text-soft: #c1d3d4;
+    --muted: #9aafb3;
+    --line: #304950;
+    --line-strong: #4a616a;
+    --canvas-light: rgb(24 104 86 / .31);
+    --canvas-cool: rgb(29 81 107 / .34);
+    --canvas-warm: rgb(30 78 62 / .20);
     --glass-opaque: #223143;
-    --glass-clear: rgb(24 37 52 / .77);
-    --glass-dense: rgb(31 45 61 / .94);
-    --glass-panel: rgb(30 42 56 / .92);
+    --glass-clear: rgb(23 39 45 / .86);
+    --glass-dense: rgb(28 45 51 / .96);
+    --glass-panel: rgb(28 46 52 / .95);
     --glass-edge: rgb(181 207 231 / .21);
     --glass-rim: inset 0 1px 0 rgb(219 238 255 / .17), inset 0 -1px 0 rgb(3 9 17 / .31);
     --glass-shadow: 0 8px 32px rgb(0 5 16 / .31), 0 2px 5px rgb(0 5 16 / .24);
@@ -62,8 +65,8 @@
     --glass-lens-ink: color-mix(in srgb, var(--primary) 72%, var(--text));
     --action-ink: #152534;
     --action-fill: var(--primary);
-    --worth-fill: #162c42;
-    --worth-lens: rgb(48 123 152 / .64);
+    --worth-fill: #133739;
+    --worth-lens: rgb(42 118 118 / .66);
   }
 
   body,
@@ -187,10 +190,10 @@
   .budget-kpi, .insight-kpi, .hobby-kpi, .portfolio-kpi,
   .settings-nav,
   .feature-directory-groups .mobile-nav-category {
-    background-color: var(--glass-panel);
-    border-color: var(--glass-edge);
+    background-color: var(--surface);
+    border-color: var(--line);
     border-radius: var(--radius-card);
-    box-shadow: var(--glass-rim), var(--glass-panel-shadow);
+    box-shadow: var(--shadow-sm);
   }
   :root .card.net-worth-card {
     background:

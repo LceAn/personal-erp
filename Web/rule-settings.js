@@ -1,5 +1,5 @@
-import { BUILTIN_ASSISTANT_RULES, classificationKeyword, matchingClassificationRule } from './assistant-rules.js?v=20261207.4';
-import { EXPENSE_CATEGORIES } from './record-options.js?v=20261207.4';
+import { BUILTIN_ASSISTANT_RULES, classificationKeyword, matchingClassificationRule } from './assistant-rules.js?v=20261208.12';
+import { EXPENSE_CATEGORIES } from './record-options.js?v=20261208.12';
 
 const escape=value=>String(value??'').replace(/[&<>"']/gu,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const links={'':'自动识别',possession:'实物资产',membership:'订阅会员',none:'不建立档案'};

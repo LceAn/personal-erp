@@ -1,0 +1,53 @@
+#monthly-bell {
+  position:relative; display:grid; place-items:center; width:39px; height:39px; flex:none;
+  border:1px solid var(--line); border-radius:13px; color:var(--text-soft); cursor:pointer;
+  background:color-mix(in srgb,var(--surface-raised) 76%,transparent);
+}
+#monthly-bell:hover {color:var(--primary);background:var(--primary-soft)}
+#monthly-count:not([hidden]) {position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;line-height:1;font-size:11px;font-weight:720;color:white;background:#d83349;box-shadow:0 0 0 2px var(--surface);border-radius:20px}
+.mr-dialog {padding:0;width:min(570px,calc(100vw - 24px));max-width:none;max-height:88dvh;border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 80px #07272736;overflow:auto;color:var(--text);background:var(--surface-raised)}
+.mr-dialog::backdrop {background:#102a3138;backdrop-filter:blur(4px)}
+.mr-body,#monthly-config {padding:22px}
+#monthly-inbox {margin:86px max(14px,3vw) auto auto;width:min(495px,calc(100vw - 28px));max-height:calc(100dvh - 104px)}
+.mr-head,.mr-row,.mr-actions,.mr-links,.mr-strip {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mr-head {justify-content:space-between}
+.mr-head h2 {margin:0;font-size:19px;letter-spacing:-.02em}
+.mr-list {display:grid;gap:10px;margin:16px 0}
+.mr-row,.mr-strip {padding:16px;border:1px solid var(--line);border-radius:17px;background:var(--surface-soft);min-width:0}
+.mr-row>div:first-of-type,.mr-copy {flex:1 1 160px;min-width:0}
+.mr-row strong,.mr-strip strong {font-size:14px}
+.mr-symbol {width:38px;height:38px;display:grid;place-items:center;color:var(--primary);background:var(--primary-soft);border-radius:13px;flex:none}
+.mr-symbol svg {width:20px;height:20px}
+.mr-row p,.mr-clear {margin:5px 0;color:var(--text-soft);font-size:13px}
+.mr-row p b {font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.mr-clear {padding:20px;text-align:center}
+.mr-dialog a,.mr-strip a {color:var(--primary);text-decoration:none;font-size:13px;font-weight:600}
+.mr-dialog small,.mr-row small,.mr-copy small {display:block;margin:3px 0 0;font-size:12px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.mr-actions {justify-content:flex-end;gap:8px}
+.mr-actions button {min-height:35px;white-space:nowrap;font-size:13px}
+.mr-strip {background:color-mix(in srgb,var(--surface-raised) 82%,var(--primary-soft));padding:12px 16px;margin-bottom:14px}
+#asset-overview:has(.mr-strip)>.mr-strip {grid-column:1/-1;width:100%;margin:0}
+#monthly-board {margin-bottom:16px}
+#monthly-board .mr-list {grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));margin-bottom:0}
+#monthly-config fieldset {border:0;min-width:0;display:grid;gap:12px;padding:0;margin:16px 0 0}
+#monthly-config h3 {font-size:15px;margin:5px 0 0;display:flex;align-items:center;gap:10px}
+.mr-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mr-grid label,.mr-toggle {font-size:13px;font-weight:570;color:var(--text-soft);display:grid;gap:6px;min-width:0}
+.mr-grid :is(input,select) {width:100%;min-width:0;min-height:40px;color:var(--text);background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;padding:8px 10px;font:inherit}
+#monthly-config .mr-toggle {display:flex;align-items:center;padding:12px;border-radius:12px;background:var(--primary-soft);color:var(--primary)}
+.mr-toggle input {width:18px;height:18px;accent-color:var(--primary)}
+#monthly-error {margin:0;color:var(--red);font-size:13px}
+#monthly-error:empty {display:none}
+.mr-links {gap:16px}
+@media(max-width:650px){
+  #monthly-bell{width:33px;height:35px;border:0;background:none}
+  #monthly-bell svg{width:19px}
+  #monthly-count:not([hidden]){top:-1px;right:-1px;min-width:16px;height:16px;font-size:10px;box-shadow:0 0 0 1px var(--surface)}
+  .mr-body,#monthly-config {padding:16px}
+  .mr-row,.mr-strip {padding:12px}
+  .mr-row>.mr-actions,.mr-strip>.mr-actions {flex:1 1 100%;justify-content:flex-end}
+  .mr-strip>.mr-actions>.link-button {margin-right:auto}
+  #monthly-inbox {margin-top:73px}
+  .mr-grid :is(input,select) {font-size:16px;padding:6px}
+}
+@media(max-width:420px){.workspace-commands .workspace-sync-status {display:none}}

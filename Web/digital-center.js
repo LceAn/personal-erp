@@ -1,12 +1,12 @@
-import { digitalSnapshot } from './digital-model.js?v=20261207.4';
-import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261207.4';
-import { formatMoney } from './model.js?v=20261207.4';
-import { purchasePanel } from './purchase-views.js?v=20261207.4';
-import { uiIcon } from './icons.js?v=20261207.4';
-import { esc } from './life.js?v=20261207.4';
-import { phonePlans } from './phones.js?v=20261207.4';
+import { digitalSnapshot } from './digital-model.js?v=20261208.12';
+import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261208.12';
+import { formatMoney } from './model.js?v=20261208.12';
+import { purchasePanel } from './purchase-views.js?v=20261208.12';
+import { uiIcon } from './icons.js?v=20261208.12';
+import { esc } from './life.js?v=20261208.12';
+import { phonePlans } from './phones.js?v=20261208.12';
 
-import { workspaceHash } from './workspace.js?v=20261207.4';
+import { workspaceHash } from './workspace.js?v=20261208.12';
 
 const memberStates = {active:'使用中', paused:'已暂停', cancelled:'已取消'};
 const kindIcons = {cloud:'cloud',storage:'cloud',game:'game',ebook:'book',credit:'wallet',domain:'shield',course:'book'};

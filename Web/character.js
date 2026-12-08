@@ -1,7 +1,7 @@
-import {uiIcon} from './icons.js?v=20261207.4';
-import {inventoryIcon} from './inventory-icons.js?v=20261207.4';
-import {possessionValuation} from './model.js?v=20261207.4';
-import {CHARACTER_FRONT,mountCharacterModel} from './character-model.js?v=20261207.4';
+import {uiIcon} from './icons.js?v=20261208.12';
+import {inventoryIcon} from './inventory-icons.js?v=20261208.12';
+import {possessionValuation} from './model.js?v=20261208.12';
+import {CHARACTER_FRONT,mountCharacterModel} from './character-model.js?v=20261208.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/gu,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const SLOTS=[
@@ -95,8 +95,8 @@ function characterSkills(state,editable){
     if(milestones.length)active.push(...milestones.filter(row=>Number(row.level)>0).map(row=>[skill.name,row.name]));
     else if(Number(skill.level)>0)active.push([LEVEL_LABELS[Math.min(5,Math.round(Number(skill.level)))],skill.name]);
   }
-  return `<section class="card ch-skills-card" aria-labelledby="ch-skills-title">
-    <header class="ch-panel-head"><h2 id="ch-skills-title">${uiIcon('sparkles')}已点亮技能 <small>${active.length}</small></h2>
+  return `<section class="ch-armory-skills" aria-labelledby="ch-skills-title">
+    <header class="ch-panel-head"><h3 id="ch-skills-title">${uiIcon('sparkles')}已点亮技能 <small>${active.length}</small></h3>
       ${editable?`<button class="secondary-button" type="button" data-character-add-skill>${uiIcon('plus')}添加技能</button>`:''}
     </header>
     ${active.length?`<ul class="ch-earned">${active.map(([group,name])=>`<li><span>${uiIcon('sparkles')}</span><div><strong>${esc(name)}</strong><small>${esc(group)}</small></div></li>`).join('')}</ul>`:
@@ -174,7 +174,7 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
       <div class="ch-stage">
         <div class="ch-slot-column">${column(['hat','top','pants'])}</div>
         <div class="ch-model">
-          <img class="ch-portrait" src="./character-portrait.webp?v=20261207.4" width="640" height="960" alt="">
+          <img class="ch-portrait" src="./character-portrait.webp?v=20261208.12" width="640" height="960" alt="">
           <canvas tabindex="0" aria-label="三维角色。使用左右方向键旋转，按 Home 回到正面。"></canvas>
           <div class="ch-turn" aria-label="旋转角色">
             <button type="button" data-character-turn="left" aria-label="向左旋转">${uiIcon('chevron')}</button>
@@ -185,6 +185,7 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
         <div class="ch-slot-column">${column(['watch','bag','shoes'])}</div>
       </div>
       <div class="ch-slot-detail" aria-live="polite">${slotDetail(equipment,possessions,view,editable)}</div>
+      ${characterSkills(state,editable)}
     </section>
     <section class="card ch-backpack" aria-labelledby="ch-bag-title">
       <header class="ch-panel-head"><h2 id="ch-bag-title">${uiIcon('box')}背包 <small>${items.length} 件</small></h2>
@@ -201,7 +202,6 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
       <div class="ch-bag-selection" aria-live="polite">${bagSelection(items,equipment,view,editable)}</div>
       <div class="ch-bag-list">${bagItems(items,equipment,view)}</div>
     </section>
-    ${characterSkills(state,editable)}
   </div>`;
 }
 

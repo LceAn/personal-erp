@@ -1,4 +1,4 @@
-import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261207.4';
+import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261208.12';
 export function membershipMonthlyCost(item) {
   const price = Math.max(0, Number(item?.price || 0));
   const term=item?.purchaseTerm;

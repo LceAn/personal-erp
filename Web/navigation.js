@@ -1,5 +1,5 @@
-import {uiIcon} from './icons.js?v=20261207.4';
-import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261207.4';
+import {uiIcon} from './icons.js?v=20261208.12';
+import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261208.12';
 
 // Tasks share a home in the sidebar; page-local tabs retain detailed controls.
 export const NAVIGATION_GROUPS = [
@@ -13,8 +13,7 @@ export const NAVIGATION_GROUPS = [
     {id:'review',label:'回顾',view:'review'},
   ]},
   {id:'wealth',label:'账户与保障',icon:'shield',description:'资金、负债、保险与权益',items:[
-    {id:'assets',label:'资产总览',view:'assets',tab:'overview'},
-    {id:'accounts',label:'账户余额',view:'assets',tab:'accounts'},
+    {id:'accounts',label:'账户明细',view:'assets',tab:'accounts'},
     {id:'payments',label:'支付方式',view:'payments',views:['payments','payment-debit','payment-virtual','cards','cards-manage','cards-billing','cards-strategy']},
     {id:'investments',label:'投资理财',view:'investments'},
     {id:'loans',label:'贷款档案',view:'loans'},
@@ -29,7 +28,7 @@ export const NAVIGATION_GROUPS = [
     {id:'phones',label:'手机号',view:'phones'},
     {id:'network',label:'网络拓扑',view:'network'},
   ]},
-  {id:'life',label:'兴趣与计划',icon:'travel',description:'兴趣收藏、出行与愿景',items:[
+  {id:'life',label:'兴趣与计划',icon:'compass',description:'兴趣收藏、出行与愿景',items:[
     {id:'hobbies',label:'兴趣爱好',view:'hobbies'},
     {id:'games',label:'游戏库',view:'games'},
     {id:'movies',label:'影视',view:'movies'},
@@ -46,22 +45,23 @@ export const NAVIGATION_GROUPS = [
   ]},
 ];
 export function navigationSelection(view,context={}){
+  if(view==='assets'&&['money','overview'].includes(context.tab))return navigationSelection('dashboard');
   if(view==='assets' && context.tab==='memberships')return navigationSelection('digital');
   for(const group of NAVIGATION_GROUPS)for(const item of group.items){
     if(!(item.views||[item.view]).includes(view))continue;
-    if(view==='assets'&&item.tab!==(context.tab||'overview'))continue;
+    if(view==='assets'&&item.tab!==(context.tab||'accounts'))continue;
     return {group:group.id,item:item.id};
   }
   return {group:['settings','about','activity','admin'].includes(view)?'system':'',item:view};
 }
-const dailyIcons={calendar:'calendar',dashboard:'chart',notifications:'bell',assistant:'chat'};
+const dailyIcons={calendar:'calendar',dashboard:'chart',notifications:'bell',assistant:'sparkles',progress:'clock',character:'person'};
 export const PRIMARY_NAVIGATION=WORKSPACE_GROUPS.home.map(([view,label])=>({
   id:view,label,view,icon:dailyIcons[view],description:WORKSPACE_VIEWS[view].description,
 }));
 const details={
   activity:['file','日志 机器人 模型 安全 审计 通知 记账 交互'],
-  ledger:['wallet','流水 明细 记录 记账'],income:['incoming','工资 个税 税前 实发 年收入'],recurring:['repeat','固定收入 固定支出 每周 每月 分期'],budget:['target','月度 预算 储蓄'],annual:['calendar','年度 预算 计划'],analysis:['chart','消费 趋势 统计'],assets:['box','净资产 总资产'],payments:['card','信用卡 储蓄卡 支付宝 微信'],accounts:['wallet','余额 银行 欠款 负债'],possessions:['box','固资 物品 设备 购买'],insurance:['shield','保单 续保 保障'],loans:['wallet','贷款 房贷 车贷'],investments:['chart','股票 基金 理财 持仓'],security:['shield','五险一金 缴费 公积金 基数 比例 社保'],benefits:['ticket','福利 贵宾室 次数 到期'],hobbies:['target','爱好 装备 课程'],games:['game','Steam Epic UPLAY 游戏 花费'],movies:['film','影视 电影 剧集 纪录片 看片 观影 评分 观后感 影单'],
-  books:['book','阅读 读书 书架'],travel:['travel','行程 出行 旅行 预算'],visions:['target','愿景 购物 心愿 计划'],vehicles:['car','车辆 用车 保养'],phones:['device','手机号 号码 手机卡 SIM 电话 运营商 实体卡 虚拟卡'],pets:['heart','宠物 养宠'],documents:['file','证件 护照 合同 到期'],digital:['cloud','虚拟资产 软件 游戏 授权 订阅会员 自动续费 套餐 预付余额 云 域名 网盘 数字'],health:['health','医疗 就诊 报销 体检'],medications:['pill','药物 药品 吃药 用药 剂量 库存 过期 药箱'],donations:['heart','公益 捐款'],review:['chart','回顾 周 月 年'],
+  ledger:['wallet','流水 明细 记录 记账'],income:['incoming','工资 个税 税前 实发 年收入'],recurring:['repeat','固定收入 固定支出 每周 每月 分期'],budget:['target','月度 预算 储蓄'],annual:['calendar','年度 预算 计划'],analysis:['chart','消费 趋势 统计'],dashboard:['chart','净资产 总资产 资产总览 我的钱 现金余量 应急金 负债结构'],payments:['card','信用卡 储蓄卡 支付宝 微信'],accounts:['wallet','账户余额 核对 负余额 溢缴 银行 欠款 负债 校准'],possessions:['box','固资 物品 设备 购买'],insurance:['shield','保单 续保 保障'],loans:['bank','贷款 房贷 车贷'],investments:['trend','股票 基金 理财 持仓'],security:['badge','五险一金 缴费 公积金 基数 比例 社保'],benefits:['ticket','福利 贵宾室 次数 到期'],hobbies:['target','爱好 装备 课程'],games:['game','Steam Epic UPLAY 游戏 花费'],movies:['film','影视 电影 剧集 纪录片 看片 观影 评分 观后感 影单'],
+  books:['book','阅读 读书 书架'],travel:['travel','行程 出行 旅行 预算'],visions:['sparkles','愿景 购物 心愿 计划'],vehicles:['car','车辆 用车 保养'],network:['router','局域网 设备 路由器 网络拓扑'],phones:['phone','手机号 号码 手机卡 SIM 电话 运营商 实体卡 虚拟卡'],pets:['paw','宠物 养宠'],documents:['file','证件 护照 合同 到期'],digital:['cloud','虚拟资产 软件 游戏 授权 订阅会员 自动续费 套餐 预付余额 云 域名 网盘 数字'],health:['health','医疗 就诊 报销 体检'],medications:['pill','药物 药品 吃药 用药 剂量 库存 过期 药箱'],donations:['heart','公益 捐款'],review:['archive','回顾 周 月 年'],
 };
 const enrich=(item,group)=>{
   const meta=workspacePage(item.view,{tab:item.tab}),[icon,keywords]=details[item.id]||[item.icon||'sliders',''];
@@ -72,7 +72,7 @@ const enrich=(item,group)=>{
 // 用户在 设置 · 侧边栏与视图 里关掉的模块，不再出现在侧边栏、移动端
 // 全部功能、命令面板与关于页的功能地图里。数据本身不受影响，随时可恢复。
 // 存的是 item.id 而不是 view：同一个 view 可能对应多个入口
-// （assets 就被拆成 资产总览 / 账户余额 / 实物资产 / 社保公积金 / 生活权益 / 订阅会员）。
+// （assets 就被拆成 账户明细 / 实物资产 / 社保公积金 / 生活权益）。
 const hiddenSet=(hidden=[])=>new Set(Array.isArray(hidden)?hidden.filter(value=>typeof value==='string'):[]);
 export const NAVIGATION_ITEM_IDS=[
   ...PRIMARY_NAVIGATION.map(item=>item.id),
@@ -95,11 +95,11 @@ export function visibleNavigationGroups(hidden=[]){
 // 先给四个起点（记账为主 / 家庭资产 / 生活记录 / 极简），选完再微调。
 // keep 为 null 表示全保留；其余为要保留的 item.id，未列出的即隐藏。
 export const NAVIGATION_PRESETS=[
-  {id:'money',label:'记账为主',description:'日常收支、预算与账户',keep:['calendar','dashboard','assistant','notifications','ledger','income','budget','assets','payments']},
-  {id:'wealth',label:'家庭资产',description:'资产、负债与保障权益',keep:['calendar','dashboard','notifications','assets','accounts','payments','insurance','loans','investments','security','benefits','digital','phones']},
+  {id:'money',label:'记账为主',description:'日常收支、预算与账户',keep:['calendar','dashboard','assistant','notifications','ledger','income','budget','accounts','payments']},
+  {id:'wealth',label:'家庭资产',description:'资产、负债与保障权益',keep:['calendar','dashboard','notifications','accounts','payments','insurance','loans','investments','security','benefits','digital','phones']},
   {id:'life',label:'生活记录',description:'兴趣、旅行与身体健康',keep:['calendar','dashboard','notifications','hobbies','games','books','travel','visions','vehicles','pets','documents','health','medications','donations','review']},
   {id:'minimal',label:'极简',description:'只留日历、总览与待办',keep:['calendar','dashboard','notifications']},
-  {id:'tech',label:'技术 / 运维',description:'记账之外，重点管理网络与设备',keep:['calendar','dashboard','notifications','ledger','budget','assets','payments','network','phones']},
+  {id:'tech',label:'技术 / 运维',description:'记账之外，重点管理网络与设备',keep:['calendar','dashboard','notifications','ledger','budget','accounts','payments','network','phones']},
 ];
 export function presetHidden(preset){
   if(!preset||!preset.keep)return [];
@@ -137,18 +137,31 @@ export function navigationSearchScore(item,query=''){
 }
 const attrs=item=>`data-view="${item.view}"${item.tab?` data-asset-target="${item.tab}"`:''}`;
 
-export function sidebarNavigationHTML({hidden=[],defaultHome}={}){
-  const homeView=dailyHomeView(hidden,defaultHome);
+export function sidebarNavigationHTML({hidden=[]}={}){
+  const primary=visiblePrimaryNavigation(hidden);
   const groups=visibleNavigationGroups(hidden);
-  const primaryBlock=homeView
-    ? `<button class="nav-item daily-home-entry" data-daily-home data-view="${homeView}" title="日常财务">${uiIcon('home')}<span>日常财务</span>${hidden.includes('notifications')?'':'<span class="nav-badge" id="notification-count" hidden>0</span>'}</button>`
-    : '';
-  const groupBlock=groups.length
-    ? `<p class="nav-label">功能分类</p>`+groups.map(group=>`<div class="nav-group" data-sidebar-group="${group.id}"><button class="nav-item" data-nav-toggle="${group.id}" aria-expanded="false" aria-controls="nav-${group.id}" title="${group.label}">${uiIcon(group.icon)}<span>${group.label}</span><small class="nav-group-total" aria-hidden="true">${group.items.length}</small></button><div class="nav-sub" id="nav-${group.id}" role="group" aria-label="${group.label}">${group.items.map(item=>`<button class="nav-sub-item" data-nav-item="${item.id}" ${attrs(item)} title="${item.label}">${uiIcon((details[item.id]||[])[0]||group.icon)}<span>${item.label}</span>${item.badge?'<span class="nav-badge" id="nav-log-count">0</span>':''}</button>`).join('')}</div></div>`).join('')
-    : '';
-  // 「更多（全部功能）」固定在侧边栏底部的常驻区，和「设置」放在一起：
-  // 顶部塞一个入口会在隐藏大量视图后显得突兀，而且底部更好找。
-  return primaryBlock+groupBlock;
+  const daily=primary.length ? `<div class="rail-section rail-daily" aria-label="工作台" role="group">
+    <p class="nav-label">工作台</p>
+    ${primary.map(item=>`<button type="button" class="nav-item" data-rail-page="${item.id}" ${attrs(item)} aria-label="${item.label}">
+      ${uiIcon(item.icon)}<span>${item.label}</span>
+      ${item.id==='notifications'?'<span class="nav-badge" id="notification-count" hidden>0</span>':''}
+    </button>`).join('')}
+  </div>`:'';
+  const modules=groups.length ? `<div class="rail-section" aria-label="分类管理" role="group">
+    <p class="nav-label">分类管理</p>
+    ${groups.map(group=>`<div class="nav-group" data-sidebar-group="${group.id}">
+      <button type="button" class="nav-item" data-nav-toggle="${group.id}" aria-label="${group.label}" aria-expanded="false" aria-controls="nav-${group.id}">
+        ${uiIcon(group.icon)}<span>${group.label}</span><span class="rail-disclosure">${uiIcon('chevron')}</span>
+      </button>
+      <div class="nav-sub" id="nav-${group.id}" role="group" aria-label="${group.label}">
+        ${group.items.map(item=>`<button type="button" class="nav-sub-item" data-nav-item="${item.id}" ${attrs(item)}>
+          ${uiIcon(details[item.id]?.[0]||group.icon)}<span>${item.label}</span>
+          ${item.badge?'<span class="nav-badge" id="nav-log-count" hidden></span>':''}
+        </button>`).join('')}
+      </div>
+    </div>`).join('')}
+  </div>`:'';
+  return daily+modules;
 }
 
 export function mobileNavigationHTML({hidden=[]}={}){

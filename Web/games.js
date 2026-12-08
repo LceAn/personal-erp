@@ -1,9 +1,9 @@
-import {purchasePanel} from './purchase-views.js?v=20261207.4';
-import {GAME_PLATFORMS,GAME_STATUSES,GAME_OWNERSHIP,GAME_COST_KINDS} from './game-model.js?v=20261207.4';
-import {formatMoney,spendingAmount,incomeAmount} from './model.js?v=20261207.4';
-import {financeDay} from './recurrence.js?v=20261207.4';
-import {previewGameImport,GAME_CSV_TEMPLATE} from './game-import.js?v=20261207.4';
-import {uiIcon} from './icons.js?v=20261207.4';
+import {purchasePanel} from './purchase-views.js?v=20261208.12';
+import {GAME_PLATFORMS,GAME_STATUSES,GAME_OWNERSHIP,GAME_COST_KINDS} from './game-model.js?v=20261208.12';
+import {formatMoney,spendingAmount,incomeAmount} from './model.js?v=20261208.12';
+import {financeDay} from './recurrence.js?v=20261208.12';
+import {previewGameImport,GAME_CSV_TEMPLATE} from './game-import.js?v=20261208.12';
+import {uiIcon} from './icons.js?v=20261208.12';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,value)=>Object.entries(items).map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('');
 const hours=v=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1}).format(v||0);

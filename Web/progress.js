@@ -1,6 +1,6 @@
 // 时间与进度：今年还剩多少、本周还有多久、下个假期什么时候、还有什么没还完。
 // 全部本地计算，不查任何外部日历服务。
-import { chinaHoliday } from './china-holidays.js?v=20261207.4';
+import { chinaHoliday } from './china-holidays.js?v=20261208.12';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DAY = 86400000;

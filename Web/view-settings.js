@@ -1,7 +1,7 @@
-import { uiIcon } from './icons.js?v=20261207.4';
-import { chinaHolidayYears } from './china-holidays.js?v=20261207.4';
-import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261207.4';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261207.4';
+import { uiIcon } from './icons.js?v=20261208.12';
+import { chinaHolidayYears } from './china-holidays.js?v=20261208.12';
+import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261208.12';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261208.12';
 
 const select = (key,label,options,initial='all') => ({key,label,options,default:initial});
 const toggle = (key,label,initial=true) => ({key,label,type:'check',default:initial});
@@ -18,6 +18,7 @@ export const INVENTORY_SORTS = {
 export const VIEW_CATEGORIES = [
   {label:'日常财务',groups:[
     group('character','角色档案','user',[summary('显示装备与技能摘要')]),
+    group('achievements','成就系统','badge',[toggle('showNear','显示「最接近达成」提示')]),
     group('progress','时间与进度','target',[summary('显示年度与还款进度摘要')]),
     group('calendar','全景日历','calendar',[
       select('dateStyle','主日期样式',{digits:'公历数字 · 21',chinese:'公历汉字 · 二十一',...(supportsLunar?{lunar:'农历 · 初九'}:{})},'digits'),

@@ -1,5 +1,5 @@
-import {paymentAccountLabel} from './record-options.js?v=20261207.4';
-import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261207.4';
+import {paymentAccountLabel} from './record-options.js?v=20261208.12';
+import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261208.12';
 
 const reasons={
   explicit:'消息明确指定了账户',

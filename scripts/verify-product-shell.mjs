@@ -63,6 +63,26 @@ try{
   $('#workspace').scrollTop=200;click('.nav-list [data-nav-item=recurring]');assert.equal($('#workspace').scrollTop,200);
   click('.nav-list [data-nav-item=accounts]');assert.equal($('#workspace').scrollTop,0);assert.equal($('#page-title').textContent,'账户余额');passed.push('subpage changes reset reading position while same-page rendering retains it');
 
+  const wealthToggle='[data-nav-toggle=wealth]';
+  const accountsMenu=$('#nav-wealth');
+  click('#sidebar-collapse');
+  click(wealthToggle);
+  assert.equal($('#rail-flyout .nav-sub'),accountsMenu);
+  assert.equal($(wealthToggle).getAttribute('aria-expanded'),'true');
+  key(document.activeElement,'End');
+  assert.equal(document.activeElement.dataset.navItem,'benefits');
+  key(document.activeElement,'Escape');
+  assert.equal(document.activeElement,$(wealthToggle));
+  assert.equal($('#rail-flyout').hidden,true);
+  click('[data-nav-toggle=inventory]');
+  click('#rail-flyout [data-nav-item=possessions]');
+  assert.equal($('#rail-flyout').hidden,true);
+  assert.ok(document.body.classList.contains('sidebar-collapsed'));
+  assert.equal($('.nav-list [aria-current=page]').dataset.navItem,'possessions');
+  assert.equal(all('#nav-inventory').length,1);
+  click('#sidebar-collapse');
+  assert.ok($('.nav-group.expanded [data-nav-item=possessions].active'));
+  passed.push('compact sidebar flyout reuses the same entries, restores focus and retains the selected asset page');
   click('[data-open-command]');input('#command-input','五险一金');assert.match($('#command-results').textContent,/社保公积金/);key($('#command-input'),'Enter');await until(()=>$('#page-title').textContent==='社保公积金');assert.match(location.hash,/tab=security/);assert.equal($('#command-palette').open,false);passed.push('global search opens exact asset destination');
   click('[data-open-features]');key($('#feature-search'),'k',{ctrlKey:true});assert.equal($('#command-palette').open,false);key($('#feature-search'),'n');assert.equal($('#log-dialog').open,false);click('#mobile-more-sheet [data-close-mobile-more]');passed.push('modal editing is protected from global shortcuts');
 
@@ -78,6 +98,7 @@ try{
   const calendarExpense=()=> $('[data-calendar-day="2026-10-20"] .calendar-flow.tone-red')?.title;
   const selectedExpense=()=> $('#calendar-agenda .calendar-selected-totals .tone-red')?.textContent;
   const originalCalendarRecord='#calendar-agenda [data-log-id="qa-original"]';
+  assert.equal($('#calendar-summary .is-net strong').title,'-¥100.00');
   assert.equal(calendarExpense(),'¥100.00');
   assert.equal(selectedExpense(),'¥100.00');
   assert.ok($(originalCalendarRecord));
@@ -109,6 +130,16 @@ try{
   assert.equal(all('#calendar-agenda [data-log-id]').length,0);
   click('#calendar-holidays');
   assert.equal($('.calendar-holiday-agenda'),null);
+  click('[data-calendar-day-step="-1"]');
+  assert.equal($('#calendar-month').value,'2026-09');
+  assert.equal($('#calendar-agenda time').dateTime,'2026-09-30');
+  assert.equal($('#calendar-grid [aria-pressed=true]').dataset.calendarDay,'2026-09-30');
+  assert.equal(document.activeElement.dataset.calendarDayStep,'-1');
+  click('[data-calendar-day-step="1"]');
+  assert.equal($('#calendar-agenda time').dateTime,'2026-10-01');
+  assert.equal($('.calendar-landscape').dataset.season,'autumn');
+  assert.equal(all('.calendar-scene').length,1);
+  passed.push('calendar net total, cross-month day navigation, focus retention and seasonal header');
   await navigate('#calendar?month=2026-10&day=2026-10-20');
   passed.push('calendar holiday switch and official makeup shifts are separate from recorded items');
 
@@ -124,9 +155,10 @@ try{
   await navigate('#calendar?month=2026-10&day=2026-10-20');
   passed.push('return to today focuses the visually distinct date and compact calendar controls');
 
-  assert.equal(all('.nav-list [data-daily-home]').length,1);
-  assert.equal($('.nav-list [data-daily-home]').getAttribute('aria-current'),'page');
-  assert.deepEqual(all('#workspace-subnav [data-view]').map(button=>button.dataset.view),['calendar','progress','character','dashboard','notifications','assistant']);
+  assert.deepEqual(all('.nav-list [data-rail-page]').map(item=>item.dataset.view),['calendar','dashboard','notifications','assistant','progress','character','achievements']);
+  assert.equal($('.nav-list [aria-current="page"]').dataset.view,'calendar');
+  assert.equal($('#notification-count').closest('button').dataset.view,'notifications');
+  assert.deepEqual(all('#workspace-subnav [data-view]').map(button=>button.dataset.view),['calendar','dashboard','notifications','assistant','progress','character','achievements']);
   click('#calendar-agenda a[href^="#notifications"]');
   await until(()=>$('#page-title').textContent==='待办与提醒');
   assert.equal(location.hash,'#notifications?period=month&day=2026-10-20');
@@ -137,7 +169,7 @@ try{
   await navigate('#dashboard?month=2026-10');
   assert.equal($('#dashboard-calendar-link').getAttribute('href'),'#calendar?month=2026-10');
   assert.match($('#prompt-card .link-button').getAttribute('href'),/^#notifications\?period=week&day=/);
-  passed.push('one daily sidebar entry and date-aware links across calendar, overview and reminders');
+  passed.push('direct daily sidebar entries and date-aware links across calendar, overview and reminders');
 
   await navigate('#payments');
   click('#payment-overview-content a[href="#cards"]');
@@ -199,6 +231,13 @@ try{
   assert.match($('#detail-body').textContent,/合成原单/);
   $('#detail-dialog').close();
   passed.push('refund posts through real HTTP and navigates in both directions');
+
+  await navigate('#settings?tab=notifications&section=templates');
+  assert.equal($('#msg-title').value,'发薪日提醒');
+  assert.ok($('[data-msg-insert="到卡金额"]')&&$('[data-msg-insert="个税"]')&&$('[data-msg-insert="个人五险一金"]'));
+  assert.match($('.msg-pay-check a').href,/#income-monthly\?month=/);
+  assert.match($('.msg-preview').textContent,/私聊/);
+  passed.push('private payday template, salary variables and monthly reconciliation link');
 
   await navigate('#calendar');
   click('#workspace-subnav [data-view="assistant"]');

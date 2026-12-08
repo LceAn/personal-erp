@@ -1,59 +1,51 @@
-import { workspaceHash } from './workspace.js?v=20261207.4';
-import { digitalSnapshot } from './digital-model.js?v=20261207.4';
-import { financeDay, addFinanceDays } from "./recurrence.js?v=20261207.4";
-import { inventoryArt } from './inventory-art.js?v=20261207.4';
-import { inventoryIcon } from './inventory-icons.js?v=20261207.4';
-import { uiIcon } from './icons.js?v=20261207.4';
-import { benefitQuantity, formatCompact as money, formatMoney, possessionSavingsSnapshot } from './model.js?v=20261207.4';
+import { workspaceHash } from './workspace.js?v=20261208.12';
+import { financeDay, addFinanceDays } from "./recurrence.js?v=20261208.12";
+import { inventoryArt } from './inventory-art.js?v=20261208.12';
+import { inventoryIcon } from './inventory-icons.js?v=20261208.12';
+import { uiIcon } from './icons.js?v=20261208.12';
+import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261208.12';
 
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const kindLabels = {cash:'可动用资金', restrictedAsset:'受限资产', liability:'负债账户', creditCard:'信用卡'};
 const kindIcons = {cash:'wallet', restrictedAsset:'shield', liability:'home', creditCard:'card'};
 const kindTones = {cash:'cash', restrictedAsset:'restricted', liability:'debt', creditCard:'credit'};
-const cards = (rows) => rows.map(([label, value, note, tone='']) => `<article class="overview-item ${tone ? `overview-${tone}` : ''}"><div><small>${esc(label)}</small><strong>${value}</strong><p>${esc(note)}</p></div></article>`).join('');
 const blank = (title, note) => `<div class="asset-no-results"><span>⌕</span><h3>${esc(title)}</h3><p>${esc(note)}</p><button class="secondary-button" data-reset-asset-filters>清除筛选</button></div>`;
 const sectionHead = (title, detail) => `<div class="asset-list-heading"><h3>${esc(title)}</h3><small>${esc(detail)}</small></div>`;
 
-export function assetOverviewHTML(state, report) {
-  const components = [
-    {title:'可动用资金', value:report.liquidAssets, count:report.accounts.filter(row=>row.item.kind==='cash').length, unit:'个账户', icon:'wallet', tone:'liquid', tab:'accounts', kind:'cash'},
-    {title:'受限资产', value:report.restrictedAssets, count:report.accounts.filter(row=>row.item.kind==='restrictedAsset').length, unit:'个账户', icon:'shield', tone:'restricted', tab:'accounts', kind:'restrictedAsset'},
-    {title:'实物资产', value:report.fixedAssets, count:report.possessions.length, unit:'项资产', icon:'box', tone:'fixed', tab:'possessions', kind:'owned'},
-  ];
-  const chartTotal = components.reduce((sum,row)=>sum+Math.max(0,row.value),0);
-  const negativeCash = report.accounts.filter(row=>!row.isDebt && row.cny<0);
-  const planned = state.possessions.filter(row=>row.purchaseStatus==='planned');
-  const usableBenefits = state.benefits.filter(row=>benefitQuantity(state,row.id)>0 && (!row.expiresAt || new Date(row.expiresAt)>=new Date(new Date().setHours(0,0,0,0))));
-  const stale = report.possessions.filter(row=>row.hasValuation && (new Date()-new Date(row.date))/864e5>180);
-  const missingInstitution = report.accounts.filter(row=>!row.item.institution && !row.item.bankName);
-  const reminders = [];
-  if(negativeCash.length) reminders.push(['现金账户出现负余额',`${negativeCash.length} 个账户需要核对余额与流水`,'accounts','red']);
-  if(report.unvaluedCount) reminders.push(['实物资产仍按原值统计',`${report.unvaluedCount} 项可补充当前参考估值`,'possessions','amber']);
-  if(stale.length) reminders.push(['部分估值已超过半年',`${stale.length} 项可按实际情况重新评估`,'possessions','amber']);
-  if(missingInstitution.length) reminders.push(['补全账户所属机构',`${missingInstitution.length} 个账户尚未填写机构`,'accounts','']);
-  if(planned.length) reminders.push(['跟进计划购买',`${planned.length} 个愿望，余额按单件判断`,'possessions','']);
-  const modules = [
-    ['accounts','wallet','账户余额',`${state.accounts.length} 个账户`,'余额、币种与收支流水'],
-    ['possessions','box','实物资产',`${report.possessions.length} 项持有 · ${planned.length} 项愿望`,'已有资产补录、估值与购买计划'],
-    ['commitments','calendar','固定支出',`${money(report.fixedMonthly)} / 月`,'房租、月供和分期进度'],
-    ['security','shield','社保公积金',`${new Set(state.socialSecurity.map(row=>row.month)).size} 个月记录`,'个人、单位缴费与保障明细'],
-    ['benefits','ticket','生活权益',`${usableBenefits.length} 项可用`,'优惠券、服务次数与到期核销'],
-    ['digital','cloud','虚拟资产',`${money(digitalSnapshot(state).monthly)} / 月均订阅`,'会员续费、授权与预付余额'],
-  ];
-  return `<div class="asset-center-hero"><article class="asset-net-card ${report.trueNetWorth<0?'negative':''}"><div><p>当前净资产 · 人民币</p><strong>${formatMoney(report.trueNetWorth)}</strong><span>总资产 − 待还负债</span></div><div class="asset-net-breakdown"><span>总资产<b>${formatMoney(report.grossAssets)}</b></span><span>待还负债<b>${formatMoney(report.totalLiabilities)}</b></span></div><footer>实物按已填估值 / 未估值原值计算</footer></article><div class="asset-capital-grid">${components.map(row=>`<button class="card asset-capital-card" data-asset-jump="${row.tab}" data-asset-kind="${row.kind}"><span class="asset-capital-icon ${row.tone}">${uiIcon(row.icon)}</span><small>${row.title}<b>↗</b></small><strong>${formatMoney(row.value)}</strong><p>${row.count} ${row.unit}</p></button>`).join('')}</div></div>
-  <div class="asset-dashboard-grid"><article class="card asset-distribution"><div class="panel-heading"><div><h3>资产与负债</h3><p>把资金结构和偿付责任放在一起看</p></div><span class="asset-cny-tag">折合 CNY</span></div><div class="asset-composition-bar" role="img" aria-label="资产构成：${components.map(row=>`${row.title}${money(row.value)}`).join('，')}">${components.map(row=>`<span class="${row.tone}" style="width:${chartTotal?Math.max(0,row.value)/chartTotal*100:0}%"></span>`).join('')}</div><div class="asset-composition-legend">${components.map(row=>`<button data-asset-jump="${row.tab}" data-asset-kind="${row.kind}"><i class="${row.tone}"></i><span>${row.title}</span><b>${chartTotal?Math.round(Math.max(0,row.value)/chartTotal*100):0}%</b><strong>${money(row.value)}</strong></button>`).join('')}</div><div class="asset-debt-line"><span>待还负债 <b>${formatMoney(report.totalLiabilities)}</b></span><button class="link-button" data-asset-jump="accounts" data-asset-kind="debt">查看负债 →</button></div><div class="asset-debt-track"><span style="width:${Math.min(100,Math.max(0,report.totalDebtRatio*100))}%"></span></div><p class="asset-basis-note">${report.grossAssets>0?`负债 / 总资产 ${(report.totalDebtRatio*100).toFixed(1)}%`:'总资产尚不足以计算负债率'}${negativeCash.length?'；构成比例按各类正值绘制，负余额仍计入净资产。':'。'}权益、订阅和待购愿望不计入净资产。${report.prepaidAssets?`债务账户预存 ${formatMoney(report.prepaidAssets)} 归入受限资产。`:""}</p></article><article class="card asset-review-panel"><div class="panel-heading"><div><h3>资产待办</h3><p>逐步把家底补充完整</p></div><span class="asset-cny-tag">${reminders.length} 项</span></div>${reminders.length?`<div class="asset-attention-list">${reminders.slice(0,4).map(([title,note,tab,tone])=>`<button data-asset-jump="${tab}"><i class="${tone}">${tone==='red'?'!':'↗'}</i><span><strong>${esc(title)}</strong><small>${esc(note)}</small></span><b>›</b></button>`).join('')}</div>`:`<div class="asset-review-clear"><span>✓</span><strong>${state.accounts.length||report.possessions.length?'资产资料已就绪':'从第一个账户开始'}</strong><p>${state.accounts.length||report.possessions.length?'日常记账会更新余额，实物估值由你按需维护。':'添加现金或银行卡余额，再补充已有的实物资产。'}</p><button class="secondary-button" data-create-record="account">${state.accounts.length?'新增账户':'添加账户'}</button></div>`}</article></div>
-  <div class="asset-modules-heading"><h3>管理我的资产</h3><p>账户、实物与生活责任，各有清楚的归属</p></div><div class="asset-module-grid">${modules.map(([tab,icon,title,value,note])=>`<button class="card asset-module-tile" ${tab==='digital'?'data-view="digital"':`data-asset-jump="${tab}"`}><span>${uiIcon(icon)}</span><div><h4>${title}</h4><strong>${value}</strong><p>${note}</p></div><b>›</b></button>`).join('')}</div>`;
+function matchesKind(row,kind){
+  const {item,isDebt,cny}=row;
+  switch(kind){
+    case 'all':return true;
+    case 'debt':return isDebt&&cny>0;
+    case 'negative':return !isDebt&&cny<0;
+    case 'prepaid':return isDebt&&cny<0;
+    case 'restrictedAsset':return item.kind==='restrictedAsset'||(isDebt&&cny<0);
+    case 'missing':return !item.institution&&!item.bankName;
+    default:return item.kind===kind;
+  }
+}
+
+export function accountChecksHTML(report,selected){
+  const checks=[['all','全部账户'],['negative','负余额'],['prepaid','溢缴及多还'],['missing','缺少机构']];
+  return `<div class="checks-heading"><h3>账户核对</h3><button class="link-button" data-view="dashboard">财务总览 ↗</button></div>
+    <div class="check-list">${checks.map(([kind,label])=>`<button data-account-check="${kind}" aria-pressed="${selected===kind}"><span>${label}</span><b>${report.accounts.filter(r=>matchesKind(r,kind)).length}</b></button>`).join('')}</div>
+    <p class="asset-basis-note">负余额已计入账本。溢缴及多还的部分计入受限资产，可查阅流水后校准。</p>
+    <button class="side-cta" data-open-calibrate>校准余额 →</button>`;
 }
 
 export function assetAccountsHTML(state, report, filters) {
   const query=filters.query.trim().toLocaleLowerCase();
   const loans=new Map((state.loans||[]).map(loan=>[loan.accountID,loan]));
-  const rows=report.accounts.filter(({item,balance,isDebt})=>(!query||[item.name,item.institution,item.bankName,item.lastFour,item.currency].join(' ').toLocaleLowerCase().includes(query)) && (filters.kind==='all'||(filters.kind==='debt'?isDebt:item.kind===filters.kind)) && (!filters.nonzero||Math.abs(balance)>0.005));
+  const rows=report.accounts.filter(row=>{const {item,balance}=row;return (!query||[item.name,item.institution,item.bankName,item.lastFour,item.currency].join(' ').toLocaleLowerCase().includes(query)) && matchesKind(row,filters.kind) && (!filters.nonzero||Math.abs(balance)>0.005);});
   rows.sort((a,b)=>filters.sort==='name'?a.item.name.localeCompare(b.item.name,'zh-CN'):Math.abs(b.cny)-Math.abs(a.cny));
   const content=['cash','restrictedAsset','liability','creditCard'].map(kind=>{
     const group=rows.filter(row=>row.item.kind===kind);
     if(!group.length)return '';
-    return `<section class="asset-account-group">${sectionHead(kindLabels[kind],`${group.length} 个 · ${formatMoney(group.reduce((sum,row)=>sum+(row.isDebt?Math.max(0,row.cny):row.cny),0))}`)}${group.map(({item,balance,cny,isDebt})=>{
+    const isDebt=group[0].isDebt;
+    const total=group.reduce((n,r)=>n+(isDebt?Math.max(0,r.cny):r.cny),0);
+    const prepaid=isDebt?group.reduce((n,r)=>n+Math.max(0,-r.cny),0):0;
+    const detail=[group.length+' 个',(!isDebt||total||!prepaid)?(isDebt?'待还 ':'')+formatMoney(total):'',prepaid?'溢缴 '+formatMoney(prepaid):''].filter(Boolean).join(' · ');
+    return `<section class="asset-account-group">${sectionHead(kindLabels[kind],detail)}${group.map(({item,balance,cny,isDebt})=>{
       const currency=item.currency||'人民币',isCNY=['人民币','CNY'].includes(currency);
       const edit=item.kind==='creditCard'?`data-edit-card="${esc(item.id)}"`:`data-edit-record="${esc(item.id)}" data-record-type="account"`;
       const institution=item.institution||item.bankName||'未设置机构';
@@ -63,12 +55,10 @@ export function assetAccountsHTML(state, report, filters) {
 
       const amount=isCNY?formatMoney(Math.abs(balance)):new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(balance));
       const status=isDebt&&balance<0?'溢缴 / 多还':!isDebt&&balance<0?'负余额':isDebt?'待还金额':'当前余额';
-      return `<div class="asset-row account-asset-row"><span class="asset-icon ${kindTones[kind]}">${uiIcon(kindIcons[kind])}</span><div class="asset-copy"><div class="asset-name">${esc(item.name)}${balance<0?`<span class="status-tag ${isDebt?'ready':'expired'}">${isDebt?'溢缴':'需核对'}</span>`:''}</div><div class="asset-detail">${esc(institution)}${item.lastFour?` · 尾号 ${esc(item.lastFour)}`:''} · ${esc(currency)}${loan?` · ${esc(loan.title)}`:''}${kind==='creditCard'&&item.dueDay?` · ${item.dueDay} 日还款`:''}</div></div><span class="asset-value ${isDebt&&balance>0||!isDebt&&balance<0?'tone-red':''}"><small>${status}</small>${!isDebt&&balance<0?'−':''}${amount}${!isCNY?`<em>≈ ${formatMoney(Math.abs(cny))} CNY</em>`:''}</span><span class="asset-actions"><button class="asset-action secondary-action" data-account-ledger="${esc(item.id)}">流水</button><button class="asset-action secondary-action" ${edit}>编辑</button>${loanEntry}</span></div>`;
+      return `<div class="asset-row account-asset-row"><span class="asset-icon ${kindTones[kind]}">${uiIcon(kindIcons[kind])}</span><div class="asset-copy"><div class="asset-name">${esc(item.name)}${balance<0?`<span class="status-tag ${isDebt?'ready':'expired'}">${isDebt?'溢缴':'需核对'}</span>`:''}</div><div class="asset-detail">${esc(institution)}${item.lastFour?` · 尾号 ${esc(item.lastFour)}`:''} · ${esc(currency)}${loan?` · ${esc(loan.title)}`:''}${kind==='creditCard'&&item.dueDay?` · ${item.dueDay} 日还款`:''}</div></div><span class="asset-value ${isDebt&&balance>0||!isDebt&&balance<0?'tone-red':''}"><small>${status}</small>${!isDebt&&balance<0?'−':''}${amount}${!isCNY?`<em>≈ ${formatMoney(isDebt?Math.abs(cny):cny)} CNY</em>`:''}</span><span class="asset-actions"><button class="asset-action secondary-action" data-account-ledger="${esc(item.id)}">流水</button><button class="asset-action secondary-action" ${edit}>编辑</button>${loanEntry}</span></div>`;
     }).join('')}</section>`;
   }).join('');
-  return {content:content||blank('没有符合条件的账户','试试账户名、机构、尾号，或清除筛选。'),caption:`显示 ${rows.length} / ${state.accounts.length} 个账户 · 汇总始终包含全部账户`,overview:cards([
-    ['可动用资金',formatMoney(report.liquidAssets),'现金与储蓄账户','green'],['受限资产',formatMoney(report.restrictedAssets),report.prepaidAssets?`含账户预存 ${formatMoney(report.prepaidAssets)}`:'公积金、医保等账户'],['长期负债',formatMoney(report.longDebt),'按账户余额折合人民币','red'],['信用卡待还',formatMoney(report.creditDebt),'溢缴部分不计入待还','red']
-  ])};
+  return {content:content||blank('没有符合条件的账户','试试账户名、机构、尾号，或清除筛选。'),caption:`显示 ${rows.length} / ${state.accounts.length} 个账户 · 分组金额按筛选结果折算成人民币`};
 }
 
 const isPlanned = item => item.purchaseStatus==='planned';

@@ -1,15 +1,15 @@
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261207.4';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261207.4';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261207.4';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261207.4';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261207.4';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261207.4';
-import { SYSTEM_TAGS, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261207.4';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261207.4';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261207.4';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261207.4';
-import { usePass } from './hobby-pass.js?v=20261207.4';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261207.4';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261208.12';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261208.12';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261208.12';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261208.12';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261208.12';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261208.12';
+import { SYSTEM_TAGS, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261208.12';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261208.12';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261208.12';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261208.12';
+import { usePass } from './hobby-pass.js?v=20261208.12';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261208.12';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -3069,11 +3069,10 @@ export function expenseBreakdown(state, referenceDate = new Date()) {
   return (result.length ? result : [{ id: "empty", label: "暂无支出", value: 0 }]).map((item, index) => ({ ...item, tone: tones[index] || "amber" }));
 }
 
-export function financialHealth(state) {
-  const summary = totals(state);
+export function financialHealth(state,summary=assetCenterSnapshot(state)) {
   const ratio = summary.totalDebtRatio;
-  const activeCommitments = state.commitments.filter((item) => item.isActive && item.kind !== "income");
-  const monthlyCommitment = activeCommitments.reduce((sum, item) => sum + recurringMonthAmount(item,financeDay().slice(0,7))*rateFor(state,account(state,item.cashAccountID)?.currency), 0);
+  const activeCommitments=summary.obligations;
+  const monthlyCommitment=summary.fixedMonthly;
   // B-04: 无固定责任档案时缺数据做覆盖判断；负现金也是明确的承压信号。
   if (summary.liquidAssets < 0) {
     return { level: "risk", label: "透支", score: 25, tip: "可动用资金为负——先核对账户余额或补录真实余额，再评估结构。" };

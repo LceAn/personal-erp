@@ -1,5 +1,5 @@
-import {GAME_PLATFORMS,GAME_STATUSES,GAME_OWNERSHIP,platformKey,matchingGame} from './game-model.js?v=20261207.4';
-import {applyRecord} from './model.js?v=20261207.4';
+import {GAME_PLATFORMS,GAME_STATUSES,GAME_OWNERSHIP,platformKey,matchingGame} from './game-model.js?v=20261208.12';
+import {applyRecord} from './model.js?v=20261208.12';
 export const GAME_CSV_TEMPLATE='游戏名称,平台,获取方式,游玩状态,购入金额,获取日期,游玩小时,通关日期,平台游戏ID,类型,评分,备注\r\n示例游戏,Steam,购买,待开玩,98,2026-11-01,0,,123456,角色扮演,0,请替换示例后导入\r\n免费示例,Epic,免费领取,待开玩,0,2026-11-01,0,,,冒险,0,\r\n';
 function csvRows(text){const rows=[];let row=[],cell='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){cell+='"';i++;}else if(!quoted&&cell)throw Error('CSV 引号格式无效');else quoted=!quoted;}else if(c===','&&!quoted){row.push(cell);cell='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell='';}else cell+=c;}if(quoted)throw Error('CSV 引号未闭合');row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows;}
 const aliases={title:['游戏名称','名称','title','name'],platform:['平台','platform'],ownership:['获取方式','ownership'],status:['游玩状态','状态','status'],purchasePrice:['购入金额','购买金额','purchasePrice'],purchaseDate:['获取日期','购买日期','purchaseDate'],hours:['游玩小时','hours'],finishedAt:['通关日期','finishedAt'],externalID:['平台游戏ID','externalID','appid'],genre:['类型','genre'],rating:['评分','rating'],notes:['备注','notes'],currency:['币种','currency']};

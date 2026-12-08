@@ -1,8 +1,8 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261207.4';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261208.12';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
-  dashboard: { title: "财务总览", group: "日常财务", description: "汇总净资产、月度收支和资产走势。", navigation:"home" },
+  dashboard: { title: "财务总览", group: "日常财务", description: "查看净资产、月度收支、现金余量与负债结构。", navigation:"home" },
   assistant: { title:"工作台助手", group:"日常财务", description:"查询财务和生活档案、找到功能页面，或用一句话记账。", navigation:"home" },
   logs: { title: "收支账本", group: "收支与复盘", description: "记录与核对每一笔收入、支出和账户变动。" },
   income: { title: "年度收入", group: "收支与复盘", description: "全年工资实发、五险一金和个税累计，按年份查看。", navigation: "income" },
@@ -10,7 +10,7 @@ export const WORKSPACE_VIEWS = {
   insights: { title: "收支分析", group: "收支与复盘", description: "从趋势、消费分类和现金变动，了解家庭收支。", navigation: "planning" },
   budget: { title: "月度预算", group: "收支与复盘", description: "制定储蓄与支出计划，对照实际记录跟进执行。", navigation: "planning" },
   "budget-annual": { title: "年度预算", group: "收支与复盘", description: "年度储蓄目标与收支节奏，按年对照月度执行。", navigation: "planning" },
-  assets: { title: "资产中心", group: "账户与保障", description: "查看净资产、资金结构与负债，管理实物估值和生活责任。" },
+  assets: { title: "账户明细", group: "账户与保障", description: "逐户核对余额、流水和折算汇率。" },
   payments: {title:'支付方式',group:'账户与保障',description:'信用卡、储蓄卡和虚拟账户统一管理。',navigation:'payments'},
   'payment-debit': {title:'储蓄卡',group:'账户与保障',description:'管理银行账户与存款，核对每笔收付。',navigation:'payments'},
   'payment-virtual': {title:'虚拟账户',group:'账户与保障',description:'管理支付宝、微信等支付账户余额。',navigation:'payments'},
@@ -38,7 +38,8 @@ export const WORKSPACE_VIEWS = {
   review: { title: "回顾", group: "收支与复盘", description: "按周、月、年回看收支、生活成果与自己的记录。" },
   network: { title: "网络拓扑", group: "资产与设备", description: "家与公司的路由器、NAS 与终端，连接关系一目了然。" },
   notifications: { title: "待办与提醒", group: "日常财务", description: "查看本周、本月的还款、续费和到期事项，管理提醒计划。", navigation:"home" },
-  progress: { title: "时间与进度", group: "日常财务", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  status: { title: "服务状态", group: "工作台", description: "应用、数据、模型、通知是否在跑；外连服务什么时候才会访问。" },  character: { title: "角色档案", group: "日常财务", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
+  progress: { title: "时间与进度", group: "日常财务", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  character: { title: "角色档案", group: "日常财务", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
+  achievements: { title: "成就系统", group: "日常财务", description: "把记账、储蓄、资产与生活的关键里程碑变成可追踪的成就：不额外录入，只从已有档案推导。", navigation: "home" },
   settings: { title: "设置", group: "工作台", description: "管理账户、外观、提醒和数据备份。" },
   activity: { title: "日志中心", group: "设置与帮助", description: "核对机器人交互、AI 记账、模型调用、通知发送和安全事件。" },
   about: { title: "关于与指南", group: "工作台", description: "平台的设计理念、功能地图与上手节奏。" },
@@ -46,7 +47,7 @@ export const WORKSPACE_VIEWS = {
 };
 
 export const WORKSPACE_GROUPS = {
-  home: [["calendar","全景日历"],["progress","时间与进度"],["character","角色档案"],["dashboard","财务总览"],["notifications","待办与提醒"],["assistant","工作台助手"]],
+  home: [["calendar","全景日历"],["dashboard","财务总览"],["notifications","待办与提醒"],["assistant","工作台助手"],["progress","时间与进度"],["character","角色档案"],["achievements","成就系统"]],
   income: [["income", "年度总览"], ["income-monthly", "月度明细"]],
   planning: [["insights", "收支分析"], ["budget", "月度预算"], ["budget-annual", "年度预算"]],
   payments:[["payments","支付总览"],["cards","信用卡"],["payment-debit","储蓄卡"],["payment-virtual","虚拟账户"]],
@@ -93,12 +94,13 @@ export function workspacePrimaryAction(view,{tab}={}){
   return actions[view]||null;
 }
 
-export const ASSET_TABS = ["overview", "accounts", "benefits", "possessions", "commitments", "security"];
+export const ACCOUNT_KINDS = ['cash','restrictedAsset','debt','liability','creditCard','negative','prepaid','missing'];
+export const ASSET_TABS = ["accounts", "benefits", "possessions", "commitments", "security"];
 export const SETTINGS_SECTIONS = ["account","appearance","views","notifications","data","integrations"];
 export const SETTINGS_SUBSECTIONS = {
   views:VIEW_SETTING_IDS,
   appearance:["theme","device","navigation","shortcuts"],
-  notifications:["browser","rhythm","channels"],
+  notifications:["browser","rhythm","channels","templates"],
   data:["storage","backup","recycle","runtime"],
   integrations:["access","rules","bots","models","tokens","api"],
 };
@@ -110,8 +112,7 @@ const legacySettings={
 export const ABOUT_SECTIONS = ["intro", "guide", "features", "platform", "connectivity", "manual", "roadmap", "changelog"];
 
 const ASSET_PAGES={
-  overview:['资产总览','查看资产结构、净资产与需要核对的资料。'],
-  accounts:['账户余额','统一核对资金账户、信用卡与负债账户的账面余额和流水。'],
+  accounts:['账户明细','按账户核对余额、流水、负余额和溢缴款。'],
   benefits:['生活权益','整理可用次数、适用场景与到期时间。'],
   possessions:['实物资产','查看购买成本、参考估值与物品档案。'],
   commitments:['周期收支','统一管理每周与每月的固定收入、支出和分期。'],
@@ -119,6 +120,7 @@ const ASSET_PAGES={
 };
 export const SETTINGS_LABELS={views:'视图偏好',account:'账户与安全',appearance:'显示与操作',notifications:'提醒与通知',data:'数据与备份',integrations:'连接与自动化'};
 const SETTINGS_PAGES={
+  notifications:{templates:['推送模板','按提醒类型编辑消息，预览钉钉和纯文本效果。']},
   integrations:{
     access:['账单导入','查看已导入的账期，预览并导入支付账单。'],
     rules:['规则整理','查看系统规则，管理账单导入和助手共用的分类规则。'],
@@ -139,10 +141,11 @@ function settingsLocation(tab,section){
 }
 
 export function workspacePage(view,context={}){
+  if(view==='assets'&&['overview','money'].includes(context.tab))return workspacePage('dashboard');
   if(view==='assets' && context.tab==='memberships')return workspacePage('digital');
   const meta={...(WORKSPACE_VIEWS[view]||WORKSPACE_VIEWS.dashboard)};
   if(view==='assets'){
-    const [title,description]=ASSET_PAGES[context.tab]||ASSET_PAGES.overview;
+    const [title,description]=ASSET_PAGES[context.tab]||ASSET_PAGES.accounts;
     Object.assign(meta,{title,description,group:context.tab==='commitments'?'收支与复盘':context.tab==='possessions'?'资产与设备':meta.group});
   }
   if(view==='settings'){
@@ -159,7 +162,7 @@ export function workspacePage(view,context={}){
 // A subpage change gets a fresh reading position; period/filter changes do not.
 export function workspaceSectionKey(view,context={}){
   if(view==='settings')return ['settings',context.tab||'account',context.section].filter(Boolean).join(':');
-  return ['assets','settings','about','activity'].includes(view)?`${view}:${context.tab||({assets:'overview',settings:'account',about:'intro',activity:'bots'})[view]}`:view;
+  return ['assets','settings','about','activity'].includes(view)?`${view}:${context.tab||({assets:'accounts',settings:'account',about:'intro',activity:'bots'})[view]}`:view;
 }
 
 function validMonth(value) { return /^\d{4}-(0[1-9]|1[0-2])$/.test(value || "") && value >= "1900-01"; }
@@ -173,9 +176,11 @@ function validDay(value) {
 export function workspaceRoute(hash = "", defaults = {}) {
   const [path, query = ""] = String(hash).replace(/^#/, "").split("?");
   const input = new URLSearchParams(query);
+  if(path==="status")return {view:"settings",context:{tab:"data",section:"runtime"}};
   if(path==="settings"&&input.get("tab")==="chat")return {view:"assistant",context:{}};
   if(path==="settings"&&input.get("tab")==="models"&&input.get("section")==="history")return {view:"activity",context:{tab:"models"}};
   if(path==='memberships' || (path==='assets' && input.get('tab')==='memberships'))return {view:'digital',context:{tab:'subscriptions'}};
+  if(path==='assets'&&['overview','money'].includes(input.get('tab')))return workspaceRoute('#dashboard?month='+encodeURIComponent(input.get('month')||''));
   const legacyReview=path==="year-review";
   const view = legacyReview ? "review" : Object.hasOwn(WORKSPACE_VIEWS, path) ? path : path ? "dashboard" : "calendar";
   const context = {};
@@ -196,6 +201,8 @@ export function workspaceRoute(hash = "", defaults = {}) {
   if(view==='notifications'){context.period=['week','month'].includes(input.get('period'))?input.get('period'):(defaults.notifications||'week');if(validDay(input.get('day')))context.day=input.get('day');}
   if (["calendar", "dashboard", "logs", "income-monthly", "budget", "assets", "insights"].includes(view) && validMonth(input.get("month"))) context.month = input.get("month");
   if(view==='logs'){
+    const source=input.get('source');
+    if(['wechat','alipay'].includes(source))context.source=source;
     const from=input.get('from'),to=input.get('to');
     if(validDay(from)&&validDay(to)&&from<=to){
       delete context.month;
@@ -217,6 +224,7 @@ export function workspaceRoute(hash = "", defaults = {}) {
   const loan=input.get('loan');
   if(view==='loans'&&loan&&loan.length<=160&&!/[\p{C}]/u.test(loan))context.loan=loan;
   if (view === "assets" && ASSET_TABS.includes(input.get("tab"))) context.tab = input.get("tab");
+  if(view==='assets'&&context.tab==='accounts'&&ACCOUNT_KINDS.includes(input.get('kind')))context.kind=input.get('kind');
   if (view === "settings"){
     const [tab,section]=settingsLocation(input.get("tab"),input.get("section"));
     if(tab)context.tab=tab;

@@ -1,4 +1,4 @@
-import {financeDay} from './recurrence.js?v=20261207.4';
+import {financeDay} from './recurrence.js?v=20261208.12';
 
 export function usePass(state,{id,hobbyID,passID,count,day,sourceKey}){
   if(!id||!Number.isInteger(count)||count<1||count>100||!/^\d{4}-\d{2}-\d{2}$/.test(day)

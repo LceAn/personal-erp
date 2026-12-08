@@ -25,14 +25,6 @@
 .log-tag-options>label>input:focus-visible+span { outline:2px solid var(--primary);outline-offset:2px; }
 .new-log-tag { flex-basis:100%;font-size:12px;margin-top:6px; }
 .new-log-tag>div { display:flex;gap:10px;align-items:center; }.new-log-tag input { flex:1;min-width:0; }
-/* 月历格子只有 ~111px，标题和类型徽章并排时标题只剩 4 个字（「招行经…」）。
-   改成上下两行：标题占满整行宽度，类型退成下面的小字，信息不减而可读。 */
-/* 格子只有 ~111px：类型单独占一行会把文字挤成两行再加省略号。
-   改成单行——标题吃掉剩余宽度，类型缩成尾部小字。 */
-.calendar-day-plans .calendar-plan-chip { display:flex;align-items:center;gap:4px;padding:2px 5px;border-radius:5px;min-width:0;overflow:hidden; }
-.calendar-plan-chip i { flex:1 1 auto;font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0; }
-.calendar-plan-chip b { flex:none;font-size:9px;line-height:1.3;font-weight:500;padding:0;border:0;opacity:.62;white-space:nowrap; }
-.calendar-plan-chip.is-info { background:var(--surface-soft);color:var(--text-soft); }
 .payment-overview { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px; }
 .payment-group { padding:24px;min-width:0; }.payment-group-icon { color:var(--primary);margin-bottom:20px; }.payment-group-icon .ui-icon { width:30px;height:30px; }
 .payment-group h2 { font-size:20px; }.payment-group p,.payment-basis,.payment-toolbar p { font-size:12px;line-height:1.9;color:var(--muted); }
@@ -52,7 +44,7 @@
 .channel-row { display:flex;gap:16px;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line); }.channel-row>div:first-child { flex:1;min-width:0; }.channel-row strong { display:flex;gap:10px;align-items:center;font-size:14px; }.channel-row p { color:var(--muted);font-size:11px;line-height:1.9; }.channel-row small { color:var(--muted);font-size:10px; }.channel-actions { display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end; }
 #channel-form { padding:20px;margin-top:20px;border:1px solid var(--line);border-radius:12px; }.channel-history { margin-top:20px;font-size:12px; }.channel-history>div { padding:12px 0;border-bottom:1px solid var(--line); }.channel-history small { display:block;color:var(--muted);font-size:11px;line-height:1.9; }.channel-history p { color:var(--red);font-size:11px;line-height:1.8; }.channel-empty { padding:24px 0;color:var(--muted);font-size:12px; }
 @media(max-width:1000px){.payment-overview{grid-template-columns:1fr;}.recurring-row{flex-wrap:wrap;}.recurring-actions{flex-basis:100%;flex-direction:row;justify-content:flex-end;}.channel-row{align-items:start;flex-wrap:wrap;}.channel-actions{flex-basis:100%;}}
-@media(max-width:768px){#detail-dialog{padding:20px;}.editor-form{grid-template-columns:1fr;}#detail-dialog .detail-actions button{flex:1;}.calendar-day-plans .calendar-plan-chip{gap:2px;padding:2px;}.calendar-plan-chip b{font-size:0;padding:1px 2px;}.calendar-plan-chip b::after{content:attr(data-short);font-size:8px;}.payment-account-grid{grid-template-columns:1fr;}.payment-toolbar,.notification-channel-heading{flex-wrap:wrap;}.recurring-row{padding:16px;gap:12px;}.recurring-direction{display:none;}.recurring-money strong{font-size:19px;}.recurring-actions button{flex:1;}#channel-form{padding:15px;}}
+@media(max-width:768px){#detail-dialog{padding:20px;}.editor-form{grid-template-columns:1fr;}#detail-dialog .detail-actions button{flex:1;}.payment-account-grid{grid-template-columns:1fr;}.payment-toolbar,.notification-channel-heading{flex-wrap:wrap;}.recurring-row{padding:16px;gap:12px;}.recurring-direction{display:none;}.recurring-money strong{font-size:19px;}.recurring-actions button{flex:1;}#channel-form{padding:15px;}}
 .log-create-tags { display:flex;gap:8px;flex-wrap:wrap;margin-top:8px; }.log-choice-tag { border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text-soft);font:inherit;font-size:12px;padding:8px 11px; }.log-choice-tag.is-selected { color:var(--primary);border-color:var(--primary);background:var(--primary-soft); }
 @media(max-width:768px){#asset-overview > .life-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}#asset-overview > .life-metrics>article:last-child{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:12px;}}
 

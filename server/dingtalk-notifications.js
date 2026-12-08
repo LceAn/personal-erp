@@ -1,3 +1,4 @@
+import {formatReminder} from '../Web/message-templates.js';
 import { readFile } from 'node:fs/promises';
 
 const endpoint='https://api.dingtalk.com/v1.0/';
@@ -46,8 +47,10 @@ export function createDingTalkAPI({clientId,clientSecret,staffId},fetcher=fetch)
 export function createDingTalkSender(config,fetcher=fetch){
   const call=createDingTalkAPI(config,fetcher);
   return async content=>{
+    const rich=typeof content!=='string';
     const result=await call('robot/oToMessages/batchSend',{
-      robotCode:config.clientId,userIds:[config.staffId],msgKey:'sampleText',msgParam:JSON.stringify({content}),
+      robotCode:config.clientId,userIds:[config.staffId],msgKey:rich?'sampleMarkdown':'sampleText',
+      msgParam:JSON.stringify(rich?{title:content.title,text:content.markdown}:{content}),
     });
     if(result?.invalidStaffIdList?.length||result?.flowControlledStaffIdList?.length)throw failure('钉钉未接受该接收人的通知，请核对组织可见范围及发送额度。');
     if(!result?.processQueryKey)throw failure('钉钉未返回投递回执，结果待核对。');
@@ -71,10 +74,9 @@ export async function loadDingTalkNotifications(path,integrations,fetcher){
   }
   return {
     owner:binding.owner,verify,
-    async send(owner,events){
+    async send(owner,events,message){
       await verify(owner);
-      const title=events[0]?.digestTitle||'财务提醒';
-      return send('Personal ERP · '+title+'\n\n'+events.map(event=>event.title+'\n'+event.note).join('\n\n'));
+      return send(message||formatReminder(events));
     },
   };
 }

@@ -1,6 +1,6 @@
-import { EXPENSE_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261207.4';
-import { BANK_REGISTRY } from './model.js?v=20261207.4';
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261207.4';
+import { EXPENSE_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261208.12';
+import { BANK_REGISTRY } from './model.js?v=20261208.12';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261208.12';
 
 export const CHAT_CHANNELS = Object.freeze({dingtalk:'钉钉', wecom:'企业微信', feishu:'飞书', telegram:'Telegram'});
 export { EXPENSE_CATEGORIES };

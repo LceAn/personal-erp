@@ -1,3 +1,4 @@
+import {saveMonthlyPlan,confirmMonthly,autoConfirmMonthly,saveReviewedRecord,reviewQueue} from '../Web/monthly-review.js';
 import { PurchaseScreenshots, SCREENSHOT_LIMIT, screenshotID } from './purchase-screenshots.js';
 import { loadDingTalkNotifications } from './dingtalk-notifications.js';
 import { BotActivity } from './bot-activity.js';
@@ -5,6 +6,7 @@ import { assistantRulesSnapshot } from '../Web/assistant-rules.js';
 import { CHAT_CHANNELS } from '../Web/quick-entry.js';
 import { CardVault, cardVaultOrigin, normalizeCardNumber, normalizedVaultOrigin } from './card-vault.js';
 import {isBankCard} from '../Web/record-options.js';
+import {applyTemplateChanges,formatReminder} from '../Web/message-templates.js';
 import {dispatchAttention} from './attention-dispatch.js';
 import {attentionSnapshot,attentionReminderGroups,normalizeAttentionPolicy} from '../Web/attention-model.js';
 import {notificationChannels,validateChannels,reminderEvents,deliverChannel,dispatchReminders} from './notifications.js';
@@ -17,7 +19,9 @@ import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { applyAccount, applyLog, applyRecord, advanceOverdueMemberships, dataPrompts, dueCommitmentTriggers, importStatementRows, isValidState, ledgerAuditReport, seededState, totals, updateLogMeta, ValidationError } from "../Web/model.js";
 import { sendNotification } from "./push.js";
-import { createRuntimeFromEnv, PersistenceError, MultiUserJsonStore, MultiUserMySQLStore, readStorageConfig, writeStorageConfig, readStorageSettings, storageConfigPath, normalizeMySQLConfig, testMySQLConnection, exportRuntimeData, importRuntimeData, verifyRuntimeData } from "./persistence.js";
+import { createRuntimeFromEnv, PersistenceError } from "./persistence.js";
+import { createStorageManager } from "./storage-migration.js";
+import { validateAccountAvatar } from "./account-avatar.js";
 import { RateLimiter, sessionCookie, clearedSessionCookie, parseCookies, SESSION_COOKIE, clientKey, hashToken, verifyPassword } from "./auth.js";
 import { IntegrationTokens, ingestTransaction } from "./integrations.js";
 import { ChatCapture, assertChatActor } from "./chat-capture.js";
@@ -372,7 +376,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     const reference = url.searchParams.get("date") ? new Date(url.searchParams.get("date")) : new Date();
     if (Number.isNaN(reference.getTime())) return json(response, 422, { error: "提示日期格式无效" }, request);
     const daysAhead = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 7));
-    return json(response, 200, { prompts: reminderEvents({...current,notificationSettings:{...current.notificationSettings,reminderDays:daysAhead}},reference), generatedAt: new Date().toISOString(), settings: current.notificationSettings || {} }, request);
+    return json(response, 200, { monthlyRevision:current.monthlyReview?.revision||0, prompts: reminderEvents({...current,notificationSettings:{...current.notificationSettings,reminderDays:daysAhead}},reference), generatedAt: new Date().toISOString(), settings: current.notificationSettings || {} }, request);
   }
   if(request.method==='GET'&&url.pathname==='/api/attention'){
     try{return json(response,200,attentionSnapshot(await store.load(),url.searchParams.get('period')||'week',url.searchParams.get('day')||undefined),request);}catch(e){return json(response,422,{error:e.message},request);}
@@ -391,6 +395,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
       const settings = { ...(current.notificationSettings || {}), reminderDays:Math.min(30,Math.max(1,Number(input.reminderDays??current.notificationSettings?.reminderDays)||7)), ...(channels!==undefined?{channels}:{}), pushEnabled: input.pushEnabled===undefined?current.notificationSettings?.pushEnabled===true:input.pushEnabled===true, digestHour: Math.min(23, Math.max(0, Math.floor(Number(input.digestHour ?? current.notificationSettings?.digestHour ?? 9)))),
       quietStart: input.quietStart === undefined ? current.notificationSettings?.quietStart ?? null : input.quietStart === null || input.quietStart === "" ? null : Math.min(23, Math.max(0, Math.floor(Number(input.quietStart)))),
       quietEnd: input.quietEnd === undefined ? current.notificationSettings?.quietEnd ?? null : input.quietEnd === null || input.quietEnd === "" ? null : Math.min(23, Math.max(0, Math.floor(Number(input.quietEnd)))), webhookURL: String(input.webhookURL ?? current.notificationSettings?.webhookURL ?? "").trim().slice(0, 300), lastReadAt: input.lastReadAt || current.notificationSettings?.lastReadAt || null };
+      if(input.messageTemplates!==undefined)settings.messageTemplates=applyTemplateChanges(current.notificationSettings?.messageTemplates,input.messageTemplates);
       if(input.attention!==undefined){
         try{const previous=current.notificationSettings?.attention;settings.attention=normalizeAttentionPolicy({...input.attention,enabledAt:previous?.enabled&&input.attention.enabled?previous.enabledAt:new Date().toISOString()});}
         catch(e){throw Object.assign(e,{statusCode:422});}
@@ -413,9 +418,26 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     const input = await body(request, 100_000);
     return json(response, 200, publicState(await store.update((current) => applyAccount(current, input))), request);
   }
+  if(request.method==='POST'&&url.pathname==='/api/monthly-review'){
+    const input=await body(request,30000);
+    const next=await store.update(current=>{
+      if(input.action==='confirm')return confirmMonthly(current,input);
+      if(input.action!=='configure')throw new ValidationError('请选择有效的确认操作');
+      const updated=saveMonthlyPlan(current,input);
+      const settings=current.notificationSettings||{},attention=settings.attention||{};
+      const categories=new Set(attention.categories||normalizeAttentionPolicy({}).categories);
+      if(input.notify)categories.add('payday');else categories.delete('payday');
+      const enabled=Boolean(input.notify||attention.enabled);
+      const policy=normalizeAttentionPolicy({...(settings.attention?attention:{monthly:false,weekly:false,event:false}),enabled,
+        enabledAt:attention.enabled?attention.enabledAt:new Date().toISOString(),
+        categories:[...categories],payday:{day:input.day,time:input.time}});
+      return {...updated,notificationSettings:{...settings,attention:policy}};
+    });
+    return json(response,200,publicState(next),request);
+  }
   if (request.method === "POST" && url.pathname === "/api/record") {
     const input = await body(request, 2_500_000);
-    return json(response, 200, publicState(await store.update((current) => applyRecord(current, input))), request);
+    return json(response, 200, publicState(await store.update((current) => current.monthlyReview&&['payrollStatement','socialSecurity'].includes(input.recordType)?saveReviewedRecord(current,input):applyRecord(current,input))), request);
   }
   if (request.method === "PATCH" && url.pathname.startsWith("/api/log/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/log/".length));
@@ -456,6 +478,17 @@ async function authJSONBody(request, limit) {
 
 async function routeAuth(request, response, runtime, url, limiter, mfa, journal) {
   const action = url.pathname.slice("/api/auth/".length);
+  if (action === "avatar") {
+    const user = await runtime.verifySession(readSessionToken(request));
+    if (!user) return json(response, 401, { error: "请先登录" }, request);
+    const headers = { "cache-control": "private, no-store" };
+    if (request.method === "GET") return json(response, 200, { avatar: await runtime.getAvatar(user.id) }, request, headers);
+    if (request.method !== "PUT") return json(response, 405, { error: "请求方法不支持" }, request, { allow: "GET, PUT" });
+    const input = await authJSONBody(request, 122_000);
+    const avatar = validateAccountAvatar(input?.avatar);
+    await runtime.updateAvatar(user.id, avatar);
+    return json(response, 200, { avatar }, request, headers);
+  }
   if (request.method === "GET" && action === "me") {
     const user = await runtime.verifySession(readSessionToken(request));
     return json(response, 200, { authenticated: Boolean(user), user: user ? runtime.publicUser(user) : null, registrationOpen: runtime.registrationEnabled === true, serverVersion: VERSION, storage: runtime.name }, request);
@@ -701,65 +734,29 @@ async function requireAdmin(request, runtime) {
   return { user };
 }
 
-async function routeAdmin(request, response, runtime, url, journal) {
+async function routeAdmin(request, response, runtime, url, journal, storage, drain, requestRestart) {
   const guard = await requireAdmin(request, runtime);
   if (guard.error) return json(response, guard.status, { error: guard.error }, request);
   const admin = guard.user;
   const segments = url.pathname.slice("/api/admin/".length).split("/").filter(Boolean);
 
-  // 存储后端：查看 / 试连 / 切换（JSON ⇄ MySQL），任选其一长期使用。
-  if (request.method === "GET" && segments[0] === "storage" && !segments[1]) {
-    const [config, settings] = await Promise.all([readStorageConfig(), readStorageSettings()]);
-    const data = await exportRuntimeData(runtime);
-    return json(response, 200, {
-      backend: runtime.name,
-      configSource: settings.source,
-      mysql: settings.backend === "mysql" || config?.mysql ? { host: settings.mysql.host, port: settings.mysql.port, user: settings.mysql.user, database: settings.mysql.database, hasPassword: Boolean(settings.mysql.password) } : null,
-      counts: { users: data.users.length, states: Object.entries(data.states).map(([id, state]) => ({ id, logs: Array.isArray(state.logs) ? state.logs.length : 0, accounts: Array.isArray(state.accounts) ? state.accounts.length : 0 })) },
-    }, request);
-  }
-  if (request.method === "POST" && segments[0] === "storage" && segments[1] === "test") {
-    const input = await authJSONBody(request, 10_000);
-    const config = normalizeMySQLConfig(input.mysql || {});
-    const result = await testMySQLConnection(config);
-    return json(response, 200, { ok: true, version: result.version }, request);
-  }
-  if (request.method === "POST" && segments[0] === "storage" && segments[1] === "switch") {
-    const input = await authJSONBody(request, 20_000);
-    const target = input.backend === "mysql" ? "mysql" : "json";
-    if (target === runtime.name) return json(response, 400, { error: `当前已经是${target === "mysql" ? " MySQL" : " JSON 文件"}后端` }, request);
-    const mysqlConfig = target === "mysql" ? normalizeMySQLConfig(input.mysql || {}) : null;
-    if (mysqlConfig) await testMySQLConnection(mysqlConfig);
-    let targetRuntime;
-    try {
-      targetRuntime = target === "mysql"
-        ? await new MultiUserMySQLStore({ ...mysqlConfig, registrationEnabled: runtime.registrationEnabled, sessionTTLMs: runtime.sessionTTLMs }).init()
-        : await new MultiUserJsonStore({ directory: (await import("node:path")).dirname((await import("node:path")).resolve(process.env.ERP_DATA_FILE || "data/state.json")), registrationEnabled: runtime.registrationEnabled, sessionTTLMs: runtime.sessionTTLMs }).init();
-    } catch (error) {
-      return json(response, error.statusCode || 500, { error: `目标后端初始化失败：${error.message}` }, request);
+  if(segments[0]==="storage"){
+    const headers={"cache-control":"no-store"};
+    if(request.method==="GET"&&!segments[1])return json(response,200,await storage.info(),request,headers);
+    if(request.method!=="POST"||segments.length!==2)return json(response,404,{error:"存储操作不存在"},request);
+    const input=await authJSONBody(request,20000);
+    const action=segments[1];
+    if(action==="test")return json(response,200,await storage.test(input),request,headers);
+    if(action==="prepare")return json(response,200,await storage.prepare(input),request,headers);
+    if(action==="preview")return json(response,200,await storage.preview(admin.id,input),request,headers);
+    if(action==="switch"){
+      const result=await storage.migrate(admin.id,input,drain);
+      await writeAudit(runtime,"storage_backend_switched",{from:result.migration.from,to:result.backend,by:admin.username});
+      json(response,200,{...result,restarting:Boolean(requestRestart)},request,headers);
+      requestRestart?.();
+      return;
     }
-    let verify = null;
-    try {
-      if (input.migrate !== false) {
-        const data = await exportRuntimeData(runtime);
-        await importRuntimeData(targetRuntime, data);
-        verify = verifyRuntimeData(data, await exportRuntimeData(targetRuntime));
-        if (!verify.ok) {
-          await targetRuntime.close().catch(() => {});
-          return json(response, 500, { error: "迁移后一致性校验未通过，已放弃切换，当前数据未受影响", verify }, request);
-        }
-      }
-      await writeStorageConfig({ backend: target, ...(target === "mysql" ? { mysql: mysqlConfig } : {}) });
-      await writeAudit(runtime, "storage_backend_switched", { from: runtime.name, to: target, migrated: input.migrate !== false, users: verify?.userCount, states: verify?.stateCount, by: admin.username });
-    } catch (error) {
-      await targetRuntime.close().catch(() => {});
-      return json(response, error.statusCode || 500, { error: `切换失败：${error.message}，当前后端未变更` }, request);
-    }
-    const payload = { ok: true, restarting: true, backend: target, verify: verify ? { users: verify.userCount, states: verify.stateCount } : null };
-    json(response, 200, payload, request);
-    // 容器以 --restart 运行：主动退出触发自动重启，让新后端配置生效。
-    setTimeout(() => process.exit(0), 600);
-    return;
+    return json(response,404,{error:"存储操作不存在"},request);
   }
   if (request.method === "GET" && segments[0] === "users" && !segments[1]) {
     return json(response, 200, { users: await runtime.adminListUsers() }, request);
@@ -981,8 +978,9 @@ async function routeSnapshot(request, response, runtime) {
   if (!user) return json(response, 401, { error: "请先登录" }, request);
   const userStore = await runtime.stateStoreFor(user);
   const state = await userStore.load();
-  const summary = totals(state);
-  const day = new Date().toISOString().slice(0, 10);
+  const reference = new Date();
+  const summary = totals(state,reference);
+  const day = financeDay(reference);
   const snapshots = await runtime.upsertSnapshot(user.id, {
     day,
     netWorth: summary.trueNetWorth,
@@ -1057,7 +1055,7 @@ async function autoBackupOnce(runtime, day) {
 let lastSessionPurgeDay = "";
 
 export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetch,dingtalk}={}) {
-  if(runtime.automationRunning)return;runtime.automationRunning=true;
+  if(runtime.automationRunning||runtime.storageChanging)return;runtime.automationRunning=true;
   try {
   runtime.lastAutomationAt = new Date().toISOString();
   // 账号自动同步：复用同一个自动化循环，10 分钟内最多跑一次，具体是否拉到由账号自己的 intervalHours 决定。
@@ -1085,9 +1083,15 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
         try { await userStore.update((state) => applyLog(state, { kind: "commitmentTrigger", commitmentID: trigger.commitmentID, occurredAt: trigger.occurredAt, title: trigger.title })); }
         catch (_) { /* duplicate or invalid: skip this round */ }
       }
+      // The store serializes manual confirmations and scheduled ones. Re-read
+      // inside the transaction so a late click never creates a second entry.
+      try{
+        if(current.monthlyReview?.enabled&&current.monthlyReview.delayDays&&reviewQueue(current,reference).some(r=>!r.issue&&r.deadline<=reference.toISOString()))
+          await userStore.update(live=>autoConfirmMonthly(live,reference));
+      }catch{runtime.automationFailures=(runtime.automationFailures||0)+1;}
       // 2) Daily net-worth snapshot (idempotent per day).
       const state = await userStore.load();
-      const summary = totals(state);
+      const summary = totals(state,reference);
       await runtime.upsertSnapshot(userID, {
         day,
         netWorth: summary.trueNetWorth,
@@ -1099,8 +1103,8 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
       // 用 ledgerID 而不是 userID：共享账本只导出一次，文件名也指向同一个账本
       autoExportOnce(runtime, userStore, ledgerID, day);
       if(state.notificationSettings?.attention!==undefined){
-        const reports=await dispatchAttention(runtime,userID,userStore,{reference,fetchImpl,dingtalk,browserDeliver:async(subscription,events,title)=>{
-          const keys=await runtime.getVAPIDKeys();const status=await sendNotification(subscription.endpoint,JSON.stringify({title,body:events.map(e=>e.title+'\n'+e.note).join('\n\n'),tag:'attention-'+day}),{...keys,p256dh:subscription.keys.p256dh,auth:subscription.keys.auth});
+        const reports=await dispatchAttention(runtime,userID,userStore,{reference,fetchImpl,dingtalk,browserDeliver:async(subscription,events,title,body)=>{
+          const keys=await runtime.getVAPIDKeys();const status=await sendNotification(subscription.endpoint,JSON.stringify({title,body,tag:'attention-'+day}),{...keys,p256dh:subscription.keys.p256dh,auth:subscription.keys.auth});
           if(status===404||status===410)await runtime.removePushSubscription(userID,subscription.endpoint);if(status<200||status>=300)throw Error('浏览器推送返回 '+status);
         }});
         if(reports.length)await userStore.update(current=>({...current,notificationSettings:{...current.notificationSettings,deliveryHistory:[...reports,...(current.notificationSettings?.deliveryHistory||[])].slice(0,30)}}));
@@ -1178,7 +1182,7 @@ async function serveStatic(request, response) {
 }
 
 function handleAPIError(error, request, response) {
-  const status = error.statusCode || (error instanceof ValidationError ? 422 : error instanceof PersistenceError ? 503 : 500);
+  const status = error.statusCode || ((error instanceof ValidationError || error.name==='ValidationError') ? 422 : error instanceof PersistenceError ? 503 : 500);
   json(response, status, { error: error.message || "服务器错误" }, request);
 }
 
@@ -1188,7 +1192,8 @@ function handleAPIError(error, request, response) {
  * Production mode: `createApp()` builds the env-configured multi-user
  * runtime and requires every data route to carry a valid session cookie.
  */
-export async function createApp({ store, env=process.env, notificationFetch=fetch, chatFetch=fetch, automation=true } = {}) {
+export async function createApp({ store, env=process.env, notificationFetch=fetch, chatFetch=fetch, automation=true,
+  requestRestart=env===process.env?()=>setTimeout(()=>process.exit(0),650):undefined } = {}) {
   if (store) {
     const server = createServer(async (request, response) => {
       try {
@@ -1228,9 +1233,27 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
   const ingestLimiter = new RateLimiter({max:60,windowMs:60000});
   const analysisLimiter = new RateLimiter({max:15,windowMs:60000});
   const authLimiter = new RateLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
+  const storage=createStorageManager(runtime,env);
+  const pendingAPI=new Set();
   const server = createServer(async (request, response) => {
+    let task;
     try {
       const url = new URL(request.url, "http://localhost");
+      if(url.pathname.startsWith("/api/")||url.pathname==="/mcp"){
+        if(runtime.storageChanging){
+          if(request.method==="GET"&&url.pathname==="/api/health")return json(response,200,{ok:true,storage:runtime.name,migrating:true},request,{"cache-control":"no-store"});
+          return json(response,409,{error:"存储正在切换，请恢复连接后重试。"},request,{"retry-after":"5"});
+        }
+        task=Symbol();
+        pendingAPI.add(task);
+      }
+      const drain=async()=>{
+        const deadline=Date.now()+15000;
+        while([...pendingAPI].some(active=>active!==task)||runtime.automationRunning){
+          if(Date.now()>deadline)throw Object.assign(new Error("有请求仍在运行，请稍后重新核对迁移。"),{statusCode:409});
+          await new Promise(resolve=>setTimeout(resolve,30));
+        }
+      };
       const screenshotPath='/api/v1/possession-screenshots';
       if(url.pathname===screenshotPath||url.pathname.startsWith(screenshotPath+'/')){
         const user=await runtime.verifySession(readSessionToken(request));
@@ -1489,7 +1512,9 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         if(request.method!=='POST')return json(response,405,{error:'仅支持 POST'},request);
         const input=await authJSONBody(request,8000),channel=validateChannels([input.channel])[0];
         try{
-          const receipt=await deliverChannel(channel,[{id:'test',title:'渠道连接测试',note:'这是一条由你主动发送的 Personal ERP 测试消息。',eventType:'profile'}],{fetchImpl:notificationFetch,dingtalk,userID:user.id});
+          const events=[{id:'test',title:'渠道连接测试',note:'这是一条手动发送的测试消息，未修改账本。',eventType:'profile'}];
+          const message=formatReminder(events,{saved:{profile:{title:'渠道连接测试',body:'{说明}'}},keyword:channel.type==='dingtalk'?channel.keyword:''});
+          const receipt=await deliverChannel(channel,events,{fetchImpl:notificationFetch,dingtalk,userID:user.id,message:channel.type==='webhook'?undefined:message});
           if(channel.type==='dingtalk-direct'){
             const store=await runtime.stateStoreFor(user);
             await store.update(current=>({...current,notificationSettings:{...current.notificationSettings,deliveryHistory:[
@@ -1502,7 +1527,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
       if (url.pathname === "/api/runtime") return await routeRuntime(request, response, runtime);
       if (url.pathname.startsWith("/api/auth/sessions")) return await routeSessions(request, response, runtime, url);
       if (url.pathname.startsWith("/api/auth/")) return await routeAuth(request, response, runtime, url, authLimiter, mfaContext, aiModels.journal);
-      if (url.pathname.startsWith("/api/admin/")) return await routeAdmin(request, response, runtime, url, aiModels.journal);
+      if (url.pathname.startsWith("/api/admin/")) return await routeAdmin(request,response,runtime,url,aiModels.journal,storage,drain,requestRestart);
       if (url.pathname === "/api/import/transactions") return await routeImport(request, response, runtime);
       if (url.pathname.startsWith("/api/push/")) return await routePush(request, response, runtime, url);
       if (url.pathname.startsWith("/api/attachment/")) return await routeAttachment(request, response, runtime, url);
@@ -1528,6 +1553,8 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
       return json(response, 405, { error: "请求方法不支持" }, request, { allow: "GET, HEAD" });
     } catch (error) {
       handleAPIError(error, request, response);
+    } finally {
+      if(task)pendingAPI.delete(task);
     }
   });
   runtime.automationFailures = 0;

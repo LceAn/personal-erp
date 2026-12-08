@@ -1,5 +1,6 @@
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,securityPlanForMonth,securityPlanDraft} from './security-plan.js?v=20261207.4';
-import {socialContributionTotals,formatMoney} from './model.js?v=20261207.4';
+import {monthlySecurityDraft} from './monthly-review.js?v=20261208.12';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,securityPlanForMonth,securityPlanDraft} from './security-plan.js?v=20261208.12';
+import {socialContributionTotals,formatMoney} from './model.js?v=20261208.12';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const securityPercent=value=>value===null||value===undefined?'未设置':`${Number((Number(value)*100).toFixed(6))}%`;
 const amount=value=>value===null||value===undefined?'':value;
@@ -37,7 +38,7 @@ export function createSecuritySettingsUI({getState,getOwner,isReady,commitRecord
   open(selectedMonth){
    if(!isReady())return notify('账本尚未载入，请先恢复连接','error');
    owner=getOwner();month=selectedMonth;const state=getState(),active=securityPlanForMonth(state,month),exact=(state.socialSecurityPlans||[]).find(row=>row.effectiveMonth===month);
-   const records=state.socialSecurity.filter(row=>row.month===month),record=records.length===1?records[0]:null;
+   const records=state.socialSecurity.filter(row=>row.month===month),record=records.length===1?records[0]:monthlySecurityDraft(state,month);
    const seed=active||{employer:record?.employer,city:record?.city,employeeBase:record?.missingFields?.includes('employeeBase')?null:record?.employeeBase,employerBase:record?.missingFields?.includes('employerBase')?null:record?.employerBase};
    form.dataset.planID=exact?.id||'';body.innerHTML=securitySettingsFormHTML(seed,month);error.textContent='';preview();dialog.showModal();form.querySelector('input')?.focus();
   },

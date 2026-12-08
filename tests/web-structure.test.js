@@ -1,4 +1,4 @@
-import {NAVIGATION_GROUPS,navigationSelection} from '../Web/navigation.js';
+import {NAVIGATION_GROUPS,navigationSelection,sidebarNavigationHTML,presetHidden,NAVIGATION_PRESETS} from '../Web/navigation.js';
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -10,7 +10,9 @@ test("workspace URLs restore the correct income, asset, budget and settings cont
   const routes = [
     ["#income?year=2025", "income", {year:"2025"}],
     ["#income-monthly?month=2026-06", "income-monthly", {month:"2026-06"}],
-    ["#assets?tab=overview", "assets", {tab:"overview"}],
+    ["#assets?tab=overview", "dashboard", {}],
+    ["#assets?tab=money&month=2026-12", "dashboard", {month:"2026-12"}],
+    ["#assets?tab=accounts&kind=negative","assets",{tab:"accounts",kind:"negative"}],
     ["#assets?tab=memberships", "digital", {tab:"subscriptions"}],
     ["#digital?tab=purchases", "digital", {tab:"purchases"}],
     ["#assets?month=2026-10&tab=security", "assets", {month:"2026-10",tab:"security"}],
@@ -67,7 +69,9 @@ test("web shell exposes responsive workspaces, direct asset routes and unique el
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   assert.match(html, /class="mobile-nav"/);
-  assert.match(html, /data-open-data-menu/);
+  assert.match(html, /id="account-shell-menu"/);
+  assert.equal((html.match(/data-account-menu-toggle/g) || []).length, 2);
+  assert.deepEqual(workspaceRoute("#status"), { view: "settings", context: { tab: "data", section: "runtime" } });
   for (const id of ["asset-module-title", "asset-module-description", "asset-period-control", "security-month-filter", "asset-overview", "asset-content", "asset-side"]) assert.match(html, new RegExp(`id="${id}"`));
   assert.doesNotMatch(html, /id="asset-cockpit"/);
   for (const id of ["prompt-card", "record-membership-name", "record-social-month", "hobby-kpis", "hobby-list", "log-hobby", "record-possession-hobby", "record-commitment-hobby", "record-hobby-goal", "record-hobby-target-sessions", "notification-summary", "notification-list", "notification-push-toggle"]) assert.match(html, new RegExp(`id="${id}"`));
@@ -75,7 +79,7 @@ test("web shell exposes responsive workspaces, direct asset routes and unique el
   assert.doesNotMatch(html, /id="asset-tabs"|data-asset-tab=/);
   assert.match(html, /id="asset-inventory-heading"/);
   assert.match(html, /id="possession-detail-dialog"/);
-  assert.equal((html.match(/data-open-data-menu/g) || []).length, 1);
+  assert.equal((html.match(/id="runtime-status"/g) || []).length, 1);
 });
 
 test("web UI exposes reconciliation and credit lifecycle actions", async () => {
@@ -142,11 +146,11 @@ test("views are declared consistently across html, renderers, meta, hash routes 
 
 test("task navigation keeps every asset tab in exactly one category and detailed pages in their module",()=>{
   assert.deepEqual(navigationSelection('assets',{tab:'commitments'}),{group:'finance',item:'recurring'});
-  for(const [tab,item] of [['overview','assets'],['accounts','accounts'],['security','security'],['benefits','benefits']])assert.deepEqual(navigationSelection('assets',{tab}),{group:'wealth',item});
+  for(const [tab,item] of [['accounts','accounts'],['security','security'],['benefits','benefits']])assert.deepEqual(navigationSelection('assets',{tab}),{group:'wealth',item});
   assert.deepEqual(navigationSelection('assets',{tab:'possessions'}),{group:'inventory',item:'possessions'});
   assert.deepEqual(navigationSelection('assets',{tab:'memberships'}),{group:'inventory',item:'digital'});
   assert.deepEqual(navigationSelection('vehicles'),{group:'inventory',item:'vehicles'});
-  assert.deepEqual(navigationSelection('assets'),{group:'wealth',item:'assets'});
+  assert.deepEqual(navigationSelection('assets'),{group:'wealth',item:'accounts'});
   assert.deepEqual(navigationSelection('income-monthly'),{group:'finance',item:'income'});
   for(const view of ['cards','cards-manage','cards-billing','cards-strategy','payment-debit','payment-virtual'])assert.deepEqual(navigationSelection(view),{group:'wealth',item:'payments'});
   for(const view of ['hobbies','games','books','travel','visions'])assert.equal(navigationSelection(view).group,'life');
@@ -155,4 +159,14 @@ test("task navigation keeps every asset tab in exactly one category and detailed
   for(const view of ['settings','about','admin'])assert.equal(navigationSelection(view).group,'system');
   for(const view of ['calendar','dashboard','notifications'])assert.equal(navigationSelection(view).group,'');
   for(const group of NAVIGATION_GROUPS)for(const item of group.items)assert.ok(WORKSPACE_VIEWS[item.view],`Missing route for ${item.id}`);
+});
+
+test('sidebar honors hidden workspaces, categories and alert preferences',()=>{
+  const minimal=sidebarNavigationHTML({hidden:presetHidden(NAVIGATION_PRESETS.find(p=>p.id==='minimal'))});
+  assert.equal((minimal.match(/data-rail-page=/g)||[]).length,3);
+  assert.doesNotMatch(minimal,/data-nav-toggle=/);
+  const homeHidden=sidebarNavigationHTML({hidden:WORKSPACE_GROUPS.home.map(([view])=>view)});
+  assert.doesNotMatch(homeHidden,/notification-count|data-rail-page=|rail-daily/);
+  assert.equal((homeHidden.match(/data-nav-toggle=/g)||[]).length,NAVIGATION_GROUPS.length);
+  assert.equal((homeHidden.match(/data-nav-item=/g)||[]).length,NAVIGATION_GROUPS.flatMap(group=>group.items).length);
 });

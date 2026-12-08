@@ -1,161 +1,218 @@
-// 服务状态：一屏看清"哪些在跑、哪些没配、哪些是按需外连"。
-// 只对**本机/自有**服务做主动探测（应用、模型、海报缓存），外部站点一律标"按需"，不替用户偷偷发请求。
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261208.12';
+import { uiIcon } from './icons.js?v=20261208.12';
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export const EXTERNAL_SERVICES = [
-  { name: '豆瓣', use: '影视评分与条目', where: 'm.douban.com', trigger: '登记影视、拉评分时', optional: true },
-  { name: 'Steam', use: '游戏封面与详情', where: 'store.steampowered.com · cdn.cloudflare.steamstatic.com', trigger: '游戏库同步封面', optional: true },
-  { name: 'Epic', use: '登录与游戏库同步', where: 'epicgames.com', trigger: '手动点「同步 Epic」', optional: true },
-  { name: 'OpenFreeMap', use: '旅行地图底图', where: 'tiles.openfreemap.org', trigger: '打开旅行地图', optional: true },
-  { name: '汇率接口', use: '外币折算', where: 'open.er-api.com', trigger: '有外币账户时', optional: true },
-  { name: 'ntfy.sh', use: '浏览器之外的推送', where: 'ntfy.sh', trigger: '启用 ntfy 通知', optional: true },
-  { name: '钉钉 / 飞书', use: '消息通知与 MCP 集成', where: 'open.dingtalk.com · open.feishu.cn', trigger: '配置后主动推送', optional: true },
-  { name: 'OpenRouter', use: '在线大模型', where: 'openrouter.ai', trigger: '模型选「云端」时', optional: true },
-  { name: 'Ollama', use: '本地大模型', where: '局域网地址（默认 192.168.x.x:11434）', trigger: '模型选「本地」时', optional: true },
-  { name: '家底册云服务', use: '小程序数据同步', where: 'mp-api.app.workbuddy.host', trigger: '小程序用「云同步」时', optional: true },
+  { name: '豆瓣', use: '影视评分与条目', where: 'm.douban.com', trigger: '登记影视、拉评分时' },
+  { name: 'Steam', use: '游戏封面与详情', where: 'store.steampowered.com · cdn.cloudflare.steamstatic.com', trigger: '游戏库同步封面' },
+  { name: 'Epic', use: '登录与游戏库同步', where: 'epicgames.com', trigger: '手动点「同步 Epic」' },
+  { name: 'OpenFreeMap', use: '旅行地图底图', where: 'tiles.openfreemap.org', trigger: '打开旅行地图' },
+  { name: '汇率接口', use: '外币折算', where: 'open.er-api.com', trigger: '有外币账户时' },
+  { name: 'ntfy.sh', use: '浏览器之外的推送', where: 'ntfy.sh', trigger: '启用 ntfy 通知' },
+  { name: '钉钉 / 飞书', use: '消息通知与 MCP 集成', where: 'open.dingtalk.com · open.feishu.cn', trigger: '配置后主动推送' },
+  { name: '云端 AI', use: '在线模型查询与推理', where: '当前配置的模型服务商', trigger: '使用云端模型或手动测试时' },
+  { name: 'Ollama', use: '本地大模型', where: '已配置的 Ollama 地址', trigger: '模型选「本地」时' },
+  { name: '家底册云服务', use: '小程序数据同步', where: 'mp-api.app.workbuddy.host', trigger: '小程序用「云同步」时' },
 ];
 
-export function statusSkeletonHTML() {
-  return `<section class="st-layout">
-    <div class="st-grid" id="st-grid">
-      <div class="card st-card is-pending"><small>应用服务</small><b>检测中…</b></div>
-      <div class="card st-card is-pending"><small>数据后端</small><b>检测中…</b></div>
-      <div class="card st-card is-pending"><small>模型服务</small><b>检测中…</b></div>
-      <div class="card st-card is-pending"><small>通知通道</small><b>检测中…</b></div>
-    </div>
-    <div class="card st-external">
-      <header><div><h2>外连服务</h2><p>这些只在对应操作时才访问，平时不发请求</p></div><span class="st-note">按需</span></header>
-      <div class="st-ext-table">
-        ${EXTERNAL_SERVICES.map((row) => `<div class="st-ext-row"><b>${esc(row.name)}</b><span>${esc(row.use)}</span><code>${esc(row.where)}</code><em>${esc(row.trigger)}</em></div>`).join('')}
-      </div>
-    </div>
-  </section>`;
+const formatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function moment(value) {
+  const date = new Date(value || NaN);
+  return Number.isFinite(date.getTime()) ? formatter.format(date) : '—';
 }
 
-/** 把时间说成人话：刚刚 / 12 分钟前 / 3 小时前 / 12-04 09:00 */
-function ago(isoString) {
-  const t = new Date(isoString);
-  if (Number.isNaN(t.getTime())) return '';
-  const mins = Math.floor((Date.now() - t) / 60000);
-  if (mins < 1) return '刚刚';
-  if (mins < 60) return `${mins} 分钟前`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} 小时前`;
-  const days = Math.floor(hours / 24);
-  if (days <= 7) return `${days} 天前`;
-  return `${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+function uptime(seconds) {
+  if (!Number.isFinite(seconds)) return '—';
+  const minutes = Math.max(0, Math.floor(seconds / 60));
+  if (minutes >= 1440) return `${Math.floor(minutes / 1440)} 天 ${Math.floor(minutes / 60) % 24} 小时`;
+  if (minutes >= 60) return `${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`;
+  return minutes ? `${minutes} 分钟` : '不到 1 分钟';
 }
 
-function fmtUptime(seconds) {
-  const s = Math.max(0, Math.floor(Number(seconds) || 0));
-  const d = Math.floor(s / 86400);
-  const h = Math.floor((s % 86400) / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (d) return `${d} 天 ${h} 小时`;
-  if (h) return `${h} 小时 ${m} 分`;
-  return `${m} 分钟`;
+function device(agent = '') {
+  const browser = /Edg\//.test(agent) ? 'Edge' : /Firefox\//.test(agent) ? 'Firefox' : /Chrome\//.test(agent) ? 'Chrome' : /Safari\//.test(agent) ? 'Safari' : '浏览器';
+  const system = /iPhone|iPad|iPod/.test(agent) ? 'iOS' : /Android/.test(agent) ? 'Android' : /Mac OS X/.test(agent) ? 'macOS' : /Windows/.test(agent) ? 'Windows' : /Linux/.test(agent) ? 'Linux' : '未知系统';
+  return `${browser} · ${system}`;
 }
 
-function card({ label, value, note, tone }) {
-  return `<div class="card st-card ${tone || ''}"><small>${esc(label)}</small><b>${esc(value)}</b><span>${esc(note || '')}</span></div>`;
+function facts(rows) {
+  return `<dl class="runtime-facts">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`;
 }
 
-/** 主动探测：应用健康、模型可达性、通知配置。失败也如实显示，不静默。 */
-export async function probeStatus(state) {
-  const results = {};
-
+async function request(path, signal, options) {
   try {
-    const response = await fetch('/api/health', { cache: 'no-store' });
-    results.health = await response.json();
-  } catch (error) {
-    results.health = { ok: false, error: error.message };
+    const response = await fetch(path, { cache: 'no-store', ...options, signal });
+    const data = await response.json().catch(() => null);
+    return { ok: response.ok && Boolean(data), data, status: response.status };
+  } catch {
+    return { ok: false, data: null };
+  }
+}
+
+function statusCard(label, icon, value, note, tone, link = '') {
+  return `<article class="card runtime-card" data-tone="${tone}">
+    <header><span class="runtime-icon">${uiIcon(icon)}</span><h3>${label}</h3></header>
+    <strong>${esc(value)}</strong><p>${esc(note)}</p>${link}
+  </article>`;
+}
+
+const modelLink = '<a class="link-button" href="#settings?tab=integrations&amp;section=models">AI 模型设置</a>';
+const notificationLink = '<a class="link-button" href="#settings?tab=notifications&amp;section=channels">通知渠道</a>';
+const storageLink = '<a class="link-button" href="#settings?tab=data&amp;section=storage">存储与同步</a>';
+
+function modelCard(result) {
+  if (!result.ok) return statusCard('AI 模型', 'chip', '状态未知', '暂时无法读取模型配置', 'neutral', modelLink);
+  const { active, model, cloud, providers = [] } = result.data;
+  if (active === 'off' || !model) return statusCard('AI 模型', 'chip', '未启用', '可在设置中选择本地或云端模型', 'neutral', modelLink);
+  const provider = providers.find(row => row.id === active)?.label || (cloud ? '云端服务' : 'Ollama');
+  const link = cloud ? modelLink : '<button class="link-button" id="runtime-model-check" type="button">检测本地模型</button>' + modelLink;
+  return statusCard('AI 模型', 'chip', provider, `${model} · 已配置`, 'neutral', link);
+}
+
+function notificationCard(settings, available) {
+  if (!available) return statusCard('通知通道', 'bell', '状态未知', '账本连接恢复后可核对通知配置', 'neutral', notificationLink);
+  const channels = (settings?.channels || []).filter(item => item.enabled);
+  const latest = (settings?.deliveryHistory || []).filter(entry => channels.some(item => item.id === entry.channelID || item.name === entry.channelName))
+    .reduce((last, entry) => !last || String(entry.at) > String(last.at) ? entry : last, null);
+  if (!channels.length) {
+    const note = settings?.pushEnabled ? '已打开浏览器推送设置' : '当前没有启用外部通知渠道';
+    return statusCard('通知通道', 'bell', settings?.pushEnabled ? '浏览器推送' : '未启用', note, 'neutral', notificationLink);
+  }
+  const note = latest ? `${latest.status === 'failed' ? '最近投递失败' : '最近投递成功'} · ${moment(latest.at)}` : '暂无这些渠道的投递记录';
+  return statusCard('通知通道', 'bell', `${channels.length} 个已启用`, note, latest?.status === 'failed' ? 'warn' : 'neutral', notificationLink);
+}
+
+function template() {
+  return `<article class="card runtime-hero" data-tone="neutral">
+    <span class="runtime-hero-icon">${uiIcon('pulse')}</span>
+    <div class="runtime-hero-copy"><h2 id="runtime-headline">正在读取运行状态</h2><p id="runtime-check-time" role="status">${esc(VERSION_LABEL)}</p></div>
+    <button class="secondary-button" id="runtime-refresh" type="button">${uiIcon('repeat')}<span>刷新状态</span></button>
+  </article>
+  <div class="runtime-card-grid" id="runtime-summary" aria-live="polite"></div>
+  <div class="runtime-details-grid">
+    <article class="card runtime-panel"><header><h2>当前连接</h2></header><div id="runtime-connection"></div></article>
+    <article class="card runtime-panel"><header><h2>服务端信息</h2></header><div id="runtime-server"></div></article>
+  </div>
+  <article class="card runtime-panel">
+    <header><div><h2>登录设备 <span class="runtime-count" id="runtime-session-count" hidden></span></h2><p>当前账户仍然有效的会话</p></div>
+    <button class="link-button" id="runtime-manage-sessions" type="button">管理设备</button></header>
+    <div id="runtime-sessions"></div>
+  </article>
+  <details class="card runtime-panel runtime-external">
+    <summary><div><h2>按需连接的外部服务</h2><p>查看各服务的用途和触发条件</p></div><span aria-hidden="true">${uiIcon('expand')}</span></summary>
+    <ul>${EXTERNAL_SERVICES.map(row => `<li><div><strong>${esc(row.name)}</strong><small>${esc(row.where)}</small></div><span>${esc(row.use)}</span><span>${esc(row.trigger)}</span></li>`).join('')}</ul>
+  </details>`;
+}
+
+export function createRuntimeStatus({ root, getUser, getState, isOnline, manageSessions }) {
+  root.innerHTML = template();
+  const $ = selector => root.querySelector(selector);
+  let controller, owner, renderedAt = 0;
+  function drawDetails(data) {
+    const listen = data?.listen;
+    const address = listen?.address?.includes(':') ? '[' + listen.address + ']' : listen?.address;
+    $('#runtime-connection').innerHTML = facts([
+      ['访问地址', location.origin === 'null' ? '本机文件' : location.origin],
+      ['浏览器连接', window.isSecureContext ? '安全上下文' : '普通 HTTP'],
+      ['服务端监听', address && listen.port ? address + ':' + listen.port : address],
+    ]);
+    $('#runtime-server').innerHTML = facts([
+      ['构建版本', VERSION_LABEL],
+      ['服务运行时', data ? [data.node, data.platform].filter(Boolean).join(' · ') : ''],
+      ['主机名', data?.hostname],
+      ['服务端时间（北京时间）', data?.serverTime ? moment(data.serverTime) : ''],
+      ['服务端进程时区', data?.timeZone],
+    ]);
+    const sessions = Array.isArray(data?.sessions?.list) ? data.sessions.list : [];
+    const badge = $('#runtime-session-count');
+    badge.hidden = !data?.sessions;
+    badge.textContent = data?.sessions ? `${sessions.length} 台` : '';
+    $('#runtime-manage-sessions').hidden = !getUser();
+    $('#runtime-sessions').innerHTML = sessions.length
+      ? `<ul class="runtime-device-list">${sessions.map(session => `<li><span class="runtime-icon">${uiIcon('device')}</span><div><strong>${esc(device(session.userAgent))}</strong><small>登录于 ${moment(session.createdAt)} · 有效期至 ${moment(session.expiresAt)}</small></div>${session.current ? '<span class="runtime-count">本设备</span>' : ''}</li>`).join('')}</ul>`
+      : `<p class="runtime-empty">${data?.sessions ? '当前没有有效会话。' : '暂时无法读取登录设备。'}</p>`;
   }
 
-  const started = Date.now();
-  try {
-    const response = await fetch('/api/integrations/ai-models/local', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
-    const data = await response.json();
-    results.localModels = { ok: response.ok && !data.error, count: (data.models || []).length, error: data.error, ms: Date.now() - started };
-  } catch (error) {
-    results.localModels = { ok: false, error: error.message, ms: Date.now() - started };
+  function paint(health, details, model) {
+    const service = health.data || {};
+    const runtime = details.ok ? details.data : null;
+    const good = health.ok && service.ok === true;
+    const healthy = good || Boolean(runtime);
+    const storage = runtime?.storage || (good ? service.storage : '');
+    const backend = storage === 'mysql' ? 'MySQL' : storage === 'json' ? 'JSON 文件' : '';
+    const hero = $('.runtime-hero');
+    hero.dataset.tone = healthy ? 'good' : 'warn';
+    $('#runtime-headline').textContent = service.migrating ? '正在切换存储后端' : healthy ? '应用服务可访问' : '暂时连不上服务';
+    $('#runtime-check-time').textContent = `${PRODUCT.name} v${PRODUCT.version} · ${moment(Date.now())} 检查`;
+    $('#runtime-summary').innerHTML = [
+      statusCard('应用服务', 'pulse', healthy ? '在线' : '连接失败', healthy ? '已运行 ' + uptime(runtime?.uptimeSeconds ?? service.uptimeSeconds) : '可刷新状态重新检查', healthy ? 'good' : 'warn'),
+      statusCard('数据后端', 'server', backend || '状态未知', backend && isOnline() ? '当前账本 ' + (getState()?.logs?.length || 0) + ' 笔记录' : '恢复连接后读取存储状态', backend ? 'good' : 'neutral', storageLink),
+      modelCard(model),
+      notificationCard(getState()?.notificationSettings, isOnline()),
+    ].join('');
+    drawDetails(runtime);
   }
 
-  try {
-    const response = await fetch('/api/integrations/ai-models');
-    results.modelConfig = await response.json();
-  } catch (_) {
-    results.modelConfig = null;
+  function cancel() {
+    controller?.abort();
+    controller = null;
+    root.removeAttribute('aria-busy');
+    $('#runtime-refresh').disabled = false;
   }
 
-  try {
-    const response = await fetch('/api/notification-settings');
-    const data = await response.json();
-    const enabled = (data.channels || []).filter((c) => c.enabled);
-    // 配置过 ≠ 在工作。投递历史在 state 里（notificationSettings.deliveryHistory），
-    // 成功条目不写 status，失败才有 status:'failed'。
-    const history = (state?.notificationSettings?.deliveryHistory) || [];
-    const lastOk = new Map();
-    const lastFail = new Map();
-    for (const row of history) {
-      const key = row.channelName || row.channelID || '通道';
-      const target = row.status === 'failed' ? lastFail : lastOk;
-      const prev = target.get(key);
-      if (!prev || String(row.at || '') > String(prev.at || '')) target.set(key, row);
+  async function load(force = false) {
+    const userID = getUser()?.id || '';
+    if (owner !== userID) {
+      cancel();
+      owner = userID;
+      renderedAt = 0;
+      $('#runtime-summary').replaceChildren();
+      drawDetails(null);
     }
-    results.notify = {
-      ok: true,
-      enabled: enabled.map((c) => c.name || c.type || '通道'),
-      lastOk: [...lastOk.entries()].map(([name, row]) => ({ name, at: row.at, count: row.count || 0 })),
-      lastFail: [...lastFail.entries()].map(([name, row]) => ({ name, at: row.at, error: row.error || '' })),
-    };
-  } catch (_) {
-    results.notify = { ok: false, enabled: [] };
+    if (!force && (controller || Date.now() - renderedAt < 20_000)) return;
+    cancel();
+    const current = new AbortController();
+    controller = current;
+    root.setAttribute('aria-busy', 'true');
+    $('#runtime-refresh').disabled = true;
+    $('#runtime-check-time').textContent = '正在检查本机服务…';
+    const timer = setTimeout(() => current.abort(), 8000);
+    const [health, details, model] = await Promise.all([
+      request('/api/health', current.signal),
+      request('/api/runtime', current.signal),
+      userID ? request('/api/integrations/ai-models', current.signal) : { ok: false },
+    ]);
+    clearTimeout(timer);
+    if (controller !== current) return;
+    renderedAt = Date.now();
+    paint(health, details, model);
+    cancel();
   }
 
-  const health = results.health || {};
-  const model = results.modelConfig || {};
-  const provider = model.cloud ? '云端（OpenRouter）' : model.model ? '本地（Ollama）' : '未配置';
-  const local = results.localModels || {};
-  const logs = Array.isArray(state?.logs) ? state.logs.length : 0;
-
-  return [
-    card({
-      label: '应用服务',
-      value: health.ok ? '正常' : '异常',
-      note: health.ok ? `${fmtUptime(health.uptimeSeconds)} · v${health.version || '—'} · ${health.storage || '—'}` : (health.error || '健康检查失败'),
-      tone: health.ok ? 'is-good' : 'is-bad',
-    }),
-    card({
-      label: '数据后端',
-      value: health.storage === 'mysql' ? 'MySQL' : 'JSON 文件',
-      note: `当前账本 ${logs} 条流水 · 只读探测`,
-      tone: 'is-good',
-    }),
-    card({
-      label: '模型服务',
-      value: provider,
-      note: local.ok ? `本地可达 · ${local.count} 个模型 · ${local.ms}ms` : `本地不可达${local.error ? '：' + local.error : ''}`,
-      tone: provider === '未配置' ? 'is-idle' : local.ok || model.cloud ? 'is-good' : 'is-warn',
-    }),
-    (() => {
-      const n = results.notify;
-      if (!n.enabled.length) {
-        return card({ label: '通知通道', value: '未启用', note: '只用页面内提示，不发送任何外部消息', tone: 'is-idle' });
-      }
-      const ok = (n.lastOk || []).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
-      const fail = (n.lastFail || []).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
-      const failIsNewer = fail && (!ok || String(fail.at) > String(ok.at));
-      const note = failIsNewer
-        ? `最近一次失败 ${ago(fail.at)}：${fail.error || '未知原因'}`
-        : ok
-          ? `最近投递 ${ago(ok.at)} · ${ok.count} 条 · ${n.enabled.join(' / ')}`
-          : `已配置但从未成功投递 · ${n.enabled.join(' / ')}`;
-      return card({
-        label: '通知通道',
-        value: `${n.enabled.length} 个已启用`,
-        note,
-        tone: failIsNewer ? 'is-warn' : ok ? 'is-good' : 'is-idle',
-      });
-    })(),
-  ].join('');
+  $('#runtime-refresh').addEventListener('click', () => load(true));
+  $('#runtime-manage-sessions').addEventListener('click', manageSessions);
+  root.addEventListener('click', async event => {
+    const button = event.target.closest('#runtime-model-check');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    button.textContent = '检测中…';
+    const currentOwner = owner;
+    const check = await request('/api/integrations/ai-models/local', AbortSignal.timeout(8000), {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
+    });
+    if (owner !== currentOwner || !button.isConnected) return;
+    const note = button.closest('article').querySelector('p');
+    note.textContent = check.ok ? `本地服务可访问 · ${check.data.models?.length || 0} 个模型` : '暂时无法连接 Ollama';
+    button.closest('article').dataset.tone = check.ok ? 'good' : 'warn';
+    button.textContent = '重新检测';
+    button.disabled = false;
+  });
+  return { load, cancel, clear() {
+    cancel();
+    owner = undefined;
+    renderedAt = 0;
+    $('#runtime-summary').replaceChildren();
+    drawDetails(null);
+  } };
 }

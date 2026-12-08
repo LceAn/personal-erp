@@ -1,7 +1,7 @@
 // Historical imports keep the shop in title and the purchased item in memo.
-import {spendingAmount, refundAmount} from './model.js?v=20261207.4';
-import {purchaseBrands as brands} from './purchase-automation.js?v=20261207.4';
-import {financeDay} from './recurrence.js?v=20261207.4';
+import {spendingAmount, refundAmount} from './model.js?v=20261208.12';
+import {purchaseBrands as brands} from './purchase-automation.js?v=20261208.12';
+import {financeDay} from './recurrence.js?v=20261208.12';
 
 export const purchaseKinds = {membership:'会员购买', digital:'数字购买', game:'游戏平台', movie:'电影票'};
 const subscription = /会员|订阅|[sv]*vip\b|连续包[年月季]|超级年卡|年费套餐|月费套餐|续费/i;

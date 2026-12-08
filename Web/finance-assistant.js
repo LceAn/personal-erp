@@ -1,6 +1,6 @@
-import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261207.4';
-import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261207.4';
-import { uiIcon } from './icons.js?v=20261207.4';
+import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261208.12';
+import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261208.12';
+import { uiIcon } from './icons.js?v=20261208.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');

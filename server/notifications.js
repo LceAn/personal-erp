@@ -1,3 +1,4 @@
+import {reminderBatch} from '../Web/message-templates.js';
 import {reminderEvents} from '../Web/alerts.js';
 export {reminderEvents};
 import {createHash,createHmac} from 'node:crypto';
@@ -27,24 +28,24 @@ export function validateChannels(value){
   return {...base,url:url.toString(),secret,keyword:String(row.keyword||'Personal ERP').trim().slice(0,50)};
  });
 }
-export function channelRequest(channel,events,now=Date.now()){
- const url=new URL(channel.url),title=(channel.keyword||'Personal ERP')+' '+(events[0]?.digestTitle||'财务提醒');
- const text=title+'\n'+events.map(e=>e.title+'\n'+e.note).join('\n\n');let payload;
+export function channelRequest(channel,events,now=Date.now(),message){
+ const url=new URL(channel.url),title=message?.title||(channel.keyword||'Personal ERP')+' '+(events[0]?.digestTitle||'财务提醒');
+ const text=message?.text||title+'\n'+events.map(e=>e.title+'\n'+e.note).join('\n\n');let payload;
  if(channel.type==='dingtalk'){
-  payload={msgtype:'text',text:{content:text}};
+  payload=message?{msgtype:'markdown',markdown:{title,text:message.markdown}}:{msgtype:'text',text:{content:text}};
   if(channel.secret){const timestamp=String(now);url.searchParams.set('timestamp',timestamp);url.searchParams.set('sign',createHmac('sha256',channel.secret).update(timestamp+'\n'+channel.secret).digest('base64'));}
  }else if(channel.type==='wecom')payload={msgtype:'text',text:{content:text}};
  else if(channel.type==='feishu'){
   payload={msg_type:'text',content:{text}};if(channel.secret){const timestamp=String(Math.floor(now/1000));payload.timestamp=timestamp;payload.sign=createHmac('sha256',timestamp+'\n'+channel.secret).update('').digest('base64');}
  }else if(channel.type==='bark'){
-  const key=url.pathname.split('/').filter(Boolean)[0];if(!key)fail('Bark 地址需包含设备 Key');url.pathname='/push';payload={device_key:decodeURIComponent(key),title,body:text,group:'Personal ERP'};
+  const key=url.pathname.split('/').filter(Boolean)[0];if(!key)fail('Bark 地址需包含设备 Key');url.pathname='/push';payload={device_key:decodeURIComponent(key),title,body:message?.body||text,group:'Personal ERP'};
  }else if(channel.type==='ntfy'){
-  const topic=url.pathname.split('/').filter(Boolean)[0];if(!topic)fail('ntfy 地址需包含频道名');url.pathname='/';payload={topic,title,message:text};
+  const topic=url.pathname.split('/').filter(Boolean)[0];if(!topic)fail('ntfy 地址需包含频道名');url.pathname='/';payload={topic,title,message:message?.body||text};
  }else payload={title,prompts:events.map(e=>({id:e.id,title:e.title,note:e.note,type:e.eventType}))};
  return {url:url.toString(),payload};
 }
-export async function sendChannel(channel,events,{fetchImpl=fetch,now=Date.now()}={}){
- const request=channelRequest(channel,events,now);let response;
+export async function sendChannel(channel,events,{fetchImpl=fetch,now=Date.now(),message}={}){
+ const request=channelRequest(channel,events,now,message);let response;
  try{response=await fetchImpl(request.url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(request.payload),redirect:'error',signal:AbortSignal.timeout(8000)});}catch(_){throw new Error('连接失败或超时，请检查地址与网络');}
  if(!response.ok)throw new Error('通知服务返回 HTTP '+response.status);
  let result={};try{result=await response.json();}catch(_){if(channel.type!=='webhook')throw new Error('通知服务应答格式无效');}
@@ -68,7 +69,10 @@ export async function dispatchReminders(runtime,userID,state,{reference=new Date
   const key=e=>channel.id+':'+createHash('sha256').update(e.id).digest('hex').slice(0,32);
   const fresh=await runtime.filterUnsentPush(userID,chosen.map(key),day),batch=[];let bytes=0;for(const e of chosen.filter(e=>fresh.includes(key(e)))){const size=Buffer.byteLength(e.title+e.note,'utf8');if(batch.length&&(bytes+size>1300||batch.length>=12))break;batch.push(e);bytes+=size;}if(!batch.length)continue;
   const report={channelID:channel.id,channelName:channel.name,at:reference.toISOString(),count:batch.length};
-  try{await deliverChannel(channel,batch,{fetchImpl,now:reference.getTime(),dingtalk,userID});await runtime.markPushSent(userID,batch.map(key),day);reports.push({...report,status:'success'});}
+  const content=reminderBatch(batch,{today:day,saved:state.notificationSettings?.messageTemplates,keyword:channel.type==='dingtalk'?channel.keyword||'Personal ERP':''});
+  if(channel.type!=='webhook'){batch.length=content.rows.length;report.messageTitle=content.message.title;}
+  report.count=batch.length;
+  try{await deliverChannel(channel,batch,{fetchImpl,now:reference.getTime(),dingtalk,userID,message:channel.type==='webhook'?undefined:content.message});await runtime.markPushSent(userID,batch.map(key),day);reports.push({...report,status:'success'});}
   catch(e){reports.push({...report,status:'failed',error:e.message});}
  }
  return reports;
@@ -77,5 +81,5 @@ export async function dispatchReminders(runtime,userID,state,{reference=new Date
 export function deliverChannel(channel,events,{dingtalk,userID,...options}={}){
  if(channel.type!=='dingtalk-direct')return sendChannel(channel,events,options);
  if(!dingtalk)throw Object.assign(new Error('服务器尚未绑定钉钉私聊通知。'),{statusCode:503});
- return dingtalk.send(userID,events);
+ return dingtalk.send(userID,events,options.message);
 }

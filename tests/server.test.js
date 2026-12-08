@@ -167,6 +167,8 @@ test("runtime data round-trips across stores with byte-level verification", asyn
   const source = new MultiUserJsonStore({ directory: dirA });
   await source.init();
   const admin = await source.register({ username: "migrate_admin", password: "pass-word-1", displayName: "迁移管理员" });
+  await source.updateTotp(admin.id,{totpEnabled:true,totpSecret:"JBSWY3DPEHPK3PXP",backupCodes:["fixture-code-hash"]});
+  await source.updateAvatar(admin.id, "fox");
   const { writeFile: writeState } = await import("node:fs/promises");
   await writeState(join(dirA, `state-${admin.id}.json`), JSON.stringify({ ...seededState(), schemaVersion: 4, logs: [{ id: "log-1", kind: "expense", amount: 12.5, title: "迁移测试" }] }));
   const target = new MultiUserJsonStore({ directory: dirB });
@@ -177,6 +179,9 @@ test("runtime data round-trips across stores with byte-level verification", asyn
   assert.equal(verify.ok, true);
   assert.equal(verify.userCount, 1);
   assert.equal(verify.stateCount, 1);
+  assert.equal((await target.getAuthUser(admin.id)).totpEnabled,true);
+  assert.deepEqual((await target.getAuthUser(admin.id)).backupCodes,["fixture-code-hash"]);
+  assert.equal(await target.getAvatar(admin.id), "fox");
   // 目标端被篡改后必须校验失败，切换才会被拦截。
   target.users[0].role = "member";
   await target.persistUsers();
@@ -204,6 +209,8 @@ test("storage admin API reports backend, guards members and refuses switching to
 
   const forbidden = await fetch(`${baseURL}/api/admin/storage`, { headers: { cookie: memberCookie } });
   assert.equal(forbidden.status, 403);
+  const forbiddenPrepare=await fetch(`${baseURL}/api/admin/storage/prepare`,{method:"POST",headers:{"content-type":"application/json",cookie:memberCookie},body:"{}"});
+  assert.equal(forbiddenPrepare.status,403);
 
   const same = await fetch(`${baseURL}/api/admin/storage/switch`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ backend: "json" }) });
   assert.equal(same.status, 400);

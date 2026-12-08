@@ -1,5 +1,7 @@
+import {paydayBreakdown} from '../Web/payday.js';
 import {createHash,randomUUID} from 'node:crypto';
 import {attentionReminderGroups,attentionEvents,ATTENTION_TYPES} from '../Web/attention-model.js';
+import {reminderBatch} from '../Web/message-templates.js';
 import {notificationChannels,deliverChannel} from './notifications.js';
 import {financeDay,addFinanceDays} from '../Web/recurrence.js';
 const hash=v=>createHash('sha256').update(v).digest('hex').slice(0,40);
@@ -32,7 +34,7 @@ export async function dispatchAttention(runtime,userID,store,{reference=new Date
    if(ids.every(id=>d.receipts?.[hash(channel.id+':'+id)]))return d;
    claimed=true;return {...d,jobs:{...prune(d.jobs,now),[key]:{...job,at:job?.at||at,state:'claimed',token,leaseUntil:new Date(now+600000).toISOString(),attempts:(job?.attempts||0)+1,sentIDs:job?.sentIDs||[],groupIDs:ids,eventIDs:[...new Set(chosen.flatMap(g=>g.events.map(e=>e.id)))],groupEventIDs:job?.groupEventIDs||Object.fromEntries(chosen.map(g=>[g.id,g.events.map(e=>e.id)])),expiresAt:job?.expiresAt||new Date(now+86400000).toISOString(),channelID:channel.id}}};
   }));if(!claimed)continue;
-  let count=0,error=null;
+  let count=0,error=null,messageTitle;
   try{
    // Recompute before every network batch so resolved/cancelled items leave pending deliveries.
    for(let iteration=0;iteration<30;iteration++){
@@ -43,9 +45,27 @@ export async function dispatchAttention(runtime,userID,store,{reference=new Date
     const recovery=attentionEvents(current,{from:day,to:addFinanceDays(day,31),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id));
     const live=chosen.map(g=>currentGroups.find(c=>c.id===g.id)||{...g,events:g.id.startsWith('event:')&&current.notificationSettings.attention?.event!==false?recovery.filter(e=>(job.groupEventIDs?.[g.id]||job.eventIDs||[]).includes(e.id)&&(current.notificationSettings.attention?.categories||Object.keys(ATTENTION_TYPES)).includes(e.eventType)):[]}),events=[...new Map(live.flatMap(g=>g.events.filter(e=>!progress[hash(channel.id+':'+g.id)]?.ids.includes(e.id))).filter(e=>channelTypes.includes(e.eventType)).map(e=>[e.id,e])).values()];
     if(!events.length)break;
-    const parts=attentionMessageParts(events,[...new Set(chosen.map(g=>g.title))].join(' / ')),batch=parts[0];
-    const title=batch[0].digestTitle+(iteration>0?' · 续篇':'')+(parts.length>1?' · 本轮剩余 '+parts.length+' 段':'');batch.forEach(e=>e.digestTitle=title);
-    if(channel.type==='webpush')await browserDeliver(channel.subscription,batch,title);else await deliverChannel(channel,batch,{fetchImpl,now,dingtalk,userID});
+    const settings=current.notificationSettings;
+    const kind=chosen.some(g=>g.id.startsWith('month:'))?'month':chosen.some(g=>g.id.startsWith('week:'))?'week':'digest';
+    const options={saved:settings.messageTemplates,today:day,kind,part:iteration+1,keyword:channel.type==='dingtalk'?channel.keyword||'Personal ERP':''};
+    // Keep payroll out of the public event feed, group bots, generic webhooks,
+    // monthly summaries and push notifications on the lock screen.
+    if(channel.type==='dingtalk-direct'&&live.some(g=>g.id==='payday:'+day&&g.events.length)&&events.some(e=>e.eventType==='payday'&&e.day===day)){
+      options.payroll=paydayBreakdown(current,day.slice(0,7),reference);
+      events.sort((a,b)=>Number(b.eventType==='payday')-Number(a.eventType==='payday'));
+    }
+    const {rows,message}=reminderBatch(events,options);
+    let batch=rows;
+    if(channel.type==='webhook'){
+      // Existing Webhook consumers expect a structured prompts array.
+      const parts=attentionMessageParts(events,[...new Set(chosen.map(g=>g.title))].join(' / '));
+      batch=parts[0];
+      const title=batch[0].digestTitle+(iteration>0?' · 续篇':'')+(parts.length>1?' · 本轮剩余 '+parts.length+' 段':'');
+      batch.forEach(e=>e.digestTitle=title);
+    }
+    if(channel.type!=='webhook')messageTitle??=message.title.replace(/ · 第 [0-9]+ 条$/,'');
+    if(channel.type==='webpush')await browserDeliver(channel.subscription,batch,message.title,message.body);
+    else await deliverChannel(channel,batch,{fetchImpl,now,dingtalk,userID,message:channel.type==='webhook'?undefined:message});
     const delivered=batch.map(e=>e.id);count+=delivered.length;
     await store.update(s=>updateDelivery(s,d=>{if(d.jobs?.[key]?.token!==token)return d;const progress={...prune(d.progress,now)};for(const group of live){const gkey=hash(channel.id+':'+group.id),matching=group.events.filter(e=>delivered.includes(e.id)).map(e=>e.id);if(matching.length)progress[gkey]={at,ids:[...new Set([...(progress[gkey]?.ids||[]),...matching])]};}return {...d,progress,jobs:{...d.jobs,[key]:{...d.jobs[key],sentIDs:[...new Set([...d.jobs[key].sentIDs,...delivered])]}}};}));
    }
@@ -56,7 +76,7 @@ export async function dispatchAttention(runtime,userID,store,{reference=new Date
    const complete=!error&&!pending.length,attempts=job.attempts,delay=[1,5,15,60][Math.min(attempts-1,3)];
    return {...d,jobs:{...d.jobs,[key]:{...job,state:complete?'accepted':error?.includes('超时')?'unknown':'pending',leaseUntil:null,nextAttemptAt:complete?null:new Date(now+delay*60000).toISOString(),lastError:error}},receipts:complete?{...prune(d.receipts,now),...Object.fromEntries(ids.map(id=>[hash(channel.id+':'+id),{at,day}]))}:d.receipts};
   }));
-  reports.push({channelID:channel.id,channelName:channel.name,at,count,status:error?'failed':count?'success':'skipped',...(error?{error}:{}),schedule:'attention'});
+  reports.push({channelID:channel.id,channelName:channel.name,at,count,...(messageTitle?{messageTitle}:{}),status:error?'failed':count?'success':'skipped',...(error?{error}:{}),schedule:'attention'});
  }
  return reports;
 }

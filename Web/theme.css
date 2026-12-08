@@ -1522,6 +1522,46 @@
   .asset-capital-card small b { font-size:15px; font-weight:500; }
   .asset-capital-card > strong { font-size:clamp(20px,2vw,28px); letter-spacing:-.8px; margin:12px 0 0; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
   .asset-capital-card > p { font-size:12px; color:var(--muted); margin:10px 0 0; }
+  /* 资产总览：一张结论卡（净资产 + 三档构成并列）+ 两张等宽卡 + 模块入口。 */
+  .asset-center { display:grid; gap:20px; }
+  .asset-hero2 { display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,1fr); align-items:center; gap:22px 32px; padding:24px 26px; }
+  .asset-hero2.is-negative { border-color:color-mix(in srgb, var(--red) 24%, var(--line)); }
+  .asset-hero2-value { display:block; margin:6px 0 0; font-size:clamp(28px,3vw,38px); font-weight:700; line-height:1.25; letter-spacing:-1.4px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+  .asset-hero2.is-negative .asset-hero2-value { color:var(--red); }
+  .asset-hero2-pair { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .asset-hero2-pair span { flex:1 1 118px; min-width:0; display:grid; gap:2px; padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); }
+  .asset-hero2-pair small { color:var(--muted); font-size:10.5px; }
+  .asset-hero2-pair b { font-size:13px; font-variant-numeric:tabular-nums; }
+  .asset-hero2-note { margin:14px 0 0; color:var(--muted); font-size:10.5px; line-height:1.8; }
+  .asset-hero2-side { min-width:0; }
+  .asset-hero2-side .asset-mix-bar { margin:0 0 6px; }
+  .asset-class-list { display:grid; gap:1px; }
+  .asset-class-row { display:grid; grid-template-columns:8px minmax(0,1fr) auto 42px; align-items:center; gap:10px; padding:9px 8px; border:1px solid transparent; border-radius:9px; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+  .asset-class-row:hover { background:var(--surface-soft); border-color:var(--line); }
+  .asset-class-row i { width:8px; height:8px; border-radius:3px; background:var(--primary); }
+  .asset-class-row i.restricted { background:var(--green); }
+  .asset-class-row i.fixed { background:var(--amber); }
+  .asset-class-row span { display:grid; gap:1px; min-width:0; }
+  .asset-class-row b { font-size:12.5px; font-weight:600; }
+  .asset-class-row small { color:var(--muted); font-size:10px; }
+  .asset-class-row strong { font-size:13px; font-variant-numeric:tabular-nums; }
+  .asset-class-row em { color:var(--muted); font-size:10.5px; font-style:normal; text-align:right; font-variant-numeric:tabular-nums; }
+  .asset-class-row.is-negative strong { color:var(--red); }
+  .asset-dash2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:20px; }
+  .asset-debt-card { padding:24px; }
+  .asset-debt-rows { display:grid; gap:1px; margin-top:10px; }
+  .asset-debt-row { display:flex; align-items:baseline; justify-content:space-between; gap:14px; padding:11px 0; border-bottom:1px solid var(--line); }
+  .asset-debt-row span { display:grid; gap:3px; font-size:12.5px; }
+  .asset-debt-row small { color:var(--muted); font-size:10.5px; }
+  .asset-debt-row b { font-size:16px; font-variant-numeric:tabular-nums; }
+  @media screen and (max-width: 1080px) {
+    .asset-hero2 { grid-template-columns:minmax(0,1fr); padding:20px; }
+    .asset-dash2 { grid-template-columns:minmax(0,1fr); }
+  }
+  @media screen and (max-width: 620px) {
+    .asset-class-row { grid-template-columns:8px minmax(0,1fr) auto; }
+    .asset-class-row em { display:none; }
+  }
   .asset-dashboard-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:20px; }
   .asset-distribution,.asset-review-panel { padding:24px; }
   #asset-dashboard .panel-heading h3 { font-size:16px; margin:0; }

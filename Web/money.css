@@ -1,0 +1,60 @@
+/* A single dated balance sheet, with account-level reconciliation below it. */
+.dashboard-workspace > .funds-panel {
+  grid-column: 1/-1; min-width: 0; padding: 18px 22px 12px;
+  background: linear-gradient(112deg,color-mix(in srgb,var(--primary) 6%,transparent),transparent 55%),var(--surface);
+  font-variant-numeric: tabular-nums;
+}
+.funds-summary { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.9fr); gap:24px; align-items:center }
+.funds-lead { display:grid; gap:5px; min-width:0 }
+.funds-lead span,.funds-terms span { font-size:12px; color:var(--muted); font-weight:550 }
+.funds-lead strong { font-size:clamp(21px,2vw,32px); letter-spacing:-.035em; line-height:1.18; overflow-wrap:anywhere }
+.funds-lead small,#funds-detail small,#funds-detail p { font-size:12px; line-height:1.6; color:var(--muted) }
+.funds-terms { display:grid; grid-template-columns:1fr auto 1fr auto 1fr; align-items:center; gap:6px; min-width:0 }
+.funds-terms button,.funds-links button,.check-list button {
+  border:0; color:var(--text); background:transparent; border-radius:12px; cursor:pointer;
+}
+.funds-terms button { min-width:0; text-align:left; display:grid; gap:7px; padding:12px; }
+.funds-terms b { font-size:clamp(15px,1.32vw,22px); font-weight:620; overflow-wrap:anywhere; letter-spacing:-.025em }
+.funds-terms i { color:var(--muted); font:normal 19px system-ui }
+.funds-links { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:14px; padding-top:10px; border-top:1px solid var(--line) }
+.funds-links button { font-size:12px; padding:7px 10px; color:var(--muted); min-height:32px }
+.funds-links button b { color:var(--text); margin-inline:3px }
+.funds-links .funds-more { color:var(--primary); margin-left:auto; font-weight:600 }
+.funds-more span { display:inline-block }
+.funds-more[aria-expanded=true] span { transform:rotate(180deg) }
+#funds-detail:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px }
+#funds-detail div { padding:12px 16px; border-radius:14px; background:var(--surface-soft) }
+#funds-detail a,.check-list button,.checks-heading { display:flex; justify-content:space-between; align-items:center; gap:10px }
+#funds-detail a { font-size:13px; line-height:1.5; padding-block:8px; text-decoration:none; color:var(--text); flex-wrap:wrap; overflow-wrap:anywhere }
+#funds-detail a:hover { color:var(--primary) }
+#funds-detail p { grid-column:1/-1; margin:0 }
+.checks-heading h3 { margin:0 }
+.check-list { display:grid; gap:4px; margin:16px 0 12px }
+.check-list button { padding:11px 13px; font-size:13px }
+.check-list button[aria-pressed=true],.check-list button:hover,.funds-terms button:hover,.funds-links button:hover {
+  color:var(--primary); background:color-mix(in srgb,var(--primary) 9%,transparent);
+}
+#view-assets.is-accounts .asset-list-heading { flex-wrap:wrap; row-gap:5px }
+#view-assets.is-accounts .asset-list-heading small { text-align:start; line-height:1.55; white-space:normal }
+@media(max-width:1000px){
+  .funds-summary { grid-template-columns:1fr; gap:12px }
+  .funds-terms button { padding:8px 0 }
+  .funds-terms { gap:12px }
+  .funds-terms button:not(:first-child){text-align:center}
+  .funds-terms button:last-child{text-align:right}
+}
+@media(max-width:650px){
+  .dashboard-workspace > .funds-panel { padding:16px 16px 10px }
+  .funds-summary { gap:10px }
+  .funds-terms { display:flex; flex-direction:column; gap:0; align-items:stretch }
+  .funds-terms button { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; padding:10px 0 }
+  .funds-terms i { display:none }
+  .funds-links {margin-top:5px;gap:2px}
+  .funds-links button {padding:7px;min-height:38px}
+  #funds-detail:not([hidden]) { grid-template-columns:1fr }
+  #view-assets.is-accounts .asset-layout { display:flex; flex-direction:column; gap:14px }
+  #view-assets.is-accounts .asset-layout > * { width:100%; min-width:0 }
+  #view-assets.is-accounts .asset-side { order:-1; padding:14px }
+  .check-list { grid-template-columns:1fr 1fr; margin:8px 0 }
+  .check-list button {padding:10px}
+}

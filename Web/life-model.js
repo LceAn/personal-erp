@@ -1,7 +1,7 @@
-import {normalizeTripContext} from './attention-rules.js?v=20261207.4';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261207.4';
-import {normalizeTravelStops} from './travel-route.js?v=20261207.4';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261207.4';
+import {normalizeTripContext} from './attention-rules.js?v=20261208.12';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261208.12';
+import {normalizeTravelStops} from './travel-route.js?v=20261208.12';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261208.12';
 // Additive personal-life records. These mutations never create financial entries.
 export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };

@@ -1,4 +1,4 @@
-import { CHAT_CHANNELS } from './quick-entry.js?v=20261207.4';
+import { CHAT_CHANNELS } from './quick-entry.js?v=20261208.12';
 
 const actions={screenshot:'购物截图',probe:'到达探测',chat:'私聊消息',capture:'登记收支',preview:'生成草稿',confirm:'确认草稿',cancel:'取消草稿',invalid:'无效请求'};
 const labels={saved:'已保存',probe_ok:'身份校验通过',recorded:'已入账',pending_confirmation:'待确认',needs_input:'需要补充',answered:'已生成回复',help:'使用提示',permission_required:'权限限制',cancelled:'已取消',rejected:'处理失败',not_found:'未找到',empty:'暂无数据',handled:'已处理'};
@@ -29,7 +29,7 @@ export function deliveryHistoryHTML(rows){
   return `<div class="history-list">${rows.map(row=>{
     const pending=row.status==='unknown'||/超时/.test(row.error||'');
     const status=row.status==='success'?'服务商已接收':row.status==='skipped'?'无需发送':pending?'结果待确认':'发送失败';
-    return `<article class="history-row"><div class="activity-summary"><span class="history-desc"><b>${esc(row.channelName||'通知渠道')}${row.schedule==='test'?' · 测试':''}</b>
+    return `<article class="history-row"><div class="activity-summary"><span class="history-desc"><b>${esc(row.channelName||'通知渠道')}${row.schedule==='test'?' · 测试':''}${row.messageTitle?' · '+esc(row.messageTitle):''}</b>
       <small>${botTime(Date.parse(row.at))} · ${Number(row.count)||0} 项${row.error?' · '+esc(row.error):''}</small></span>
       <span class="history-result${row.status==='failed'||pending?' is-error':''}">${status}</span></div></article>`;
   }).join('')}</div>`;

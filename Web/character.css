@@ -1,3 +1,4 @@
+#character-content { container: character-workspace / inline-size; }
 .ch-profile {
   --ch-accent: var(--primary);
   --ch-ink: #223a33;
@@ -7,8 +8,8 @@
   --ch-tile: #f7f9f5;
   --ch-panel-line: color-mix(in srgb,var(--line),#9eaf9e 21%);
   display: grid;
-  grid-template-columns: minmax(0,1.54fr) minmax(315px,1fr);
-  grid-template-areas: "armory backpack" "skills backpack";
+  grid-template-columns: minmax(0,2fr) minmax(0,3fr);
+  grid-template-areas: "armory backpack";
   gap: 16px;
   align-items: start;
   min-width: 0;
@@ -23,6 +24,7 @@
 }
 .ch-armory {
   grid-area: armory;
+  container: character-armory / inline-size;
   position: relative;
   isolation: isolate;
   min-width: 0;
@@ -130,7 +132,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background-image: url("./character-equipment.webp?v=20261207.4");
+  background-image: url("./character-equipment.webp?v=20261208.12");
   background-repeat: no-repeat;
   background-size: 300% 200%;
   aspect-ratio: 1;
@@ -188,15 +190,14 @@
 .ch-stage-actions .link-button { color: var(--ch-accent); }
 
 .ch-backpack { grid-area: backpack; }
-.ch-skills-card { grid-area: skills; }
 .ch-profile > .card {
   min-width: 0; padding: clamp(14px,1.65vw,22px); border: 1px solid var(--ch-panel-line); border-radius: 21px;
   background: var(--surface); box-shadow: 0 10px 25px rgb(44 69 51 / .065);
 }
 .ch-panel-head { flex-wrap: wrap; padding-bottom: 13px; }
-.ch-panel-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(17px,1.7vw,21px); letter-spacing: -.03em; }
-.ch-panel-head h2 svg { width: 19px; height: 19px; color: var(--ch-accent); }
-.ch-panel-head h2 small {
+.ch-panel-head :is(h2,h3) { display: flex; align-items: center; gap: 8px; margin: 0; font-size: clamp(17px,1.7vw,21px); letter-spacing: -.03em; }
+.ch-panel-head :is(h2,h3) svg { width: 19px; height: 19px; color: var(--ch-accent); }
+.ch-panel-head :is(h2,h3) small {
   padding: 3px 7px; border-radius: 999px; background: var(--surface-soft); color: var(--text-soft);
   font-size: 11px; font-weight: 560; letter-spacing: 0; white-space: nowrap;
 }
@@ -239,7 +240,7 @@
 .ch-wear-controls { grid-template-columns: minmax(0,1fr) auto; margin-top: 8px; }
 .ch-wear-controls button { min-height: 38px; padding: 5px 11px; font-size: 12px; }
 
-.ch-bag-list { max-height: 420px; overflow: auto; margin-top: 10px; padding: 2px 2px 4px; scrollbar-width: thin; }
+.ch-bag-list { max-height: min(575px,60dvh); overflow: auto; margin-top: 10px; padding: 2px 2px 4px; scrollbar-width: thin; }
 .ch-bag-count { margin: 0 0 7px; color: var(--text-soft); font-size: 11px; }
 .ch-inventory { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,112px),1fr)); gap: 8px; }
 .ch-item {
@@ -275,10 +276,14 @@
 .ch-item small { color: var(--text-soft); font-size: 10.5px; line-height: 1.2; }
 .ch-item small.is-equipped { color: var(--ch-accent); }
 .ch-bag-empty { padding: 13px; border: 1px dashed var(--ch-panel-line); border-radius: 9px; color: var(--text-soft); font-size: 12px; }
-.ch-earned { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,140px),1fr)); gap: 7px; padding: 0; margin: 0; list-style: none; }
+.ch-armory-skills { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ch-stage-line); }
+.ch-armory-skills .ch-panel-head { padding-bottom: 8px; }
+.ch-armory-skills .ch-panel-head h3 { font-size: 16px; }
+.ch-armory-skills .ch-panel-head button { min-height: 30px; padding: 4px 8px; }
+.ch-earned { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,120px),1fr)); gap: 7px; padding: 0; margin: 0; list-style: none; }
 .ch-earned li {
   display: grid; grid-template-columns: 32px minmax(0,1fr); align-items: center; gap: 7px; min-height: 52px; padding: 7px;
-  border: 1px solid var(--ch-panel-line); border-radius: 10px; background: linear-gradient(138deg,var(--ch-tile),var(--surface));
+  border: 1px solid var(--ch-stage-line); border-radius: 10px; background: var(--ch-stage-white);
 }
 .ch-earned li > span {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
@@ -293,43 +298,30 @@
 .ch-manage-skills .ch-skills { margin-top: 6px; }
 .ch-skill-icon { display: grid; place-items: center; border: 1px solid var(--ch-panel-line); background: var(--surface); color: var(--ch-accent); }
 
-@media(max-width:1020px) {
-  .ch-profile { grid-template-columns: minmax(0,1fr); grid-template-areas: "armory" "skills" "backpack"; gap: 12px; }
+@container character-workspace (max-width:720px) {
+  .ch-profile { grid-template-columns: minmax(0,1fr); grid-template-areas: "armory" "backpack"; gap: 12px; }
   .ch-bag-list { max-height: 380px; }
 }
-@media(max-width:480px) {
-  .ch-armory, .ch-profile > .card { border-radius: 15px; }
-  .ch-armory { padding: 11px; }
+@container character-armory (max-width:415px) {
   .ch-stage { grid-template-columns: minmax(66px,1fr) minmax(87px,1.55fr) minmax(66px,1fr); gap: 5px; }
-  .ch-model { height: 238px; }
+  .ch-model { height: clamp(226px,28vw,290px); }
   .ch-slot { grid-template-columns: 1fr; gap: 4px; min-height: 61px; padding: 5px; }
   .ch-slot-icon { width: 28px; height: 28px; }
   .ch-slot-icon svg { width: 16px; height: 16px; }
   .ch-slot-copy { gap: 2px; }
   .ch-slot-copy strong { font-size: 11px; }
   .ch-slot-label { font-size: 10px; }
+}
+@media(max-width:480px) {
+  .ch-armory, .ch-profile > .card { border-radius: 15px; }
+  .ch-armory { padding: 11px; }
+  .ch-model { height: 238px; }
+  .ch-earned { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .ch-turn button { min-width: 26px; min-height: 27px; padding-inline: 5px; }
   .ch-inventory { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }
 @media(prefers-reduced-motion:reduce) {
   .ch-profile :is(.ch-item,.ch-slot) { transition: none; }
-}
-.ch-skills { margin-top: 5px; }
-.ch-skill-icon { display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); color: var(--primary); }
-
-@media(max-width:950px) {
-  .ch-profile { grid-template-columns: minmax(0,1fr); grid-template-areas: "armory" "skills" "backpack"; gap: 11px; }
-  .ch-stage { grid-template-columns: minmax(73px,1fr) minmax(94px,1.7fr) minmax(73px,1fr); }
-  .ch-bag-list { max-height: 340px; }
-}
-@media(max-width:480px) {
-  .ch-armory, .ch-profile > .card { border-radius: 13px; }
-  .ch-stage { gap: 5px; }
-  .ch-model { height: 228px; }
-  .ch-slot { grid-template-columns: 1fr; gap: 3px; min-height: 56px; padding: 5px; }
-  .ch-slot-icon { width: 21px; height: 21px; }
-  .ch-slot-icon svg { width: 13px; height: 13px; }
-  .ch-slot-copy { gap: 2px; }
 }
 .ch-skills { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,205px),1fr)); gap: 9px; }
 .ch-skill { display: grid; align-content: start; gap: 11px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-soft); }

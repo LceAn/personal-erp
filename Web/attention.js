@@ -1,10 +1,14 @@
-import {attentionBoardView,attentionCategory,ATTENTION_FILTERS,attentionSchedule,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261207.4';
-import {uiIcon} from './icons.js?v=20261207.4';
-import {notificationChannels} from './reminder-options.js?v=20261207.4';
-import {attentionSnapshot,attentionPeriod,attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261207.4';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261207.4';
-import {formatMoney} from './model.js?v=20261207.4';
-import {workspaceHash} from './workspace.js?v=20261207.4';
+import {reviewQueue} from './monthly-review.js?v=20261208.12';
+import {paydayBreakdown} from './payday.js?v=20261208.12';
+import {reminderBatch} from './message-templates.js?v=20261208.12';
+import {reminderPreviewHTML} from './message-editor.js?v=20261208.12';
+import {attentionBoardView,attentionCategory,ATTENTION_FILTERS,attentionSchedule,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261208.12';
+import {uiIcon} from './icons.js?v=20261208.12';
+import {notificationChannels} from './reminder-options.js?v=20261208.12';
+import {attentionSnapshot,attentionPeriod,attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261208.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261208.12';
+import {formatMoney} from './model.js?v=20261208.12';
+import {workspaceHash} from './workspace.js?v=20261208.12';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>`${Number(v.slice(5,7))}月${Number(v.slice(8,10))}日`;
 export function tripAdviceHTML(state,trip){
@@ -47,7 +51,7 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
   const cadence=(key,title,note)=>`<label class="attention-cadence-choice ${p[key]?'is-selected':''}"><span><strong>${title}</strong><small>${note}</small></span><input type="checkbox" name="${key}" ${p[key]?'checked':''}/></label>`;
   const typeGroups=[['money','财务与入账'],['benefits','权益与出行'],['info','资料提醒']];
   const categories=typeGroups.map(([group,label])=>`<div class="attention-category-group"><h4>${label}</h4><div>${Object.entries(ATTENTION_TYPES).filter(([key])=>key==='income'?group==='money':attentionCategory({eventType:key})===group).map(([key,name])=>`<label class="attention-category-option"><input type="checkbox" name="categories" value="${key}" ${p.categories.includes(key)?'checked':''}/><span>${name}</span></label>`).join('')}</div></div>`).join('');
-  const body=`<form id="attention-policy-form"><label class="attention-master-switch"><span><strong>启用计划提醒</strong><small>由服务器检查，关闭页面后也能运行</small></span><input type="checkbox" name="enabled" ${p.enabled?'checked':''}/></label><section class="attention-editor-section"><div class="attention-editor-heading"><h3>提醒节奏</h3><span>北京时间</span></div><div class="attention-cadence-grid">${cadence('monthly','月初简报','每月1日，了解整月安排')}${cadence('weekly','周初简报','每周一，关注本周重点')}${cadence('event','临近提醒','具体事项到期前提醒')}</div><div class="attention-editor-fields"><label>统一发送时间<input type="time" name="time" value="${p.time}" required/></label><label>提前多久<select name="leadDays" ${p.event?'':'disabled'}>${[1,2,3,7].map(n=>`<option value="${n}" ${n===p.leadDays?'selected':''}>提前 ${n} 天</option>`).join('')}</select></label></div><label class="attention-inline-check"><input type="checkbox" name="dueDay" ${p.dueDay?'checked':''} ${p.event?'':'disabled'}/>到期当日仍未处理，再提醒一次</label></section><details class="attention-category-details"><summary>接收哪些内容 <span id="attention-category-count">已选 ${p.categories.length} 类</span></summary>${categories}<p class="attention-note">工资预计到账按下方发薪日提醒，收入已记账依据实际登记。</p></details><section class="attention-editor-section"><div class="attention-editor-heading"><h3>工资到账提醒</h3><span>北京时间</span></div><div class="attention-editor-fields"><label>每月发薪日<input name="paydayDay" type="number" min="1" max="31" value="${p.payday?.day||''}" placeholder="留空关闭"/></label><label>发送时间<input name="paydayTime" type="time" value="${p.payday?.time||p.time}"/></label></div></section><section class="attention-editor-section"><div class="attention-editor-heading"><h3>接收渠道</h3><button type="button" class="link-button" data-settings-tab="notifications" data-attention-manage-channels>管理渠道 →</button></div><div id="attention-editor-channels">${channelStatusHTML()}</div></section><div id="attention-live-preview" class="attention-live-summary" aria-live="polite"></div><p class="form-error" id="attention-policy-error" role="alert">${checked.invalid?'原设置存在无效字段，请核对后重新保存。':''}</p><p class="attention-note">保存后生效；首次启用从后续节点开始。同日内容合并，业务处理后停止本次提醒。</p></form>`;
+  const body=`<form id="attention-policy-form"><label class="attention-master-switch"><span><strong>启用计划提醒</strong><small>由服务器检查，关闭页面后也能运行</small></span><input type="checkbox" name="enabled" ${p.enabled?'checked':''}/></label><section class="attention-editor-section"><div class="attention-editor-heading"><h3>提醒节奏</h3><span>北京时间</span></div><div class="attention-cadence-grid">${cadence('monthly','月初简报','每月1日，了解整月安排')}${cadence('weekly','周初简报','每周一，关注本周重点')}${cadence('event','临近提醒','具体事项到期前提醒')}</div><div class="attention-editor-fields"><label>统一发送时间<input type="time" name="time" value="${p.time}" required/></label><label>提前多久<select name="leadDays" ${p.event?'':'disabled'}>${[1,2,3,7].map(n=>`<option value="${n}" ${n===p.leadDays?'selected':''}>提前 ${n} 天</option>`).join('')}</select></label></div><label class="attention-inline-check"><input type="checkbox" name="dueDay" ${p.dueDay?'checked':''} ${p.event?'':'disabled'}/>到期当日仍未处理，再提醒一次</label></section><details class="attention-category-details"><summary>接收哪些内容 <span id="attention-category-count">已选 ${p.categories.length} 类</span></summary>${categories}<p class="attention-note">发薪日私聊会附上到卡金额、个税与五险一金。群聊和锁屏通知不展示薪税明细。</p></details><section class="attention-editor-section"><div class="attention-editor-heading"><h3>工资到账提醒</h3><span>北京时间</span></div><div class="attention-editor-fields"><label>每月发薪日<input name="paydayDay" type="number" min="1" max="31" value="${p.payday?.day||''}" placeholder="留空关闭"/></label><label>发送时间<input name="paydayTime" type="time" value="${p.payday?.time||p.time}"/></label></div></section><section class="attention-editor-section"><div class="attention-editor-heading"><h3>接收渠道</h3><button type="button" class="link-button" data-settings-tab="notifications" data-attention-manage-channels>管理渠道 →</button></div><div id="attention-editor-channels">${channelStatusHTML()}</div></section><div id="attention-live-preview" class="attention-live-summary" aria-live="polite"></div><p class="form-error" id="attention-policy-error" role="alert">${checked.invalid?'原设置存在无效字段，请核对后重新保存。':''}</p><p class="attention-note">保存后生效；首次启用从后续节点开始。同日内容合并，业务处理后停止本次提醒。</p></form>`;
   shell('提醒设置','先安排节奏，再选择接收内容和渠道',body,`<button type="button" class="secondary-button" data-attention-editor-preview>预览内容</button><span></span><button type="button" class="secondary-button" data-attention-close-dialog>取消</button><button type="submit" form="attention-policy-form" class="primary-button" id="attention-policy-save">保存设置</button>`);
   updateEditorSummary();inside('[name=enabled]')?.focus();
  }
@@ -84,6 +88,21 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
   const title=previewKind==='month'?`${Number(today.slice(5,7))}月事项简报`:previewKind==='week'?'本周事项简报':previewKind==='income'?'入账记录提醒':previewKind==='payday'?'工资到账提醒':'临近事项提醒';
   const rowHTML=e=>`<article class="attention-preview-row"><span>${dateLabel(e.day)}</span><div><strong>${esc(e.title)}</strong><small>${ATTENTION_TYPES[e.eventType]}</small><p>${esc(e.note)}</p></div><b>${typeof e.amount==='number'&&Number.isFinite(e.amount)?formatMoney(e.amount):e.remaining!==undefined?e.remaining+' 次':'提醒'}</b></article>`;
   const empty=!active?'这类提醒当前已关闭':!all.length?(previewKind==='event'?'今天没有命中提前或当日提醒节点':'当前没有符合所选类型的事项'):!rows.length?'当前事项不在该渠道接收的类型中':'当前没有待发送内容';
+  if(rows.length&&channel?.type!=='webhook'){
+    const parts=[],rich=!previewChannel||channel?.type?.startsWith('dingtalk');
+    const payroll=previewKind==='payday'&&(!previewChannel||channel?.type==='dingtalk-direct')?paydayBreakdown(state,today.slice(0,7),reference):null;
+    for(let i=0;i<rows.length;){
+      const {rows:batch,message}=reminderBatch(rows.slice(i),{payroll,saved:state.notificationSettings?.messageTemplates,today,
+        kind:['month','week'].includes(previewKind)?previewKind:'digest',part:parts.length+1,
+        keyword:channel?.type==='dingtalk'?channel.keyword||'Personal ERP':''});
+      parts.push(rich?reminderPreviewHTML(message):'<pre>'+esc(message.text)+'</pre>');
+      i+=batch.length;
+    }
+    inside('#attention-preview-slot').innerHTML=`<div class="attention-preview-context"><span>${draft?'使用未保存设置预览':policy.enabled?'依据已保存设置预览':'尚未启用，仅预览内容'}</span><time>${attentionTime(reference)} · 北京时间</time></div>
+      <div class="msg-samples">${parts.join('')}</div>
+      <p class="attention-preview-footnote">${esc(channel?.name||'内容预览')} · ${rows.length} 项 · ${parts.length} 条消息。实际推送时可能与同日其他提醒合并。预览不会发送消息。</p>`;
+    return;
+  }
   inside('#attention-preview-slot').innerHTML=`<div class="attention-preview-context"><span>${draft?'使用未保存设置预览':policy.enabled?'依据已保存设置预览':'尚未启用，仅预览内容'}</span><time>${attentionTime(reference)} · 北京时间</time></div><section class="attention-preview-paper"><header><span>${esc(channel?.name||'内容预览')}</span><h3>${title}</h3><p>${rows.length} 项${channel?'符合该渠道类型':'符合所选类型'} · 同日通知按后台规则合并</p></header>${rows.length?rows.slice(0,4).map(rowHTML).join(''):`<div class="attention-preview-empty">${uiIcon('calendar')}<strong>${empty}</strong><p>可以切换通知类型，或返回设置调整内容。</p></div>`}${rows.length>4?`<details class="attention-preview-more"><summary>展开其余 ${rows.length-4} 项</summary>${rows.slice(4).map(rowHTML).join('')}</details>`:''}</section><p class="attention-preview-footnote">${channel?`${all.length-rows.length} 项因渠道类型设置未纳入。`:!channels.length?'尚无启用的外部渠道，站内内容仍可查看。':'选择具体渠道，可核对实际接收范围。'} 入账已完成、待处理事项和权益次数分别展示；预览不会新增发送记录。</p>`;
  }
  function eventRows(rows){
@@ -92,7 +111,13 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
  function render(){
   if(owner!==getOwner()){owner=getOwner();filter='all';if(dialog.open)dialog.close();resetDialog();}
   if(!isReady()){root.innerHTML='<div class="card attention-loading" role="status">正在载入待办与权益，请稍候…</div>';return;}
-  const state=getState(),snapshot=attentionSnapshot(state,period,anchor),view=attentionBoardView(snapshot,filter),stored=state.notificationSettings?.attention,safe=safeAttentionPolicy(stored),policy=safe.policy;
+  const state=getState(),snapshot=attentionSnapshot(state,period,anchor);
+  if(state.monthlyReview?.enabled){
+    const pending=new Set(reviewQueue(state).filter(r=>r.kind==='salary').map(r=>r.month));
+    snapshot.events=snapshot.events.filter(e=>e.eventType!=='payday'||(!pending.has(e.day.slice(0,7))&&!state.monthlyReview.history?.[e.day.slice(0,7)]?.salary));
+    snapshot.count=snapshot.events.length;snapshot.overdue=snapshot.events.filter(e=>e.overdue).length;
+  }
+  const view=attentionBoardView(snapshot,filter),stored=state.notificationSettings?.attention,safe=safeAttentionPolicy(stored),policy=safe.policy;
   const hasSchedule=policy.monthly||policy.weekly||policy.event||policy.categories.includes('income')||Boolean(policy.payday&&policy.categories.includes('payday'));
   const schedule=attentionSchedule(state,{...policy,enabled:policy.enabled&&policy.categories.length>0&&hasSchedule}),channels=notificationChannels(state.notificationSettings).filter(c=>c.enabled),status=safe.invalid?'设置待核对':stored===undefined?'尚未设置':policy.enabled?(policy.categories.length&&hasSchedule?'计划已启用':'未选择提醒内容'):'计划已暂停';
   const today=financeDay(),upcoming=(state.trips||[]).filter(t=>!['completed','cancelled','archived'].includes(t.status)&&t.startDate>=today&&t.startDate<=addFinanceDays(today,45)).sort((a,b)=>a.startDate.localeCompare(b.startDate)).slice(0,2);

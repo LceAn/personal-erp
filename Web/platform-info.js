@@ -1,6 +1,6 @@
 // 平台与版本：说清"有哪几个端、数据放哪、能不能离线"。
 // 这一页是静态说明，不读数据也不发请求——它的作用是让部署的人知道自己在选什么。
-import { PRODUCT } from './product-config.js?v=20261207.4';
+import { PRODUCT } from './product-config.js?v=20261208.12';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

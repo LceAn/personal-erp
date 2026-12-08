@@ -104,7 +104,7 @@ volumes:
 固定版本而不是跟 `latest`：
 
 ```bash
-docker pull ghcr.io/lcean/personal-erp:1.59.4
+docker pull ghcr.io/lcean/personal-erp:1.0.0
 ```
 
 ### 从源码运行
@@ -168,6 +168,11 @@ tests/          node --test 单元与集成测试
 | 桌面端 | ❌ 暂不开源 |
 
 未开源的客户端与 Web 版共用同一份数据格式和 HTTP 接口，如果你需要客户端，可以基于本仓库的 API 自行实现（见 [docs/API.md](docs/API.md)）。
+
+## 版本号
+
+公开版从 **1.0.0** 起独立计版本，按语义化递增：修复 → `1.0.x`，新功能 → `1.x.0`，破坏性变更 → `2.0.0`。
+内部开发迭代有自己的编号，与这里的版本号不一一对应。
 
 ## 开发
 

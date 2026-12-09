@@ -1,7 +1,7 @@
-import { uiIcon } from './icons.js?v=20261208.12';
-import { chinaHolidayYears } from './china-holidays.js?v=20261208.12';
-import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261208.12';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261208.12';
+import { uiIcon } from './icons.js?v=20261209.8';
+import { chinaHolidayYears } from './china-holidays.js?v=20261209.8';
+import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261209.8';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261209.8';
 
 const select = (key,label,options,initial='all') => ({key,label,options,default:initial});
 const toggle = (key,label,initial=true) => ({key,label,type:'check',default:initial});
@@ -40,7 +40,7 @@ export const VIEW_CATEGORIES = [
     group('budget','月度预算','target',[summary('显示月度预算摘要')])
   ]},
   {label:'账户与保障',groups:[
-    group('assets','资产中心','box',[select('accountSort','账户明细默认排序',{value:'金额从高到低',name:'按名称'},'value'),select('inventoryLayout','实物资产布局',{list:'列表',cards:'卡片'},'list'),select('inventorySort','实物资产默认排序',INVENTORY_SORTS,'recent'),select('recurring','周期收支默认筛选',{all:'全部',income:'固定收入',expense:'固定支出与分期'})]),
+    group('assets','账户、实物与周期收支','box',[select('accountSort','账户明细默认排序',{value:'金额从高到低',name:'按名称'},'value'),select('inventoryLayout','实物资产布局',{list:'列表',cards:'卡片'},'list'),select('inventorySort','实物资产默认排序',INVENTORY_SORTS,'recent'),select('recurring','周期收支默认筛选',{all:'全部',income:'固定收入',expense:'固定支出与分期'})]),
     group('payments','支付方式','card',[toggle('showBalance','总览显示各类账户金额'),select('accountSort','储蓄卡与虚拟账户排序',{original:'登记顺序',name:'按名称',balance:'折合余额从高到低'},'original')]),
     group('cards-manage','卡片管理','card',[select('group','卡片默认分组',{bank:'按银行',status:'按状态',none:'不分组'},'bank')]),
     group('cards-billing','账单与还款','calendar',[toggle('showCalendar','显示还款日历')]),

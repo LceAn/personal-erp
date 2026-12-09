@@ -1,8 +1,8 @@
 // A review is derived from the ledger and its effective plan. Pending items never
 // contribute to balances. Confirmation writes the record and its receipt together.
-import {annualCumulativeTax,roundMoney,applyRecord,applyLog,ValidationError,socialContributionTotals} from './model.js?v=20261208.12';
-import {securityPlanDraft,SECURITY_BASES,SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261208.12';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261208.12';
+import {annualCumulativeTax,roundMoney,applyRecord,applyLog,ValidationError,socialContributionTotals} from './model.js?v=20261209.8';
+import {securityPlanDraft,SECURITY_BASES,SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261209.8';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261209.8';
 
 const validMonth=m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m)&&m>='1900-01';
 const monthShift=(m,n)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5)-1+n,1)).toISOString().slice(0,7);

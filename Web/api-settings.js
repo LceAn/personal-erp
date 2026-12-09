@@ -1,4 +1,4 @@
-import {API_DOMAINS,API_OPERATIONS} from './api-catalog.js?v=20261208.12';
+import {API_DOMAINS,API_OPERATIONS} from './api-catalog.js?v=20261209.8';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const matches=(needle,...values)=>values.some(value=>String(value).toLowerCase().includes(needle));

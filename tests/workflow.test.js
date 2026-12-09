@@ -73,3 +73,42 @@ test('unused payment accounts can be deleted while accounts used by the ledger c
   assert.deepEqual(archive.logs,used.logs);
   assert.equal(applyRecord(archive,{recordType:'paymentAccountStatus',id:unused.id,action:'restore'}).accounts.find(row=>row.id===unused.id).archived,false);
 });
+
+test('daily spending picks the last used mainland debit or balance, never infers region from currency alone',async()=>{
+  const {expensePaymentChoices,paymentRegion}=await import('../Web/record-options.js');
+  const debit={id:'debit',name:'工资卡',kind:'cash',country:'中国',currency:'CNY'};
+  const wallet={id:'wallet',name:'微信零钱',kind:'restrictedAsset',currency:'人民币'};
+  const overseas={...debit,id:'overseas',country:'香港'},credit={...debit,id:'credit',kind:'creditCard'};
+  const unknown={...debit,id:'unknown',country:'',name:'储蓄账户'},archived={...wallet,id:'unused',archived:true};
+  const accounts=[overseas,credit,unknown,archived,wallet,debit];
+  const buy=(a,date)=>({kind:'expense',occurredAt:date,entries:[{accountID:a.id,monetaryDelta:-1}]});
+  const s={accounts,logs:[buy(debit,'2026-01-01'),buy(wallet,'2026-02-02'),buy(credit,'2026-03-01'),buy(overseas,'2026-04-01')]};
+  const choices=expensePaymentChoices(s);
+  assert.equal(choices.defaultID,'wallet');assert.deepEqual(choices.groups.unknown.map(a=>a.id),['unknown']);
+  assert.deepEqual(choices.groups.overseas,[overseas]);assert.ok(!Object.values(choices.groups).flat().includes(archived));
+  assert.equal(expensePaymentChoices({accounts,logs:[]}).defaultID,'debit');
+  assert.equal(expensePaymentChoices({accounts:[overseas,credit,unknown]}).defaultID,'');
+  const edited=applyRecord({...base(),accounts:[unknown]},{...unknown,recordType:'account',paymentRegion:'overseas'});
+  assert.equal(paymentRegion(edited.accounts[0]),'overseas');
+  assert.equal(paymentRegion({...debit,currency:'USD'}),'mainland');
+});
+
+test('entry choices include custom categories and one-use tags while edits retain private import metadata',async()=>{
+  const {expenseCategoryGroups,recordTagChoices}=await import('../Web/record-options.js');
+  const source=applyLog(base(),{id:'entry',kind:'expense',accountID:'cmb_debit',amount:12,transactionCategory:'手作材料'});
+  source.logs[0].tags=['只用一次','wechat-import','12345678901234567890'];
+  source.importRules=[{category:'定制耗材'}];source.monthlyBudgets=[{categoryBudgets:{演出:200}}];
+  assert.deepEqual(new Set(expenseCategoryGroups(source)['我的分类']),new Set(['演出','定制耗材','手作材料']));
+  const tags=recordTagChoices(source.logs);assert.ok(tags.includes('只用一次'));assert.ok(!tags.includes('wechat-import'));
+  const next=updateLogMeta(source,'entry',{tags:['纪念']});assert.deepEqual(next.logs[0].tags,['wechat-import','12345678901234567890','纪念']);
+});
+
+test('entry shortcuts include pending current weekly and monthly occurrences and drop them after recording',async()=>{
+  const {upcomingPeriodEntries}=await import('../Web/recurrence.js');
+  let state=applyRecord(base(),weekly);
+  state=applyRecord(state,{recordType:'commitment',id:'m',name:'房租',kind:'fixedCost',amount:2000,dueDay:15,startDate:'2026-11-01',cashAccountID:'cmb_debit',isActive:true});
+  const on='2026-11-12';
+  assert.deepEqual(upcomingPeriodEntries(state,on).map(({row,due})=>[row.id,due]),[['m','2026-11-15'],['weekly','2026-11-15']]);
+  state=applyLog(state,{kind:'commitmentTrigger',commitmentID:'m',amount:2000,occurredAt:on+'T09:00:00+08:00'});
+  assert.deepEqual(upcomingPeriodEntries(state,on).map(({row})=>row.id),['weekly']);
+});

@@ -1,4 +1,4 @@
-import {financeDay} from './recurrence.js?v=20261208.12';
+import {financeDay} from './recurrence.js?v=20261209.8';
 export const BENEFIT_SCENES={none:'普通权益',rail:'高铁贵宾厅',flight:'机场贵宾厅'};
 export const normalizeLocation=value=>String(value||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
 export function normalizeBenefitRule(input,ErrorType=Error){

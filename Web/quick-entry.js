@@ -1,10 +1,9 @@
-import { EXPENSE_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261208.12';
-import { BANK_REGISTRY } from './model.js?v=20261208.12';
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261208.12';
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261209.8';
+import { BANK_REGISTRY } from './model.js?v=20261209.8';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261209.8';
 
 export const CHAT_CHANNELS = Object.freeze({dingtalk:'钉钉', wecom:'企业微信', feishu:'飞书', telegram:'Telegram'});
-export { EXPENSE_CATEGORIES };
-export const INCOME_CATEGORIES = ['其他收入','工资','奖金','兼职','租金','利息','投资收益','报销'];
+export { EXPENSE_CATEGORIES, INCOME_CATEGORIES };
 const EXPENSE_RULES = [
   ['日用', /洗衣液|洗衣凝珠|干洗(?:慕斯|喷雾|剂)|清洁剂|洗洁精|洗发水|卫生纸|纸巾|牙膏/],
   ['餐饮', /咖啡|早餐|午餐|午饭|晚餐|晚饭|奶茶|外卖|吃饭|火锅/],
@@ -112,7 +111,7 @@ export function quickDate(source,now,defaultDate){
 }
 
 // Small, predictable syntax shared by the Web preview and the chat relay.
-export function parseQuickEntry(value, {now=new Date(), defaultDate}={}) {
+export function parseQuickEntry(value, {now=new Date(), defaultDate,expenseCategories=EXPENSE_CATEGORIES}={}) {
   const raw=normalize(value);
   if(!raw || raw.length>240)return fail('text','请输入一笔收支，最多 240 字');
   if(/[\r\n]+\S/u.test(raw))return fail('text','一条消息只记一笔，请把多笔支出分开发送');
@@ -152,7 +151,7 @@ export function parseQuickEntry(value, {now=new Date(), defaultDate}={}) {
   const kind=direction ? (direction==='收入'?'income':'expense') : !token.startsWith('-')&&(token.startsWith('+')||/^(?:收到)?(?:工资|薪资|奖金)/u.test(title))?'income':'expense';
   const date=quickDate(dateSpec,now,defaultDate);
   if(!date)return fail('date','请输入有效的已发生日期，例如 2026-11-29');
-  const options=kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;
+  const options=kind==='income'?INCOME_CATEGORIES:expenseCategories;
   const fallback=kind==='income'?'其他收入':'其他';
   const requested=kind==='income'&&fields['#']==='其他'?fallback:fields['#'];
   if(requested&&!options.includes(requested))return fail('category',`可选分类：${options.join('、')}`);

@@ -1,6 +1,6 @@
-import { createBotConsole } from './bot-console.js?v=20261208.12';
-import { botTime } from './activity-log.js?v=20261208.12';
-import { CHAT_CHANNELS, isQuickAccount } from './quick-entry.js?v=20261208.12';
+import { createBotConsole } from './bot-console.js?v=20261209.8';
+import { botTime } from './activity-log.js?v=20261209.8';
+import { CHAT_CHANNELS, isQuickAccount } from './quick-entry.js?v=20261209.8';
 
 const CHAT_SETUP = {
   dingtalk: ['使用钉钉企业内部应用机器人，通过 Stream 接收单聊消息。', '填写接入程序收到的钉钉用户 ID。'],
@@ -50,7 +50,7 @@ function tokenManager(root, {getState,getUser,api,refresh,notify,context,bot,con
     }
     create.disabled = posting || !chat&&!allowed.length || readOnly&&!queryOnly;
     const note = $('[data-permission-note]');
-    if (note) note.textContent = readOnly&&!queryOnly ? (chat?'只读成员可选择「只查询账本」。':'只读成员无法创建写入令牌。') : !queryOnly&&!allowed.length ? '可在资产中心添加人民币账户，方便 AI 选账。' : '';
+    if (note) note.textContent = readOnly&&!queryOnly ? (chat?'只读成员可选择「只查询账本」。':'只读成员无法创建写入令牌。') : !queryOnly&&!allowed.length ? '可在账户明细添加人民币账户，方便 AI 选账。' : '';
   }
 
   function clearSecret(){

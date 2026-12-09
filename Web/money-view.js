@@ -1,6 +1,6 @@
 // The dashboard and the account directory consume the same dated asset snapshot.
-import {formatMoney,rateFor,roundMoney} from './model.js?v=20261208.12';
-import {workspaceHash} from './workspace.js?v=20261208.12';
+import {formatMoney,rateFor,roundMoney} from './model.js?v=20261209.8';
+import {workspaceHash} from './workspace.js?v=20261209.8';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function cashPosition(state,report){

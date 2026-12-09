@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261208.12';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261209.8';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
@@ -39,7 +39,7 @@ export const WORKSPACE_VIEWS = {
   network: { title: "网络拓扑", group: "资产与设备", description: "家与公司的路由器、NAS 与终端，连接关系一目了然。" },
   notifications: { title: "待办与提醒", group: "日常财务", description: "查看本周、本月的还款、续费和到期事项，管理提醒计划。", navigation:"home" },
   progress: { title: "时间与进度", group: "日常财务", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  character: { title: "角色档案", group: "日常财务", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
-  achievements: { title: "成就系统", group: "日常财务", description: "把记账、储蓄、资产与生活的关键里程碑变成可追踪的成就：不额外录入，只从已有档案推导。", navigation: "home" },
+  achievements: { title: "成就系统", group: "日常财务", description: "从账本和生活档案获得勋章，查看各系列的解锁条件与进度。", navigation: "home" },
   settings: { title: "设置", group: "工作台", description: "管理账户、外观、提醒和数据备份。" },
   activity: { title: "日志中心", group: "设置与帮助", description: "核对机器人交互、AI 记账、模型调用、通知发送和安全事件。" },
   about: { title: "关于与指南", group: "工作台", description: "平台的设计理念、功能地图与上手节奏。" },
@@ -91,6 +91,7 @@ const assetActions={
 };
 export function workspacePrimaryAction(view,{tab}={}){
   if(view==='assets')return assetActions[tab]||null;
+  if(view==='phones'&&tab==='plans')return lifeAction('新增套餐','phonePlan');
   return actions[view]||null;
 }
 
@@ -131,7 +132,7 @@ const SETTINGS_PAGES={
   },
   data:{runtime:['运行状态','查看当前连接、服务与在线会话。']},
 };
-export const ABOUT_LABELS={intro:'平台介绍',guide:'快速上手',features:'功能地图',platform:'平台与版本',connectivity:'离线与外连',manual:'使用手册',roadmap:'未来规划',changelog:'更新记录'};
+export const ABOUT_LABELS={intro:'关于家底册',guide:'快速上手',features:'功能地图',platform:'平台与版本',connectivity:'离线与外连',manual:'使用手册',roadmap:'未来规划',changelog:'更新记录'};
 
 function settingsLocation(tab,section){
   if(Object.hasOwn(legacySettings,tab))return legacySettings[tab];
@@ -155,7 +156,7 @@ export function workspacePage(view,context={}){
     Object.assign(meta,page?{title:page[0],description:page[1],group:'设置 / '+title}:{title,group:'设置'});
     if(tab==='integrations'&&!page)meta.description='管理账单、助手模型、机器人、自动化规则和外部接口。';
   }
-  if(view==='about')Object.assign(meta,{title:ABOUT_LABELS[context.tab]||ABOUT_LABELS.intro,group:'关于与指南'});
+  if(view==='about')Object.assign(meta,{title:ABOUT_LABELS[context.tab]||ABOUT_LABELS.intro,group:'关于与指南',description:'产品、使用指南、部署与更新记录。'});
   return meta;
 }
 
@@ -191,6 +192,7 @@ export function workspaceRoute(hash = "", defaults = {}) {
     if(context.tab==='entries'&&/^msg-[0-9a-f]{64}$/.test(draft||''))context.draft=draft;
   }
   if(view==='digital' && ['all','subscriptions','rights','purchases'].includes(input.get('tab')))context.tab=input.get('tab');
+  if(view==='phones'&&input.get('tab')==='plans')context.tab='plans';
   if(view==='cards-billing'){
     const section=input.get('section');
     const key=section==='installments'?'installment':'card';
@@ -230,7 +232,13 @@ export function workspaceRoute(hash = "", defaults = {}) {
     if(tab)context.tab=tab;
     if(section)context.section=section;
   }
-  if (view === "about" && ABOUT_SECTIONS.includes(input.get("tab"))) context.tab = input.get("tab");
+  if(view==='about'&&ABOUT_SECTIONS.includes(input.get('tab'))){
+    context.tab=input.get('tab');
+    const doc=input.get('doc')||'';
+    if(context.tab==='manual'&&/^[a-z0-9-]{1,80}$/.test(doc))context.doc=doc;
+    const version=input.get('version')||'';
+    if(context.tab==='changelog'&&/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version))context.version=version;
+  }
   if (view === "insights") {
     if (["month", "year", "range"].includes(input.get("mode"))) context.mode = input.get("mode");
     if (validDay(input.get("from"))) context.from = input.get("from");

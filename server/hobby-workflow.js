@@ -39,7 +39,7 @@ export async function planHobbyVisit(input,state,{token,resolveModel}={}){
     &&row.conversationId===input.conversationId&&row.status!=='cancelled'
     &&row.workflow?.hobbyID===hobby.id&&row.workflow.sourceKey===sourceKey(row.workflow.passID)).map(row=>row.workflow.passID));
   const passes=(hobby.passes||[]).filter(row=>existingPasses.has(row.id)||Number(row.total)-Number(row.used||0)>=count
-    &&(!row.purchasedAt||financeDay(row.purchasedAt)<=day)&&(!row.expiresAt||financeDay(row.expiresAt)>=day));
+    &&(!row.startsAt&&!row.purchasedAt||financeDay(row.startsAt||row.purchasedAt)<=day)&&(!row.expiresAt||financeDay(row.expiresAt)>=day));
   const named=(hobby.passes||[]).filter(row=>row.name&&text.includes(row.name));
   const previous=passes.filter(row=>existingPasses.has(row.id));
   const options=named.length?passes.filter(row=>named.includes(row)):previous.length?previous:passes;

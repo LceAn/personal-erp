@@ -61,7 +61,7 @@ try{
   click('#page-help');click('#workspace-subnav');assert.equal($('#page-description').hidden,true);passed.push('page explanation works with click, Escape and outside click');
 
   $('#workspace').scrollTop=200;click('.nav-list [data-nav-item=recurring]');assert.equal($('#workspace').scrollTop,200);
-  click('.nav-list [data-nav-item=accounts]');assert.equal($('#workspace').scrollTop,0);assert.equal($('#page-title').textContent,'账户余额');passed.push('subpage changes reset reading position while same-page rendering retains it');
+  click('.nav-list [data-nav-item=accounts]');assert.equal($('#workspace').scrollTop,0);assert.equal($('#page-title').textContent,'账户明细');assert.equal(all('.nav-list [data-asset-target="overview"],.nav-list [data-asset-target="money"]').length,0);passed.push('subpage changes reset reading position while same-page rendering retains it');
 
   const wealthToggle='[data-nav-toggle=wealth]';
   const accountsMenu=$('#nav-wealth');

@@ -1,14 +1,15 @@
-import { recurrenceLabel } from './recurrence.js?v=20261208.12';
-import { investmentSnapshot } from "./investment-view.js?v=20261208.12";
-import { nativeAmount } from "./record-options.js?v=20261208.12";
-import {tripAdviceHTML} from './attention.js?v=20261208.12';
-import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, possessionSavingsSnapshot, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261208.12';
-import { calendarDate } from './calendar.js?v=20261208.12';
-import { BOOK_STATES,MOVIE_STATES,MOVIE_KINDS,MOVIE_FORMATS,TRIP_STATES,VISION_STATES,POLICY_TYPES,POLICY_STATUS,POLICY_CYCLES,HOLDING_TYPES,DOCUMENT_TYPES,HEALTH_TYPES,LOAN_TYPES,VEHICLE_ENERGY,VEHICLE_COST_TYPES,PET_COST_TYPES,DONATION_CAUSES,MEDICATION_STATES,MEDICATION_TYPES,MEDICATION_FORMS,MEDICATION_FREQUENCIES,MEDICATION_UNITS,MEDICATION_LOW_STOCK_DAYS,MEDICATION_EXPIRY_SOON_DAYS,prepaymentSimulation,insuranceCoverageMatrix,medicationSnapshot,medicationStockDays , NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, PHONE_KINDS,PHONE_STATUS,NETWORK_SITE_KINDS, networkGraph, networkSiteNames, networkSiteSummary, DIGITAL_KINDS, DIGITAL_BILLING, DIGITAL_STATUS } from './life-model.js?v=20261208.12';
-import { uiIcon } from './icons.js?v=20261208.12';
-import { travelCoverage } from './geo-places.js?v=20261208.12';
-import { formatTravelStops, travelRoute } from './travel-route.js?v=20261208.12';
-import { VEHICLE_PLATE_STYLES } from './vehicle-plates.js?v=20261208.12';
+import {PHONE_CYCLES,PHONE_CURRENCIES,phonePlanRows,phonePlanID,phonePrice} from './phone-plans.js?v=20261209.8';
+import { recurrenceLabel } from './recurrence.js?v=20261209.8';
+import { investmentSnapshot } from "./investment-view.js?v=20261209.8";
+import { nativeAmount } from "./record-options.js?v=20261209.8";
+import {tripAdviceHTML} from './attention.js?v=20261209.8';
+import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, possessionSavingsSnapshot, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261209.8';
+import { calendarDate } from './calendar.js?v=20261209.8';
+import { BOOK_STATES,MOVIE_STATES,MOVIE_KINDS,MOVIE_FORMATS,TRIP_STATES,VISION_STATES,POLICY_TYPES,POLICY_STATUS,POLICY_CYCLES,HOLDING_TYPES,DOCUMENT_TYPES,HEALTH_TYPES,LOAN_TYPES,VEHICLE_ENERGY,VEHICLE_COST_TYPES,PET_COST_TYPES,DONATION_CAUSES,MEDICATION_STATES,MEDICATION_TYPES,MEDICATION_FORMS,MEDICATION_FREQUENCIES,MEDICATION_UNITS,MEDICATION_LOW_STOCK_DAYS,MEDICATION_EXPIRY_SOON_DAYS,prepaymentSimulation,insuranceCoverageMatrix,medicationSnapshot,medicationStockDays , NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, PHONE_KINDS,PHONE_STATUS,NETWORK_SITE_KINDS, networkGraph, networkSiteNames, networkSiteSummary, DIGITAL_KINDS, DIGITAL_BILLING, DIGITAL_STATUS } from './life-model.js?v=20261209.8';
+import { uiIcon } from './icons.js?v=20261209.8';
+import { travelCoverage } from './geo-places.js?v=20261209.8';
+import { formatTravelStops, travelRoute } from './travel-route.js?v=20261209.8';
+import { VEHICLE_PLATE_STYLES } from './vehicle-plates.js?v=20261209.8';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={book:'书籍',movie:'电影',trip:'旅行',vision:'愿景'};
 const states={book:BOOK_STATES,movie:MOVIE_STATES,trip:TRIP_STATES,vision:VISION_STATES};
@@ -24,7 +25,8 @@ export const LIFE_FIELDS={
  // 药物档案：剂量、频次、库存与效期四件事。按需服用可以不填日消耗，界面会显示「按需」而不是编一个天数。
  medication:[['title','药品名称','text'],['medType','药品类型',MEDICATION_TYPES],['dosageForm','剂型',MEDICATION_FORMS],['status','状态',MEDICATION_STATES],['spec','规格（如 0.5g × 24 片）','text'],['dosage','单次剂量（如 1 片 / 5ml）','text'],['frequency','服用频次',MEDICATION_FREQUENCIES],['stock','剩余库存','number'],['stockUnit','库存单位',MEDICATION_UNITS],['dailyUse','每日消耗量（片 / 粒 / ml）','number'],['forWhom','用药人（可留空）','text'],['prescribedAt','开方 / 购买日期','date'],['expiresAt','有效期至','date'],['prescriber','医院 / 医生 / 药店','text'],['remindBefore','提前提醒天数（1–180）','number'],['notes','用法与注意事项','textarea']],
  loan:[['title','贷款名称','text'],['loanType','贷款类型',LOAN_TYPES],['accountID','关联负债账户','account'],['principal','贷款本金（人民币）','money'],['rate','年利率（%，如 3.85）','number'],['termMonths','期限（月）','number'],['monthlyPayment','月供（人民币）','money'],['startDate','放款日期','date'],['notes','还款方式 / 备注','textarea']],
- phone:[['title','标签（可选）','text'],['number','手机号','tel'],['country','国家 / 地区','text'],['carrier','运营商','text'],['kind','SIM 类型',PHONE_KINDS],['status','号码状态',PHONE_STATUS],['iccid','ICCID（SIM 卡号）','text'],['monthlyCost','月租（人民币）','money'],['expiresAt','到期日期','date'],['notes','备注 / 绑定服务','textarea']],
+ phone:[['title','标签（可选）','text'],['number','手机号','tel'],['country','国家 / 地区','text'],['region','城市或省份','text'],['carrier','运营商','text'],['kind','SIM 类型',PHONE_KINDS],['status','号码状态',PHONE_STATUS],['iccid','ICCID（SIM 卡号）','text'],['planID','所属套餐','phonePlan'],['billingAmount','每期费用','money'],['billingCurrency','费用币种',PHONE_CURRENCIES],['billingCycle','付费方式',PHONE_CYCLES],['nextBillingDate','下次付款日期','date'],['expiresAt','号码有效期至','date'],['notes','备注 / 绑定服务','textarea']],
+ phonePlan:[['title','套餐名称','text'],['carrier','运营商','text'],['billingAmount','每期费用','money'],['billingCurrency','费用币种',PHONE_CURRENCIES],['billingCycle','付费方式',PHONE_CYCLES],['nextBillingDate','下次付款日期','date'],['dataAllowance','流量','text'],['voiceAllowance','通话','text'],['smsAllowance','短信','text'],['notes','其他权益与说明','textarea']],
  vehicle:[['title','车辆名称','text'],['energy','车辆类型',VEHICLE_ENERGY],['plate','车牌号','plate'],['plateStyle','号牌样式',VEHICLE_PLATE_STYLES],['purchaseDate','购入日期','date'],['purchasePrice','购入价格（人民币）','money'],['mileageKm','当前里程（公里）','number'],['notes','备注','textarea']],
  vehicleCost:[['title','费用事项','text'],['vehicleID','车辆','vehicle'],['date','日期','date'],['costType','费用类型',VEHICLE_COST_TYPES],['amount','金额（人民币）','money'],['notes','备注','textarea']],
  pet:[['title','宠物名字','text'],['species','物种（猫 / 狗…）','text'],['breed','品种','text'],['birthday','生日','date'],['adoptedAt','到家日期','date'],['notes','备注','textarea']],
@@ -40,6 +42,10 @@ export function lifeFormHTML(type,item={},state={}) {
  // 动态选项：贷款账户、车辆与宠物选择器需要当前账本；旧调用不传 state 时退化为文本输入。
  const dynamic={account:(state.accounts||[]).filter(a=>a.kind==='liability'&&!(state.loans||[]).some(loan=>loan.id!==item.id&&loan.accountID===a.id))
    .map(a=>[a.id,`${a.name}（余额 ${nativeAmount(Math.max(0,currentBalance(state,a.id)),a.currency)}）`]),vehicle:(state.vehicles||[]).map(v=>[v.id,v.title]),pet:(state.pets||[]).map(v=>[v.id,v.title]),device:(state.networkDevices||[]).filter(d=>d.status!=='retired').map(d=>[d.id,`${d.title}（${d.location||'家'}）`])};
+ if(type==='phone'||type==='phonePlan'){
+   const price=phonePrice(item);
+   item={...item,planID:phonePlanID(item),billingAmount:price.amount||'',billingCurrency:price.currency,billingCycle:price.cycle};
+ }
  const renderField=([key,label,kind])=>{
   if(key==='routeStops'&&item.id)return '';
   let value=item[key]??(key==='travelers'?1:key==='travelMode'?'unknown':'');
@@ -50,6 +56,7 @@ export function lifeFormHTML(type,item={},state={}) {
   const field=typeof kind==='object'?`<select ${attrs}>${Object.entries(kind).filter(([v])=>v!=='archived').map(([v,l])=>`<option value="${v}" ${String(value)===v?'selected':''}>${l}</option>`).join('')}</select>`
    :kind==='check'?`<label class="life-check"><input ${attrs} type="checkbox" value="true" ${value===true||value==='true'?'checked':''} /><span>${key==='transferable'?'允许转让':key==='travelConditionsConfirmed'?'已核对本次行程符合权益的额外条件（如支付卡、票种、身份）':'是，已取得票据'}</span></label>`
    :kind==='site'?`<input ${attrs} type="text" list="life-site-options" value="${esc(value)}" maxlength="40" placeholder="家 / 公司 / 老家…（可直接输入新环境）" /><datalist id="life-site-options">${networkSiteNames(state).map((name)=>`<option value="${esc(name)}"></option>`).join('')}</datalist>`
+   :kind==='phonePlan'?`<select ${attrs}><option value="">独立计费 / 未加入套餐</option>${phonePlanRows(state).map(plan=>`<option value="${esc(plan.id)}" ${value===plan.id?'selected':''}>${esc(plan.title)}</option>`).join('')}</select>`
    :kind==='holdingAccount'?`<select ${attrs}><option value="">暂不关联</option>${(state.accounts||[]).map(account=>`<option value="${esc(account.id)}" ${value===account.id?'selected':''}>${esc(account.name)}</option>`).join('')}</select>`
    :dynamic[kind]?`<select ${attrs} ${key==='parentID'?'':'required'}>${key==='parentID'?'<option value="">（无上级：作为出口 / 顶层设备）</option>':kind==='vehicle'&&!value&&dynamic.vehicle.length>1?'<option value="" selected disabled>选择车辆</option>':''}${dynamic[kind].length?dynamic[kind].map(([v,l])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(l)}</option>`).join(''):(key==='parentID'?'':'<option value="">（暂无可选项，请先建档）</option>')}</select>`
    :kind==='routeStops'?`<textarea ${attrs} rows="4" maxlength="4000" placeholder="上海&#10;苏州&#10;杭州">${esc(formatTravelStops(Array.isArray(value)?value:[]))}</textarea><small class="life-meta">按顺序每行填一站。需要精确标记时可写「地点 | 经度, 纬度」。留空时沿用档案里的行程地名。</small>`
@@ -64,9 +71,12 @@ export function lifeFormHTML(type,item={},state={}) {
   ['travel','出行与权益',['travelMode','travelers','departureLocation','departureTime','travelConditionsConfirmed']],
   ['file','安排与笔记',['itinerary','notes']],
  ],phone:[
-  ['chip','号码信息',['number','title','country','carrier','kind','status']],
-  ['wallet','月租与到期',['monthlyCost','expiresAt']],
+  ['chip','号码信息',['number','title','country','region','carrier','kind','status']],
+  ['wallet','计费与套餐',['planID','billingCycle','billingAmount','billingCurrency','nextBillingDate','expiresAt']],
   ['file','SIM 资料与备注',['iccid','notes']],
+ ],phonePlan:[
+  ['wallet','套餐与计费',['title','carrier','billingCycle','billingAmount','billingCurrency','nextBillingDate']],
+  ['chip','套餐内容',['dataAllowance','voiceAllowance','smsAllowance','notes']],
  ],vehicle:[
   ['car','车辆资料',['title','energy','plate','plateStyle']],['wallet','购入与里程',['purchaseDate','purchasePrice','mileageKm']],['file','其他信息',['notes']],
  ],vehicleCost:[
@@ -74,8 +84,15 @@ export function lifeFormHTML(type,item={},state={}) {
  ]}[type];
  if(!sections)return LIFE_FIELDS[type].map(renderField).join('');
  const fields=Object.fromEntries(LIFE_FIELDS[type].map(field=>[field[0],renderField(field)]));
- const sectionStyle=type==='trip'?'travel':type==='phone'?'phone':'garage';
- return sections.map(([icon,title,keys])=>`<section class="${sectionStyle}-edit-section"><h3>${uiIcon(icon)}${title}</h3><div class="form-grid">${keys.map(key=>fields[key]).join('')}</div></section>`).join('');
+ const sectionStyle=type==='trip'?'travel':['phone','phonePlan'].includes(type)?'phone':'garage';
+ const markup=sections.map(([icon,title,keys])=>`<section class="${sectionStyle}-edit-section"><h3>${uiIcon(icon)}${title}</h3><div class="form-grid">${keys.map(key=>fields[key]).join('')}</div></section>`).join('');
+ if(type!=='phonePlan')return markup;
+ const eligible=(state.phones||[]).filter(row=>!phonePlanID(row)||phonePlanID(row)===item.id);
+ const memberIDs=new Set((item.members||[]).map(row=>row.id));
+ const describe=row=>[row.number,row.title!==row.number?row.title:'',row.carrier].filter(Boolean).join(' · ');
+ return markup+`<section class="phone-edit-section"><h3>${uiIcon('chip')}绑定号码</h3>
+   ${eligible.length?`<div class="phone-binding-list">${eligible.map(row=>`<label><input type="checkbox" name="memberIDs" value="${esc(row.id)}" ${memberIDs.has(row.id)?'checked':''}><span>${esc(describe(row))}</span></label>`).join('')}</div>
+   <label class="phone-main-pick">套餐主号<select id="life-mainNumberID" name="mainNumberID"><option value="">未指定主号</option>${eligible.map(row=>`<option value="${esc(row.id)}" ${item.mainNumberID===row.id?'selected':''} ${memberIDs.has(row.id)?'':'disabled'}>${esc(describe(row))}</option>`).join('')}</select></label>`:'<p>暂无可绑定号码，可先保存套餐。</p>'}</section>`;
 }
 const empty=(type,note)=>`<div class="life-empty">${uiIcon(type==='book'?'book':type==='trip'?'travel':'target')}<h3>${type==='book'?'留一格给下一本好书':type==='trip'?'下一次出发，从一个目的地开始':'把想实现的生活写下来'}</h3><p>${note}</p><button class="primary-button" data-life-add="${type}"${type==="book"?" data-primary-inline":""}>＋ 新增${names[type]}</button></div>`;
 const chips=(list,active,attr)=>`<div class="life-tabs" role="group" aria-label="内容筛选">${list.map(([key,label])=>`<button ${attr}="${key}" class="${active===key?'active':''}" aria-pressed="${active===key}">${label}</button>`).join('')}</div>`;
@@ -364,7 +381,7 @@ export function visionsHTML(state,filter='all',query='') {
    {id:'subscription',label:'计划订阅',hint:'还在考虑的会员与服务',rows:pick.filter(r=>r.kind==='subscription')},
  ];
  const showShop=filter==='all'||filter==='shopping';
- const shopBlock=showShop&&possessions.length?`<section class="vision-section"><header><h2>购物愿望</h2><p>来自资产中心的购买计划，进度按储蓄账户计算</p></header><div class="vision-grid">${possessions.map(shopHTML).join('')}</div></section>`:'';
+ const shopBlock=showShop&&possessions.length?`<section class="vision-section"><header><h2>购物愿望</h2><p>来自实物资产的购买计划，进度按储蓄账户计算</p></header><div class="vision-grid">${possessions.map(shopHTML).join('')}</div></section>`:'';
  const goalBlocks=groups.filter(g=>g.rows.length&&(!['shopping'].includes(filter))).map(g=>`<section class="vision-section"><header><h2>${g.label}<b>${g.rows.length}</b></h2><p>${g.hint}</p></header><div class="vision-grid">${g.rows.map(cardHTML).join('')}</div></section>`).join('');
  const hasContent=Boolean(shopBlock||goalBlocks);
  const blank=!query&&!visions.length&&!possessions.length;
@@ -376,7 +393,7 @@ export function visionsHTML(state,filter='all',query='') {
    ['进行中',active.length,visions.filter(r=>r.status==='paused').length?`另有 ${visions.filter(r=>r.status==='paused').length} 项暂缓`:'暂无暂缓项'],
    ['最近到期',upcomingLabel,upcoming?esc(upcoming.title):'还没有设日期的目标'],
    ['已实现',completed.length,'保存实现日期与过程'],
-   ['购物愿望',(state.possessions||[]).filter(r=>r.purchaseStatus==='planned').length,'沿用资产中心的购买计划'],
+   ['购物愿望',(state.possessions||[]).filter(r=>r.purchaseStatus==='planned').length,'沿用实物资产的购买计划'],
  ])
  +`<div class="life-toolbar"><div class="life-filter-stack">${chips([['all','全部'],['goal','生活目标'],['experience','想体验'],['subscription','计划订阅'],['shopping','购物愿望'],['archived','归档']],filter,'data-life-filter')}</div>${search('visions',query)}<button class="primary-button" data-life-add="vision" data-vision-kind="goal">＋ 新建愿景</button></div>`
  +(hasContent?shopBlock+goalBlocks:emptyHTML);
@@ -685,7 +702,7 @@ export function pensionCardHTML(state) {
  <div class="life-metrics">${[[`今年缴存`,current?formatMoney(current.contribution):'未缴存',current?`${(current.contribution/cap*100).toFixed(0)}% · 上限剩余 ${formatMoney(Math.max(0,cap-current.contribution))}`:`上限 ${formatMoney(cap)} · 税前工资的 6% 与 12000 取低`],['累计缴存',formatMoney(totalContribution),`${rows.length} 个年度`],['账户市值',latest?formatMoney(latest.accountValue):'待录入',latest?`最近更新 ${latest.year} 年末`:'按最近年末估值'],['累计收益',totalContribution?formatMoney(totalValue-totalContribution):'—',totalContribution?`${((totalValue-totalContribution)/totalContribution*100).toFixed(1)}%`:'补齐市值后计算']].map(([l,v,n])=>`<article><small>${l}</small><strong>${v}</strong><span>${n}</span></article>`).join('')}</div>
  ${current?`<div class="life-progress" style="margin:10px 0 4px"><i style="width:${progress}%"></i></div><p class="life-meta">${year} 年缴存进度 ${progress.toFixed(0)}%</p>`:''}
  ${rows.length>1?`<details class="life-notes" style="margin-top:8px"><summary>历年缴存</summary>${rows.map(r=>`<div class="trip-log-link"><span>${r.year} 年</span><strong>${formatMoney(r.contribution)}${r.accountValue?` · 市值 ${formatMoney(r.accountValue)}`:''}</strong></div>`).join('')}</details>`:''}
- <p class="life-footnote">缴存记录独立保存；实际资金请在资产中心的受限账户反映，不重复计入净资产。</p></article>`;
+ <p class="life-footnote">缴存记录独立保存；实际资金请在账户明细中的受限账户反映，不重复计入净资产。</p></article>`;
 }
 
 

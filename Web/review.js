@@ -1,7 +1,7 @@
-import {summarizeLogs,incomeMonthSummary,incomeYearSummary,formatMoney} from './model.js?v=20261208.12';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261208.12';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261208.12';
-import {workspaceHash} from './workspace.js?v=20261208.12';
+import {summarizeLogs,incomeMonthSummary,incomeYearSummary,formatMoney} from './model.js?v=20261209.8';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261209.8';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261209.8';
+import {workspaceHash} from './workspace.js?v=20261209.8';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function reviewData(state,input={},reference=new Date()){
  const p=reviewPeriod(input,reference),inRange=value=>{const d=financeDay(value);return !!d&&d>=p.start&&d<=p.cutoff;};

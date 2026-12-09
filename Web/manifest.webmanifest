@@ -58,10 +58,10 @@
       "description": "核对收入与支出明细"
     },
     {
-      "name": "资产总览",
-      "short_name": "资产",
-      "url": "./#assets?tab=overview",
-      "description": "查看资产、账户与负债"
+      "name": "财务总览",
+      "short_name": "总览",
+      "url": "./#dashboard",
+      "description": "查看净资产、月度收支和现金余量"
     }
   ]
 }

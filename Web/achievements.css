@@ -1,151 +1,123 @@
-/* 成就系统：等级头卡 + 分类筛选 + 徽章墙 + 详情弹窗 */
-.ac-wrap { display: grid; gap: 14px; }
-
-/* ── 等级头卡 ─────────────────────────────── */
-.ac-hero {
-  display: flex; align-items: center; gap: 20px;
-  padding: 20px 24px;
-  background:
-    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 62%),
-    var(--surface);
+@media screen {
+  :is(#view-achievements,#achievement-dialog) { --ac-atlas:url('./achievement-medals.webp?v=20261209.8'); --ac-stage:#102c30; --ac-light:#ecf9f4; --ac-dim:#b7d4cb; }
+  .ac-collection { max-width:1240px; margin:auto; display:grid; gap:13px; }
+  .ac-showcase { isolation:isolate; position:relative; overflow:hidden; display:grid; grid-template-columns:minmax(260px,1fr) minmax(0,.95fr); align-items:center; min-height:200px; gap:10px; padding:19px clamp(18px,3.5vw,42px); border:1px solid #477468; border-radius:22px; color:var(--ac-light); background:radial-gradient(ellipse at 78% 35%,#31736b 0%,transparent 51%),linear-gradient(112deg,#122f33 15%,#204844 73%,#142f32 100%); box-shadow:0 18px 42px #092f2c19,inset 0 1px #d9fbdd22; }
+  .ac-showcase::before { content:''; position:absolute; z-index:-1; inset:0; background:repeating-linear-gradient(121deg,transparent 0 19px,#b1f1d521 20px 21px,transparent 22px 32px); mask-image:linear-gradient(102deg,transparent 34%,#000); pointer-events:none; }
+  .ac-collection-info { min-width:0; position:relative; z-index:2; }
+  .ac-collection-info > p { margin:0 0 4px; color:#b6dcce; font-size:13px; font-weight:650; }
+  .ac-collection-info h2 { margin:0; color:#f6fff9; letter-spacing:-.06em; font-size:clamp(27px,4.2vw,53px); line-height:1.1; }
+  .ac-totals { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px 8px; margin:8px 0 8px; color:#d4efe4; font-size:12px; font-variant-numeric:tabular-nums; }
+  .ac-totals > strong { color:#fff; font-size:clamp(20px,3.4vw,34px); font-weight:680; letter-spacing:-.04em; }
+  .ac-totals strong small { color:#bedcd0; font-size:.62em; font-weight:500; }
+  .ac-score { border-inline-start:1px solid #b4ebd666; padding-inline-start:8px; }
+  .ac-collection progress,.acd-progress progress { display:block; width:100%; height:4px; appearance:none; border:none; overflow:hidden; border-radius:8px; color:var(--primary); background:var(--line); }
+  :is(.ac-collection,.acd-progress) progress::-webkit-progress-bar { background:transparent; }
+  :is(.ac-collection,.acd-progress) progress::-webkit-progress-value { background:currentColor; border-radius:8px; }
+  :is(.ac-collection,.acd-progress) progress::-moz-progress-bar { background:currentColor; border-radius:8px; }
+  .ac-collection-info progress { width:min(100%,320px); height:6px; background:#b7e7d442; color:#b7ead2; }
+  .ac-display { position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; justify-items:center; gap:11px; min-width:0; }
+  .ac-display-orbit { position:absolute; inset:0 20% 0 0; z-index:-1; background:repeating-radial-gradient(ellipse at center,#8be5c760 0 1px,transparent 2px 15px); mask-image:radial-gradient(ellipse at center,#000 8%,transparent 72%); }
+  .ac-display .ac-medal { --medal-size:clamp(112px,17vw,168px); transform:rotate(-8deg); filter:drop-shadow(0 13px 17px #020e13a8); }
+  .ac-tier-totals { display:grid; grid-template-columns:1fr; gap:4px; border:1px solid #b4ead23f; border-radius:12px; padding:5px 9px; background:#0d242aba; font-variant-numeric:tabular-nums; }
+  .ac-tier-totals > div { display:grid; grid-template-columns:auto 23px; color:#cae2d8; gap:6px; align-items:center; padding:3px 0; font-size:11px; white-space:nowrap; }
+  .ac-tier-totals b { color:var(--ac-tier-label,#ddedee); font-size:15px; text-align:end; }
+  [data-tier=gold] { --ac-tier-label:#f2d18a; --metal-filter:sepia(.97) saturate(1.67) hue-rotate(-10deg) brightness(1.17); --ac-reflect:#e7ab4c; }
+  [data-tier=silver] { --ac-tier-label:#cfedf2; --metal-filter:grayscale(.9) sepia(.22) hue-rotate(127deg) brightness(1.12); --ac-reflect:#75b5c5; }
+  [data-tier=bronze] { --ac-tier-label:#edb68e; --metal-filter:sepia(.83) saturate(2.2) hue-rotate(-23deg) brightness(1.0); --ac-reflect:#c87c43; }
+  .ac-medal { position:relative; isolation:isolate; display:block; width:var(--medal-size,100px); aspect-ratio:1; margin:0; }
+  .ac-medal-face { position:absolute; inset:0; background:var(--ac-atlas) var(--ac-x,0%) var(--ac-y,0%)/300% 300% no-repeat; filter:var(--metal-filter) drop-shadow(0 4px 4px #0a17185f); }
+  [data-medal-series=cashflow] { --ac-x:50%; }
+  [data-medal-series=asset] { --ac-x:100%; }
+  [data-medal-series=invest] { --ac-y:50%; }
+  [data-medal-series=life] { --ac-x:50%; --ac-y:50%; }
+  [data-medal-series=family] { --ac-x:100%; --ac-y:50%; }
+  [data-medal-series=data] { --ac-y:100%; }
+  [data-medal-series=collector] { --ac-x:50%; --ac-y:100%; }
+  .ac-medal[data-metal=unlit] .ac-medal-face { filter:grayscale(1) brightness(.85) drop-shadow(0 3px 1px #13222348); opacity:.52; }
+  .ac-nearby { display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; padding:6px 11px; border:1px solid var(--line); border-radius:12px; background:var(--surface-raised); color:var(--text); }
+  .ac-nearby strong,.ac-nearby button { display:inline-flex; align-items:center; gap:5px; font-size:12px; }
+  .ac-nearby strong > svg { width:15px; height:15px; color:var(--primary); }
+  .ac-nearby > div { display:flex; flex-wrap:wrap; gap:4px; }
+  .ac-nearby button { background:var(--surface-soft); border:1px solid var(--line); border-radius:8px; padding:3px 7px; min-height:31px; color:var(--text); }
+  .ac-nearby button b { color:var(--primary); }
+  .ac-nearby button .ui-icon { width:12px; height:12px; color:var(--muted); }
+  .ac-controls { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:7px 12px; margin:0 0 8px; }
+  .ac-status-filters { min-width:0; display:flex; gap:3px; padding:3px; border-radius:12px; border:1px solid var(--line); background:var(--surface-soft); }
+  .ac-status-filters > button { min-height:36px; padding:4px 9px; border:1px solid transparent; border-radius:8px; background:none; color:var(--text-soft); white-space:nowrap; font-size:13px; }
+  .ac-status-filters > button[aria-pressed=true] { border-color:var(--line); color:var(--primary); font-weight:700; background:var(--surface-raised); box-shadow:var(--glass-rim); }
+  .ac-status-filters > button small { color:var(--muted); font-size:11px; margin-inline-start:2px; }
+  .ac-category select { min-height:37px; max-width:155px; padding:4px 8px; border:1px solid var(--line); border-radius:9px; background:var(--surface-raised); color:var(--text); font-size:13px; }
+  .ac-medal-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,146px),1fr)); gap:8px; }
+  .ac-card { min-width:0; color:var(--text); display:grid; grid-template-rows:minmax(88px,1fr) auto auto minmax(22px,auto); gap:3px; justify-items:center; padding:8px 6px 6px; border-radius:13px; border:1px solid var(--line); background:radial-gradient(ellipse at 50% 22%,color-mix(in srgb,var(--ac-reflect) 16%,transparent),transparent 58%),var(--surface-raised); box-shadow:var(--glass-rim); text-align:center; }
+  .ac-card[data-status=locked] { background:var(--surface-soft); }
+  .ac-card-art { display:grid; position:relative; justify-items:center; align-content:center; min-width:0; }
+  .ac-card .ac-medal { --medal-size:clamp(81px,10vw,112px); transition:transform .22s ease; }
+  .ac-card[data-status=earned]:hover,.ac-card:focus-visible { border-color:color-mix(in srgb,var(--ac-reflect) 64%,var(--primary)); }
+  .ac-card:hover .ac-medal { transform:translateY(-3px) rotate(-3deg); }
+  .ac-card:focus-visible,.ac-controls :is(select,button):focus-visible,.ac-nearby button:focus-visible { outline:2px solid var(--primary); outline-offset:2px; }
+  .ac-card-title { font-size:14px; font-weight:690; overflow-wrap:anywhere; }
+  .ac-card-meta { color:var(--muted); font-size:11px; overflow-wrap:anywhere; }
+  .ac-card-meta i { display:inline-block; width:3px; height:3px; margin:0 2px 2px; border-radius:100%; background:currentColor; }
+  .ac-locked-mark { position:absolute; inset:auto 0 0 auto; width:25px; height:25px; border-radius:50%; background:var(--ac-atlas) 100% 100%/300% 300% no-repeat; filter:drop-shadow(0 1px 1px #071b2462); }
+  .ac-card-progress { width:min(85%,113px); display:grid; gap:4px; align-content:center; justify-items:center; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
+  .ac-card[data-status=earned] .ac-card-progress { color:var(--primary); font-weight:640; }
+  .ac-empty { display:grid; place-items:center; min-height:210px; padding:12px; border-radius:14px; border:1px dashed var(--line); color:var(--muted); }
+  .ac-empty .ac-medal { --medal-size:72px; }
+  .ac-empty h3 { margin:0; text-align:center; font-size:14px; }
+  #achievement-dialog { width:min(435px,calc(100% - 24px)); max-height:calc(100dvh - 22px); padding:0; overflow:auto; border-radius:20px; color:var(--text); background:var(--surface-raised); }
+  #achievement-dialog::backdrop { background:#081c23a0; backdrop-filter:blur(4px); }
+  .acd-display { position:relative; display:grid; justify-items:center; gap:2px; padding:12px 39px 15px; color:#f1fff4; text-align:center; background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--ac-reflect) 53%,#163e3d),#122c32 75%); }
+  .acd-display[data-status=locked] { background:radial-gradient(ellipse at 50% 35%,#40545c,#1a2b31 75%); }
+  .acd-display .ac-medal { --medal-size:clamp(90px,22vh,153px); }
+  .acd-display h2 { color:inherit; margin:0; font-size:23px; line-height:1.2; }
+  .acd-display p { margin:0 0 4px; color:#c9e4dc; font-size:12px; }
+  .acd-close { position:absolute; top:10px; right:10px; display:grid; place-items:center; width:35px; height:35px; border-radius:10px; border:1px solid #c6eed75c; color:#fff; background:#0a2229bb; font-size:22px; line-height:1; }
+  .acd-main { padding:13px 16px; }
+  .acd-status,.acd-progress,.acd-link { display:flex; align-items:center; justify-content:space-between; gap:7px; }
+  .acd-status { color:var(--primary); font-size:13px; }
+  .acd-status time { color:var(--muted); font-size:11px; }
+  .acd-note,.acd-guide { margin:6px 0 10px; color:var(--text-soft); font-size:13px; line-height:1.65; }
+  .acd-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:0 0 8px; }
+  .acd-metrics div { border:1px solid var(--line); border-radius:9px; background:var(--surface-soft); padding:7px 8px; }
+  .acd-metrics dt { color:var(--muted); font-size:11px; }
+  .acd-metrics dd { margin:3px 0 0; font-size:15px; overflow-wrap:anywhere; font-weight:650; }
+  .acd-progress { margin:4px 0 7px; font-size:12px; color:var(--primary); }
+  .acd-link { width:fit-content; margin-top:9px; min-height:37px; text-decoration:none; }
+  .acd-link .ui-icon { width:15px; height:15px; }
 }
-.ac-ring { position: relative; flex: none; width: 104px; height: 104px; }
-.ac-ring svg { width: 100%; height: 100%; }
-.ac-ring circle { fill: none; stroke-width: 9; }
-.ac-ring-track { stroke: var(--surface-soft); }
-.ac-ring-fill { stroke: var(--primary); stroke-linecap: round; transition: stroke-dasharray .4s var(--ease, ease); }
-.ac-ring-label {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 2px;
-  font-variant-numeric: tabular-nums;
+@media screen and (max-width:650px) {
+  body:has(#view-achievements.active) #workspace-subnav {
+    display:flex;
+    flex-wrap:nowrap;
+    overflow:auto;
+    max-width:100%;
+    scrollbar-width:none;
+  }
+  body:has(#view-achievements.active) #workspace-subnav > button {
+    flex:none;
+    max-width:none;
+    white-space:nowrap;
+  }
+  .ac-collection { gap:9px; }
+  .ac-showcase { grid-template-columns:minmax(0,1fr) minmax(70px,.55fr); gap:5px; min-height:145px; padding:11px 12px; border-radius:16px; }
+  .ac-display { grid-template-columns:1fr; gap:0; min-width:0; }
+  .ac-display-orbit { inset:0; }
+  .ac-display .ac-medal { --medal-size:clamp(75px,24vw,111px); }
+  .ac-tier-totals { grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; padding:2px 4px; border-radius:7px; }
+  .ac-tier-totals > div { grid-template-columns:1fr; justify-items:center; gap:0; font-size:9px; padding:1px 2px; }
+  .ac-tier-totals b { font-size:12px; }
+  .ac-score { padding-inline-start:5px; }
+  .ac-medal-grid { grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:6px; }
+  .ac-card { grid-template-rows:minmax(73px,auto) auto auto minmax(22px,auto); padding:5px 3px; gap:2px; }
+  .ac-card .ac-medal { --medal-size:clamp(64px,21vw,85px); }
+  .ac-locked-mark { width:21px; height:21px; }
 }
-.ac-ring-label small { font-size: 10px; font-weight: 600; color: var(--muted); }
-.ac-ring-label b { font-size: 27px; font-weight: 680; letter-spacing: -.03em; color: var(--text); }
-
-.ac-hero-copy { min-width: 0; }
-.ac-hero-copy h2 { margin: 4px 0 0; font-size: 21px; letter-spacing: -.02em; }
-.ac-hero-note { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
-.ac-hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.ac-hero-stats span {
-  padding: 5px 10px; border-radius: var(--radius-pill, 999px);
-  border: 1px solid var(--line); background: var(--surface-soft);
-  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+@media screen and (max-width:390px) {
+  .ac-status-filters > button { padding-inline:6px; font-size:12px; }
+  .ac-status-filters > button small { margin-inline-start:0; }
+  .ac-category select { font-size:12px; }
 }
-.ac-hero-stats b { color: var(--text); font-size: 12.5px; font-weight: 650; }
-.ac-hero-near { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
-
-/* ── 分类筛选 ─────────────────────────────── */
-.ac-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.ac-chip {
-  display: inline-flex; align-items: center; gap: 6px;
-  height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: var(--muted);
-  font-size: 11.5px; transition: background .15s, color .15s, border-color .15s;
-}
-.ac-chip small { font-size: 10px; opacity: .72; font-variant-numeric: tabular-nums; }
-.ac-chip:hover { border-color: color-mix(in srgb, var(--primary) 42%, var(--line)); color: var(--primary); }
-.ac-chip.is-active { border-color: transparent; background: var(--primary); color: #fff; }
-.ac-chip.is-active small { opacity: .9; }
-
-/* ── 分类 ─────────────────────────────────── */
-.ac-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); gap: 18px 24px; align-items: start; }
-.ac-group { display: grid; gap: 8px; }
-.ac-group[hidden] { display: none; }
-.ac-group-head { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; }
-.ac-group-icon {
-  display: grid; place-items: center; flex: none; width: 28px; height: 28px;
-  border-radius: 8px; background: var(--primary-soft); color: var(--primary);
-}
-.ac-group-icon svg { width: 15px; height: 15px; }
-.ac-group-head div { min-width: 0; }
-.ac-group-head h3 { margin: 0; font-size: 13.5px; }
-.ac-group-head p { margin: 1px 0 0; font-size: 10.5px; color: var(--muted); }
-.ac-group-head > b { margin-left: auto; font-size: 14px; font-weight: 660; font-variant-numeric: tabular-nums; }
-.ac-group-head > b small { font-size: 10.5px; font-weight: 500; color: var(--muted); }
-
-/* ── 徽章墙 ───────────────────────────────── */
-.ac-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px 4px; }
-.badge {
-  display: grid; justify-items: center; gap: 6px;
-  padding: 12px 6px 10px; border: 1px solid transparent; border-radius: var(--radius-control);
-  background: none; cursor: pointer; text-align: center;
-  transition: transform .16s var(--ease, ease), background .16s, border-color .16s;
-}
-.badge:hover { transform: translateY(-2px); background: var(--surface-soft); border-color: var(--line); }
-.badge:focus-visible { outline: 2px solid var(--focus-ring, var(--primary)); outline-offset: 2px; }
-
-.badge.is-bronze, .badge-medal.is-bronze { --tier: #b07a3f; }
-.badge.is-silver, .badge-medal.is-silver { --tier: #7b8794; }
-.badge.is-gold, .badge-medal.is-gold { --tier: #c08a1e; }
-
-.badge-medal {
-  display: grid; place-items: center; gap: 1px;
-  width: 62px; height: 62px; border-radius: 50%;
-  border: 1px dashed color-mix(in srgb, var(--line) 78%, transparent);
-  background: var(--surface-soft); color: var(--muted);
-}
-.badge-medal .badge-icon { display: grid; place-items: center; }
-.badge-medal .badge-icon svg { width: 19px; height: 19px; }
-.badge-stars { font-size: 7.5px; line-height: 1; letter-spacing: 1px; opacity: .55; }
-
-.badge-medal.is-on {
-  border: 0; color: #fff;
-  background:
-    radial-gradient(120% 120% at 32% 18%, color-mix(in srgb, var(--tier) 58%, #fff), var(--tier) 72%);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--tier) 34%, transparent);
-}
-.badge-medal.is-on .badge-stars { opacity: .95; }
-
-.badge-name { font-size: 11.5px; font-weight: 620; line-height: 1.3; color: var(--text); }
-.badge.is-locked .badge-name { color: var(--text-soft, var(--muted)); font-weight: 500; }
-.badge-state { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.badge.is-on .badge-state { color: color-mix(in srgb, var(--tier) 68%, var(--text)); font-weight: 660; }
-
-.ac-bar { height: 5px; margin: 0; border-radius: 999px; background: color-mix(in srgb, var(--line) 75%, transparent); overflow: hidden; }
-.ac-bar i { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width .3s var(--ease, ease); }
-.ac-bar.is-done i { background: var(--tier, var(--primary)); }
-
-.ac-footnote { margin: 2px 2px 0; font-size: 10.5px; line-height: 1.7; color: var(--muted); }
-
-/* ── 详情弹窗 ─────────────────────────────── */
-.achievement-dialog {
-  width: min(430px, 92vw); max-height: 86vh; padding: 0; overflow: auto;
-  border: 1px solid var(--line); border-radius: var(--radius-overlay, 18px);
-  background: var(--surface); color: var(--text);
-  box-shadow: 0 30px 80px rgba(10, 20, 16, .3);
-}
-.achievement-dialog::backdrop { background: rgba(10, 20, 16, .44); backdrop-filter: blur(3px); }
-.acd-content { padding: 20px 20px 18px; }
-.acd-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
-.acd-head .badge-medal { width: 60px; height: 60px; }
-.acd-title h3 { margin: 2px 0 0; font-size: 19px; letter-spacing: -.02em; }
-.acd-sub { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
-.acd-close {
-  align-self: start; display: grid; place-items: center;
-  width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 12px;
-}
-.acd-close:hover { color: var(--text); border-color: var(--line-strong); }
-.acd-note { margin: 16px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--text-soft, var(--text)); }
-.acd-metric { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-panel, 12px); background: var(--surface-soft); }
-.acd-metric-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); }
-.acd-metric-row b { color: var(--text); font-size: 14px; font-variant-numeric: tabular-nums; }
-.acd-metric-row small { color: var(--muted); font-size: 11px; font-weight: 400; }
-.acd-metric .ac-bar { margin: 9px 0 6px; height: 6px; }
-.acd-metric-foot { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
-.acd-guide {
-  margin: 14px 0 0; padding: 9px 12px; border-radius: 9px;
-  background: color-mix(in srgb, var(--amber, #b8862f) 12%, transparent);
-  color: color-mix(in srgb, var(--amber, #b8862f) 52%, var(--text));
-  font-size: 11.5px; line-height: 1.6;
-}
-
-@media (max-width: 720px) {
-  .ac-hero { align-items: flex-start; gap: 14px; padding: 16px; }
-  .ac-ring { width: 76px; height: 76px; }
-  .ac-ring-label b { font-size: 21px; }
-  .ac-hero-copy h2 { font-size: 18px; }
-  .ac-badges { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-  .badge-medal { width: 54px; height: 54px; }
-  .badge-name { font-size: 10.5px; }
-  .acd-content { padding: 16px; }
+@media(prefers-reduced-motion:reduce) {
+  .ac-card .ac-medal { transition:none; }
+  .ac-card:hover .ac-medal { transform:none; }
 }

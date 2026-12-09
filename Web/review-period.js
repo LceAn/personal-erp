@@ -1,4 +1,4 @@
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261208.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261209.8';
 export const REVIEW_PERIODS={week:'周',month:'月',year:'年'};
 export function validReviewDay(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(day))||day<'1900-01-01')return false;const d=new Date(day+'T12:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===day;}
 export function reviewPeriod(input={},reference=new Date()){

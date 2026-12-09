@@ -67,7 +67,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(90deg, #101d2f 2%, #101d2f 33%, rgb(13 27 43 / .94) 41%, rgb(13 26 43 / .26) 65%, rgb(13 26 43 / .05)), url('./vehicle-garage.webp?v=20261208.12') right 61% / 67% auto no-repeat;
+    background: linear-gradient(90deg, #101d2f 2%, #101d2f 33%, rgb(13 27 43 / .94) 41%, rgb(13 26 43 / .26) 65%, rgb(13 26 43 / .05)), url('./vehicle-garage.webp?v=20261209.8') right 61% / 67% auto no-repeat;
   }
   .garage-hero-copy { min-width: 0; position: relative; }
   .garage-hero-type { display: inline-flex; width: fit-content; padding: 4px 8px; border: 1px solid rgb(169 226 217 / .3); border-radius: 99px; background: rgb(85 163 156 / .15); color: #c4f0e5; font-size: 11px; }

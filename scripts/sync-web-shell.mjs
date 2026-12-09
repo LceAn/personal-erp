@@ -6,7 +6,7 @@ const dir=new URL('../Web/',import.meta.url),check=process.argv.includes('--chec
 if(!/^\d{8}\.\d+$/.test(PRODUCT.build))throw new Error('PRODUCT.build must use YYYYMMDD.sequence');
 const files=(await readdir(dir)).filter(name=>/\.(js|css|html)$/.test(name));
 const assets=files.filter(name=>/\.(js|css)$/.test(name)&&name!=='service-worker.js').sort();
-const shell=[...assets.map(name=>`./${name}?v=${PRODUCT.build}`),`./character-portrait.webp?v=${PRODUCT.build}`,`./character-equipment.webp?v=${PRODUCT.build}`,'./','./index.html','./app-icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const shell=[...assets.map(name=>`./${name}?v=${PRODUCT.build}`),`./character-portrait.webp?v=${PRODUCT.build}`,`./character-equipment.webp?v=${PRODUCT.build}`,`./achievement-medals.webp?v=${PRODUCT.build}`,'./','./index.html','./app-icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const changed=[];
 for(const name of files){
   const path=new URL(name,dir),before=await readFile(path,'utf8');

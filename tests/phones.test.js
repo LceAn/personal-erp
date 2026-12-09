@@ -76,7 +76,35 @@ test('phone directory combines region, status, and formatting-independent number
 test('phone editor keeps pre-existing numbers and makes saved labels optional', () => {
   const item={id:'x',number:'+44 7700 900123',title:'+44 7700 900123'};
   const form=lifeFormHTML('phone',item,base());
-  assert.match(form,/号码信息.*月租与到期.*SIM 资料与备注/s);
+  assert.match(form,/号码信息.*计费与套餐.*SIM 资料与备注/s);
   assert.match(form,/id="life-number" required type="tel"/);
   assert.match(form,/id="life-title"[^>]*value=""/);
+});
+
+test('legacy phone plans keep shared fees and can be edited, rebound and deleted without losing numbers',async()=>{
+  const {phonePlanRows,phonePlanID,phonePrice}=await import('../Web/phone-plans.js');
+  let s={...base(),phones:[
+    {id:'a',number:'+86 138 0000 0011',country:'中国',region:'合肥',status:'active',planGroup:'共享套餐',planCost:59},
+    {id:'b',number:'+86 138 0000 0012',country:'中国',region:'重庆',status:'active',planGroup:'共享套餐',planCost:59},
+    {id:'c',number:'+1 202 555 0144',country:'美国',status:'active',carrier:'T-Mobile',monthlyCost:30}
+  ]};
+  const [legacy]=phonePlanRows(s);
+  assert.equal(legacy.members.length,2);assert.equal(phonePrice(legacy).amount,59);
+  const edited=applyRecord(s,{recordType:'phonePlan',id:legacy.id,title:'家庭共享',billingCycle:'yearly',billingAmount:600,
+    mainNumberID:'b',memberIDs:['b'],dataAllowance:'40 GB',voiceAllowance:'100 分钟',smsAllowance:'50 条'});
+  assert.equal(phonePlanRows(edited)[0].members.length,1);
+  assert.equal(phonePlanRows(edited)[0].mainNumberID,'b');assert.equal(phonePlanID(edited.phones[0]),'');
+  assert.equal(s.phones[0].planGroup,'共享套餐');
+  assert.match(phonesHTML(edited,'all','',{tab:'plans'}),/家庭共享.*40 GB.*100 分钟.*50 条/s);
+  assert.match(phonesHTML(edited,'all','',{region:'中国',city:'重庆'}),/data-phone-row="b"/);
+  assert.doesNotMatch(phonesHTML(edited),/data-phone-country="合肥"|data-phone-country="重庆"/);
+  const deleted=applyRecord(edited,{recordType:'phonePlanDelete',id:legacy.id});
+  assert.equal(phonePlanRows(deleted).length,0);assert.equal(deleted.phones.length,3);assert.equal(phonePlanID(deleted.phones[1]),'');
+  s=applyRecord(deleted,{recordType:'phone',id:'c',number:s.phones[2].number,country:'美国',billingCycle:'quarterly',billingCurrency:'USD',billingAmount:90});
+  assert.deepEqual(phonePrice(s.phones[2]),{cycle:'quarterly',currency:'USD',amount:90});
+});
+
+test('phone plan rejects rebinding a number already covered by another plan',()=>{
+  const s={...base(),phones:[{id:'a',planID:'plan',number:'12345678'}],phonePlans:[{id:'plan',title:'原套餐'}]};
+  assert.throws(()=>applyRecord(s,{recordType:'phonePlan',title:'新套餐',memberIDs:['a']}),/已绑定其他套餐/);
 });

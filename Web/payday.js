@@ -1,7 +1,7 @@
-import {monthlySalaryDraft,monthlySecurityDraft} from './monthly-review.js?v=20261208.12';
+import {monthlySalaryDraft,monthlySecurityDraft} from './monthly-review.js?v=20261209.8';
 // A payday is a comparison point, never an income transaction. Only the
 // authenticated template preview and the bound private channel request this data.
-import {annualCumulativeTax,incomeMonthSummary,roundMoney,socialContributionTotals} from './model.js?v=20261208.12';
+import {annualCumulativeTax,incomeMonthSummary,roundMoney,socialContributionTotals} from './model.js?v=20261209.8';
 
 const period=m=>Number(m.slice(0,4))*12+Number(m.slice(5,7))-1;
 const monthOf=i=>Math.floor(i/12)+'-'+String(i%12+1).padStart(2,'0');

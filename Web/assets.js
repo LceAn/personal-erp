@@ -1,9 +1,9 @@
-import { workspaceHash } from './workspace.js?v=20261208.12';
-import { financeDay, addFinanceDays } from "./recurrence.js?v=20261208.12";
-import { inventoryArt } from './inventory-art.js?v=20261208.12';
-import { inventoryIcon } from './inventory-icons.js?v=20261208.12';
-import { uiIcon } from './icons.js?v=20261208.12';
-import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261208.12';
+import { workspaceHash } from './workspace.js?v=20261209.8';
+import { financeDay, addFinanceDays } from "./recurrence.js?v=20261209.8";
+import { inventoryArt } from './inventory-art.js?v=20261209.8';
+import { inventoryIcon } from './inventory-icons.js?v=20261209.8';
+import { uiIcon } from './icons.js?v=20261209.8';
+import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261209.8';
 
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const kindLabels = {cash:'可动用资金', restrictedAsset:'受限资产', liability:'负债账户', creditCard:'信用卡'};
@@ -30,7 +30,7 @@ export function accountChecksHTML(report,selected){
   return `<div class="checks-heading"><h3>账户核对</h3><button class="link-button" data-view="dashboard">财务总览 ↗</button></div>
     <div class="check-list">${checks.map(([kind,label])=>`<button data-account-check="${kind}" aria-pressed="${selected===kind}"><span>${label}</span><b>${report.accounts.filter(r=>matchesKind(r,kind)).length}</b></button>`).join('')}</div>
     <p class="asset-basis-note">负余额已计入账本。溢缴及多还的部分计入受限资产，可查阅流水后校准。</p>
-    <button class="side-cta" data-open-calibrate>校准余额 →</button>`;
+`;
 }
 
 export function assetAccountsHTML(state, report, filters) {
@@ -55,7 +55,7 @@ export function assetAccountsHTML(state, report, filters) {
 
       const amount=isCNY?formatMoney(Math.abs(balance)):new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(balance));
       const status=isDebt&&balance<0?'溢缴 / 多还':!isDebt&&balance<0?'负余额':isDebt?'待还金额':'当前余额';
-      return `<div class="asset-row account-asset-row"><span class="asset-icon ${kindTones[kind]}">${uiIcon(kindIcons[kind])}</span><div class="asset-copy"><div class="asset-name">${esc(item.name)}${balance<0?`<span class="status-tag ${isDebt?'ready':'expired'}">${isDebt?'溢缴':'需核对'}</span>`:''}</div><div class="asset-detail">${esc(institution)}${item.lastFour?` · 尾号 ${esc(item.lastFour)}`:''} · ${esc(currency)}${loan?` · ${esc(loan.title)}`:''}${kind==='creditCard'&&item.dueDay?` · ${item.dueDay} 日还款`:''}</div></div><span class="asset-value ${isDebt&&balance>0||!isDebt&&balance<0?'tone-red':''}"><small>${status}</small>${!isDebt&&balance<0?'−':''}${amount}${!isCNY?`<em>≈ ${formatMoney(isDebt?Math.abs(cny):cny)} CNY</em>`:''}</span><span class="asset-actions"><button class="asset-action secondary-action" data-account-ledger="${esc(item.id)}">流水</button><button class="asset-action secondary-action" ${edit}>编辑</button>${loanEntry}</span></div>`;
+      return `<div class="asset-row account-asset-row"><span class="asset-icon ${kindTones[kind]}">${uiIcon(kindIcons[kind])}</span><div class="asset-copy"><div class="asset-name">${esc(item.name)}${balance<0?`<span class="status-tag ${isDebt?'ready':'expired'}">${isDebt?'溢缴':'需核对'}</span>`:''}</div><div class="asset-detail">${esc(institution)}${item.lastFour?` · 尾号 ${esc(item.lastFour)}`:''} · ${esc(currency)}${loan?` · ${esc(loan.title)}`:''}${kind==='creditCard'&&item.dueDay?` · ${item.dueDay} 日还款`:''}</div></div><span class="asset-value ${isDebt&&balance>0||!isDebt&&balance<0?'tone-red':''}"><small>${status}</small>${!isDebt&&balance<0?'−':''}${amount}${!isCNY?`<em>≈ ${formatMoney(isDebt?Math.abs(cny):cny)} CNY</em>`:''}</span><span class="asset-actions"><button class="asset-action secondary-action" data-account-ledger="${esc(item.id)}">流水</button>${item.archived===true?'':`<button type="button" class="asset-action secondary-action" data-calibrate-id="${esc(item.id)}">校准</button>`}<button class="asset-action secondary-action" ${edit}>编辑</button>${loanEntry}</span></div>`;
     }).join('')}</section>`;
   }).join('');
   return {content:content||blank('没有符合条件的账户','试试账户名、机构、尾号，或清除筛选。'),caption:`显示 ${rows.length} / ${state.accounts.length} 个账户 · 分组金额按筛选结果折算成人民币`};

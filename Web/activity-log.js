@@ -1,4 +1,4 @@
-import { CHAT_CHANNELS } from './quick-entry.js?v=20261208.12';
+import { CHAT_CHANNELS } from './quick-entry.js?v=20261209.8';
 
 const actions={screenshot:'购物截图',probe:'到达探测',chat:'私聊消息',capture:'登记收支',preview:'生成草稿',confirm:'确认草稿',cancel:'取消草稿',invalid:'无效请求'};
 const labels={saved:'已保存',probe_ok:'身份校验通过',recorded:'已入账',pending_confirmation:'待确认',needs_input:'需要补充',answered:'已生成回复',help:'使用提示',permission_required:'权限限制',cancelled:'已取消',rejected:'处理失败',not_found:'未找到',empty:'暂无数据',handled:'已处理'};

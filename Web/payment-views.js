@@ -1,9 +1,9 @@
-import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261208.12';
-import {currentBalance,formatMoney,formatCompact,incomeMonthSummary,rateFor,paymentAccountRemoval} from './model.js?v=20261208.12';
-import {paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel} from './record-options.js?v=20261208.12';
-import {financeDay,addFinanceDays,recurrenceRecorded,pendingOccurrences,recurrenceLabel,recurringMonthAmount,recurrenceRecord} from './recurrence.js?v=20261208.12';
-import {workspaceHash} from './workspace.js?v=20261208.12';
-import {uiIcon} from './icons.js?v=20261208.12';
+import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261209.8';
+import {currentBalance,formatMoney,formatCompact,incomeMonthSummary,rateFor,paymentAccountRemoval} from './model.js?v=20261209.8';
+import {paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20261209.8';
+import {financeDay,addFinanceDays,recurrenceRecorded,pendingOccurrences,recurrenceLabel,recurringMonthAmount,recurrenceRecord} from './recurrence.js?v=20261209.8';
+import {workspaceHash} from './workspace.js?v=20261209.8';
+import {uiIcon} from './icons.js?v=20261209.8';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function paymentOverviewHTML(state){
   const groups=[
@@ -48,7 +48,7 @@ export function paymentAccountsHTML(state,type,sort='original'){
       <span class="payment-account-icon">${uiIcon(virtual?'wallet':'card')}</span>
       <div class="payment-identity"><h3>${esc(a.name)}</h3>
         <div class="payment-account-meta">${virtual?'':`<span class="payment-tail${suffix?'':' is-missing'}">${suffix?'•••• '+esc(suffix):'尾号待补'}</span>`}
-        ${details?`<span>${esc(details)}</span>`:''}</div></div>
+        <span>${ACCOUNT_REGIONS[paymentRegion(a)]}</span>${details?`<span>${esc(details)}</span>`:''}</div></div>
       <div class="payment-row-balance"><small>账本余额</small><strong>${nativeAmount(balance,a.currency)}</strong></div>
       <div class="payment-actions">${virtual?'':`<button type="button" class="link-button" data-card-number="${id}">卡片资料</button>`}<button type="button" class="link-button" data-account-ledger="${id}">流水</button>
         ${a.archived? `<button type="button" class="secondary-button" data-payment-restore="${id}">恢复使用</button>` :

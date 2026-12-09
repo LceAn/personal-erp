@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createWebPlatform,installationState} from '../Web/platform.js';
 import {navigationDestinations,navigationMatches,navigationSearchScore,NAVIGATION_GROUPS} from '../Web/navigation.js';
 import {WORKSPACE_VIEWS,workspacePage,workspaceRoute,workspaceSectionKey} from '../Web/workspace.js';
+import {characterHTML} from '../Web/character.js';
 import {applyRecord,seededState,upgradeState} from '../Web/model.js';
 
 test('character equipment moves one owned asset without overwriting skills or ledger entries',()=>{
@@ -132,4 +133,23 @@ test('inventory recognises different computer parts, peripherals and broader leg
  assert.equal(inventoryIcon({name:'SSD',purchaseStatus:'planned'}),'solidDrive');
  assert.equal(inventoryIcon({name:'未命名',purchaseStatus:'planned'}),'target');
  assert.equal(new Set(kinds.map(([, ,icon])=>uiIcon(icon))).size,new Set(kinds.map(([, ,icon])=>icon)).size);
+});
+
+test('backpack displays only owned items, combines category, status and search, and preserves read-only access',()=>{
+  const s={possessions:[
+    {id:'w',name:'机械表',category:'通勤',storageLocation:'书房'},
+    {id:'l',name:'笔记本电脑',category:'数码'},
+    {id:'p',name:'计划头盔',purchaseStatus:'planned'}
+  ],character:{equipment:{watch:{name:'机械表',possessionID:'w'}},skills:[{name:'摄影',level:3}]}};
+  const html=view=>characterHTML(s,{view,editable:false,displayName:'<角色>'});
+  assert.match(html({}),/&lt;角色&gt;/);
+  assert.match(html({}),/data-character-item="l"/);
+  assert.doesNotMatch(html({}),/data-character-item="p"/);
+  assert.doesNotMatch(html({mode:'worn'}),/data-character-item="l"/);
+  assert.match(html({query:'书房',category:'通勤',mode:'gear',layout:'list'}),/data-layout="list"/);
+  assert.match(html({category:'数码',mode:'worn'}),/没有符合条件的物品/);
+  assert.match(html({item:'w',slot:'watch'}),/data-character-show="w"/);
+  assert.doesNotMatch(html({item:'w',slot:'watch'}),/data-character-(wear|manual|unequip|add-skill)/);
+  assert.match(html({}),/data-character-scene="model"/);
+  assert.match(html({}),/class="ch-object-art"/);
 });

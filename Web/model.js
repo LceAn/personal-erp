@@ -1,15 +1,16 @@
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261208.12';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261208.12';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261208.12';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261208.12';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261208.12';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261208.12';
-import { SYSTEM_TAGS, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261208.12';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261208.12';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261208.12';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261208.12';
-import { usePass } from './hobby-pass.js?v=20261208.12';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261208.12';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261209.8';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261209.8';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261209.8';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261209.8';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261209.8';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261209.8';
+import { isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261209.8';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261209.8';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261209.8';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261209.8';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261209.8';
+import { usePass } from './hobby-pass.js?v=20261209.8';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261209.8';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -374,7 +375,6 @@ function applySchemaGuarantees(next) {
   next.schemaVersion = SCHEMA_VERSION;
   if (!Array.isArray(next.payrollStatements)) next.payrollStatements = [];
   if (!Array.isArray(next.annualBudgets)) next.annualBudgets = [];
-  if (!Array.isArray(next.phones)) next.phones = [];
   next.notificationSettings = { pushEnabled: false, digestHour: 9, lastReadAt: null, ...(next.notificationSettings || {}) };
   next.exchangeRates = { ...DEFAULT_EXCHANGE_RATES, ...(next.exchangeRates || {}) };
   next.payrollYTDTaxableIncome = Number(next.payrollYTDTaxableIncome || 0);
@@ -403,7 +403,7 @@ export function upgradeState(value) {
     // Already on the current schema: keep the cheap guarantees and the log
     // repair, but skip the remaining per-item migration maps.
     const next = structuredClone(value);
-    for (const key of ["monthlyBudgets", "memberships", "socialSecurity", "hobbies", "phones"]) {
+    for (const key of ["monthlyBudgets", "memberships", "socialSecurity", "hobbies"]) {
       if (!Array.isArray(next[key])) next[key] = [];
     }
     applySchemaGuarantees(next);
@@ -618,7 +618,7 @@ function workingCopy(state) {
     payrollStatements: [...(state.payrollStatements || [])],
     annualBudgets: [...(state.annualBudgets || [])],
     games: [...(state.games || [])], gameCosts: [...(state.gameCosts || [])],
-    ...Object.fromEntries([...LIFE_COLLECTIONS,"phones"].map(key=>[key,[...(state[key] || [])]])),
+    ...Object.fromEntries(LIFE_COLLECTIONS.map(key=>[key,[...(state[key] || [])]])),
   };
   // 状态来源只有三种：upgradeState（已清洗）、上次 mutation（新日志由 applyLog
   // 全字段构造，天然清洁）、外部 JSON（首次写时扫描一次并注册）。
@@ -819,7 +819,9 @@ export function applyRecord(state, input) {
       : existing?.paymentType;
     const lastFour = String(input.lastFour ?? bankCardSuffix(existing)).normalize("NFKC").trim();
     if (lastFour && !/^\d{4}$/.test(lastFour)) throw new ValidationError("卡号后四位必须是 4 位数字");
-    replaceOrPush(next.accounts, { ...existing, id, name: requiredText(input.name, "账户名称"), kind, openingBalance,
+    const paymentRegion = input.paymentRegion ?? existing?.paymentRegion;
+    if (paymentRegion && !["mainland","overseas"].includes(paymentRegion)) throw new ValidationError("请选择有效的账户地区");
+    replaceOrPush(next.accounts, { ...existing, paymentRegion:paymentRegion || undefined, id, name: requiredText(input.name, "账户名称"), kind, openingBalance,
       institution: String(input.institution ?? existing?.institution ?? "").trim(), currency: String(input.currency || existing?.currency || "人民币"),
       paymentType, lastFour, accent: String(input.accent || existing?.accent || "blue") });
   } else if (recordType === "benefit") {
@@ -944,6 +946,9 @@ export function applyRecord(state, input) {
   } else if (recordType === "hobbyPassUse") {
     try { return usePass(next, {...input, id}).state; }
     catch (error) { throw new ValidationError(error.message); }
+  } else if (recordType === "hobbyCard" || recordType === "hobbyActivity") {
+    const hobby = updateHobbyProfile(next, input, id, (message) => { throw new ValidationError(message); });
+    replaceOrPush(next.hobbies, hobby);
   } else if (recordType === "hobby") {
     const name = requiredText(input.name, "兴趣名称");
     const category = String(input.category || "其他").trim() || "其他";
@@ -952,9 +957,11 @@ export function applyRecord(state, input) {
     const startedAt = optionalISODate(input.startedAt, "开始日期");
     const targetDate = optionalISODate(input.targetDate, "目标日期");
     const targetSessions = Math.max(0, Math.floor(optionalNumber(input.targetSessions)));
-    const completedSessions = Math.max(0, Math.floor(optionalNumber(input.completedSessions)));
-    if (completedSessions > 1000000 || targetSessions > 1000000) throw new ValidationError("练习次数不能超过 100 万次");
     const existing = next.hobbies.find((item) => item.id === id);
+    const completedSessions = Math.max(existing?.activities?.length || 0, Math.floor(optionalNumber(input.completedSessions ?? existing?.completedSessions)));
+    if (completedSessions > 1000000 || targetSessions > 1000000) throw new ValidationError("练习次数不能超过 100 万次");
+    const profileType = input.profileType ?? existing?.profileType ?? '';
+    if (profileType && !Object.hasOwn(HOBBY_PROFILES, profileType)) throw new ValidationError("请选择有效的活动模板");
     const lastPracticedAt = input.lastPracticedAt ? optionalISODate(input.lastPracticedAt, "最近练习日期") : existing?.lastPracticedAt;
     const rawBudget = input.monthlyBudget === undefined ? existing?.monthlyBudget : input.monthlyBudget;
     const monthlyBudget = rawBudget === undefined || rawBudget === null || String(rawBudget).trim() === "" ? null : Number(rawBudget);
@@ -962,21 +969,21 @@ export function applyRecord(state, input) {
     // 次卡：一次买断多次使用。total/used 用整数，price 是整卡价格（单次成本由前端算）。
     const passes = (Array.isArray(input.passes) ? input.passes : (existing?.passes || []))
       .filter((row) => row && String(row.name || '').trim())
-      .slice(0, 6)
       .map((row) => {
         const total = Math.max(0, Math.floor(optionalNumber(row.total)));
         const used = Math.min(total, Math.max(0, Math.floor(optionalNumber(row.used))));
         if (total > 100000 || used > 100000) throw new ValidationError('次卡次数不能超过 10 万次');
         const price = Number(row.price);
         return {
+          ...row,
           id: String(row.id || uuid()).slice(0, 40),
-          name: String(row.name).trim().slice(0, 40),
+          name: String(row.name).trim().slice(0, 60),
           total,
           used,
-          price: Number.isFinite(price) && price >= 0 ? roundMoney(price) : 0,
+          price: row.price == null || row.price === "" ? null : Number.isFinite(price) && price >= 0 ? roundMoney(price) : 0,
           purchasedAt: optionalISODate(row.purchasedAt, '购卡日期'),
           expiresAt: optionalISODate(row.expiresAt, '到期日期'),
-          note: String(row.note || '').trim().slice(0, 60),
+          note: String(row.note || '').trim().slice(0, 500),
         };
       });
     // 技能点亮：只存名字 + 是否点亮（level 0=未点亮，>0=已点亮）。
@@ -988,7 +995,7 @@ export function applyRecord(state, input) {
         name: String(row.name).trim().slice(0, 12),
         level: Math.min(5, Math.max(0, Number(row.level) || 0)),
       }));
-    replaceOrPush(next.hobbies, { id, name, category, goal, status, startedAt, targetDate, targetSessions, completedSessions, lastPracticedAt, passes, skills, monthlyBudget: monthlyBudget === null ? null : roundMoney(monthlyBudget), notes: String(input.notes || "").trim() });
+    replaceOrPush(next.hobbies, { id, name, category, goal, status, startedAt, targetDate, targetSessions, completedSessions, lastPracticedAt, passes, skills, profileType, monthlyBudget: monthlyBudget === null ? null : roundMoney(monthlyBudget), notes: String(input.notes || "").trim() });
   } else if (recordType === "hobbyDeletion") {
     if (!next.hobbies.some((item) => item.id === id)) throw new ValidationError("未找到兴趣项目");
     next.hobbies = next.hobbies.filter((item) => item.id !== id);
@@ -1393,7 +1400,7 @@ export function hobbySummary(state, hobbyID, referenceDate = new Date()) {
   const daysActive = started && !Number.isNaN(started.getTime()) && hobbyDay(started) <= hobbyDay(referenceDate) ? Math.max(1, Math.floor((Date.parse(hobbyDay(referenceDate)) - Date.parse(hobbyDay(started))) / DAY) + 1) : null;
   const rawBudget = hobby.monthlyBudget === null || hobby.monthlyBudget === undefined ? null : Number(hobby.monthlyBudget);
   const monthlyBudget = rawBudget !== null && Number.isFinite(rawBudget) && rawBudget >= 0 && rawBudget <= 1e9 ? rawBudget : null;
-  return { ...report, hobby, totalCost: report.total, equipmentCount: equipment.length, sessionsCompleted, targetSessions, remainingSessions: Math.max(0, targetSessions - sessionsCompleted), progress, progressPercent: Math.round(progress * 100), daysActive, dailyCost: daysActive ? report.total / daysActive : null, costPerSession: sessionsCompleted > 0 ? report.total / sessionsCompleted : null, monthlyBudget, budgetRemaining: monthlyBudget === null ? null : roundMoney(monthlyBudget - report.monthCost), lastActivityAt: [hobby.lastPracticedAt, ...relatedLogs.map((item) => item.occurredAt), ...equipment.map((item) => item.purchaseDate)].filter((value) => hobbyDay(value) && hobbyDay(value) <= hobbyDay(referenceDate)).sort().at(-1) || null, relatedLogs, equipment };
+  return { ...report, hobby, totalCost: report.total, equipmentCount: equipment.length, sessionsCompleted, targetSessions, remainingSessions: Math.max(0, targetSessions - sessionsCompleted), progress, progressPercent: Math.round(progress * 100), daysActive, dailyCost: daysActive ? report.total / daysActive : null, costPerSession: sessionsCompleted > 0 ? report.total / sessionsCompleted : null, monthlyBudget, budgetRemaining: monthlyBudget === null ? null : roundMoney(monthlyBudget - report.monthCost), lastActivityAt: [hobby.lastPracticedAt, ...(hobby.activities || []).map((item) => item.date), ...relatedLogs.map((item) => item.occurredAt), ...equipment.map((item) => item.purchaseDate)].filter((value) => hobbyDay(value) && hobbyDay(value) <= hobbyDay(referenceDate)).sort().at(-1) || null, relatedLogs, equipment };
 }
 
 function promptDays(value, reference = new Date()) {
@@ -3206,7 +3213,7 @@ export function applyLog(state, input) {
     case "benefitRedemption": {
       const quantity = assertAmount(input.amount, "核销数量");
       const benefit = next.benefits.find((candidate) => candidate.id === input.benefitID);
-      if (!benefit) throw new ValidationError("还没有录入任何权益——先到资产中心 · 权益建立档案");
+      if (!benefit) throw new ValidationError("还没有录入任何权益，请先在生活权益建立档案");
       if (benefitQuantity(next, benefit.id, occurredAt) < quantity) throw new ValidationError(`权益库存不足：剩余 ${Math.floor(benefitQuantity(next, benefit.id, occurredAt))} 件`);
       if (benefit.expiresAt && new Date(benefit.expiresAt) < occurredAt) throw new ValidationError("该权益已过期，不能核销");
       item = log("benefitRedemption", title || `${benefit.name}核销`, occurredAt, [benefitEntry(benefit.id, -quantity, "核销")], "非现金资产库存减少", ["benefit"]);
@@ -3375,8 +3382,8 @@ export function updateLogMeta(state, id, patch = {}) {
     });
   }else if(Object.hasOwn(attribution,'hobbyID'))next.possessions=next.possessions.map(row=>row.sourceLogID===id?{...row,hobbyID:attribution.hobbyID}:row);
   const rawTags=patch.tags===undefined?item.tags||[]:Array.isArray(patch.tags)?patch.tags:String(patch.tags).split(/[、,，]/);
-  const custom=rawTags.map(t=>String(t).trim().slice(0,24)).filter(t=>t&&!Object.hasOwn(SYSTEM_TAGS,t)).slice(0,12);
-  const system=(item.tags||[]).filter(t=>Object.hasOwn(SYSTEM_TAGS,t)&&!(t==='fixed-asset'&&desired!=='fixedAssetPurchase'));
+  const custom=rawTags.map(t=>String(t).trim()).filter(isRecordTag).slice(0,12);
+  const system=(item.tags||[]).filter(t=>!isRecordTag(t)&&!(t==='fixed-asset'&&desired!=='fixedAssetPurchase'));
   if(desired==='fixedAssetPurchase'&&!system.includes('fixed-asset'))system.push('fixed-asset');
   let period=item.recurrencePeriod;
   if(item.kind==='commitmentTrigger'&&changedDate){const row=next.commitments.find(r=>r.id===item.commitmentID);if(row){const without={...next,logs:next.logs.filter(l=>l.id!==id)};if(recurrenceRecorded(without,row,financeDay(occurredAt)))throw new ValidationError('目标周期已经入账，不能重复');if(row.startDate&&financeDay(occurredAt)<financeDay(row.startDate)||row.endDate&&financeDay(occurredAt)>financeDay(row.endDate))throw new ValidationError('日期不在周期档案有效期间');period=recurrencePeriod(row,occurredAt);}}

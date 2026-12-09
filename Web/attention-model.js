@@ -1,6 +1,6 @@
-import {financeDay,addFinanceDays,pendingOccurrences,membershipOccurrence} from './recurrence.js?v=20261208.12';
-import {creditCardSnapshots,benefitQuantity,rateFor,formatMoney,logDisplayAmount,possessionValuation} from './model.js?v=20261208.12';
-import {travelBenefitFit} from './attention-rules.js?v=20261208.12';
+import {financeDay,addFinanceDays,pendingOccurrences,membershipOccurrence} from './recurrence.js?v=20261209.8';
+import {creditCardSnapshots,benefitQuantity,rateFor,formatMoney,logDisplayAmount,possessionValuation} from './model.js?v=20261209.8';
+import {travelBenefitFit} from './attention-rules.js?v=20261209.8';
 export const ATTENTION_TYPES={income:'收入已记账',payday:'工资预计到账',repayment:'信用卡还款',loanRepayment:'贷款还款',statement:'账单日',membership:'会员续费',recurringIncome:'固定收入',recurringExpense:'固定支出',benefit:'权益到期',insurance:'保险续保',document:'证件到期',warranty:'实物保修到期',medication:'用药提醒',annualFee:'年费核对',travel:'出行准备'};
 export const validAttentionDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&v>='1900-01-01'&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 export function attentionPeriod(period='week',anchor=financeDay()){

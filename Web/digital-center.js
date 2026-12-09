@@ -1,12 +1,13 @@
-import { digitalSnapshot } from './digital-model.js?v=20261208.12';
-import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261208.12';
-import { formatMoney } from './model.js?v=20261208.12';
-import { purchasePanel } from './purchase-views.js?v=20261208.12';
-import { uiIcon } from './icons.js?v=20261208.12';
-import { esc } from './life.js?v=20261208.12';
-import { phonePlans } from './phones.js?v=20261208.12';
+import { digitalSnapshot } from './digital-model.js?v=20261209.8';
+import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261209.8';
+import { formatMoney } from './model.js?v=20261209.8';
+import { purchasePanel } from './purchase-views.js?v=20261209.8';
+import { uiIcon } from './icons.js?v=20261209.8';
+import { esc } from './life.js?v=20261209.8';
+import { phoneFee } from './phones.js?v=20261209.8';
+import {phonePlanRows,phoneIsUsable,phoneMonthly} from './phone-plans.js?v=20261209.8';
 
-import { workspaceHash } from './workspace.js?v=20261208.12';
+import { workspaceHash } from './workspace.js?v=20261209.8';
 
 const memberStates = {active:'使用中', paused:'已暂停', cancelled:'已取消'};
 const kindIcons = {cloud:'cloud',storage:'cloud',game:'game',ebook:'book',credit:'wallet',domain:'shield',course:'book'};
@@ -35,13 +36,13 @@ function subscriptionList(report, state) {
     const latest=receipts.get(ref.profileID);
     if(!latest||Date.parse(log.occurredAt)>Date.parse(latest.occurredAt))receipts.set(ref.profileID,log);
   }
+  const planNumbers=new Set(phonePlanRows(state).flatMap(plan=>plan.members.map(row=>String(row.number||'').replace(/\s/g,''))));
   const rows = report.subscriptions.map(s => {
     const {member,asset} = s;
     const status = member ? member.status==='active'&&!s.active?'已到期':memberStates[member.status] : asset.status === 'active' && !s.active ? '已到期' : DIGITAL_STATUS[asset.status];
     const details = [member?.provider || asset?.platform, member?.plan, member?.category || DIGITAL_KINDS[asset?.kind]].filter(Boolean);
     // 只有「会员绑定的号码」和「手机号套餐里的号码」真的重叠才算重复，
     // 单号年付（例如广电那个号）不参与套餐，不该被误标。
-    const planNumbers = new Set((state.phones || []).filter((p) => String(p.planGroup || '').trim()).map((p) => String(p.number || '').replace(/\s/g, '')));
     const dup = member?.linkedNumbers?.some((n) => planNumbers.has(String(n).replace(/\s/g, '')));
     const phoneDup = dup ? ' <b class="dc-dup">与手机套餐重复</b>' : '';
     const payment = accounts.get(member?.paymentAccountID);
@@ -62,11 +63,11 @@ function subscriptionList(report, state) {
 
 /** 手机套餐：从手机号档案汇总，保证「虚拟资产」和「手机号」两处口径一致。 */
 function phonePlanSection(state) {
-  const plans = phonePlans(state);
-  if (!plans.length) return '';
-  const total = plans.reduce((sum, plan) => sum + plan.cost, 0);
-  const rows = plans.map((plan) => `<li class="dc-sub"><div class="dc-identity"><i aria-hidden="true">${uiIcon('chip')}</i><div><b>${esc(plan.name)}</b><small>${esc(plan.carrier || '运营商未标注')} · ${plan.numbers.length} 个号码</small></div></div><div class="dc-term"><b>${plan.cost>0?formatMoney(plan.cost)+'<small> / 月</small>':'周期待补'}</b><small>套餐内多卡共享</small></div><div class="dc-term"><b>${plan.active} / ${plan.numbers.length} 在用</b><small class="dc-numbers">${plan.numbers.map((n) => `<span class="dc-num">${esc(n)}</span>`).join(' · ')}</small></div><div class="dc-actions"><a class="dc-edit" href="#phones">查看号码</a></div></li>`).join('');
-  return `<section class="dc-section"><header><h3>手机套餐 <small>${plans.length}</small></h3><a class="dc-action" href="#phones">管理号码</a></header><ul class="dc-subs">${rows}</ul><p class="dc-note">来自手机号档案，按套餐合计 ${total>0?formatMoney(total)+' / 月':'未填月费'}；套餐内几张卡只计一次，避免和下方订阅重复。</p></section>`;
+  const plans=phonePlanRows(state);
+  if(!plans.length)return '';
+  const total=plans.filter(plan=>plan.members.some(phoneIsUsable)).reduce((sum,plan)=>sum+phoneMonthly({amount:plan.billingAmount,cycle:plan.billingCycle,currency:plan.billingCurrency}),0);
+  const rows=plans.map(plan=>`<li class="dc-sub"><div class="dc-identity"><i aria-hidden="true">${uiIcon('chip')}</i><div><b>${esc(plan.title)}</b><small>${esc(plan.carrier||'运营商待补')} · ${plan.members.length} 个号码</small></div></div><div class="dc-term"><b>${esc(phoneFee(plan)||'费用待补')}</b><small>${esc(plan.nextBillingDate||'')}</small></div><div class="dc-term"><b>${plan.members.filter(row=>row.status==='active').length} / ${plan.members.length} 在用</b></div><div class="dc-actions"><a class="dc-edit" href="#phones">管理号码</a></div></li>`).join('');
+  return `<section class="dc-section"><header><h3>手机套餐 <small>${plans.length}</small></h3><a class="dc-action" href="#phones?tab=plans">查看套餐</a></header><ul class="dc-subs">${rows}</ul>${total>0?`<p class="dc-note">人民币套餐月均 ${formatMoney(total)}</p>`:''}</section>`;
 }
 
 function rightsList(report) {

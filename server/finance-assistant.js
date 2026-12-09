@@ -124,8 +124,11 @@ function queryInfo(text,at,previous){
     const mode=/只算.{0,3}关联|只看.{0,3}关联/u.test(text)?'linked':/只算.{0,4}出行相关|只看.{0,4}出行相关/u.test(text)?'clues':
       /全部|算上其他/u.test(text)?'period':followsTrip?previous.mode:'';
     const costType=/只(?:算|看).{0,2}(?:住宿|酒店|民宿)/u.test(text)?'lodging':/只(?:算|看).{0,2}门票/u.test(text)?'tickets':'';
+    // A trip name may itself contain a category (e.g. 杭州旅行). Only narrow
+    // the trip when the message requests a category, or names a cost within it.
+    const tripCategory=categoryNames.find(name=>name==='旅行'?/(?:只看|只算|分类[为是]?|类别[为是]?)旅行|旅行(?:分类|类别)/u.test(text):text.includes(name))||(/吃饭|伙食/u.test(text)?'餐饮':/车费|车票/u.test(text)?'交通':'');
     return {type:'trip',range:range||(followsTrip?previous.range:null),topic:followsTrip?previous.topic:text,
-      category:exclude?(followsTrip?previous.category:''):category||(followsTrip&&mode==='period'?'':followsTrip?previous.category:''),
+      category:exclude?(followsTrip?previous.category:''):costType?'':tripCategory||(followsTrip&&mode==='period'?'':followsTrip?previous.category:''),
       exclude:exclude|| (followsTrip&&mode!=='period'?previous.exclude:''),
       mode,costType:costType||(followsTrip&&mode!=='period'&&!category?previous.costType:''),
       limit:/明细|列出|哪几笔/u.test(text)?12:limit,largest:/最贵|最大|最高/u.test(text),
@@ -245,11 +248,11 @@ function reportedAccounts(state,query,today){
     const raw=account.currency||'CNY';
     const currency=({人民币:'CNY',美元:'USD',港币:'HKD',欧元:'EUR',日元:'JPY',英镑:'GBP'})[raw]||raw;
     const balance=reference?currentBalanceAt(state,account.id,reference):currentBalance(state,account.id);
-    return answer(account.name,[{label:['creditCard','liability'].includes(account.kind)?'账面负债':'账面余额',value:format(balance,currency)}],[],{view:'assets',label:'查看账户余额',tab:'accounts'},day+' · 以 ERP 已登记流水为准');
+    return answer(account.name,[{label:['creditCard','liability'].includes(account.kind)?'账面负债':'账面余额',value:format(balance,currency)}],[],{view:'assets',label:'查看账户明细',tab:'accounts'},day+' · 以 ERP 已登记流水为准');
   }
   if(topic&&!/^(?:我的|我|所有|全部|现在|目前|今日|今天|账户|存款|总资产|净资产|账面|账本|总)$/u.test(topic)&&!/净资产|总资产|总余额|账户余额|全部账户/u.test(input))return suggest('没找到这个账户。可以用账本里的账户全名，或者问「我的净资产」。');
   const total=totals(state,reference);
-  return answer('账本资产概况',[metric('可动用资金',total.liquidAssets),metric('总负债',total.totalLiabilities),metric('净资产',total.trueNetWorth)],[],{view:'assets',label:'查看资产总览',tab:'overview'},day+' · 折算人民币');
+  return answer('账本资产概况',[metric('可动用资金',total.liquidAssets),metric('总负债',total.totalLiabilities),metric('净资产',total.trueNetWorth)],[],{view:'dashboard',label:'查看财务总览'},day+' · 折算人民币');
 }
 
 function queryLedger(state,query,at){

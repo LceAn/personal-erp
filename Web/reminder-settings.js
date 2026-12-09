@@ -1,4 +1,4 @@
-import {REMINDER_TYPES,CHANNEL_TYPES,notificationChannels} from './reminder-options.js?v=20261208.12';
+import {REMINDER_TYPES,CHANNEL_TYPES,notificationChannels} from './reminder-options.js?v=20261209.8';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const descriptions={'dingtalk-direct':'发给已绑定的本账号钉钉私聊，由服务器提供机器人凭据。',dingtalk:'填写钉钉群自定义机器人地址。关键词需与机器人安全设置一致；开启加签时填写签名密钥。',wecom:'填写企业微信群机器人 Webhook 地址。',feishu:'填写飞书群自定义机器人地址；已开启签名校验时填写密钥。',bark:'填写 Bark App 中的完整推送地址（包含设备 Key）。',ntfy:'填写包含频道名的 ntfy 地址，例如 https://ntfy.sh/你的频道。',webhook:'向该地址 POST 标准 JSON：title 与 prompts 数组。'};
 export function createReminderSettings({getState,getUser,onSave,notify,isReady}){

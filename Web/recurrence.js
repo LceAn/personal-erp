@@ -36,6 +36,21 @@ export function recurrenceRecord(state,row,day,{through}={}){
 export const recurrenceRecorded=(state,row,day)=>Boolean(recurrenceRecord(state,row,day));
 export function pendingOccurrences(state,row,from,to){const remaining=row.totalTerms>0?Math.max(0,Number(row.totalTerms)-Number(row.paidTerms||0)):Infinity;return recurrenceDates(row,from,to).filter(day=>!recurrenceRecorded(state,row,day)).slice(0,remaining);}
 export function recurrenceLabel(row){return recurrenceFrequency(row)==='weekly'?`每周${['','一','二','三','四','五','六','日'][Number(row.weekday)||1]}`:`每月 ${Number(row.dueDay)||1} 日`;}
+export function upcomingPeriodEntries(state,day){
+  if(!day)return [];
+  const result=[];
+  for(const row of state.commitments||[]){
+    if(row.isActive===false||row.startDate&&day<financeDay(row.startDate)||row.endDate&&day>financeDay(row.endDate))continue;
+    if(row.deferredUntil&&day<(row.deferredUntil.length===7?row.deferredUntil+'-01':row.deferredUntil))continue;
+    const weekly=recurrenceFrequency(row)==='weekly';
+    const from=recurrencePeriod(row,day).split(':')[1]+(weekly?'':'-01');
+    const [year,month]=day.split('-').map(Number);
+    const to=weekly?addFinanceDays(from,6):day.slice(0,7)+'-'+String(new Date(Date.UTC(year,month,0)).getUTCDate());
+    const [due]=pendingOccurrences(state,row,from,to);
+    if(due)result.push({row,due});
+  }
+  return result.sort((a,b)=>a.due.localeCompare(b.due)||a.row.name.localeCompare(b.row.name,'zh-CN'));
+}
 export function recurringMonthAmount(row,month){const [y,m]=month.split('-').map(Number),last=String(new Date(Date.UTC(y,m,0)).getUTCDate());return recurrenceDates(row,month+'-01',month+'-'+last).length*Math.abs(Number(row.amount)||0);}
 
 // Occurrences stay anchored to the original day across short months.

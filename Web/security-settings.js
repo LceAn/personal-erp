@@ -1,6 +1,6 @@
-import {monthlySecurityDraft} from './monthly-review.js?v=20261208.12';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,securityPlanForMonth,securityPlanDraft} from './security-plan.js?v=20261208.12';
-import {socialContributionTotals,formatMoney} from './model.js?v=20261208.12';
+import {monthlySecurityDraft} from './monthly-review.js?v=20261209.8';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,securityPlanForMonth,securityPlanDraft} from './security-plan.js?v=20261209.8';
+import {socialContributionTotals,formatMoney} from './model.js?v=20261209.8';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const securityPercent=value=>value===null||value===undefined?'未设置':`${Number((Number(value)*100).toFixed(6))}%`;
 const amount=value=>value===null||value===undefined?'':value;

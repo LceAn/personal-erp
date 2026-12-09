@@ -54,7 +54,24 @@
   #funds-detail:not([hidden]) { grid-template-columns:1fr }
   #view-assets.is-accounts .asset-layout { display:flex; flex-direction:column; gap:14px }
   #view-assets.is-accounts .asset-layout > * { width:100%; min-width:0 }
-  #view-assets.is-accounts .asset-side { order:-1; padding:14px }
+  #view-assets.is-accounts .asset-side { padding:14px }
   .check-list { grid-template-columns:1fr 1fr; margin:8px 0 }
   .check-list button {padding:10px}
+}
+#view-assets.is-accounts .asset-layout {align-items:start}
+#view-assets.is-accounts .asset-actions {flex-wrap:wrap;justify-content:flex-end}
+#view-assets.is-accounts .account-asset-row {flex-wrap:wrap}
+#view-assets.is-accounts .asset-copy {flex:1 1 125px;overflow-wrap:anywhere}
+#view-assets.is-accounts .asset-actions .asset-action {min-height:36px}
+#view-assets.is-accounts .asset-side {height:auto}
+#view-assets.is-accounts .asset-list {min-height:0}
+@media(max-width:650px){
+  #view-assets.is-accounts .asset-directory-toolbar {gap:9px;padding:12px}
+  #view-assets.is-accounts .asset-directory-caption {margin:10px 2px}
+  #view-assets.is-accounts .account-asset-row {display:grid;grid-template-columns:32px minmax(0,1fr);gap:9px 12px;padding:14px}
+  #view-assets.is-accounts .asset-icon {width:32px;height:32px}
+  #view-assets.is-accounts .asset-value {grid-column:1/-1;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:17px}
+  #view-assets.is-accounts .asset-actions {display:flex;grid-column:1/-1;gap:6px;width:100%;margin:0}
+  #view-assets.is-accounts .asset-actions .asset-action {flex:1 1 auto;min-height:40px}
+  #view-assets.is-accounts .asset-value small {margin:0}
 }

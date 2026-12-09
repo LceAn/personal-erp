@@ -180,3 +180,39 @@
   .phone-edit-section label:has(#life-number, #life-title, #life-iccid), .phone-edit-section .span-two { grid-column: 1 / -1; }
   .phone-edit-section .form-grid :is(input,select) { min-width: 0; }
 }
+
+@media screen {
+  .phone-view-tabs { display:flex; gap:4px; width:fit-content; max-width:100%; padding:4px; margin:0 0 12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-soft); }
+  .phone-view-tabs button { border:1px solid transparent; padding:6px 12px; min-height:36px; border-radius:8px; background:transparent; color:var(--text-soft); font-size:13px; font-weight:625; }
+  .phone-view-tabs button[aria-pressed=true] { border-color:var(--line); background:var(--surface); color:var(--primary); box-shadow:var(--glass-rim); }
+  .phone-view-tabs small { margin-left:4px; color:var(--muted); }
+  .phone-city-filter,.phone-main-pick { display:grid; gap:5px; margin-top:10px; color:var(--text-soft); font-size:12px; }
+  .phone-city-filter select,.phone-main-pick select { min-width:0; padding:6px; min-height:36px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); }
+  .phone-city-heading { margin:0; padding:7px 15px; border-top:1px solid var(--line); color:var(--text-soft); font-size:12px; }
+  .phone-city-heading small { margin-left:6px; color:var(--muted); font-size:10px; font-weight:400; }
+  .phone-cost small { display:block; }
+  .phone-cost button { padding:0; min-height:25px; color:var(--primary); overflow-wrap:anywhere; text-align:inherit; }
+  .phone-plans-wrap>header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .phone-plans-wrap>header h2 { margin:0; font-size:17px; }
+  .phone-plans { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr)); align-items:start; gap:12px; }
+  #view-phones .phone-plan-card { min-width:0; padding:15px; }
+  .phone-plan-card header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+  .phone-plan-card h3 { margin:0 0 4px; font-size:16px; overflow-wrap:anywhere; }
+  .phone-plan-card header b { font-size:16px; font-variant-numeric:tabular-nums; }
+  .phone-plan-card header span { display:block; font-size:11px; color:var(--muted); margin-top:4px; }
+  .phone-plan-card dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin:11px 0 2px; }
+  .phone-plan-card dl div { background:var(--surface-soft); padding:7px; border-radius:8px; overflow-wrap:anywhere; }
+  .phone-plan-card dl dt { color:var(--muted); font-size:11px; }
+  .phone-plan-card dl dd { margin:4px 0 0; font-size:13px; }
+  .phone-plan-card .phone-plan-notes { white-space:pre-wrap; overflow-wrap:anywhere; color:var(--text-soft); font-size:13px; }
+  .phone-plan-members { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:10px 0; color:var(--muted); font-size:12px; }
+  .phone-plan-members button { padding:4px 7px; min-height:34px; font-size:12px; overflow-wrap:anywhere; }
+  .phone-plan-members button small { margin-left:3px; color:var(--muted); font-size:10px; }
+  .phone-plan-card footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px solid var(--line); }
+  #life-dialog[data-life-type='phonePlan'] { width:min(610px,calc(100% - 24px)); }
+  #life-dialog[data-life-type='phonePlan'] #life-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; }
+  .phone-binding-list { display:grid; gap:4px; max-height:195px; overflow:auto; overscroll-behavior:contain; }
+  .phone-binding-list label { display:flex; align-items:center; gap:7px; cursor:pointer; padding:5px 6px; min-height:34px; border-radius:7px; color:var(--text-soft); font-size:13px; overflow-wrap:anywhere; }
+  .phone-binding-list label:has(input:checked) { background:var(--primary-soft); color:var(--primary); }
+  .phone-binding-list input { flex:none; accent-color:var(--primary); }
+}

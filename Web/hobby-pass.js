@@ -1,4 +1,4 @@
-import {financeDay} from './recurrence.js?v=20261208.12';
+import {financeDay} from './recurrence.js?v=20261209.8';
 
 export function usePass(state,{id,hobbyID,passID,count,day,sourceKey}){
   if(!id||!Number.isInteger(count)||count<1||count>100||!/^\d{4}-\d{2}-\d{2}$/.test(day)
@@ -12,7 +12,7 @@ export function usePass(state,{id,hobbyID,passID,count,day,sourceKey}){
   const hobby=state.hobbies.find(row=>row.id===hobbyID);
   const pass=hobby?.passes?.find(row=>row.id===passID);
   if(!pass||hobby.status==='archived')throw Error('找不到可用次卡');
-  const purchased=pass.purchasedAt?financeDay(pass.purchasedAt):'';
+  const purchased=financeDay(pass.startsAt||pass.purchasedAt||'');
   const expires=pass.expiresAt?financeDay(pass.expiresAt):'';
   if(purchased>day||expires&&expires<day)throw Error('本次使用日期不在次卡有效期内');
   const remaining=Number(pass.total)-Number(pass.used||0)-count;

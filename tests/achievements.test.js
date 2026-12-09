@@ -94,3 +94,17 @@ test('报告的分类汇总与总分自洽', () => {
   assert.equal(sum.filter((item) => item.unlocked).reduce((total, item) => total + item.points, 0), report.points);
   assert.ok(report.points <= report.maxPoints);
 });
+
+test('consecutive-record medals keep the first milestone date when the streak continues',()=>{
+  const logs=Array.from({length:30},(_,i)=>logOn('streak'+i,'2026-11-'+String(i+1).padStart(2,'0')));
+  const report=achievementReport(stateWith({logs}),now);
+  assert.equal(report.items.find(item=>item.id==='habit.streak7').achievedAt,'2026-11-07');
+  assert.equal(report.items.find(item=>item.id==='habit.streak30').achievedAt,'2026-11-30');
+});
+
+test('a locked medal with a near-complete metric displays below 100 percent',()=>{
+  const logs=Array.from({length:999},(_,i)=>logOn('entry'+i,'2026-11-07'));
+  const item=achievementReport(stateWith({logs}),now).items.find(row=>row.id==='habit.thousand');
+  assert.equal(item.unlocked,false);
+  assert.equal(item.percent,99);
+});

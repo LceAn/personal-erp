@@ -3,8 +3,8 @@
 //   1) 只奖"持续做对的事"，不奖"数字大小"（规模类只用台阶，避免攀比）；
 //   2) 每项都能一句话解释清楚"为什么值得"；
 //   3) 失败不惩罚，没达成的就是目标，进度条只做提示。
-import { financeDay } from './recurrence.js?v=20261208.12';
-import { monthlyStats, roundMoney, totals } from './model.js?v=20261208.12';
+import { financeDay } from './recurrence.js?v=20261209.8';
+import { monthlyStats, roundMoney, totals } from './model.js?v=20261209.8';
 
 const DAY = 86400000;
 const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -47,8 +47,8 @@ export const ACHIEVEMENT_CATEGORIES = [
 export const ACHIEVEMENTS = [
   // ── 记账习惯 ──────────────────────────────────────────────
   { id: 'habit.first', category: 'habit', tier: 'bronze', name: '开张', note: '记下第一笔，账本从零到一。', label: '记账笔数', unit: '笔', target: 1, value: (c) => c.logCount, at: (c) => c.firstLogDay },
-  { id: 'habit.streak7', category: 'habit', tier: 'bronze', name: '一周不断', note: '连续 7 天都有记录，习惯开始成形。', label: '最长连续记账', unit: '天', target: 7, value: (c) => c.longestStreak, at: (c) => c.longestEnd },
-  { id: 'habit.streak30', category: 'habit', tier: 'silver', name: '月更不辍', note: '连续 30 天记账，账本成了日常。', label: '最长连续记账', unit: '天', target: 30, value: (c) => c.longestStreak, at: (c) => c.longestEnd },
+  { id: 'habit.streak7', category: 'habit', tier: 'bronze', name: '一周不断', note: '连续 7 天都有记录，习惯开始成形。', label: '最长连续记账', unit: '天', target: 7, value: (c) => c.longestStreak, at: (c) => c.streakMilestones[7] },
+  { id: 'habit.streak30', category: 'habit', tier: 'silver', name: '月更不辍', note: '连续 30 天记账，账本成了日常。', label: '最长连续记账', unit: '天', target: 30, value: (c) => c.longestStreak, at: (c) => c.streakMilestones[30] },
   { id: 'habit.thousand', category: 'habit', tier: 'silver', name: '千笔账房', note: '一千笔真实流水，够看清一整年的生活。', label: '记账笔数', unit: '笔', target: 1000, value: (c) => c.logCount, at: (c) => c.nthLogDay(1000) },
   { id: 'habit.memo', category: 'habit', tier: 'silver', name: '笔笔有据', note: '近 300 笔里八成有备注，回看不用猜。', label: '备注覆盖率', unit: '%', target: 80, value: (c) => c.memoCoverage },
 
@@ -60,7 +60,7 @@ export const ACHIEVEMENTS = [
   { id: 'cashflow.buffer3', category: 'cashflow', tier: 'gold', name: '三月缓冲', note: '可动用现金能覆盖 3 个月平均支出，遇事不慌。', label: '应急金可覆盖', unit: '个月', target: 3, value: (c) => c.bufferMonths, guide: '可动用现金 ÷ 近 3 个月平均支出 ≥ 3' },
 
   // ── 资产与负债 ─────────────────────────────────────────────
-  { id: 'asset.positive', category: 'asset', tier: 'bronze', name: '由负转正', note: '净资产跨过 0，欠的比有的少了。', label: '净资产', unit: '', target: 1, targetLabel: '> 0', value: (c) => c.netWorth, format: 'money', guide: '核对负债账户余额，或把房产等固定资产登记进「实物资产」' },
+  { id: 'asset.positive', category: 'asset', tier: 'bronze', name: '由负转正', note: '净资产跨过 0，欠的比有的少了。', label: '净资产', unit: '', target: 1, targetLabel: '≥ ¥1', value: (c) => c.netWorth, format: 'money', guide: '核对负债账户余额，或把房产等固定资产登记进「实物资产」' },
   { id: 'asset.net100k', category: 'asset', tier: 'silver', name: '十万台阶', note: '净资产站上 10 万，第一个真正的台阶。', label: '净资产', unit: '', target: 100000, value: (c) => c.netWorth, format: 'money', guide: '先还高息负债，再靠稳定结余慢慢往上走' },
   { id: 'asset.net500k', category: 'asset', tier: 'gold', name: '五十万', note: '净资产过了 50 万，复利开始有感觉。', label: '净资产', unit: '', target: 500000, value: (c) => c.netWorth, format: 'money', guide: '长期积累 + 复利，不必为了数字冒险' },
   { id: 'asset.debt50', category: 'asset', tier: 'silver', name: '轻装上阵', note: '总负债不超过总资产的一半。', label: '负债率', unit: '%', target: 50, inverse: true, requires: (c) => c.assetTotal > 0, value: (c) => c.debtRatio, guide: '总负债 ÷ 总资产 ≤ 50%，优先降高息负债' },
@@ -118,9 +118,11 @@ function buildContext(state, now) {
   let longestStreak = 0;
   let longestEnd = '';
   let run = 0;
+  const streakMilestones={};
   let previous = '';
   for (const day of dayList) {
     run = previous && Date.parse(day) - Date.parse(previous) === DAY ? run + 1 : 1;
+    if((run===7||run===30)&&!streakMilestones[run])streakMilestones[run]=day;
     if (run > longestStreak) { longestStreak = run; longestEnd = day; }
     previous = day;
   }
@@ -213,6 +215,7 @@ function buildContext(state, now) {
     nthLogDay: (n) => (chronological.length >= n ? financeDay(chronological[n - 1].occurredAt) : ''),
     longestStreak,
     longestEnd,
+    streakMilestones,
     currentStreak,
     months,
     latestSavingRate: latestWithIncome ? latestWithIncome.rate * 100 : 0,
@@ -281,7 +284,7 @@ export function achievementReport(state, now = new Date()) {
       value,
       applicable,
       progress,
-      percent: Math.round(progress * 100),
+      percent: unlocked?100:Math.min(99,Math.round(progress * 100)),
       unlocked,
       points: TIERS[definition.tier].points,
       achievedAt: (unlocked && definition.at ? definition.at(context) : '') || '',

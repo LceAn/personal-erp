@@ -1,9 +1,10 @@
-import {normalizeTripContext} from './attention-rules.js?v=20261208.12';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261208.12';
-import {normalizeTravelStops} from './travel-route.js?v=20261208.12';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261208.12';
+import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261209.8';
+import {normalizeTripContext} from './attention-rules.js?v=20261209.8';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261209.8';
+import {normalizeTravelStops} from './travel-route.js?v=20261209.8';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261209.8';
 // Additive personal-life records. These mutations never create financial entries.
-export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets'];
+export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };
 // 电影以「看过」为主：想看的进候选，看完的留评分与观后感。
 export const MOVIE_STATES = { wishlist:'想看', watched:'看过', archived:'已归档' };
@@ -58,7 +59,7 @@ export function normalizeLifeState(state) {
 }
 export function applyLifeRecord(next,input,ErrorType=Error) {
   const type=input.recordType;
-  if(!['book','movie','trip','tripRoute','vision','annualReview','review','lifeArchive','tripLogLink','policy','holding','document','healthRecord','loan','vehicle','vehicleCost','pet','petCost','donation','pensionRecord','medication','networkDevice','networkSite','phone','digitalAsset'].includes(type))return false;
+  if(!['book','movie','trip','tripRoute','vision','annualReview','review','lifeArchive','tripLogLink','policy','holding','document','healthRecord','loan','vehicle','vehicleCost','pet','petCost','donation','pensionRecord','medication','networkDevice','networkSite','phone','phonePlan','phonePlanDelete','digitalAsset'].includes(type))return false;
   normalizeLifeState(next);
   const fail=message=>{throw new ErrorType(message);};
   const text=(key,max=200)=>String(input[key]??'').trim().slice(0,max);
@@ -66,11 +67,20 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
   const day=key=>{const v=text(key,20);if(!v)return '';const d=new Date(`${v}T12:00:00Z`);if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v||v<'1900-01-01')fail('请填写有效日期');return v;};
   const id=String(input.id||globalThis.crypto?.randomUUID?.()||`life-${Date.now()}-${Math.random().toString(16).slice(2)}`);
   const now=new Date().toISOString();
-  const collection={book:'books',movie:'movies',trip:'trips',tripRoute:'trips',vision:'visions',annualReview:'annualReviews',policy:'insurancePolicies',holding:'investments',document:'documents',healthRecord:'healthRecords',loan:'loans',vehicle:'vehicles',vehicleCost:'vehicleCosts',pet:'pets',petCost:'petCosts',donation:'donations',pensionRecord:'pensions',medication:'medications',networkDevice:'networkDevices',networkSite:'networkSites',phone:'phones',digitalAsset:'digitalAssets'}[type];
+  const collection={book:'books',movie:'movies',trip:'trips',tripRoute:'trips',vision:'visions',annualReview:'annualReviews',policy:'insurancePolicies',holding:'investments',document:'documents',healthRecord:'healthRecords',loan:'loans',vehicle:'vehicles',vehicleCost:'vehicleCosts',pet:'pets',petCost:'petCosts',donation:'donations',pensionRecord:'pensions',medication:'medications',networkDevice:'networkDevices',networkSite:'networkSites',phone:'phones',phonePlan:'phonePlans',digitalAsset:'digitalAssets'}[type];
   const current=collection?next[collection].find(row=>row.id===id):null;
   const save=row=>{const i=next[collection].findIndex(r=>r.id===row.id);const record={...current,...row,createdAt:current?.createdAt||now,updatedAt:now};if(i>=0)next[collection][i]=record;else next[collection].push(record);};
   const status=allowed=>{const v=text('status');if(!Object.hasOwn(allowed,v)||v==='archived')fail('请选择有效状态');return v;};
   const title=()=>{const v=text('title');if(!v)fail('请填写名称');return v;};
+  const phoneBilling=(previous={})=>{
+    const original=phonePrice(previous);
+    const billingCycle=input.billingCycle===undefined?original.cycle:text('billingCycle');
+    const billingCurrency=input.billingCurrency===undefined?original.currency:text('billingCurrency');
+    if(!Object.hasOwn(PHONE_CYCLES,billingCycle))fail('请选择计费周期');
+    if(!Object.hasOwn(PHONE_CURRENCIES,billingCurrency))fail('请选择费用币种');
+    const billingAmount=input.billingAmount!==undefined?number('billingAmount'):input.monthlyCost!==undefined?number('monthlyCost'):original.amount;
+    return {billingCycle,billingCurrency,billingAmount,nextBillingDate:input.nextBillingDate===undefined?previous.nextBillingDate||'':day('nextBillingDate')};
+  };
   if(type==='book') {
     const totalPages=Math.floor(number('totalPages',100000)),currentPage=Math.floor(number('currentPage',100000));
     if(totalPages&&currentPage>totalPages)fail('阅读页数不能超过总页数');
@@ -165,19 +175,52 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     if(next.loans.some(r=>r.id!==id&&r.accountID===accountID))fail('该负债账户已关联其他贷款档案');
     save({id,title:title(),loanType,accountID,principal,rate,termMonths,monthlyPayment,startDate:day('startDate'),notes:text('notes',6000)});
   } else if(type==='phone') {
-    // 注意别把变量起名 number：会遮蔽同文件的 number() 金额解析函数。
-    const phoneNumber=String(text('number',40)||'').trim();
+    const phoneNumber=text('number',40);
     if(!phoneNumber)fail('请填写手机号');
-    // 宽松校验：允许 +86、空格、横线，只要求至少 6 位数字（不做各国号码规则，避免误伤）。
     if((phoneNumber.match(/\d/g)||[]).length<6)fail('手机号至少要 6 位数字');
     const kind=text('kind')||'physical';
     if(!Object.hasOwn(PHONE_KINDS,kind))fail('请选择卡类型');
     const status=text('status')||'active';
     if(!Object.hasOwn(PHONE_STATUS,status))fail('请选择状态');
-    const iccid=String(text('iccid',30)||'').replace(/[\s-]/g,'');
+    const iccid=text('iccid',30).replace(/[\s-]/g,'');
     if(iccid&&!/^\d{18,22}$/.test(iccid))fail('ICCID 应为 18–22 位数字');
-    // 标签不是必填：没填就用号码本身当标题（title() 会在空值时抛错，这里绕过它）。
-    save({id,title:text('title',40)||phoneNumber,number:phoneNumber,country:text('country',30)||'中国',carrier:text('carrier',40)||'',kind,status,iccid,monthlyCost:number('monthlyCost'),expiresAt:day('expiresAt'),notes:text('notes',1000)});
+    const previousPlan=current?phonePlanID(current):'';
+    const planID=input.planID===undefined?previousPlan:text('planID');
+    if(planID&&planID!==previousPlan&&!phonePlanFormModel(next,planID))fail('请选择有效的手机套餐');
+    if(previousPlan!==planID){
+      for(const binding of [previousPlan,planID]){
+        if(!binding.startsWith('legacy:')||next.phonePlans.some(plan=>plan.id===binding))continue;
+        const legacy=phonePlanFormModel(next,binding);
+        if(legacy){const {members,...record}=legacy;next.phonePlans.push(record);}
+      }
+      next.phonePlans=next.phonePlans.map(plan=>plan.id===previousPlan&&plan.mainNumberID===id?{...plan,mainNumberID:''}:plan);
+    }
+    const billing=phoneBilling(current||{});
+    const planFields=planID===previousPlan?{}:{planID,planGroup:undefined,planCost:undefined};
+    save({id,title:text('title',40)||phoneNumber,number:phoneNumber,country:text('country',30)||current?.country||'中国',
+      region:input.region===undefined?current?.region||'':text('region',40),carrier:text('carrier',40),kind,status,iccid,
+      ...billing,...planFields,monthlyCost:billing.billingCycle==='monthly'&&billing.billingCurrency==='CNY'?billing.billingAmount:undefined,
+      expiresAt:day('expiresAt'),notes:text('notes',1000)});
+  } else if(type==='phonePlan'||type==='phonePlanDelete'){
+    const previous=phonePlanFormModel(next,id);
+    if(type==='phonePlanDelete'){
+      if(!previous)fail('套餐已不存在');
+      next.phonePlans=next.phonePlans.filter(plan=>plan.id!==id);
+      next.phones=next.phones.map(row=>phonePlanID(row)===id?{...row,planID:'',planGroup:undefined,planCost:undefined}:row);
+      return true;
+    }
+    if(id.startsWith('legacy:')&&!previous)fail('原套餐已不存在，请新增套餐');
+    const selected=input.memberIDs===undefined?(previous?.members||[]).map(row=>row.id):input.memberIDs;
+    if(!Array.isArray(selected))fail('请选择绑定号码');
+    const members=new Set(selected);
+    const eligible=new Set(next.phones.filter(row=>!phonePlanID(row)||phonePlanID(row)===id).map(row=>row.id));
+    if([...members].some(member=>!eligible.has(member)))fail('部分号码已绑定其他套餐，请重新选择');
+    const mainNumberID=text('mainNumberID');
+    if(mainNumberID&&!members.has(mainNumberID))fail('主号必须是已绑定的号码');
+    save({id,title:title(),carrier:text('carrier',60),...phoneBilling(previous||{}),mainNumberID,dataAllowance:text('dataAllowance',100),
+      voiceAllowance:text('voiceAllowance',100),smsAllowance:text('smsAllowance',100),notes:text('notes',1000)});
+    next.phones=next.phones.map(row=>(members.has(row.id)||phonePlanID(row)===id)
+      ?{...row,planID:members.has(row.id)?id:'',planGroup:undefined,planCost:undefined}:row);
   } else if(type==='vehicle') {
     const energy=text('energy')||'fuel';if(!Object.hasOwn(VEHICLE_ENERGY,energy))fail('请选择车辆类型');
     const plateStyle=text('plateStyle')||current?.plateStyle||'auto';

@@ -1,9 +1,9 @@
-import { financeDay } from './recurrence.js?v=20261208.12';
-import { VEHICLE_ENERGY, VEHICLE_COST_TYPES } from './life-model.js?v=20261208.12';
-import { formatMoney } from './model.js?v=20261208.12';
-import { uiIcon } from './icons.js?v=20261208.12';
-import { esc } from './life.js?v=20261208.12';
-import { VEHICLE_PLATE_STYLES, vehiclePlate } from './vehicle-plates.js?v=20261208.12';
+import { financeDay } from './recurrence.js?v=20261209.8';
+import { VEHICLE_ENERGY, VEHICLE_COST_TYPES } from './life-model.js?v=20261209.8';
+import { formatMoney } from './model.js?v=20261209.8';
+import { uiIcon } from './icons.js?v=20261209.8';
+import { esc } from './life.js?v=20261209.8';
+import { VEHICLE_PLATE_STYLES, vehiclePlate } from './vehicle-plates.js?v=20261209.8';
 
 const periods=[['all','全部记录'],['month','本月'],['year','本年']];
 const typeIcons={fuel:'wallet',maintenance:'sliders',insurance:'shield',parking:'grid',toll:'target',fine:'bell',inspection:'calendar',wash:'sparkles',other:'file'};

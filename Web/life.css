@@ -277,57 +277,7 @@
   }
 }
 
-/* ── 网络拓扑 ─────────────────────────────────────────────── */
-@media screen {
-  /* min-width:0：flex/grid 子项默认 min-width:auto，SVG 的固定宽度会把卡片撑破视口。 */
-  .net-board { padding: 18px; min-width: 0; }
-  .net-board-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-  .net-board-head p { margin: 0; font-size: 12px; color: var(--muted); }
-  /* 单链环境（出口 → 路由 → 交换机 → NAS）的图很窄，居中而不是贴在左边。 */
-  /* safe center：图比容器窄时居中，比容器宽时从左边开始滚动（普通 center 会把左侧裁掉）。 */
-  .net-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); padding: 8px; display: flex; justify-content: safe center; background-image: radial-gradient(circle, color-mix(in srgb, var(--line) 60%, transparent) 1px, transparent 1.1px); background-size: 20px 20px; }
-  /* flex 子项默认会被压缩：SVG 有固定 width 属性，压到 298px 后字只有 3px 高。
-     保持原尺寸，让容器横向滚动。 */
-  .net-scroll > svg { flex: 0 0 auto; }
-  /* 连线：细、偏淡，让节点成为视觉主角；无线用虚线并降一档存在感。 */
-  .net-edge { fill: none; stroke: color-mix(in srgb, var(--line-strong), var(--text) 22%); stroke-width: 1.4; stroke-linecap: round; }
-  .net-edge.is-wireless { stroke: color-mix(in srgb, var(--cyan), var(--text) 25%); opacity: .8; }
-  .net-node { cursor: pointer; }
-  /* 节点是「图标圆 + 名称 + IP」：默认无底，hover 才浮出浅底，避免一堆白卡片排成表格。 */
-  /* 全局 svg 规则是 stroke: currentColor（为线性图标准备的），
-     rect / text 不显式关掉描边就会被描成黑框、文字也糊成加粗。 */
-  .net-node-hit { fill: transparent; stroke: none; transition: fill .15s ease; }
-  .net-node:hover .net-node-hit { fill: var(--surface-soft); }
-  /* 图标底盘按设备类型着色（浅色底 + 同类色描边），一眼能分出存储 / 智能家居 / 终端。 */
-  .net-node-disc { fill: color-mix(in srgb, var(--tone, var(--muted)) 9%, var(--surface)); stroke: color-mix(in srgb, var(--tone, var(--line)) 30%, var(--surface)); stroke-width: 1; transition: stroke .15s ease; }
-  /* 根节点外的浅色光环：强调"这里是网络中心"，也让放射出去的线有个落点。 */
-  .net-root-halo { fill: color-mix(in srgb, var(--primary) 9%, transparent); }
-  .net-node:hover .net-node-disc { stroke: var(--primary); stroke-width: 1.6; }
-  /* 根节点（出口 / 路由）：实心主色圆，整张图的锚点。 */
-  .net-node.is-root .net-node-disc { fill: var(--primary); stroke: var(--primary); }
-  .net-node.is-root .net-node-hit { fill: transparent; }
-  .net-status { fill: var(--muted); stroke: var(--surface); stroke-width: 2; }
-  .net-status.is-online { fill: var(--green); }
-  .net-status.is-offline { fill: var(--red); }
-  .net-name { font-size: 12px; font-weight: 600; fill: var(--text); stroke: none; }
-  .net-sub { font-size: 10.5px; fill: var(--muted); stroke: none; font-variant-numeric: tabular-nums; }
-  .net-node-icon svg { width: 20px; height: 20px; }
-  .net-detail { padding: 18px; margin-top: 13px; }
-  .net-link-solid { display:inline-block; width:18px; height:0; border-top:2px solid var(--line-strong); vertical-align:middle; margin-right:4px; }
-  .net-link-dash { display:inline-block; width:18px; height:0; border-top:2px dashed var(--cyan); vertical-align:middle; margin-right:4px; }
-  .net-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; }
-  .net-dot.is-online { background: var(--green); }
-  .net-dot.is-offline { background: var(--red); }
-  /* 环境分组：家 / 公司 / 老家各自一张独立拓扑图，互不干扰。 */
-  .net-sites { display: grid; gap: 15px; }
-  .net-site-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-  .net-site-head h3 { font-size: 14px; letter-spacing: -.01em; }
-  .net-site-head p { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
-  .net-site-actions { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
-  .net-site-empty { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
-  /* 空态里并排两个入口（新增环境 / 添加设备）。 */
-  .life-empty-actions { display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; }
-}
+.life-empty-actions { display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; }
 /* ── 首启定位对话框 ───────────────────────────────────────── */
 @media screen {
   .profile-onboard-dialog { border: none; border-radius: var(--radius-overlay); padding: 26px; width: min(560px, 92vw); box-shadow: var(--shadow-md); }
@@ -418,64 +368,6 @@
 /* 南海诸岛小图：贴地图右下角，标准中国地图的画法。 */
 .travel-map-canvas { position: relative; }
 .travel-map-canvas > .travel-map-inset { position: absolute; right: 8px; bottom: 8px; width: 132px; height: 132px; border: 1px solid var(--line); border-radius: 8px; background: color-mix(in srgb, var(--surface) 88%, transparent); pointer-events: none; }
-
-/* ── 网络环境总览 + 设备浮层 ───────────────────────────────── */
-@media screen {
-  /* 多环境时的总览网格：每个环境一张紧凑卡片，点进去才画大图。 */
-  .net-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
-  .net-overview-card {
-    display: block;
-    padding: 16px 18px;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-card);
-    transition: border-color .15s ease, box-shadow .15s ease;
-  }
-  .net-overview-card:hover { border-color: var(--primary); box-shadow: var(--shadow-sm, 0 2px 8px rgba(0,0,0,.05)); }
-  .net-overview-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .net-overview-head h3 { font-size: 15px; letter-spacing: -.01em; }
-  /* 限制一行：地址长短不一时卡片内部高度会错位（进度条不在同一水平线上）。 */
-  .net-overview-head p { margin: 3px 0 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .net-overview-badge { flex: 0 0 auto; padding: 2px 8px; font-size: 10.5px; color: var(--muted); background: var(--surface-soft); border-radius: var(--radius-pill); font-variant-numeric: tabular-nums; }
-  .net-overview-badge.is-ok { color: var(--primary); background: var(--primary-soft); }
-  .net-overview-bar { height: 4px; margin: 13px 0 10px; background: var(--surface-soft); border-radius: var(--radius-pill); overflow: hidden; }
-  .net-overview-bar i { display: block; height: 100%; background: var(--primary); border-radius: inherit; }
-  .net-overview-kinds { margin: 0 0 12px; font-size: 11.5px; line-height: 1.6; color: var(--text-soft); }
-  .net-overview-go { font-size: 12px; font-weight: 550; color: var(--primary); }
-  /* 大图回到「全部环境」的入口。 */
-  .net-site-head .link-button { margin-bottom: 2px; }
-
-  /* 设备浮层：贴着节点弹，宽 300，超出视口自动翻转（见 app.js 的定位）。 */
-  .net-popover {
-    position: fixed;
-    z-index: var(--z-mobile-nav);
-    width: 300px;
-    max-height: min(72vh, 480px);
-    overflow-y: auto;
-    padding: 16px 18px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-overlay);
-    box-shadow: var(--shadow-md, 0 12px 32px rgba(0,0,0,.12));
-  }
-  .net-popover .panel-heading { margin-bottom: 10px; }
-  .net-popover .panel-heading h3 { font-size: 15px; }
-  .net-popover .panel-heading .eyebrow { margin: 0 0 2px; }
-  .net-popover .doc-list { gap: 0; }
-  .net-popover .doc-row { padding: 8px 0; }
-  .net-popover .doc-row-main strong { font-size: 12.5px; }
-  .net-popover .doc-row-main small { font-size: 11px; }
-  .net-popover .settings-actions { margin-top: 12px; }
-  @media (max-width: 560px) {
-    .net-overview { grid-template-columns: minmax(0, 1fr); }
-    /* 手机上浮层改成底部抽屉，避免贴边被裁。 */
-    .net-popover { left: 12px !important; right: 12px; top: auto !important; bottom: 12px; width: auto; max-height: 60vh; }
-  }
-}
 
 .purchase-panel, .purchase-log { margin-block: 12px; padding: clamp(12px,2vw,20px); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); min-width: 0; }
 .purchase-panel > header, .purchase-log > div, .purchase-group summary, .purchase-source { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

@@ -182,3 +182,11 @@
   .bot-event { grid-template-columns:minmax(0,1fr) auto; }
   .bot-event>small { grid-column:1/-1; }
 }
+
+#apple-inbox { display:grid; gap:14px; }
+#apple-inbox [data-apple-items] details { padding:10px 0; border-top:1px solid var(--line); }
+#apple-inbox summary { cursor:pointer; font-weight:600; }
+#apple-inbox [data-apple-items] p { white-space:pre-wrap; overflow-wrap:anywhere; }
+#apple-inbox [data-apple-sync] { color:var(--muted); }
+#apple-inbox form { max-width:640px; }
+#apple-inbox [hidden] { display:none!important; }

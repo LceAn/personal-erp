@@ -61,7 +61,7 @@ test("mcp endpoint speaks streamable http json-rpc with read-only token auth", a
   // tools/list → 全部只读工具
   const list = await mcpCall(context.baseURL, { jsonrpc: "2.0", id: 2, method: "tools/list" }, token);
   const names = list.payload.result.tools.map(tool => tool.name);
-  assert.deepEqual(names.sort(), ["ask_ledger", "calendar_plans", "get_assistant_rules", "get_overview", "list_accounts", "list_business_records", "month_summary", "recent_logs", "search_logs"]);
+  assert.deepEqual(names.sort(), ["ask_ledger", "calendar_plans", "get_assistant_rules", "get_business_catalog", "get_business_record", "get_overview", "list_accounts", "list_business_records", "month_summary", "recent_logs", "search_logs"]);
   const rules=await mcpCall(context.baseURL,{jsonrpc:"2.0",id:13,method:"tools/call",params:{name:"get_assistant_rules",arguments:{}}},token);
   const ruleBook=JSON.parse(rules.payload.result.content[0].text);
   assert.equal(ruleBook.expenseClassification.mode,"first_match");

@@ -1,7 +1,7 @@
-import { uiIcon } from './icons.js?v=20261209.8';
-import { chinaHolidayYears } from './china-holidays.js?v=20261209.8';
-import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261209.8';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261209.8';
+import { uiIcon } from './icons.js?v=20261212.1';
+import { chinaHolidayYears } from './china-holidays.js?v=20261212.1';
+import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261212.1';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261212.1';
 
 const select = (key,label,options,initial='all') => ({key,label,options,default:initial});
 const toggle = (key,label,initial=true) => ({key,label,type:'check',default:initial});
@@ -51,10 +51,10 @@ export const VIEW_CATEGORIES = [
     group('loans','贷款档案','wallet',[summary('显示贷款与月供摘要')])
   ]},
   {label:'资产与设备',groups:[
-    group('digital','虚拟资产','cloud',[select('defaultTab','默认分区',{all:'全部档案',subscriptions:'订阅会员',rights:'授权与余额',purchases:'账单实付'})]),
+    group('digital','虚拟资产','cloud',[select('defaultTab','默认分区',{all:'资产概览',subscriptions:'订阅会员',rights:'授权与余额',purchases:'账单实付'})]),
     group('vehicles','车辆','car',[select('defaultPeriod','费用统计周期',{all:'全部时间',month:'本月',year:'本年'})]),
     group('phones','手机号','device',[filter({all:'全部号码',active:'在用',attention:'待处理',idle:'闲置',inactive:'已停用'})]),
-    group('network','网络拓扑','server',[toggle('showAddress','拓扑节点显示 IP 地址')])
+    group('network','网络拓扑','server',[toggle('showAddress','显示网络地址与网段')])
   ]},
   {label:'兴趣与计划',groups:[
     group('travel','旅行','travel',[select('mapSource','默认底图',{overview:'离线地图',street:'街道地图'},'overview')]),

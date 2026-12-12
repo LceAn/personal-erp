@@ -1,192 +1,146 @@
-// 时间与进度：今年还剩多少、本周还有多久、下个假期什么时候、还有什么没还完。
-// 全部本地计算，不查任何外部日历服务。
-import { chinaHoliday } from './china-holidays.js?v=20261209.8';
+import { chinaHoliday } from './china-holidays.js?v=20261212.1';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261212.1';
+import { ATTENTION_TYPES, attentionEvents } from './attention-model.js?v=20261212.1';
+import { currentBalanceAt, formatMoney, rateFor } from './model.js?v=20261212.1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const DAY = 86400000;
-const pad = (n) => String(n).padStart(2, '0');
-const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+const weekdayOf = (day) => (new Date(day + 'T12:00:00Z').getUTCDay() + 6) % 7;
+const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Shanghai', hourCycle: 'h23', hour: '2-digit', minute: '2-digit' });
+const shortDate = (day) => `${Number(day.slice(5,7))} 月 ${Number(day.slice(8,10))} 日`;
+const pctText = (value) => Math.min(99.9, value).toFixed(1);
+const eventRoutes = {
+  commitments: '#assets?tab=commitments', 'cards-billing': '#cards-billing', 'cards-manage': '#cards-manage',
+  'income-monthly': '#income-monthly', memberships: '#digital?tab=subscriptions', benefits: '#assets?tab=benefits',
+  possessions: '#assets?tab=possessions', insurance: '#insurance', documents: '#documents',
+  medications: '#medications', travel: '#travel', hobbies: '#hobbies',
+};
 
-function daysInYear(year) {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
-}
-
-function bar(pct, tone = '') {
-  const width = Math.max(0, Math.min(100, pct));
-  return `<div class="pg-bar ${tone}"><i style="width:${width}%"></i></div>`;
-}
-
-/** 下一个节假日：往前找 60 天，覆盖国庆到元旦的空档。 */
-function nextHoliday(today) {
-  for (let i = 0; i <= 90; i += 1) {
-    const d = new Date(today.getTime() + i * DAY);
-    const holiday = chinaHoliday(iso(d));
-    if (holiday && holiday.kind === 'holiday') {
-      return { date: d, name: holiday.name, label: holiday.label, days: i };
-    }
+function holidayPeriod(day) {
+  for (let index = 0; index <= 366; index++) {
+    const candidate = addFinanceDays(day, index);
+    const holiday = chinaHoliday(candidate);
+    if (holiday?.kind !== 'holiday') continue;
+    let start = candidate, end = candidate;
+    while (chinaHoliday(addFinanceDays(start, -1)) === holiday) start = addFinanceDays(start, -1);
+    while (chinaHoliday(addFinanceDays(end, 1)) === holiday) end = addFinanceDays(end, 1);
+    return { start, end, name: holiday.name, inDays: index };
   }
   return null;
 }
 
-/** 本周剩余：到周日 24 点算作周末结束。 */
-function weekState(today) {
-  const day = today.getDay(); // 0 周日
-  const passed = day === 0 ? 7 : day; // 周一=1 … 周日=7
-  const left = 7 - passed;
-  const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][day];
-  return { passed, left, weekday };
-}
-
-function monthState(today) {
-  const total = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  const passed = today.getDate() - 1;
-  return { total, passed, left: total - today.getDate() };
-}
-
-/** 还款进度：分期看期数，房贷按起始日推算，房租这类只看下次到期日。 */
-function repaymentRows(state, today) {
-  const rows = [];
-  const money = (n) => '¥' + Number(n || 0).toLocaleString('zh-CN', { maximumFractionDigits: 0 });
-
-  for (const loan of state.loans || []) {
-    const start = new Date(String(loan.startDate || '').slice(0, 10));
-    if (Number.isNaN(start.getTime())) continue;
-    const termMonths = Number(loan.termMonths) || 0;
-    const elapsed = Math.min(termMonths, Math.max(0, (today.getFullYear() - start.getFullYear()) * 12 + (today.getMonth() - start.getMonth()) + (today.getDate() >= start.getDate() ? 1 : 0)));
-    if (!termMonths) continue;
-    const pct = Math.round((elapsed / termMonths) * 100);
-    const remain = Math.max(0, termMonths - elapsed);
-    rows.push({
-      name: loan.title || '贷款',
-      note: `已还 ${elapsed} / ${termMonths} 期 · 剩 ${remain} 期`,
-      detail: `月供 ${money(loan.monthlyPayment)} · 预计 ${start.getFullYear() + Math.floor((start.getMonth() + termMonths) / 12)} 年还清`,
-      pct,
-      tone: 'is-long',
-    });
-  }
-
-  // 房贷这类既在 loans 里又在 commitments 里，会重复占两行。
-  // 用"名称互相包含"或账户相同来判定是同一条，保留 loans 那条（它有起始日，能算期数）。
-  const cjk = (text) => String(text || '').replace(/[^\u4e00-\u9fa5]/g, '');
-  // 「住房按揭贷款·农行」与「房贷月供·农行」互不包含，所以按**共同的二字词**判定
-  // （贷款 / 农行 / 按揭 …），而不是整串比较。
-  const loanNames = (state.loans || []).map((loan) => cjk(loan.title));
-  const loanTokens = new Set();
-  for (const title of loanNames) {
-    for (let i = 0; i + 2 <= title.length; i += 1) loanTokens.add(title.slice(i, i + 2));
-  }
-  const loanAccounts = new Set((state.loans || []).map((loan) => loan.accountID).filter(Boolean));
-  const isDuplicate = (item) => {
-    if (loanAccounts.has(item.cashAccountID) || loanAccounts.has(item.accountID)) return true;
-    const name = cjk(item.name);
-    if (!name) return false;
-    let hits = 0;
-    for (let i = 0; i + 2 <= name.length; i += 1) if (loanTokens.has(name.slice(i, i + 2))) hits += 1;
-    return hits >= 1;
+export function progressSnapshot(now = new Date()) {
+  const day = financeDay(now);
+  const year = Number(day.slice(0, 4)), month = Number(day.slice(5, 7));
+  const weekday = weekdayOf(day);
+  const clock = timeFormat.format(now);
+  const [hours, minutes] = clock.split(':').map(Number);
+  const elapsedMinutes = hours * 60 + minutes;
+  const elapsedDay = elapsedMinutes / 1440;
+  const period = (start, end) => {
+    const total = daysBetween(start, end), passed = daysBetween(start, day);
+    return { start, end, total, passed, afterToday: total - passed - 1, pct: (passed + elapsedDay) / total * 100 };
   };
+  let weekendOffset = 0;
+  while (weekendOffset <= 21) {
+    const candidate = addFinanceDays(day, weekendOffset);
+    if (weekdayOf(candidate) >= 5 && chinaHoliday(candidate)?.kind !== 'workday') break;
+    weekendOffset++;
+  }
+  const monthEnd = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+  const weekStart = addFinanceDays(day, -weekday);
+  return {
+    day, year, month, weekday, clock, holiday: holidayPeriod(day),
+    annual: period(`${year}-01-01`, `${year + 1}-01-01`),
+    monthly: period(day.slice(0, 7) + '-01', monthEnd),
+    weekly: period(weekStart, addFinanceDays(weekStart, 7)),
+    today: { pct: elapsedDay * 100, remainingMinutes: 1440 - elapsedMinutes },
+    weekend: { day: addFinanceDays(day, weekendOffset), inDays: weekendOffset },
+  };
+}
 
-  for (const item of state.commitments || []) {
-    if (!item.isActive) continue;
-    if (isDuplicate(item)) continue;
-    const totalTerms = Number(item.totalTerms) || 0;
-    const paid = Number(item.paidTerms) || 0;
-    if (totalTerms > 0) {
-      rows.push({
-        name: item.name,
-        note: `已还 ${Math.min(paid, totalTerms)} / ${totalTerms} 期`,
-        detail: `每期 ${money(item.monthlyPayment || item.amount)}`,
-        pct: Math.round((Math.min(paid, totalTerms) / totalTerms) * 100),
-        tone: paid >= totalTerms ? 'is-done' : 'is-short',
-      });
-    } else if (item.dueDay) {
-      const due = new Date(today.getFullYear(), today.getMonth(), Number(item.dueDay));
-      if (due < today) due.setMonth(due.getMonth() + 1);
-      const days = Math.ceil((due - today) / DAY);
-      rows.push({
-        name: item.name,
-        note: days === 0 ? '今天到期' : `${days} 天后到期`,
-        detail: `每月 ${item.dueDay} 日 · ${money(item.monthlyPayment || item.amount)}`,
-        pct: days === 0 ? 100 : Math.max(0, Math.min(100, 100 - days * 3)),
-        tone: days <= 3 ? 'is-soon' : 'is-month',
-      });
-    }
+function repaymentRows(state, reference) {
+  const rows = [];
+  const linked = new Set();
+  for (const loan of state.loans || []) {
+    const account = state.accounts.find((row) => row.id === loan.accountID && row.kind === 'liability');
+    const original = Number(loan.principal);
+    if (account) linked.add(account.id);
+    const balance = account ? Math.max(0, currentBalanceAt(state, account.id, reference)) * rateFor(state, account.currency) : null;
+    if (balance === 0) continue;
+    const pct = balance !== null && original > 0 ? Math.max(0, Math.min(100, (original - balance) / original * 100)) : null;
+    rows.push({ title: loan.title, label: '贷款本金', amount: balance === null ? '待核对账户' : formatMoney(balance),
+      detail: balance === null ? '关联负债账户后显示余额' : `剩余本金 · 原始本金 ${formatMoney(original)}`, pct,
+      percentLabel: '本金已减少', link: '#loans?loan=' + encodeURIComponent(loan.id) });
+  }
+  for (const entry of state.commitments || []) {
+    const total = Number(entry.totalTerms || 0);
+    const used = Math.max(0, Number(entry.paidTerms || 0));
+    if (entry.kind !== 'debtService' || entry.isActive === false || linked.has(entry.liabilityAccountID) || !total || used >= total) continue;
+    rows.push({ title: entry.name, label: '周期分期', amount: `${used} / ${total} 期`,
+      detail: `已登记期数 · 剩 ${total - used} 期`, pct: used / total * 100, link: '#assets?tab=commitments' });
   }
   return rows;
 }
 
-export function progressHTML(state) {
-  const now = new Date();
-  const today = startOfDay(now);
+function bar(value, label) {
+  return `<div class="time-track" role="progressbar" aria-label="${label}" aria-valuenow="${Number(value.toFixed(2))}" aria-valuemin="0" aria-valuemax="100"><i style="width:${value}%"></i></div>`;
+}
 
-  const year = today.getFullYear();
-  const yearTotal = daysInYear(year);
-  const yearPassed = Math.floor((today - new Date(year, 0, 1)) / DAY) + 1;
-  const yearPct = Math.round((yearPassed / yearTotal) * 100);
-  const yearLeft = yearTotal - yearPassed;
+function remainingDays(value) {
+  return value ? `今天之后还有 ${value} 天` : '今天是最后一天';
+}
 
-  const month = monthState(today);
-  const monthPct = Math.round(((month.total - month.left) / month.total) * 100);
-  const week = weekState(today);
-  const weekPct = Math.round((week.passed / 7) * 100);
-  const dayPct = Math.round(((now.getHours() * 60 + now.getMinutes()) / 1440) * 100);
-
-  const holiday = nextHoliday(today);
-  const weekendIn = (6 - (today.getDay() === 0 ? 7 : today.getDay()) + 7) % 7;
-
-  const repayments = repaymentRows(state, today);
-
-  return `<section class="pg-wrap">
-    <div class="card pg-year">
-      <header><div><p class="eyebrow">${year} 年</p><h2>今年已经走过 ${yearPct}%</h2></div>
-        <span class="pg-big">${yearLeft}<small>天剩余</small></span></header>
-      ${bar(yearPct, 'is-year')}
-      <div class="pg-year-facts">
-        <span>已过 <b>${yearPassed}</b> / ${yearTotal} 天</span>
-        <span>今天是第 <b>${Math.ceil((today - new Date(year, 0, 1)) / DAY)}</b> 周</span>
-        <span>年底还剩 <b>${yearLeft}</b> 天</span>
-      </div>
+export function progressHTML(state, reference = new Date()) {
+  const date = progressSnapshot(reference);
+  const { annual, monthly, weekly, today, day, year, month, weekday, clock, holiday, weekend } = date;
+  const repayments = repaymentRows(state, reference);
+  const events = attentionEvents(state, { from: day, to: addFinanceDays(day, 6), reference });
+  const important = events.filter((event) => event.eventType !== 'statement');
+  const amount = (event) => event.amount == null ? '' : (event.certainty === 'confirmed' ? '' : '预计 ') + formatMoney(event.amount);
+  const dateLink = '#calendar?day=' + day;
+  const eventHTML = (event) => {
+    const fields = `<time datetime="${event.day}">${event.day === day ? '今天' : shortDate(event.day)}</time>
+      <span><strong>${esc(event.title)}</strong><small>${ATTENTION_TYPES[event.eventType] || '待核对'}</small></span>
+      ${amount(event) ? `<b>${amount(event)}</b>` : ''}`;
+    return event.eventType === 'hobbyCard'
+      ? `<button type="button" data-hobby-detail="${esc(event.sourceID)}" data-hobby-section="cards">${fields}</button>`
+      : `<a href="${eventRoutes[event.target] || '#notifications'}">${fields}</a>`;
+  };
+  return `<div class="time-workspace">
+    <section class="time-lead" aria-labelledby="time-year">
+      <header><div><span class="time-kicker">${shortDate(day)} · 周${weekdays[weekday]}<span data-time-clock> · ${clock} 北京时间</span></span><h2 id="time-year">${year} 年进度</h2></div><a class="time-calendar-link" href="${dateLink}">查看日历 <span aria-hidden="true">↗</span></a></header>
+      <div class="time-annual"><div><strong>${pctText(annual.pct)}<small>%</small></strong><span>全年已过去的时间</span></div>
+        <div class="time-year-left"><strong>${annual.afterToday} <small>天</small></strong><span>今天之后到年底</span></div></div>
+      ${bar(annual.pct,'年度进度')}
+      <div class="time-months" aria-label="月份刻度">${Array.from({ length: 12 }, (_, index) => `<span${index + 1 === month ? ' aria-current="date"' : ''}>${index + 1}月</span>`).join('')}</div>
+      <span class="time-year-caption">全年 ${annual.total} 天 · 今天是第 ${annual.passed + 1} 天</span>
+    </section>
+    <section class="time-periods" aria-label="月周日进度">
+      <article class="time-period"><header><h3>本月</h3><span>${month} 月 ${monthly.passed + 1} 日</span></header><strong>${pctText(monthly.pct)}<small>%</small></strong>
+        ${bar(monthly.pct,'本月进度')}<p>${remainingDays(monthly.afterToday)} · 本月 ${monthly.total} 天</p></article>
+      <article class="time-period"><header><h3>本周</h3><span>${shortDate(weekly.start)} – ${shortDate(addFinanceDays(weekly.end, -1))}</span></header><strong>${pctText(weekly.pct)}<small>%</small></strong>
+        <ol class="time-weekdays" aria-label="本周每天">${weekdays.map((label, index) => `<li${index === weekday ? ' aria-current="date"' : ''}${index < weekday ? ' class="is-past"' : ''}>${label}</li>`).join('')}</ol>
+        <p>${remainingDays(weekly.afterToday)}</p></article>
+      <article class="time-period"><header><h3>今天</h3><span>${clock}</span></header><strong>${pctText(today.pct)}<small>%</small></strong>
+        ${bar(today.pct,'今天进度')}<p>距午夜 ${Math.floor(today.remainingMinutes / 60)} 小时 ${today.remainingMinutes % 60} 分</p></article>
+    </section>
+    <div class="time-workspace-grid">
+      <section class="time-panel" aria-labelledby="time-next"><header><h2 id="time-next">接下来的日子</h2></header>
+        <div class="time-dates">
+          <article><small>周末</small><strong>${weekend.inDays ? `${weekend.inDays} 天后` : '周末进行中'}</strong><p>${shortDate(weekend.day)} · 周${weekdays[weekdayOf(weekend.day)]}</p></article>
+          <article><small>法定假期</small><strong>${holiday ? esc(holiday.name) : '暂无安排'}</strong><p>${holiday ? `${holiday.inDays ? holiday.inDays + ' 天后' : '假期进行中'} · ${shortDate(holiday.start)}${holiday.start === holiday.end ? '' : ' – ' + shortDate(holiday.end)}` : '日历尚未收录后续假期'}</p></article>
+        </div>
+        <header class="time-subhead"><h3>未来 7 天</h3><a href="#notifications">待办与提醒 ↗</a></header>
+        ${important.length ? `<ul class="time-events">${important.slice(0,5).map((event) => `<li>${eventHTML(event)}</li>`).join('')}</ul>` : '<p class="time-empty">这 7 天没有待办事项。</p>'}
+        ${important.length > 5 ? `<p class="time-more"><a href="#notifications">查看全部 ${important.length} 项 ↗</a></p>` : ''}
+      </section>
+      <section class="time-panel" aria-labelledby="time-debts"><header><h2 id="time-debts">还款与分期</h2><a href="#loans">贷款档案 ↗</a></header>
+        ${repayments.length ? `<div class="time-debts">${repayments.map((row) => `<article><a href="${esc(row.link)}"><span><small>${row.label}</small><strong>${esc(row.title)}</strong></span><b>${esc(row.amount)}</b></a>
+          ${row.pct === null ? '' : bar(row.pct, row.label + '进度')}<p>${esc(row.detail)}${row.pct === null ? '' : ` · ${row.percentLabel ? row.percentLabel + ' ' : ''}${row.pct.toFixed(1)}%`}</p></article>`).join('')}</div>` : '<p class="time-empty">没有待还的贷款本金或在途周期分期。</p>'}
+        <div class="time-debt-links"><a href="#assets?tab=commitments">周期收支 ↗</a><a href="#cards-billing?section=installments">信用卡分期 ↗</a></div>
+      </section>
     </div>
-
-    <div class="pg-grid">
-      <div class="card pg-card">
-        <small>本月</small><b>${monthPct}%</b>
-        <span>${month.total - month.left} / ${month.total} 天 · 剩 ${month.left} 天</span>
-        ${bar(monthPct)}
-      </div>
-      <div class="card pg-card">
-        <small>本周（${week.weekday}）</small><b>${weekPct}%</b>
-        <span>${week.left ? `还有 ${week.left} 天到周末` : '已经是周日'}</span>
-        ${bar(weekPct)}
-      </div>
-      <div class="card pg-card">
-        <small>今天</small><b>${dayPct}%</b>
-        <span>已过 ${Math.floor((now.getHours() * 60 + now.getMinutes()) / 60)} 小时</span>
-        ${bar(dayPct, 'is-day')}
-      </div>
-      <div class="card pg-card ${weekendIn <= 2 ? 'is-near' : ''}">
-        <small>下个周末</small><b>${weekendIn === 0 ? '本周' : weekendIn + ' 天'}</b>
-        <span>${weekendIn === 0 ? '今天就是周六' : `周六还有 ${weekendIn} 天`}</span>
-        ${bar(weekendIn === 0 ? 100 : Math.round((7 - weekendIn) / 7 * 100), 'is-weekend')}
-      </div>
-    </div>
-
-    <div class="card pg-holiday">
-      <header><h2>下一个节假日</h2></header>
-      ${holiday
-        ? `<div class="pg-holiday-body"><span class="pg-holiday-days">${holiday.days === 0 ? '今天' : holiday.days + ' 天后'}</span>
-             <div><b>${esc(holiday.name)}</b><span>${esc(holiday.date.getMonth() + 1)} 月 ${esc(holiday.date.getDate())} 日 · ${esc(holiday.label || '')}</span></div></div>
-             ${bar(Math.min(100, Math.round((90 - holiday.days) / 90 * 100)), 'is-holiday')}`
-        : `<p class="muted">未来 90 天内没有已收录的节假日安排（可在日历里打开「中国节假日」核对）。</p>`}
-    </div>
-
-    <div class="card pg-repay">
-      <header><div><h2>还款与分期</h2><p>还有多少没还完</p></div><span class="pg-count">${repayments.length} 项</span></header>
-      ${repayments.length ? repayments.map((row) => `<div class="pg-repay-row ${row.tone}">
-          <div class="pg-repay-head"><b>${esc(row.name)}</b><span>${esc(row.note)}</span></div>
-          ${bar(row.pct)}
-          <small>${esc(row.detail)}</small>
-        </div>`).join('') : '<p class="muted">没有正在还的贷款或分期。</p>'}
-    </div>
-  </section>`;
+  </div>`;
 }

@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261209.8';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261212.1';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
@@ -22,7 +22,7 @@ export const WORKSPACE_VIEWS = {
   loans: { title: "贷款档案", group: "账户与保障", description: "管理房贷、车贷等贷款的原始本金、利率和月供。剩余本金读取关联账户余额。" },
   investments: { title: "投资理财", group: "账户与保障", description: "股票、基金与理财持仓快照，看清浮动盈亏。" },
   games: {title:"游戏库",group:"兴趣与计划",description:"跨平台管理游戏收藏、实际花费与游玩进度。"},
-  hobbies: { title: "兴趣爱好", group: "兴趣与计划", description: "看清装备、课程和日常活动的开销，让兴趣投入有计划。" },
+  hobbies: { title: "兴趣爱好", group: "兴趣与计划", description: "管理兴趣档案、活动、场馆卡券与开销。" },
   movies: { title: "影视", group: "兴趣与计划", description: "看过什么、给了几分，记下每一部的观后感。" },
   books: { title: "书架", group: "兴趣与计划", description: "从想读到读完，记录阅读进度、评分与笔记。" },
   travel: { title: "旅行", group: "兴趣与计划", description: "规划目的地与行程，核对预算和实际开销。" },
@@ -36,7 +36,7 @@ export const WORKSPACE_VIEWS = {
   pets: { title: "宠物", group: "家庭事务", description: "宠物档案与日常开销，它的一生也值得一本账。" },
   donations: { title: "公益捐赠", group: "家庭事务", description: "按领域记录每一笔善意，票据齐全可依法抵税。" },
   review: { title: "回顾", group: "收支与复盘", description: "按周、月、年回看收支、生活成果与自己的记录。" },
-  network: { title: "网络拓扑", group: "资产与设备", description: "家与公司的路由器、NAS 与终端，连接关系一目了然。" },
+  network: { title: "网络拓扑", group: "资产与设备", description: "查看各区域的设备拓扑、设备清单与跨区域连接。" },
   notifications: { title: "待办与提醒", group: "日常财务", description: "查看本周、本月的还款、续费和到期事项，管理提醒计划。", navigation:"home" },
   progress: { title: "时间与进度", group: "日常财务", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  character: { title: "角色档案", group: "日常财务", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
   achievements: { title: "成就系统", group: "日常财务", description: "从账本和生活档案获得勋章，查看各系列的解锁条件与进度。", navigation: "home" },
@@ -103,7 +103,7 @@ export const SETTINGS_SUBSECTIONS = {
   appearance:["theme","device","navigation","shortcuts"],
   notifications:["browser","rhythm","channels","templates"],
   data:["storage","backup","recycle","runtime"],
-  integrations:["access","rules","bots","models","tokens","api"],
+  integrations:["access","rules","bots","models","tokens","apple","api"],
 };
 export const ACTIVITY_TABS = ["bots","entries","models","delivery","security","admin","screenshots"];
 const legacySettings={
@@ -200,7 +200,11 @@ export function workspaceRoute(hash = "", defaults = {}) {
     if(section==='installments')context.section=section;
     if(id&&id.length<=160&&!/[\p{C}]/u.test(id))context[key]=id;
   }
-  if(view==='notifications'){context.period=['week','month'].includes(input.get('period'))?input.get('period'):(defaults.notifications||'week');if(validDay(input.get('day')))context.day=input.get('day');}
+  if(view==='notifications'){
+    context.period=['week','month'].includes(input.get('period'))?input.get('period'):(defaults.notifications||'week');
+    if(validDay(input.get('day')))context.day=input.get('day');
+    if(['review','messages'].includes(input.get('tab')))context.tab=input.get('tab');
+  }
   if (["calendar", "dashboard", "logs", "income-monthly", "budget", "assets", "insights"].includes(view) && validMonth(input.get("month"))) context.month = input.get("month");
   if(view==='logs'){
     const source=input.get('source');
@@ -221,6 +225,12 @@ export function workspaceRoute(hash = "", defaults = {}) {
     if(period==='week'&&validDay(input.get('week')))context.week=input.get('week');
   }
   if (view === "calendar" && validDay(input.get("day"))) context.day = input.get("day");
+  if(view==='network'){
+    const site=input.get('site'),device=input.get('device');
+    if(site&&site.length<=200&&!/[\p{C}]/u.test(site))context.site=site;
+    if(['sites','list'].includes(input.get('mode')))context.mode=input.get('mode');
+    if(device&&device.length<=160&&!/[\p{C}]/u.test(device))context.device=device;
+  }
   const trip=input.get('trip');
   if(view==='travel'&&trip&&trip.length<=160&&!/[\p{C}]/u.test(trip))context.trip=trip;
   const loan=input.get('loan');

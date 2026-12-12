@@ -74,7 +74,7 @@ const purchase=(state,row,name,category,price)=>{
     memo:'来自钉钉购物截图'});
   const item=record.possessions.find(a=>a.id===row.id);
   item.screenshotSource=row.id;
-  return {state:record,row:{...row,status:'stored',name,category,price}};
+  return {state:record,row:{...row,status:'stored',message:'',name,category,price}};
 };
 function receipt(row,duplicate=false){
   if(row.status==='stored'){

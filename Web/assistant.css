@@ -11,8 +11,8 @@
     align-items: start;
   }
   :is(#view-assistant, #assistant-dock) .finance-assistant {
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    display: flex;
+    flex-direction: column;
     height: var(--assistant-frame-height);
     min-width: 0;
     padding: 0;
@@ -47,9 +47,20 @@
   :is(#view-assistant, #assistant-dock) .ui-icon { display: block; width: 17px; height: 17px; }
   #assistant-new { min-height: 36px; padding: 6px 11px; white-space: nowrap; }
   #assistant-new .ui-icon { width: 14px; height: 14px; }
-  .assistant-tools-jump { display: none; }
+  .assistant-tools-jump {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--assistant-border);
+    border-radius: 10px;
+    color: var(--text-soft);
+    background: var(--surface);
+  }
 
   .assistant-scroll {
+    flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
     overscroll-behavior: contain;
@@ -136,33 +147,31 @@
 
   .assistant-composer {
     display: grid;
-    gap: 5px;
-    padding: 10px clamp(15px, 2.2vw, 32px);
+    gap: 6px;
+    padding: 8px clamp(12px, 2vw, 26px) 10px;
     background: var(--glass-dense);
     border-top: 1px solid var(--assistant-border);
   }
   .assistant-composer-box {
-    display: flex;
-    align-items: end;
-    gap: 8px;
+    display: grid;
+    gap: 6px;
     width: min(100%, 820px);
     margin: auto;
-    padding: 5px;
-    border: 1px solid var(--assistant-border);
-    border-radius: 16px;
+    padding: 11px 11px 9px 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 24px;
     background: var(--surface);
-    box-shadow: var(--glass-rim);
+    box-shadow: 0 6px 22px rgb(10 20 16 / .07);
   }
   .assistant-composer-box:focus-within {
     border-color: var(--primary);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 13%, transparent);
   }
   .assistant-composer-box #assistant-input {
-    flex: 1;
     min-width: 0;
-    min-height: 39px;
-    max-height: 112px;
-    padding: 8px 9px;
+    min-height: 26px;
+    max-height: 140px;
+    padding: 2px 2px 0;
     resize: none;
     color: var(--text);
     border: 0;
@@ -173,10 +182,16 @@
     box-shadow: none;
     outline: none;
   }
-  #assistant-send { display: flex; align-items: center; justify-content: center; gap: 5px; flex: none; min-height: 39px; min-width: 69px; padding: 6px 9px; }
-  #assistant-send:disabled { opacity: .65; box-shadow: none; }
-  #assistant-send .ui-icon { width: 15px; height: 15px; }
-  #assistant-status { width: min(100%, 818px); margin: 0 auto; padding-inline: 4px; font-size: 11px; color: var(--muted); }
+  .assistant-composer-actions { display: flex; align-items: center; gap: 10px; }
+  .assistant-composer-buttons { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+  #assistant-send {
+    display: grid; place-items: center; flex: none;
+    width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0;
+    border-radius: 50%;
+  }
+  #assistant-send:disabled { opacity: .45; box-shadow: none; }
+  #assistant-send .ui-icon { width: 16px; height: 16px; }
+  #assistant-status { flex: 1; min-width: 0; width: auto; margin: 0; padding: 0; font-size: 11px; line-height: 1.4; color: var(--muted); }
 
   .assistant-thread { display: grid; gap: 16px; width: min(100%, 820px); margin: auto; }
   .assistant-user {
@@ -567,3 +582,155 @@
   }
 }
 .assistant-receipt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 12px; }
+
+/* 工作台助手：对话区铺满，工具收进抽屉，消息可复制、可停止 */
+#view-assistant .assistant-layout { grid-template-columns: minmax(0, 1fr); }
+#view-assistant .assistant-tools {
+  position: fixed;
+  z-index: 60;
+  top: 96px;
+  right: 22px;
+  display: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  width: min(308px, calc(100vw - 28px));
+  max-height: min(72dvh, 640px);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel, 14px);
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgb(10 20 16 / .18);
+}
+#view-assistant .assistant-tools.is-open { display: grid; }
+#view-assistant .assistant-tools-jump {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--assistant-border);
+  border-radius: 10px;
+  color: var(--text-soft);
+  background: var(--surface);
+}
+#view-assistant .assistant-tools-jump[aria-expanded="true"] { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); }
+
+.assistant-stop { min-height: 34px; padding: 0 12px; }
+.assistant-stopped { margin: 0; color: var(--muted); }
+
+.assistant-message-actions { display: flex; gap: 6px; margin-top: 7px; opacity: 0; transition: opacity .15s; }
+.assistant-reply:hover .assistant-message-actions,
+.assistant-reply:focus-within .assistant-message-actions { opacity: 1; }
+.assistant-action {
+  padding: 2px 8px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 10.5px;
+}
+.assistant-action:hover { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); }
+.assistant-user-actions { margin-left: 8px; opacity: 0; transition: opacity .15s; }
+.assistant-user:hover .assistant-user-actions,
+.assistant-user:focus-within .assistant-user-actions { opacity: 1; }
+.assistant-user-actions .assistant-action { padding: 1px 6px; font-size: 10px; vertical-align: baseline; }
+@media (pointer: coarse) {
+  .assistant-message-actions, .assistant-user-actions { opacity: 1; }
+}
+
+/* ChatGPT 式整页布局：无卡片外壳、助手消息不带气泡、居中 768px 对话列 */
+#view-assistant .finance-assistant {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+#view-assistant .assistant-header { border-bottom: 0; padding: 2px 2px 6px; }
+#view-assistant .assistant-scroll { padding: 8px 2px 22px; }
+#view-assistant .assistant-thread { width: min(100%, 768px); gap: 26px; }
+
+#view-assistant .assistant-user {
+  max-width: min(76%, 560px);
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-soft);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+#view-assistant .assistant-reply {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14.5px;
+  line-height: 1.75;
+}
+#view-assistant .assistant-reply:has(.assistant-report),
+#view-assistant .assistant-reply:has(.assistant-capture) { width: 100%; }
+#view-assistant .assistant-reply p { line-height: 1.75; }
+
+#view-assistant .assistant-composer { background: transparent; border-top: 0; padding: 4px 2px 16px; }
+#view-assistant .assistant-composer-box { width: min(100%, 768px); }
+#view-assistant .assistant-composer-box #assistant-input { font-size: 15px; }
+
+#view-assistant .assistant-welcome-header h3 { font-size: 30px; letter-spacing: -.02em; }
+#view-assistant .assistant-welcome-header p { font-size: 13.5px; line-height: 1.7; }
+#view-assistant .assistant-welcome-mark { width: 54px; height: 54px; border-radius: 16px; }
+#view-assistant .assistant-starters { width: min(100%, 560px); }
+
+#view-assistant .assistant-message-actions { margin-top: 9px; }
+#view-assistant .assistant-action {
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+#view-assistant .assistant-action:hover { background: var(--surface-soft); color: var(--text); }
+#view-assistant .assistant-user-actions .assistant-action { padding: 1px 7px; }
+
+/* 快捷提问更像 ChatGPT 的轻量建议项：去掉卡片阴影与厚边框 */
+#view-assistant .assistant-starters button {
+  border: 1px solid var(--line);
+  box-shadow: none;
+  background: var(--surface);
+}
+#view-assistant .assistant-starters button:hover {
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--line));
+  background: var(--primary-soft);
+}
+#view-assistant .assistant-starter-icon { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+#view-assistant .assistant-scroll { scroll-padding-block: 12px; }
+
+/* 标题行搬到顶栏后：页面里不再重复显示「工作台助手」，只留右侧按钮 */
+:is(#view-assistant, #topbar-tools, .workspace-commands) .assistant-identity { display: none; }
+#view-assistant .assistant-header,
+#topbar-tools .assistant-header,
+.workspace-commands .assistant-header {
+  justify-content: flex-end;
+  padding: 0;
+  border-bottom: 0;
+  gap: 8px;
+  min-height: 0;
+  background: none;
+}
+#topbar-tools .assistant-header { background: none; }
+#topbar-tools .assistant-header-actions { gap: 8px; }
+#topbar-tools .assistant-tools-jump { display: grid; }
+#assistant-dock .assistant-identity { display: flex; }
+#topbar-tools .assistant-header { margin-left: 4px; }
+.workspace-commands .assistant-header { margin-left: 6px; }
+.workspace-commands .assistant-header-actions { gap: 8px; }
+
+/* 助手页锁住整页滚动：只有消息列表内部滚动，输入框固定在视口底部 */
+html.is-assistant-view { overflow: hidden; overscroll-behavior: none; }
+html.is-assistant-view #workspace { padding-bottom: 0; }
+
+/* 保险：即使外层高度算偏，输入区也钉在视口底部 */
+#view-assistant .finance-assistant { overflow: visible; }
+#view-assistant .assistant-composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: linear-gradient(to top, var(--bg) 62%, color-mix(in srgb, var(--bg) 30%, transparent));
+}

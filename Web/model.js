@@ -1,16 +1,17 @@
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261209.8';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261209.8';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261209.8';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261209.8';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261209.8';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261209.8';
-import { isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261209.8';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261209.8';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261209.8';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261209.8';
-import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261209.8';
-import { usePass } from './hobby-pass.js?v=20261209.8';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261209.8';
+import {validatedTerms} from './member-terms.js?v=20261212.1';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261212.1';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261212.1';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261212.1';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261212.1';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261212.1';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261212.1';
+import { isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261212.1';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261212.1';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261212.1';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261212.1';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261212.1';
+import { usePass } from './hobby-pass.js?v=20261212.1';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261212.1';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -695,6 +696,11 @@ export function paymentAccountRemoval(state,account){
   return Object.values(records).some(references)||accounts.some(row=>row!==account&&references(row))?'archive':'delete';
 }
 
+function normalizeHobbySkills(skills) {
+  return skills.filter((row) => row && String(row.name || "").trim()).slice(0, 12)
+    .map((row) => ({ name: String(row.name).trim().slice(0, 12), level: Math.min(5, Math.max(0, Number(row.level) || 0)) }));
+}
+
 export function applyRecord(state, input) {
   const next = workingCopy(state);
   const recordType = String(input.recordType || "");
@@ -949,6 +955,22 @@ export function applyRecord(state, input) {
   } else if (recordType === "hobbyCard" || recordType === "hobbyActivity") {
     const hobby = updateHobbyProfile(next, input, id, (message) => { throw new ValidationError(message); });
     replaceOrPush(next.hobbies, hobby);
+  } else if (recordType === "hobbyStatus") {
+    const hobby = next.hobbies.find((item) => item.id === id);
+    if (!hobby) throw new ValidationError("未找到兴趣项目");
+    if (!["active", "paused", "completed"].includes(input.status)) throw new ValidationError("请选择兴趣状态");
+    replaceOrPush(next.hobbies, { ...hobby, status: input.status });
+  } else if (recordType === "hobbySkills") {
+    const hobby = next.hobbies.find((item) => item.id === id);
+    if (!hobby) throw new ValidationError("未找到兴趣项目");
+    let skills;
+    if (input.skillChange) {
+      if (!hobby.skills?.some((row) => row.name === input.skillChange.name)) throw new ValidationError("技能已变化，请刷新后重试");
+      skills = hobby.skills.map((row) => row.name === input.skillChange.name ? { ...row, level: input.skillChange.level } : row);
+    } else {
+      skills = Array.isArray(input.skills) ? input.skills : [];
+    }
+    replaceOrPush(next.hobbies, { ...hobby, skills: normalizeHobbySkills(skills) });
   } else if (recordType === "hobby") {
     const name = requiredText(input.name, "兴趣名称");
     const category = String(input.category || "其他").trim() || "其他";
@@ -986,15 +1008,7 @@ export function applyRecord(state, input) {
           note: String(row.note || '').trim().slice(0, 500),
         };
       });
-    // 技能点亮：只存名字 + 是否点亮（level 0=未点亮，>0=已点亮）。
-    // 与角色档案的子技能同形，便于两处共用一份数据，不产生两个真相。
-    const skills = (Array.isArray(input.skills) ? input.skills : (existing?.skills || []))
-      .filter((row) => row && String(row.name || '').trim())
-      .slice(0, 12)
-      .map((row) => ({
-        name: String(row.name).trim().slice(0, 12),
-        level: Math.min(5, Math.max(0, Number(row.level) || 0)),
-      }));
+    const skills = normalizeHobbySkills(Array.isArray(input.skills) ? input.skills : existing?.skills || []);
     replaceOrPush(next.hobbies, { id, name, category, goal, status, startedAt, targetDate, targetSessions, completedSessions, lastPracticedAt, passes, skills, profileType, monthlyBudget: monthlyBudget === null ? null : roundMoney(monthlyBudget), notes: String(input.notes || "").trim() });
   } else if (recordType === "hobbyDeletion") {
     if (!next.hobbies.some((item) => item.id === id)) throw new ValidationError("未找到兴趣项目");
@@ -1093,18 +1107,24 @@ export function applyRecord(state, input) {
     const previous=next.memberships.find(item=>item.id===id);
     const price = optionalNumber(input.price);
     if (price < 0) throw new ValidationError("会员价格不能小于 0");
-    const billingCycle = ["monthly", "yearly"].includes(input.billingCycle) ? input.billingCycle : "monthly";
+    const billingCycle = ["monthly", "yearly", "unknown"].includes(input.billingCycle) ? input.billingCycle : "monthly";
     const nextBillingDate = optionalISODate(input.nextBillingDate, "下次续费日");
     const renewalDate = optionalISODate(input.renewalDate, "会员到期日");
     const paymentTarget = input.paymentAccountID ? account(next, input.paymentAccountID) : null;
     if (input.paymentAccountID && (!paymentTarget || !["cash", "creditCard"].includes(paymentTarget.kind))) throw new ValidationError("扣款账户必须是现金或信用卡");
     const status = ["active", "paused", "cancelled"].includes(input.status) ? input.status : "active";
     const benefits = Array.isArray(input.benefits) ? input.benefits.map((item) => String(item).trim()).filter(Boolean) : String(input.benefits || "").split(/[、,，]/).map((item) => item.trim()).filter(Boolean);
+    const terms=input.entitlements===undefined?previous?.entitlements:validatedTerms(input.entitlements,ValidationError);
+    const acquisition=input.acquisitionPrice===undefined?previous?.acquisitionPrice:input.acquisitionPrice===''||input.acquisitionPrice===null?null:Number(input.acquisitionPrice);
+    if(acquisition!=null&&(!Number.isFinite(acquisition)||acquisition<0))throw new ValidationError("请核对会员购入金额");
     const dateOverride=previous?.purchaseCoverage&&(financeDay(renewalDate||'')!==financeDay(previous.renewalDate||'')||
       financeDay(nextBillingDate||'')!==financeDay(previous.nextBillingDate||'')||previous.billingCycle!==billingCycle);
     replaceOrPush(next.memberships, { ...previous, id, ...(groupKey?{purchaseGroupKey:groupKey}:{}),
-      ...(dateOverride?{purchaseManagedDates:false,purchaseCoverage:null,purchaseTerm:null}:{}),
-      name: requiredText(input.name, "会员名称"), provider: String(input.provider || "").trim(), category: String(input.category || "其他").trim(), plan: String(input.plan || "").trim(), price, billingCycle, nextBillingDate, renewalDate, autoRenew: input.autoRenew === true || input.autoRenew === "true", status, paymentAccountID: paymentTarget?.id, benefits, startedAt: input.startedAt || undefined, lastUsedAt: input.lastUsedAt || undefined, notes: String(input.notes || "").trim() });
+      ...(dateOverride||terms?.length?{purchaseManagedDates:false,purchaseCoverage:null,purchaseTerm:null}:{}),
+      ...(terms?{entitlements:terms}:{}),acquisitionPrice:acquisition,
+      memberAccount:String(input.memberAccount??previous?.memberAccount??'').trim().slice(0,120),level:String(input.level??previous?.level??'').trim().slice(0,50),
+      renewUnknown:input.renewUnknown===undefined?previous?.renewUnknown:input.renewUnknown===true,
+      name: requiredText(input.name, "会员名称"), provider: String(input.provider || "").trim(), category: String(input.category || "其他").trim(), plan: String(input.plan || "").trim(), price, billingCycle, nextBillingDate, renewalDate:terms?.length?optionalISODate(terms.at(-1).end,"会员到期日"):renewalDate, autoRenew: input.autoRenew === true || input.autoRenew === "true", status, paymentAccountID: paymentTarget?.id, benefits, startedAt: input.startedAt || undefined, lastUsedAt: input.lastUsedAt || undefined, notes: String(input.notes || "").trim() });
   } else if (recordType === "payrollStatement") {
     const month = String(input.month || "");
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ValidationError("请选择有效的薪资扣缴月份");
@@ -3430,7 +3450,7 @@ export function advanceOverdueMemberships(state, today = new Date()) {
   let changed = false;
   let next = state;
   (state.memberships || []).forEach((item, index) => {
-    if (item.status !== "active" || item.autoRenew !== true || !item.nextBillingDate) return;
+    if (item.status !== "active" || item.autoRenew !== true || !item.nextBillingDate || item.billingCycle==="unknown") return;
     let rolled = item.nextBillingDate;
     let guard = 0;
     while (new Date(rolled).getTime() < new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime() && guard < 60) {

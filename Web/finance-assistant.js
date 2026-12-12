@@ -1,6 +1,6 @@
-import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261209.8';
-import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261209.8';
-import { uiIcon } from './icons.js?v=20261209.8';
+import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261212.1';
+import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261212.1';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');
@@ -128,16 +128,29 @@ function replyHTML(reply,accounts,readOnly){
 export function createFinanceAssistantUI({getState,getUser,getContext,isReady,onExpired,onOpen,onRecorded,onActivity}){
   const $=selector=>document.querySelector(selector);
   const root=$('.finance-assistant'),input=$('#assistant-input'),composer=$('#assistant-form'),thread=$('#assistant-thread');
-  const scroll=$('#assistant-scroll'),status=$('#assistant-status'),send=$('#assistant-send');
+  const scroll=$('#assistant-scroll'),status=$('#assistant-status'),send=$('#assistant-send'),stop=$('#assistant-stop');
   const tools=$('#assistant-tools');
   const pageHome=root.parentElement,dock=$('#assistant-dock'),launcher=$('#assistant-launcher');
   const close=$('#assistant-close'),expand=$('#assistant-expand'),viewport=window.visualViewport;
   for(const icon of document.querySelectorAll('[data-assistant-icon]'))icon.innerHTML=uiIcon(icon.dataset.assistantIcon);
-  $('.assistant-tools-jump').addEventListener('click',()=>{
-    tools.focus({preventScroll:true});
-    tools.scrollIntoView({block:'start'});
+  // 桌面端不再常驻右栏：工具收进抽屉，对话区铺满整个视图。
+  const toolsJump=$('.assistant-tools-jump');
+  const closeTools=()=>{tools.classList.remove('is-open');toolsJump.setAttribute('aria-expanded','false');};
+  toolsJump.setAttribute('aria-expanded','false');
+  toolsJump.addEventListener('click',()=>{
+    const open=tools.classList.toggle('is-open');
+    toolsJump.setAttribute('aria-expanded',String(open));
+    if(open)tools.querySelector('button,summary,a')?.focus({preventScroll:true});
   });
-  let actor='',modelOwner='',generation=0,conversationId=uid(),active=false,pending=false,fullPage=false,dockOpen=false;
+  document.addEventListener('click',event=>{
+    if(!tools.classList.contains('is-open'))return;
+    if(event.target.closest('#assistant-tools,.assistant-tools-jump'))return;
+    closeTools();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&tools.classList.contains('is-open'))closeTools();
+  });
+  let actor='',modelOwner='',generation=0,conversationId=uid(),active=false,pending=false,fullPage=false,dockOpen=false,controller=null;
   const cloudChoices=new WeakMap();
   const showEnd=()=>{scroll.scrollTop=scroll.scrollHeight;};
   function showReply(bubble){
@@ -163,6 +176,8 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     const available=active&&Boolean(actor)&&isReady();
     input.disabled=!available;
     send.disabled=!available||pending||!input.value.trim();
+    stop.hidden=!(available&&pending);
+    stop.disabled=!available;
     status.dataset.state=!available?'unavailable':pending?'pending':'ready';
     status.textContent=!available?'连接服务器并登录后即可使用。':pending?'正在处理…':'Enter 发送 · Shift+Enter 换行';
   }
@@ -180,6 +195,46 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     $('#assistant-empty').hidden=false;
     sync();
   }
+  function fitFrame(){
+    const view=$('#view-assistant');
+    if(!view||!fullPage)return;
+    const layout=view.querySelector('.assistant-layout');
+    if(!layout)return;
+    // 这个视图锁住了整页滚动；万一带着滚动位置进来，先回到顶部，
+    // 否则 getBoundingClientRect().top 会偏小，算出的高度偏大，越滚越离谱。
+    if(window.scrollY)window.scrollTo(0,0);
+    const top=Math.round(layout.getBoundingClientRect().top);
+    const height=Math.min(Math.max(320,Math.round(window.innerHeight-top)),Math.round(window.innerHeight));
+    const next=height+'px';
+    if(view.style.getPropertyValue('--assistant-frame-height')!==next)view.style.setProperty('--assistant-frame-height',next);
+  }
+  let fitQueued=false;
+  function scheduleFit(){
+    if(fitQueued)return;
+    fitQueued=true;
+    window.requestAnimationFrame(()=>{fitQueued=false;fitFrame();});
+  }
+  window.addEventListener('resize',scheduleFit);
+  // 顶栏里的按钮组是先渲染后搬移的，高度会晚一步变化；用 ResizeObserver 收敛到最终布局。
+  if(window.ResizeObserver){
+    const watcher=new ResizeObserver(()=>scheduleFit());
+    watcher.observe(root);
+    watcher.observe(document.querySelector('#view-assistant'));
+    const commands=document.querySelector('.workspace-commands');
+    if(commands)watcher.observe(commands);
+    const bar=document.querySelector('.workspace-section-bar');
+    if(bar)watcher.observe(bar);
+    const identity=document.querySelector('.page-identity');
+    if(identity)watcher.observe(identity);
+  }
+  // 顶栏按钮的搬移是 DOM 移动，行高不变，ResizeObserver 收不到信号，只有 childList 能捕捉。
+  if(window.MutationObserver){
+    const commands=document.querySelector('.workspace-commands');
+    if(commands)new MutationObserver(()=>scheduleFit()).observe(commands,{childList:true});
+    const slot=document.querySelector('#topbar-tools');
+    if(slot)new MutationObserver(()=>scheduleFit()).observe(slot,{childList:true});
+  }
+  window.addEventListener('load',()=>scheduleFit());
   function adjustDock(){
     if(!viewport||!dockOpen)return;
     dock.style.setProperty('--assistant-keyboard', Math.max(0,window.innerHeight-viewport.height-viewport.offsetTop)+'px');
@@ -198,8 +253,13 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     close.hidden=expand.hidden=!dockOpen;
     active=fullPage||dockOpen;
     adjustDock();
+    scheduleFit();
+    // 首屏时顶栏按钮/二级栏的显隐会在随后几百毫秒内改变上方高度，
+    // 单次延迟不够稳，这里在 1.5 秒内反复校准，直到几何稳定。
+    for(const delay of [80,180,320,520,800,1200,1600])window.setTimeout(scheduleFit,delay);
     if(changed){actor=id;reset();}
     else sync();
+    if(!fullPage)closeTools();
     if(!active||!isReady())modelOwner='';
     else if(id&&modelOwner!==id){modelOwner=id;refreshModel(id);}
   }
@@ -224,8 +284,8 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
   });
   viewport?.addEventListener('resize',adjustDock);
   viewport?.addEventListener('scroll',adjustDock);
-  async function api(path,body){
-    const response=await fetch('/api/integrations/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+  async function api(path,body,signal){
+    const response=await fetch('/api/integrations/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal});
     if(response.status===401)onExpired();
     const data=await response.json();
     if(!response.ok)throw Error(data.error||'请求失败');
@@ -282,31 +342,89 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
       if(pass===generation){button.disabled=false;panel.removeAttribute('aria-busy');}
     }
   }
+  // 复制：按钮挂在消息节点上，文本按节点现取，避免复制到按钮自己的字。
+  function messageText(node){
+    if(!node)return '';
+    const clone=node.cloneNode(true);
+    clone.querySelectorAll('.assistant-message-actions,.assistant-user-actions,button,form,.assistant-analysis-panel').forEach(el=>el.remove());
+    return clone.textContent.replace(/\s+/g,' ').trim();
+  }
+  function actionButton(node,{inline=false}={}){
+    const button=document.createElement('button');
+    button.type='button';button.className='assistant-action';button.dataset.assistantCopy='';
+    button.textContent='复制';
+    if(inline){
+      const span=document.createElement('span');
+      span.className='assistant-user-actions';
+      span.append(button);
+      node.append(span);
+    }else{
+      const row=document.createElement('div');
+      row.className='assistant-message-actions';
+      row.append(button);
+      node.append(row);
+    }
+    return button;
+  }
+  function attachCopy(node,{inline=false}={}){
+    if(node&&!node.querySelector('[data-assistant-copy]'))actionButton(node,{inline});
+  }
+  async function copyMessage(button){
+    const node=button.closest('.assistant-user,.assistant-reply');
+    const text=messageText(node);
+    if(!text){status.textContent='这条消息没有可复制的文字。';return;}
+    try{
+      await navigator.clipboard.writeText(text);
+    }catch{
+      const area=document.createElement('textarea');
+      area.value=text;area.setAttribute('readonly','');area.style.position='fixed';area.style.opacity='0';
+      document.body.append(area);area.select();
+      try{document.execCommand('copy');}catch{status.textContent='当前浏览器不允许自动复制，请手动选中。';area.remove();return;}
+      area.remove();
+    }
+    const label=button.textContent;
+    button.textContent='已复制';
+    window.setTimeout(()=>{button.textContent=label;},1400);
+  }
+  function retryButton(bubble,request){
+    const retry=document.createElement('button');
+    retry.type='button';retry.className='link-button';retry.textContent='重试这条消息';
+    retry.addEventListener('click',()=>{if(!pending&&isReady())run(request,bubble);});
+    bubble.append(retry);
+    return retry;
+  }
   async function run(request,bubble){
     const pass=generation;
+    const mine=new AbortController();
+    controller=mine;
     pending=true;sync();
     bubble.innerHTML='<p class="assistant-thinking"><span aria-hidden="true"><i></i><i></i><i></i></span>正在处理你的消息…</p>';
     showEnd();
     try{
-      const reply=await api('assistant',request);
+      const reply=await api('assistant',request,mine.signal);
       if(pass===generation){
         bubble.innerHTML=replyHTML(reply,getState().accounts,getUser()?.sharedRole==='read');
+        attachCopy(bubble);
         if(reply.status==='recorded')onRecorded?.(reply.id);
         if(['recorded','pending_confirmation'].includes(reply.status))onActivity?.();
-        if(reply.status==='needs_input'&&reply.field==='model'){
-          const retry=document.createElement('button');retry.type='button';retry.className='link-button';retry.textContent='重试这条消息';
-          retry.addEventListener('click',()=>{if(!pending&&isReady())run(request,bubble);});
-          bubble.append(retry);
-        }
+        if(reply.status==='needs_input'&&reply.field==='model')retryButton(bubble,request);
       }
     }catch(error){
       if(pass!==generation)return;
-      bubble.innerHTML=`<p>${esc(error.message)}</p><button class="link-button" type="button">重试这条消息</button>`;
-      bubble.querySelector('button').addEventListener('click',()=>{if(!pending&&isReady())run(request,bubble);});
+      if(error.name==='AbortError'){
+        // 中止只停「等待」：服务端可能已经处理完，别让用户以为一定没记上。
+        bubble.innerHTML='<p class="assistant-stopped">已停止等待。若服务端已经处理完，这笔仍会出现在账本里。</p>';
+        retryButton(bubble,request);
+      }else{
+        bubble.innerHTML=`<p>${esc(error.message)}</p>`;
+        retryButton(bubble,request);
+      }
     }finally{
+      if(controller===mine)controller=null;
       if(pass===generation){pending=false;sync();if(active)showReply(bubble);}
     }
   }
+  stop.addEventListener('click',()=>{if(controller)controller.abort();});
   composer.addEventListener('submit',event=>{
     event.preventDefault();
     const text=input.value.trim();
@@ -314,7 +432,7 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     input.value='';
     fitInput();
     $('#assistant-empty').hidden=true;
-    const user=document.createElement('p');user.className='assistant-user';user.textContent=text;
+    const user=document.createElement('p');user.className='assistant-user';user.textContent=text;attachCopy(user,{inline:true});
     const bubble=document.createElement('article');bubble.className='assistant-reply';
     thread.append(user,bubble);
     const context=getContext();
@@ -356,6 +474,8 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     if(form){event.preventDefault();review(form,'confirm');}
   });
   thread.addEventListener('click',event=>{
+    const copy=event.target.closest('[data-assistant-copy]');
+    if(copy){copyMessage(copy);return;}
     if(event.target.closest('a[href^="#"]'))dismiss({focus:false});
     const cancel=event.target.closest('[data-assistant-cancel]');
     const open=event.target.closest('[data-assistant-open]');

@@ -1,4 +1,4 @@
-import {navigationDestinations,navigationMatches} from './navigation.js?v=20261209.8';
+import {navigationDestinations,navigationMatches} from './navigation.js?v=20261212.1';
 
 // The directory contains public feature metadata only, never ledger contents.
 //

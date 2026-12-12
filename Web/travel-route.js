@@ -1,4 +1,4 @@
-import { coordsOf, resolvePlace, splitPlaces } from './geo-places.js?v=20261209.8';
+import { coordsOf, resolvePlace, splitPlaces } from './geo-places.js?v=20261212.1';
 
 export const MAX_TRAVEL_STOPS=30;
 const arrows=/\s*(?:→|➜|⇒|->|➡\ufe0f?)\s*/u;

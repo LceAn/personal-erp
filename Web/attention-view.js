@@ -1,6 +1,6 @@
-import {attentionPeriod,attentionEvents,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261209.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261209.8';
-import {formatMoney} from './model.js?v=20261209.8';
+import {attentionPeriod,attentionEvents,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261212.1';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261212.1';
+import {formatMoney} from './model.js?v=20261212.1';
 
 export const ATTENTION_FILTERS=[['all','全部事项'],['money','财务事项'],['benefits','权益与出行'],['info','资料提醒']];
 const financial=new Set(['repayment','loanRepayment','payday','statement','membership','recurringIncome','recurringExpense','insurance','annualFee']);
@@ -14,7 +14,7 @@ export function attentionRangeLabel(range,reference=new Date()){
  const today=financeDay(reference),same=attentionPeriod(range.period,today).key===range.key;
  const showYear=range.start.slice(0,4)!==range.end.slice(0,4)||range.start.slice(0,4)!==today.slice(0,4);
  const dayLabel=v=>`${showYear?v.slice(0,4)+'年':''}${Number(v.slice(5,7))}月${Number(v.slice(8,10))}日`;
- return {current:same,past:range.end<today,title:same?(range.period==='week'?'本周':'本月'):range.period==='month'?`${range.start.slice(0,4)}年${Number(range.start.slice(5,7))}月`:'所选周',dates:`${dayLabel(range.start)} — ${dayLabel(range.end)}`};
+ return {current:same,past:range.end<today,title:same?(range.period==='week'?'本周':'本月'):range.period==='month'?`${range.start.slice(0,4)}年${Number(range.start.slice(5,7))}月`:'周待办',dates:`${dayLabel(range.start)} — ${dayLabel(range.end)}`};
 }
 export function attentionEventView(event,reference=new Date()){
  const today=financeDay(reference),delta=Math.round((Date.parse(event.day+'T12:00:00Z')-Date.parse(today+'T12:00:00Z'))/86400000),category=attentionCategory(event);
@@ -22,30 +22,48 @@ export function attentionEventView(event,reference=new Date()){
  const urgent=delta<0||delta<=3&&(event.direction==='out'&&known(event)&&event.amount>0&&event.certainty!=='estimated'||event.eventType==='travel');
  const tone=confirmedDebt&&delta<0?'danger':urgent&&delta>=0?'attention':'neutral';
  const timing=delta<0?(confirmedDebt?'账单已逾期':event.certainty==='unknown'?'日期已过，金额待核对':'计划日已过'):delta===0?'今天':delta===1?'明天':delta<=3?`${delta}天后`:'待安排';
- const actions={repayment:'核对还款',loanRepayment:'查看贷款档案',payday:'核对工资到账',statement:'查看账单',membership:'管理续费',recurringIncome:'核对收入',recurringExpense:'核对支出',benefit:'查看权益',insurance:'核对保单',document:'查看证件',warranty:'核对保修',medication:'查看药品',annualFee:'核对年费',travel:'查看行程'};
- const icons={repayment:'card',loanRepayment:'wallet',payday:'incoming',statement:'card',membership:'repeat',recurringIncome:'incoming',recurringExpense:'outgoing',benefit:'ticket',insurance:'shield',document:'book',warranty:'shield',medication:'pill',annualFee:'card',travel:'travel'};
+ const actions={repayment:'核对还款',loanRepayment:'登记本期还款',payday:'核对工资到账',statement:'查看账单',membership:'管理续费',hobbyCard:'查看卡券',recurringIncome:'登记本期收入',recurringExpense:'登记本期支出',benefit:'查看权益',insurance:'核对保单',document:'查看证件',warranty:'核对保修',medication:'查看药品',annualFee:'核对年费',travel:'查看行程'};
+ const icons={repayment:'card',loanRepayment:'wallet',payday:'incoming',statement:'card',membership:'repeat',hobbyCard:'ticket',recurringIncome:'incoming',recurringExpense:'outgoing',benefit:'ticket',insurance:'shield',document:'book',warranty:'shield',medication:'pill',annualFee:'card',travel:'travel'};
  let value='',valueLabel='',note=event.note||'';
- if(known(event)){value=formatMoney(event.amount);valueLabel=event.certainty==='estimated'?'预计金额':event.direction==='in'?'预计收入':'待核对金额';}
+ if(known(event)){
+   value=formatMoney(event.amount);
+   valueLabel=event.certainty==='confirmed'?'已知金额':event.direction==='in'?'预计收入':event.certainty==='estimated'?'估算金额':'计划金额';
+ }
  else if(event.remaining!==undefined){value=event.remaining+' 次';valueLabel='已录入剩余';note=String(event.note).includes('重置')?'本周期结束后重置，按实际需要使用':'权益将到期，结合真实计划按需使用';}
  else if(event.eventType==='payday'){value='预定发薪日';valueLabel='按实际流水核对';}
  else if(event.eventType==='repayment'){value='待出账';valueLabel='金额尚未确认';}
  else if(event.eventType==='annualFee'){value='待核验';valueLabel='以减免条件为准';}
  else if(event.eventType==='travel'){value='待预约';valueLabel='已加入出行清单';note=event.dueAt?'预约截止 '+attentionTime(event.dueAt)+'，尚未确认预约':'出行当天核对权益资料，尚未确认实际使用';}
+ else if(event.eventType==='hobbyCard'){value='有效期截止';valueLabel='';}
  else if(event.eventType==='membership'){value='按需续费';valueLabel='当前有效期将结束';}
  else{value='日期提醒';valueLabel='查看资料安排';}
  return {event,category,delta,urgent,tone,timing,value,valueLabel,note,action:actions[event.eventType]||'查看详情',icon:icons[event.eventType]||'calendar'};
 }
-export function attentionBoardView(snapshot,filter='all',reference=new Date()){
- const range=attentionRangeLabel(snapshot.range,reference),rows=snapshot.events.map(e=>attentionEventView(e,reference));
- const counts=Object.fromEntries(ATTENTION_FILTERS.map(([id])=>[id,id==='all'?rows.length:rows.filter(r=>r.category===id).length]));
- const visible=filter==='all'?rows:rows.filter(r=>r.category===filter),groups=[];
- if(range.past){if(visible.length)groups.push({id:'past',title:'所选周期的档案安排',note:'按当前资料核对，不代表当时的结算结果',rows:visible});}
- else{
-  const definitions=[['priority','优先核对','日期已过或即将需要准备'],['soon','临近关注','未来3天内的其他安排'],['later','之后安排','提前了解，按需处理']];
-  for(const [id,title,note] of definitions){const grouped=visible.filter(r=>(r.urgent?'priority':r.delta<=3?'soon':'later')===id).sort((a,b)=>(a.tone==='danger'?0:a.category==='money'&&a.event.direction==='out'?1:2)-(b.tone==='danger'?0:b.category==='money'&&b.event.direction==='out'?1:2)||a.event.day.localeCompare(b.event.day));if(grouped.length)groups.push({id,title,note,rows:grouped});}
- }
- const knownOut=rows.filter(r=>r.event.direction==='out'&&known(r.event)&&r.event.certainty!=='estimated'),unknownOut=rows.filter(r=>r.event.direction==='out'&&!known(r.event)),estimates=rows.filter(r=>r.event.direction==='out'&&r.event.certainty==='estimated');
- return {range,rows,groups,counts,visibleCount:visible.length,priorityCount:rows.filter(r=>r.urgent).length,unknownCount:unknownOut.length,moneyValue:!knownOut.length&&unknownOut.length?'待确认':formatMoney(snapshot.knownAmount),moneyNote:unknownOut.length?`${unknownOut.length} 项金额待确认${knownOut.length?'，未计入上方合计':''}`:estimates.length?`${estimates.length} 项未来估算未计入`:'仅合计已知待缴与待还金额',travelCount:rows.filter(r=>r.event.eventType==='travel').length};
+export function attentionBoardView(snapshot,filter='all',reference=new Date(),focusedDay=''){
+ const range=attentionRangeLabel(snapshot.range,reference);
+ const rows=snapshot.events.map(event=>attentionEventView(event,reference));
+ const scoped=focusedDay?rows.filter(row=>row.event.day===focusedDay):rows;
+ const counts=Object.fromEntries(ATTENTION_FILTERS.map(([id])=>[id,id==='all'?scoped.length:scoped.filter(row=>row.category===id).length]));
+ const visible=filter==='all'?scoped:scoped.filter(row=>row.category===filter);
+ const definitions=range.past
+  ? [['past','档案安排',()=>true]]
+  : [['overdue','日期已过',row=>row.delta<0],['today','今天',row=>row.delta===0],
+     ['soon','未来三天',row=>row.delta>0&&row.delta<=3],['later','之后安排',row=>row.delta>3]];
+ const groups=definitions.map(([id,title,matches])=>({
+   id,title,rows:visible.filter(matches).sort((a,b)=>id==='overdue'
+     ? Number(b.tone==='danger')-Number(a.tone==='danger')||b.event.day.localeCompare(a.event.day)
+     : a.event.day.localeCompare(b.event.day)||Number(b.urgent)-Number(a.urgent)),
+ })).filter(group=>group.rows.length);
+ const out=rows.filter(row=>row.event.direction==='out');
+ const confirmed=out.filter(row=>known(row.event)&&row.event.certainty==='confirmed');
+ const planned=out.filter(row=>known(row.event)&&row.event.certainty!=='confirmed');
+ const unknownCount=out.filter(row=>!known(row.event)).length;
+ const total=list=>list.reduce((amount,row)=>amount+row.event.amount,0);
+ return {range,rows,groups,counts,visibleCount:visible.length,
+   todayCount:rows.filter(row=>row.delta===0).length,overdueCount:range.past?0:rows.filter(row=>row.delta<0).length,
+   unknownCount,moneyValue:!confirmed.length&&unknownCount&&!planned.length?'待确认':formatMoney(total(confirmed)),
+   confirmedCount:confirmed.length,plannedCount:planned.length,plannedValue:planned.length?formatMoney(total(planned)):'',
+ };
 }
 export function safeAttentionPolicy(value,reference=new Date()){
  try{return {policy:normalizeAttentionPolicy(value||{},reference),invalid:false};}

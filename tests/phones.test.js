@@ -108,3 +108,16 @@ test('phone plan rejects rebinding a number already covered by another plan',()=
   const s={...base(),phones:[{id:'a',planID:'plan',number:'12345678'}],phonePlans:[{id:'plan',title:'原套餐'}]};
   assert.throws(()=>applyRecord(s,{recordType:'phonePlan',title:'新套餐',memberIDs:['a']}),/已绑定其他套餐/);
 });
+
+test('carrier hints respect country and dialing prefix and remain secondary to an entered carrier',async()=>{
+  const {inferCarrier}=await import('../Web/phone-carrier.js');
+  assert.equal(inferCarrier('13800000000','中国'),'中国移动');
+  assert.equal(inferCarrier('0086 192 0000 0000'),'中国广电');
+  assert.equal(inferCarrier('13800000000','美国'),'');
+  assert.equal(inferCarrier('+1 380 000 0000'),'');
+  assert.equal(inferCarrier('+852 5555 0000'),'');
+  const s={phones:[{id:'fixture',number:'13800000000',country:'中国',status:'active',carrier:'已登记网络'}]};
+  const readonly=phonesHTML(s,'all','',{writable:false});
+  assert.match(readonly,/已登记网络/);
+  assert.doesNotMatch(readonly,/data-life-edit="phone"|号段推测/);
+});

@@ -1,5 +1,5 @@
-import { financeDay } from './recurrence.js?v=20261209.8';
-import { workspaceHash } from './workspace.js?v=20261209.8';
+import { financeDay } from './recurrence.js?v=20261212.1';
+import { workspaceHash } from './workspace.js?v=20261212.1';
 
 export const STATEMENT_SOURCES = Object.freeze({ wechat: '微信支付', alipay: '支付宝' });
 

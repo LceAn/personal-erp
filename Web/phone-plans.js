@@ -1,4 +1,4 @@
-import {inferCarrier} from './phone-carrier.js?v=20261209.8';
+import {inferCarrier} from './phone-carrier.js?v=20261212.1';
 
 export const PHONE_CYCLES={monthly:'月付',quarterly:'季付',yearly:'年付',once:'一次性'};
 export const PHONE_PERIODS={monthly:'月',quarterly:'季',yearly:'年',once:'次'};
@@ -24,7 +24,7 @@ export function phonePlanRows(state){
     const id=phonePlanID(row);
     if(!id)continue;
     if(!plans.has(id)&&id===legacyPlanID(row)){
-      plans.set(id,{id,title:String(row.planGroup).trim(),carrier:row.carrier||inferCarrier(row.number),billingAmount:0,billingCycle:'monthly',billingCurrency:'CNY',members:[]});
+      plans.set(id,{id,title:String(row.planGroup).trim(),carrier:row.carrier||inferCarrier(row.number, row.country),billingAmount:0,billingCycle:'monthly',billingCurrency:'CNY',members:[]});
     }
     const plan=plans.get(id);
     if(!plan)continue;

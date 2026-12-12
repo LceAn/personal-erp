@@ -1,8 +1,8 @@
-import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261209.8';
-import {normalizeTripContext} from './attention-rules.js?v=20261209.8';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261209.8';
-import {normalizeTravelStops} from './travel-route.js?v=20261209.8';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261209.8';
+import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261212.1';
+import {normalizeTripContext} from './attention-rules.js?v=20261212.1';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261212.1';
+import {normalizeTravelStops} from './travel-route.js?v=20261212.1';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261212.1';
 // Additive personal-life records. These mutations never create financial entries.
 export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };
@@ -36,9 +36,9 @@ export const NETWORK_LINKS = { ethernet:'网线', fiber:'光纤', wifi:'无线',
 // 虚拟资产：没有实体、绑定账号、残值衰减快的数字资产。
 // 与实物物品（possessions）分开记账——物品看型号与成色，虚拟资产看授权方式与到期。
 export const DIGITAL_KINDS = { software:'软件授权', game:'游戏', cloud:'云服务', domain:'域名 / 证书', storage:'网盘空间', course:'课程', ebook:'电子书', account:'账号权益', credit:'余额 / 额度', other:'其他' };
-export const DIGITAL_BILLING = { perpetual:'买断永久', subscription:'订阅续费', prepaid:'预付余额', gifted:'赠送 / 免费' };
+export const DIGITAL_BILLING = { perpetual:'买断永久', subscription:'订阅续费', prepaid:'预付余额', unknown:'授权期限待核对', gifted:'赠送 / 免费' };
 export const DIGITAL_STATUS = { active:'在用', idle:'闲置', expired:'已失效', transferred:'已转让' };
-export const NETWORK_STATUS = { online:'在线', offline:'离线', retired:'退役' };
+export const NETWORK_STATUS = { unknown:'未标记', online:'在线', offline:'离线', retired:'退役' };
 // 环境（家 / 公司 / 老家 / 机房）是一等概念：一台设备属于一个环境，拓扑按环境分开画。
 // 设备的 location 仍存环境名而不是 id——旧账本没有环境档案时也不会失效，
 // 环境档案只是把「名字 + 网段 + 地址」补齐，名字本身仍可现场输入。
@@ -274,24 +274,33 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
   } else if(type==='networkDevice') {
     const kind=text('kind')||'other';if(!Object.hasOwn(NETWORK_KINDS,kind))fail('请选择设备类型');
     const linkType=text('linkType')||'ethernet';if(!Object.hasOwn(NETWORK_LINKS,linkType))fail('请选择连接方式');
-    const status=text('status')||'online';if(!Object.hasOwn(NETWORK_STATUS,status))fail('请选择设备状态');
-    const ip=text('ip',64);const IPV4=/^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;const HOST=/^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/;if(ip){const dotted=/^\d{1,3}(\.\d{1,3}){3}$/.test(ip);if(dotted?!IPV4.test(ip):!HOST.test(ip))fail('IP 或主机名格式不正确');}
+    const status=text('status')||'unknown';if(!Object.hasOwn(NETWORK_STATUS,status))fail('请选择设备状态');
+    const ip=text('ip',64);
+    if(ip&&!validNetworkAddress(ip))fail('请输入有效的 IPv4、IPv6 或主机名');
     const mac=text('mac',32).toUpperCase();if(mac&&!/^([0-9A-F]{2}[:-]){5}[0-9A-F]{2}$/.test(mac))fail('MAC 格式如 AA:BB:CC:DD:EE:FF');
     const parentID=text('parentID',80);
-    if(parentID){
-      if(!next.networkDevices.some(r=>r.id===parentID))fail('上级设备不存在');
-      // 沿上级链上溯，防止把自己接成祖先形成环。
-      let cursor=parentID,steps=0;
-      while(cursor&&steps++<200){if(cursor===id)fail('连接关系不能成环');cursor=next.networkDevices.find(r=>r.id===cursor)?.parentID||'';}
+    if(parentID&&parentID!==current?.parentID){
+      const parent=next.networkDevices.find(row=>row.id===parentID);
+      if(!parent)fail('上级设备不存在');
+      if(parent.status==='retired')fail('请选择在用的上级设备');
+      if(!networkParentCandidates(next,id).some(row=>row.id===parentID))fail('连接关系不能成环');
     }
-    save({id,title:title(),kind,vendor:text('vendor',60),model:text('model',80),ip,mac,location:text('location',40)||'家',parentID,linkType,status,notes:text('notes',6000)});
+    const regionNames=networkSiteNames(next);
+    const inferred=current ? networkLocation(current) : regionNames.length===1 ? regionNames[0] : '';
+    const location=text('location',200) || inferred || (!regionNames.length?'家':'');
+    if(!location)fail('请选择设备所属区域');
+    save({id,title:title(),kind,vendor:text('vendor',60),model:text('model',80),ip,mac,location,parentID,linkType,status,notes:text('notes',6000)});
   } else if(type==='networkSite') {
     // 环境档案：一个环境一条（家 / 公司 / 老家 / 机房）。设备的 location 存的是环境名，
     // 所以同名即同一环境；重名会让拓扑分组二义，这里直接拒绝。
     const kind=text('kind')||'home';if(!Object.hasOwn(NETWORK_SITE_KINDS,kind))fail('请选择环境类型');
     const name=title();
-    if(next[collection].some(r=>r.id!==id&&String(r.name||'').trim()===name))fail('已经有同名环境了');
-    // title 与 name 同时写：表单按 title 回填（与其他 life 记录一致），视图按 name 分组。
+    if(next[collection].some(r=>r.id!==id&&String(r.name||r.title||'').trim()===name))fail('已经有同名区域了');
+    const previousName=current&&String(current.name||current.title||'').trim();
+    if(previousName&&previousName!==name){
+      if(next.networkDevices.some(device=>networkLocation(device)===name))fail('已经有设备使用此区域名，请换一个名称');
+      next.networkDevices=next.networkDevices.map(device=>networkLocation(device)===previousName?{...device,location:name}:device);
+    }
     save({id,title:name,name,kind,network:text('network',64),address:text('address',200),notes:text('notes',6000)});
   } else if(type==='digitalAsset') {
     // 虚拟资产：买断的软件/游戏/永久空间有残值，订阅只算年化成本，预付余额按余额算。
@@ -411,6 +420,41 @@ export function medicationSnapshot(state, reference = new Date()) {
 
 // ── 网络拓扑：把 parentID 森林布局成 SVG 坐标（纯函数，供视图与测试共用） ──
 // 叶子按序占位，父节点横向居中于子节点上方；孤岛（无上级的非出口设备）单独一排。
+export const networkLocation = (device) => String(device.location || '').trim() || '家';
+
+function validNetworkAddress(address) {
+  if (address.includes(':')) {
+    const ip=address.replace(/^\[|\]$/g,'');
+    if(!/^[\da-f:.]+$/i.test(ip))return false;
+    try { return Boolean(new URL('http://['+ip+']/').hostname); }
+    catch { return false; }
+  }
+  if (/^\d+(\.\d+){3}$/.test(address)) {
+    return address.split('.').every((part)=>/^(0|[1-9]\d{0,2})$/.test(part)&&Number(part)<=255);
+  }
+  return /^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)*[a-z\d](?:[a-z\d-]*[a-z\d])?$/i.test(address);
+}
+
+export function networkParentCandidates(state,id) {
+  const devices=state.networkDevices||[];
+  if(!id)return devices.filter(row=>row.status!=='retired');
+  const children=new Map();
+  for(const row of devices){
+    if(!children.has(row.parentID))children.set(row.parentID,[]);
+    children.get(row.parentID).push(row.id);
+  }
+  const blocked=new Set([id]);
+  const pending=[id];
+  while(pending.length){
+    for(const child of children.get(pending.pop())||[]){
+      if(blocked.has(child))continue;
+      blocked.add(child);
+      pending.push(child);
+    }
+  }
+  return devices.filter(row=>row.status!=='retired'&&!blocked.has(row.id));
+}
+
 /**
  * 拓扑布局：根居中、子树分列左右。
  *
@@ -423,16 +467,27 @@ export function medicationSnapshot(state, reference = new Date()) {
 export function networkGraph(state) {
   const devices=(state.networkDevices||[]).filter(r=>r.status!=='retired');
   const byID=new Map(devices.map(d=>[d.id,d]));
-  const childrenOf=new Map();
-  const childSet=new Set();
-  for(const d of devices){
-    if(d.parentID&&byID.has(d.parentID)&&d.parentID!==d.id){
-      const list=childrenOf.get(d.parentID)||[];
-      list.push(d);childSet.add(d.id);childrenOf.set(d.parentID,list);
+  const parentOf=new Map(devices.filter(row=>row.parentID&&byID.has(row.parentID)&&row.parentID!==row.id).map(row=>[row.id,row.parentID]));
+  // Split a cycle in legacy imports for display only. The stored connections remain available for repair.
+  const checked=new Set();
+  for(const device of devices){
+    const path=new Set();
+    let cursor=device.id;
+    while(cursor&&!checked.has(cursor)){
+      if(path.has(cursor)){parentOf.delete(cursor);break;}
+      path.add(cursor);
+      cursor=parentOf.get(cursor);
     }
+    for(const id of path)checked.add(id);
+  }
+  const childrenOf=new Map();
+  for(const [id,parent] of parentOf){
+    const list=childrenOf.get(parent)||[];
+    list.push(byID.get(id));
+    childrenOf.set(parent,list);
   }
   const sortKids=list=>list.slice().sort((a,b)=>(a.kind==='internet'?0:1)-(b.kind==='internet'?0:1)||String(a.title||'').localeCompare(String(b.title||''),'zh'));
-  const roots=devices.filter(d=>!childSet.has(d.id)).sort((a,b)=>(a.kind==='internet'?0:1)-(b.kind==='internet'?0:1)||String(a.title||'').localeCompare(String(b.title||''),'zh'));
+  const roots=devices.filter(d=>!parentOf.has(d.id)).sort((a,b)=>(a.kind==='internet'?0:1)-(b.kind==='internet'?0:1)||String(a.title||'').localeCompare(String(b.title||''),'zh'));
 
   // 节点是「图标圆 + 名称 + IP」的竖排单元（不是三行小字的卡片）：
   // 宽 130 让两列设备收得紧，画布两侧留白，不会贴着卡片边。
@@ -513,14 +568,12 @@ export function networkGraph(state) {
     cursorY+=blockHeight+BLOCK_GAP;
   }
 
-  for(const d of devices){
-    if(d.parentID&&byID.has(d.parentID)&&d.parentID!==d.id){
-      const from=nodes.find(n=>n.device.id===d.parentID),to=nodes.find(n=>n.device.id===d.id);
-      if(from&&to)edges.push({from,to,linkType:d.linkType||'ethernet'});
-    }
+  const nodeByID=new Map(nodes.map(row=>[row.device.id,row]));
+  for(const [id,parent] of parentOf){
+    const from=nodeByID.get(parent),to=nodeByID.get(id);
+    if(from&&to)edges.push({from,to,linkType:to.device.linkType||'ethernet'});
   }
-
-  const locations=[...new Set(devices.map(d=>d.location||'家'))];
+  const locations=[...new Set(devices.map(networkLocation))];
   return {
     nodes,edges,width,height:Math.max(cursorY-BLOCK_GAP+PAD,NODE_H+PAD*2),
     nodeSize:{width:NODE_W,height:NODE_H},
@@ -530,16 +583,14 @@ export function networkGraph(state) {
 }
 
 export function networkSiteNames(state) {
-  const fromSites = (state?.networkSites || []).map((site) => String(site.name || '').trim()).filter(Boolean);
-  const fromDevices = (state?.networkDevices || [])
-    .filter((device) => device.status !== 'retired')
-    .map((device) => String(device.location || '').trim() || '家');
+  const fromSites = (state?.networkSites || []).map((site) => String(site.name || site.title || '').trim()).filter(Boolean);
+  const fromDevices = (state?.networkDevices || []).map(networkLocation);
   return [...new Set([...fromSites, ...fromDevices])];
 }
 
 /** 某个环境下的设备数与在线数，给筛选 chips 与分组标题用。 */
 export function networkSiteSummary(state, name) {
-  const devices = (state?.networkDevices || []).filter((d) => d.status !== 'retired' && String(d.location || '家') === name);
+  const devices = (state?.networkDevices || []).filter((d) => d.status !== 'retired' && networkLocation(d) === name);
   return { total: devices.length, online: devices.filter((d) => d.status === 'online').length };
 }
 

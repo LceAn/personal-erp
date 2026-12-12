@@ -1,4 +1,4 @@
-import { DEFAULT_EXCHANGE_RATES, SCHEMA_VERSION, isValidState, upgradeState } from './model.js?v=20261209.8';
+import { DEFAULT_EXCHANGE_RATES, SCHEMA_VERSION, isValidState, upgradeState } from './model.js?v=20261212.1';
 
 // A missing cache is never evidence that a user owns the demo ledger.
 export function blankLedger() {

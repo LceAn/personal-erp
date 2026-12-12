@@ -1108,8 +1108,28 @@ test('rules skip both models, validated primary skips fallback, invalid amount e
  assert.equal(second.preview.amount,56);
  assert.match(second.preview.model,/备用/);
  assert.deepEqual(attempts.map(row=>row.model),[primary,primary,fallback]);
- assert.equal(attempts.at(-1).keepAlive,0);
+ // 备用模型保持常驻：卸载会让下一次调用付出几十秒的冷启动。
+ assert.equal(attempts.at(-1).keepAlive,'5m');
  assert.equal((await c.api('/api/integrations/model-history?stage=fallback')).data.items[0].model,fallback);
+});
+
+test('product codes inside a sentence do not count as a second amount',async()=>{
+ const {structuredChatInterpreter}=await import('../server/chat-ollama.js');
+ const now=new Date('2026-12-11T12:00:00+08:00');
+ const answer=(patch)=>({verdict:'single',kind:'expense',merchant:'拼多多',purchaseKind:'none',purchaseName:'',dateText:'',accountText:'微信余额',...patch});
+ const cases=[
+  ['拼多多买了个HiFi双头3.5MM音频线，使用微信余额花费17.12元。',answer({title:'HiFi双头3.5MM音频线',amountText:'17.12元',category:'数码'}),17.12],
+  ['买了个UV-K5对讲机花了168元，用的微信余额',answer({title:'UV-K5对讲机',amountText:'168元',category:'数码'}),168],
+ ];
+ for(const [text,fields,amount] of cases){
+  const parsed=await structuredChatInterpreter(async()=>fields)(text,now,{allowAccountReview:true});
+  assert.equal(parsed.ok,true,text);
+  assert.equal(parsed.draft.amount,amount,text);
+ }
+ // 真正多出来的金额仍然要被拦下
+ const conflict=await structuredChatInterpreter(async()=>answer({title:'咖啡',amountText:'39元',category:'餐饮'}))('咖啡39元，顺带买了本书45元，用的微信余额',now,{allowAccountReview:true});
+ assert.equal(conflict.ok,false);
+ assert.equal(conflict.field,'amount');
 });
 
 test('DingTalk screenshot saves one pending purchase, archives original privately and permits removing only the photo',async t=>{
@@ -1119,7 +1139,7 @@ test('DingTalk screenshot saves one pending purchase, archives original privatel
  const c=await context(t,{model:'fixture-primary:7b',chatFetch:async(url,options)=>{
   const request=JSON.parse(options.body);
   assert.equal(request.model,model);
-  assert.equal(request.keep_alive,0);
+  assert.equal(request.keep_alive,'5m');
   assert.equal(request.think,false);
   assert.ok(request.messages.at(-1).images[0].startsWith('iVBORw'));
   calls++;
@@ -1160,4 +1180,57 @@ test('DingTalk screenshot saves one pending purchase, archives original privatel
  assert.equal((await c.api(path,{method:'DELETE'})).status,200);
  assert.equal((await fetch(c.base+path,{headers:{cookie:c.cookie}})).status,404);
  assert.ok((await c.api('/api/state')).data.possessions.some(row=>row.id===item.id));
+});
+
+test('business grants share capabilities, receipts and lifecycle across HTTP and MCP',async t=>{
+ const c=await context(t);
+ const issue=async scope=>{
+   const res=await c.api('/api/integrations/tokens',{method:'POST',body:{channel:'api',scope,name:'合成客户端'}});
+   assert.equal(res.status,201);return res.data;
+ };
+ const api=(token,path,method='GET',body)=>c.api(path,{method,headers:{cookie:'',authorization:'Bearer '+token},body});
+ const tools=(token,method,params)=>api(token,'/mcp','POST',{jsonrpc:'2.0',id:1,method,params});
+ const call=async(token,name,args)=>{
+   const {data}=await tools(token,'tools/call',{name,arguments:args});
+   assert.ok(!data.error && !data.result.isError,data.result?.content?.[0]?.text);
+   return JSON.parse(data.result.content[0].text);
+ };
+ const {token:reader}=await issue('read'),{token:writer}=await issue('api-write'),owner=await issue('api-manage');
+ const root='/api/v1/records/',catalog='/api/v1/catalog';
+ const book={id:'shared-book',title:'测试书目',status:'planned'};
+ assert.equal((await api(reader,root+'books','POST',book)).status,403);
+ assert.equal((await api(c.token.token,catalog)).status,403);
+ assert.equal((await api(writer,root+'books','POST',book)).status,201);
+ assert.equal((await call(reader,'get_business_record',{resource:'books',id:book.id})).item.title,book.title);
+ const scoped=await call(writer,'get_business_catalog',{resource:'books'});
+ assert.deepEqual(scoped.domains[0].resources[0].allowed,['read','save']);
+ assert.equal((await api(writer,root+'books/'+book.id+'/archive','POST')).status,403);
+ assert.equal((await call(owner.token,'manage_business_record',{resource:'books',id:book.id,action:'archive'})).item.status,'archived');
+ assert.equal((await api(owner.token,root+'books/'+book.id+'/restore','POST')).data.item.status,'planned');
+ const log={id:'test-unified-expense',kind:'expense',amount:5,accountID:c.accountID,title:'合成消费'};
+ assert.equal((await call(writer,'save_business_record',{resource:'transactions',data:log})).item.id,log.id);
+ assert.equal((await api(writer,root+'transactions','POST',log)).data.duplicate,true);
+ assert.equal((await api(writer,root+'transactions','POST',{...log,amount:7})).status,409);
+ assert.equal((await api(writer,root+'transactions/'+log.id,'PATCH',{title:'更正标题'})).status,200);
+ assert.equal((await api(writer,root+'transactions/'+log.id,'DELETE')).status,403);
+ assert.equal((await tools(writer,'tools/call',{name:'manage_business_record',arguments:{resource:'transactions',action:'delete',id:log.id}})).data.error.code,-32602);
+ assert.equal((await call(owner.token,'manage_business_record',{resource:'transactions',action:'delete',id:log.id})).deleted,true);
+ assert.equal((await api(reader,root+'transactions/'+log.id)).status,404);
+ assert.equal((await api(writer,root+'budgets','POST',{id:'client-budget',month:'2026-10',totalBudget:200})).data.item.id,'budget-2026-10');
+ const fromRest=(await api(owner.token,catalog)).data;
+ assert.equal(fromRest.domains.flatMap(domain=>domain.resources).length,42);
+ assert.equal(fromRest.commands.length,15);
+ assert.equal((await api(writer,root+'financial-goal','POST',{id:'current',netWorth:100000})).data.item.netWorth,100000);
+ assert.equal((await call(reader,'get_business_record',{resource:'financial-goal',id:'current'})).item.netWorth,100000);
+ assert.ok(Array.isArray((await api(reader,root+'monthly-confirmations')).data.items));
+ assert.equal((await tools(reader,'tools/call',{name:'get_business_record',arguments:{resource:'books',id:''}})).data.result.isError,true);
+ const fromMcp=(await tools(owner.token,'tools/list')).data.result.tools;
+ assert.deepEqual(fromRest.mcpTools,fromMcp);
+ assert.equal((await c.api('/api/integrations/tokens/'+owner.id,{method:'DELETE'})).status,200);
+ assert.equal((await api(owner.token,catalog)).status,401);
+ assert.equal((await tools(owner.token,'tools/list')).status,401);
+ const user=c.server.runtime.users.find(row=>row.id===c.user.id);user.sharedRole='read';
+ assert.equal((await api(writer,catalog)).status,403);
+ assert.equal((await api(reader,catalog)).status,200);
+ assert.equal((await c.api('/api/integrations/tokens',{method:'POST',body:{scope:'api-manage',channel:'api'}})).status,403);
 });

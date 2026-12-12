@@ -1,5 +1,5 @@
-import { achievementReport, ACHIEVEMENT_CATEGORIES, TIERS } from './achievements.js?v=20261209.8';
-import { uiIcon } from './icons.js?v=20261209.8';
+import { achievementReport, ACHIEVEMENT_CATEGORIES, TIERS } from './achievements.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261212.1';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fmt = (value) => Number(value || 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 });

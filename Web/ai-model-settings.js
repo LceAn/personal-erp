@@ -30,11 +30,11 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
   const saveProfile=$('#ai-model-save-profile'),remove=$('#ai-model-remove'),find=$('#ai-find-local');
   const grid=$('#ai-provider-grid'),testResult=$('#ai-test-result'),chips=$('#ai-local-chips'),datalist=$('#ai-local-models');
   const backupForm=$('#ai-fallback-form'),backupModel=$('#ai-fallback-model'),backupStatus=$('#ai-fallback-status');
-  const backupEnabled=$('#ai-fallback-enabled'),backupVision=$('#ai-fallback-vision');
+  const backupEnabled=$('#ai-fallback-enabled'),backupVision=$('#ai-fallback-vision'),backupVisionModel=$('#ai-fallback-vision-model');
   let visible=false,owner='',revision=0,settings=null,busy=false;
   function showBackup(row){
     backupForm.hidden=false;
-    backupModel.value=row?.model||'';backupEnabled.checked=row?.enabled===true;backupVision.checked=row?.vision===true;
+    backupModel.value=row?.model||'';backupEnabled.checked=row?.enabled===true;backupVision.checked=row?.vision===true;backupVisionModel.value=row?.visionModel||'';
   }
   const current=()=>settings?.providers.find(option=>option.id===provider.value);
   const profile=()=>settings?.profiles[provider.value];
@@ -185,7 +185,7 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
     const check=revision,button=event.submitter;
     button.disabled=true;backupStatus.textContent='正在保存…';
     try{
-      const data=await request('/fallback','PUT',{model:backupModel.value,enabled:backupEnabled.checked,vision:backupVision.checked});
+      const data=await request('/fallback','PUT',{model:backupModel.value,enabled:backupEnabled.checked,vision:backupVision.checked,visionModel:backupVisionModel.value});
       if(check!==revision)return;
       showBackup(data.fallback);backupStatus.textContent='已保存。';
     }catch(error){if(check===revision)backupStatus.textContent=error.message;}

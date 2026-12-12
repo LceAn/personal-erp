@@ -3,8 +3,8 @@
 //   1) 只奖"持续做对的事"，不奖"数字大小"（规模类只用台阶，避免攀比）；
 //   2) 每项都能一句话解释清楚"为什么值得"；
 //   3) 失败不惩罚，没达成的就是目标，进度条只做提示。
-import { financeDay } from './recurrence.js?v=20261209.8';
-import { monthlyStats, roundMoney, totals } from './model.js?v=20261209.8';
+import { financeDay } from './recurrence.js?v=20261212.1';
+import { monthlyStats, roundMoney, totals } from './model.js?v=20261212.1';
 
 const DAY = 86400000;
 const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);

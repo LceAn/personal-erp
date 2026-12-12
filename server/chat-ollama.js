@@ -52,6 +52,8 @@ const datePattern=new RegExp(QUICK_DATE_SOURCE,'gu');
 const mentionsMoney=/(?:(?:¥\s*)?[+-]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[万千百]元?|元|块钱?)(?:[0-9](?:角|毛)?(?![0-9]))?|¥\s*[+-]?\d+(?:,\d{3})*(?:\.\d+)?)/gu;
 const nonMoneyNumbers=/\b\d{1,2}:\d{2}\b|(?:尾号|后四位)\s*\d{4}\b|\d+(?:\.\d+)?\s*(?:公里|公斤|小时|分钟|杯|份|本|件|张|人|盒|包|次|瓶|斤|个)/gu;
 const nakedNumbers=/\d+(?:,\d{3})*(?:\.\d+)?/gu;
+// 型号/编码里的数字（3.5MM、UV-K5、RTX4060）与金额无关，校验前先去掉。
+const modelCode=/[A-Za-z][A-Za-z0-9._+-]*\d[A-Za-z0-9._+-]*|\d+(?:\.\d+)?[A-Za-z][A-Za-z0-9._+-]*/gu;
 const qualifier=(text,mark)=>[...text.matchAll(mark==='@'?/(?:^|\s)@(?:"([^"]+)"|([^\s@#"]+))/gu:/(?:^|\s)#(?:"([^"]+)"|([^\s@#"]+))/gu)].map(match=>match[1]||match[2]);
 const creditWalletPattern='(?:(?:支付宝\\s*|蚂蚁\\s*)?花呗|(?:京东\\s*)?白条|(?:微信\\s*)?分付)';
 const purchasePrefix=new RegExp('^(?:用|从|通过)?\\s*('+creditWalletPattern+')\\s*(?:支?付(?:了|款)?|扣(?:了|款)?|消费(?:了)?)\\s*','u');
@@ -248,7 +250,7 @@ function validatedDraft(text,result,now,allowAccountReview){
   // Structured output may expand 压缩 amounts such as 1.5万 to 15000元.
   // Only accept that conversion if the original sentence independently resolves to the same exact amount.
 
-  const remainder=amountSource.replace(datePattern,' ').replace(mentionsMoney,' ').replace(nonMoneyNumbers,' ');
+  const remainder=amountSource.replace(datePattern,' ').replace(mentionsMoney,' ').replace(nonMoneyNumbers,' ').replace(modelCode,' ');
   const numbers=remainder.match(nakedNumbers)||[];
   if(money.length ? numbers.length>0 : numbers.length!==1||!quotesAmount(remainder,numbers[0])||quickAmount(numbers[0])!==amount)return ask('amount');
   if(result.kind==='income'&&/^(?:(?:人民币|RMB|CNY|¥)\s*)?[-−]/iu.test(money[0]?.[0]||amountText))return ask('kind');
@@ -305,7 +307,7 @@ export function structuredChatInterpreter(run){
     try{
       const refs=paymentCardMentions(text);
       const evidence=refs.length?'\n已从原文定位银行卡片段 '+refs.map(r=>JSON.stringify(r.raw)).join('、')+'。其中四位数字为尾号，仅从其余原文提取实付金额。':'';
-      const fields=await run({system:instructions+evidence,text,schema:responseSchema,timeout:45000});
+      const fields=await run({system:instructions+evidence,text,schema:responseSchema,timeout:45000,context:8192});
       return {...validatedDraft(text,fields,now,allowAccountReview),inference:'returned'};
     }catch{
       return {...ask('model'),inference:'unavailable'};

@@ -1,9 +1,9 @@
-import { workspaceHash } from './workspace.js?v=20261209.8';
-import { financeDay, addFinanceDays } from "./recurrence.js?v=20261209.8";
-import { inventoryArt } from './inventory-art.js?v=20261209.8';
-import { inventoryIcon } from './inventory-icons.js?v=20261209.8';
-import { uiIcon } from './icons.js?v=20261209.8';
-import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261209.8';
+import { workspaceHash } from './workspace.js?v=20261212.1';
+import { financeDay, addFinanceDays } from "./recurrence.js?v=20261212.1";
+import { inventoryArt } from './inventory-art.js?v=20261212.1';
+import { inventoryIcon } from './inventory-icons.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261212.1';
+import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261212.1';
 
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const kindLabels = {cash:'可动用资金', restrictedAsset:'受限资产', liability:'负债账户', creditCard:'信用卡'};

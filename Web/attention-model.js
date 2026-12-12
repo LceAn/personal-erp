@@ -1,7 +1,8 @@
-import {financeDay,addFinanceDays,pendingOccurrences,membershipOccurrence} from './recurrence.js?v=20261209.8';
-import {creditCardSnapshots,benefitQuantity,rateFor,formatMoney,logDisplayAmount,possessionValuation} from './model.js?v=20261209.8';
-import {travelBenefitFit} from './attention-rules.js?v=20261209.8';
-export const ATTENTION_TYPES={income:'收入已记账',payday:'工资预计到账',repayment:'信用卡还款',loanRepayment:'贷款还款',statement:'账单日',membership:'会员续费',recurringIncome:'固定收入',recurringExpense:'固定支出',benefit:'权益到期',insurance:'保险续保',document:'证件到期',warranty:'实物保修到期',medication:'用药提醒',annualFee:'年费核对',travel:'出行准备'};
+import {financeDay,addFinanceDays,pendingOccurrences,membershipOccurrence} from './recurrence.js?v=20261212.1';
+import {creditCardSnapshots,benefitQuantity,rateFor,formatMoney,logDisplayAmount,possessionValuation} from './model.js?v=20261212.1';
+import {hobbyAccessCards,hobbyCardStatus} from './hobby-profile.js?v=20261212.1';
+import {travelBenefitFit} from './attention-rules.js?v=20261212.1';
+export const ATTENTION_TYPES={income:'收入已记账',payday:'工资预计到账',repayment:'信用卡还款',loanRepayment:'贷款还款',statement:'账单日',membership:'会员续费',hobbyCard:'兴趣卡券到期',recurringIncome:'固定收入',recurringExpense:'固定支出',benefit:'权益到期',insurance:'保险续保',document:'证件到期',warranty:'实物保修到期',medication:'用药提醒',annualFee:'年费核对',travel:'出行准备'};
 export const validAttentionDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&v>='1900-01-01'&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 export function attentionPeriod(period='week',anchor=financeDay()){
  if(!['week','month'].includes(period)||!validAttentionDay(anchor))throw Error('请选择有效的待办周期与日期');
@@ -25,7 +26,7 @@ export function tripBenefitAdvice(state,trip,reference=new Date()){
 export function attentionEvents(state,{from=financeDay(),to=addFinanceDays(from,62),reference=new Date(),includeOverdue=false}={}){
  if(!validAttentionDay(from)||!validAttentionDay(to)||from>to||to>addFinanceDays(from,366))throw Error('待办区间须为有效日期且不超过一年');
  const today=financeDay(reference),all=[],monthRows=months(from,to),wall=new Date(today+'T12:00:00');
- const add=e=>{if(!validAttentionDay(e.day))return;if(includeOverdue&&['benefit','statement','document','medication','travel','warranty'].includes(e.eventType)&&e.day<today)return;if(e.day>to||e.day<from&&!(includeOverdue&&e.day<today&&e.eventType!=='statement'&&e.day>=addFinanceDays(today,-366)))return;all.push({...e,overdue:e.day<today,id:e.id||e.eventType+':'+e.sourceID+':'+e.day});};
+ const add=e=>{if(!validAttentionDay(e.day))return;if(includeOverdue&&['benefit','statement','document','medication','travel','warranty','hobbyCard'].includes(e.eventType)&&e.day<today)return;if(e.day>to||e.day<from&&!(includeOverdue&&e.day<today&&e.eventType!=='statement'&&e.day>=addFinanceDays(today,-366)))return;all.push({...e,overdue:e.day<today,id:e.id||e.eventType+':'+e.sourceID+':'+e.day});};
  for(const card of creditCardSnapshots(state,wall)){
   if(['closed','cancelled'].includes(card.status))continue;
   if(card.statement.dueAmount>0)add({id:'repayment:'+card.id+':'+financeDay(card.statement.dueDate),sourceID:card.id,day:financeDay(card.statement.dueDate),eventType:'repayment',title:card.name,amount:card.statement.dueAmount*rateFor(state,card.currency),certainty:'confirmed',direction:'out',target:'cards-billing',note:'本次账单剩余待还，核对实际还款后自动更新'});
@@ -49,10 +50,24 @@ export function attentionEvents(state,{from=financeDay(),to=addFinanceDays(from,
     note:loan?'按贷款档案预计扣款，请核对扣款账户余额及银行实际记录。':'计划金额，关联实际记录后结束本次待办'});
  }
  for(const row of state.memberships||[]){
-  if(row.status!=='active')continue;const anchor=financeDay(row.nextBillingDate||row.renewalDate||'');if(!validAttentionDay(anchor))continue;
+  if(row.status!=='active')continue;
+  for(const term of row.entitlements||[]){
+   if(validAttentionDay(term.end))add({id:'member-term:'+row.id+':'+term.name+':'+term.end,sourceID:row.id,day:term.end,eventType:'membership',title:row.name+' · '+term.name+'到期',amount:null,direction:'none',certainty:'confirmed',target:'memberships',note:term.time?'权益至北京时间 '+term.time:'权益有效期结束'});
+  }
+  if(row.entitlements?.length&&!row.nextBillingDate)continue;
+  const anchor=financeDay(row.nextBillingDate||row.renewalDate||'');if(!validAttentionDay(anchor))continue;
   for(const month of [...new Set([anchor.slice(0,7),...monthRows])]){
    const day=membershipOccurrence(row,month);if(!day)continue;
    add({sourceID:row.id,day,eventType:'membership',title:row.name,amount:row.autoRenew?Number(row.price||0):null,direction:row.autoRenew?'out':'none',certainty:day===anchor?'confirmed':'estimated',target:'memberships',note:row.autoRenew?'自动续费计划，需核对实际扣费；未扣费不视为已续费':'当前有效期将结束，按需决定是否续费'});
+  }
+ }
+ for(const hobby of state.hobbies||[]){
+  if(hobby.status!=='active')continue;
+  for(const card of hobbyAccessCards(hobby)){
+   if(!card.expiresAt||hobbyCardStatus(card,today).tone==='closed')continue;
+   add({sourceID:hobby.id,day:financeDay(card.expiresAt),id:'hobby-card:'+hobby.id+':'+card.id+':'+financeDay(card.expiresAt),
+    eventType:'hobbyCard',title:hobby.name+' · '+card.name,amount:null,direction:'none',certainty:'confirmed',target:'hobbies',
+    note:'卡券有效期最后一天，可在兴趣档案里核对'});
   }
  }
  for(const b of state.benefits||[]){const quantity=benefitQuantity(state,b.id,reference);if(quantity<=0)continue;

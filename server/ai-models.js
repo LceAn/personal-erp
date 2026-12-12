@@ -121,7 +121,7 @@ export class AIModels {
     const profile=config.profiles[config.active];
     const provider=this.providers[config.active];
     return {active:config.active,model:config.active==='default'?this.defaultModel:profile?.model||'',cloud:provider?.cloud===true,
-      fallback:config.fallback||{model:'',enabled:false,vision:false},localDefault:this.defaultModel,providers:Object.entries(this.providers).map(([id,row])=>({id,label:row.label,cloud:row.cloud,
+      fallback:{model:config.fallback?.model||'',enabled:config.fallback?.enabled===true,vision:config.fallback?.vision===true,visionModel:config.fallback?.visionModel||''},localDefault:this.defaultModel,providers:Object.entries(this.providers).map(([id,row])=>({id,label:row.label,cloud:row.cloud,
         endpoint:row.base.href,protocol:row.protocol||'OpenAI Chat Completions'})),
       profiles:Object.fromEntries(Object.entries(config.profiles).filter(([id])=>Object.hasOwn(this.providers,id))
         .map(([id,row])=>[id,{model:row.model,hasKey:Boolean(row.secret)}]))};
@@ -165,11 +165,13 @@ export class AIModels {
   }
   async saveFallback(id,input){
     const model=typeof input?.model==='string'?input.model.trim():'';
+    const visionModel=typeof input?.visionModel==='string'?input.visionModel.trim():'';
     const enabled=input?.enabled===true,vision=input?.vision===true;
     if((model||enabled||vision)&&!modelPattern.test(model))throw error('请填写 Ollama 中的备用模型标识。');
+    if(visionModel&&!modelPattern.test(visionModel))throw error('请填写 Ollama 中的视觉备用模型标识。');
     const task=this.queue.then(async()=>{
       const config=await this.read(id);
-      config.fallback={model,enabled,vision};
+      config.fallback={model,enabled,vision,...(visionModel?{visionModel}:{})};
       await this.writeConfig(id,config);
       return this.describe(config);
     });
@@ -178,14 +180,16 @@ export class AIModels {
   }
   async backup(id,{vision=false}={}){
     const config=await this.read(id),settings=config.fallback;
-    if(!settings?.model||!(vision?settings.vision:settings.enabled&&config.active!=='off'))return null;
-    const model=settings.model;
+    // 视觉备用可以单独指定：文本备用用小模型求快，视觉备用才需要多模态模型。
+    const model=vision?(settings?.visionModel||settings?.model):settings?.model;
+    if(!model||!(vision?settings.vision:settings.enabled&&config.active!=='off'))return null;
     if(!vision&&(config.active==='ollama'&&config.profiles.ollama?.model===model||config.active==='default'&&this.defaultModel===model))return null;
-    const runner=createModelRunner({provider:'ollama',base:this.local.base,model,owner:id,journal:this.journal,keepAlive:0},this.fetcher);
+    // keepAlive 不再用 0：每次卸载都要重新加载模型，冷启动本身就会吃掉几十秒。
+    const runner=createModelRunner({provider:'ollama',base:this.local.base,model,owner:id,journal:this.journal,keepAlive:'5m'},this.fetcher);
     return {provider:'ollama',model,label:this.local.label,cloud:false,backup:true,run:async request=>{
       if(this.backupRunning)throw error('本地备用模型正在处理另一条消息。',429);
       this.backupRunning=true;
-      try{return await runner({...request,stage:vision?'vision':'fallback',timeout:vision?60000:48000,context:4096,
+      try{return await runner({...request,stage:vision?'vision':'fallback',timeout:vision?60000:30000,context:vision?4096:8192,
         ...(vision?{think:false}:{}),tokens:Math.max(request.tokens||0,vision?320:650)});}
       finally{this.backupRunning=false;}
     }};
@@ -196,7 +200,7 @@ export class AIModels {
     const backup=await this.backup(id).catch(()=>null);
     if(client){
       try{
-        const first=backup?{...client,run:request=>client.run({...request,timeout:Math.min(request.timeout||18000,22000)})}:client;
+        const first=backup?{...client,run:request=>client.run({...request,timeout:Math.min(request.timeout||18000,35000)})}:client;
         value=await work(first);
         if(accept(value))return {value,client};
       }catch(cause){error=cause;}

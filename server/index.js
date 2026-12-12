@@ -1,3 +1,5 @@
+import {AppleInbox} from './apple-inbox.js';
+import {grantAllows} from '../Web/api-catalog.js';
 import {saveMonthlyPlan,confirmMonthly,autoConfirmMonthly,saveReviewedRecord,reviewQueue} from '../Web/monthly-review.js';
 import { PurchaseScreenshots, SCREENSHOT_LIMIT, screenshotID } from './purchase-screenshots.js';
 import { loadDingTalkNotifications } from './dingtalk-notifications.js';
@@ -27,9 +29,9 @@ import { IntegrationTokens, ingestTransaction } from "./integrations.js";
 import { ChatCapture, assertChatActor } from "./chat-capture.js";
 import { FinanceAssistant } from "./finance-assistant.js";
 import { chatActivity, chatActivityItem, reviewChat } from "./chat-autonomy.js";
-import { apiCatalogue, businessRecords, saveBusinessRecord, submitHobbyVisit } from './business-api.js';
+import { apiCatalogue, executeBusiness } from './business-api.js';
 import { AIModels } from "./ai-models.js";
-import { handleMCP } from "./mcp.js";
+import { handleMCP, mcpToolManifest } from "./mcp.js";
 import { listAccounts, allAccounts, upsertAccount, removeAccount, getAccount, markSynced, isDue } from "./accounts.js";
 import { resolveSteamID as steamResolveID, fetchProfile as steamProfile, fetchLibrary as steamLibrary, fetchLevel as steamLevel } from "./steam.js";
 import { applyGameRecord, matchingGame, normalizeGameState } from "../Web/game-model.js";
@@ -708,6 +710,7 @@ async function routeRuntime(request, response, runtime) {
 async function routeImport(request, response, runtime) {
   const user = await runtime.verifySession(readSessionToken(request));
   if (!user) return json(response, 401, { error: "请先登录" }, request);
+  if(user.sharedRole==='read')return json(response,403,{error:'共享账本只读权限'},request);
   if (request.method !== "POST") return json(response, 405, { error: "请求方法不支持" }, request, { allow: "POST" });
   if (!String(request.headers["content-type"] || "").includes("application/json")) {
     return json(response, 415, { error: "请使用 application/json 请求体" }, request);
@@ -1216,6 +1219,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
     .catch(()=>{console.warn('[dingtalk] 无法读取主动通知配置');return null;});
   const botActivity=new BotActivity(dirname(aiModels.directory));
   const screenshots=new PurchaseScreenshots(dirname(aiModels.directory),aiModels);
+  const appleInbox=new AppleInbox(dirname(aiModels.directory));
   const cardVault=new CardVault(dirname(aiModels.directory));
   const vaultOrigin=normalizedVaultOrigin(env.ERP_CARD_VAULT_ORIGIN);
   const vaultLimiter=new RateLimiter({max:8,windowMs:60000});
@@ -1273,26 +1277,44 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         }
         return json(response,405,{error:'不支持该请求方法'},request);
       }
+      if(url.pathname==='/api/integrations/apple/bridge'){
+        if(request.method!=='POST')return json(response,405,{error:'请使用 POST'},request);
+        const bearer=/^Bearer (.+)$/i.exec(request.headers.authorization||'')?.[1];
+        const {row,user}=await integrations.verify(bearer);
+        if(row.channel!=='dingtalk'||row.scope==='chat-read'||user.sharedRole==='read'||!appleInbox.paired(bearer))return json(response,403,{error:'苹果连接未与此 Mac 配对'},request);
+        const input=await authJSONBody(request,8600000);
+        return json(response,200,appleInbox.bridge(user.id,input),request);
+      }
+      if(url.pathname==='/api/integrations/apple'){
+        const user=await runtime.verifySession(readSessionToken(request));
+        if(!user)return json(response,401,{error:'请先登录'},request);
+        if(request.method==='GET')return json(response,200,appleInbox.list(user.id),request);
+        if(request.method!=='POST'||user.sharedRole==='read')return json(response,403,{error:'需要可写账户'},request);
+        const input=await authJSONBody(request,40000);
+        return json(response,200,input.action==='retry'?appleInbox.retry(user.id,input.id):appleInbox.enqueue(user.id,input),request);
+      }
       if(url.pathname.startsWith('/api/v1/')){
-        const bearer=/^Bearer (.+)$/.exec(request.headers.authorization||'');
-        const actor=bearer?(await integrations.verify(bearer[1],{scope:'read'})).user:await runtime.verifySession(readSessionToken(request));
-        if(!actor)return json(response,401,{error:'请先登录或提供只读令牌'},request);
+        const header=request.headers.authorization;
+        const auth=header!==undefined?await integrations.verify(/^Bearer (.+)$/i.exec(header)?.[1]):null;
+        const actor=auth?auth.user:await runtime.verifySession(readSessionToken(request));
+        if(!actor)return json(response,401,{error:'请登录或提供业务令牌'},request);
+        const scope=auth?auth.row.scope:actor.sharedRole==='read'?'read':'api-manage';
+        if(!grantAllows(scope,'read'))return json(response,403,{error:'此令牌没有业务 API 权限'},request);
         if(!ingestLimiter.check('business:'+actor.id))return json(response,429,{error:'操作过于频繁'},request);
         const method=request.method;
-        if(method==='GET'&&url.pathname==='/api/v1/catalog')return json(response,200,apiCatalogue(),request);
-        const resource=/^\/api\/v1\/records\/([a-z-]+)(?:\/([a-zA-Z0-9_.:-]{1,100}))?$/.exec(url.pathname);
-        const visit=url.pathname==='/api/v1/commands/hobby-visit';
-        if(!resource&&!visit)return json(response,404,{error:'业务接口不存在'},request);
-        if(method==='GET'&&resource){
-          const store=await runtime.stateStoreFor(actor);
-          return json(response,200,businessRecords(await store.load(),{resource:resource[1],id:resource[2],
-            offset:url.searchParams.get('offset'),limit:url.searchParams.get('limit')}),request);
-        }
-        if(method!=='POST'||resource?.[2])return json(response,405,{error:'请选择该资源支持的请求方法'},request);
-        if(bearer||actor.sharedRole==='read')return json(response,403,{error:'写操作需要可写的登录会话'},request);
-        const input=await authJSONBody(request,50000),store=await runtime.stateStoreFor(actor);
-        const result=visit?await submitHobbyVisit(store,input):await saveBusinessRecord(store,resource[1],input);
-        return json(response,result.duplicate?200:201,result,request);
+        if(method==='GET'&&url.pathname==='/api/v1/catalog')return json(response,200,{...apiCatalogue(scope,url.searchParams.get('resource')),mcpTools:mcpToolManifest(scope)},request);
+        const path=/^\/api\/v1\/records\/([a-z-]+)(?:\/([a-zA-Z0-9_.:-]{1,100})(?:\/(archive|restore))?)?$/.exec(url.pathname);
+        const cmd=/^\/api\/v1\/commands\/([a-z-]+)$/.exec(url.pathname);
+        if(!path&&!cmd)return json(response,404,{error:'业务接口不存在'},request);
+        const [,resource,id,transition]=path||cmd;
+        const action=cmd ? (method==='POST'?'command':'') : transition ? (method==='POST'?transition:'') :
+          method==='GET'?'read':method==='POST'&&!id?'save':method==='PATCH'&&id?'edit':method==='DELETE'&&id?'delete':'';
+        if(!action)return json(response,405,{error:'该路径不支持此请求方法'},request);
+        const input=action==='read'?{offset:url.searchParams.get('offset'),limit:url.searchParams.get('limit')}:
+          ['save','edit','command'].includes(action)?await authJSONBody(request,2500000):{};
+        const result=await executeBusiness(await runtime.stateStoreFor(actor),scope,{action,resource,id,input});
+        if(action!=='read')await runtime.audit('business_api_write',{username:actor.username,detail:['REST',auth?.row.id||'session',action,resource].join(' ')});
+        return json(response,(action==='save'||action==='command')&&!result.duplicate?201:200,result,request);
       }
       if (url.pathname === "/mcp") return await handleMCP({ runtime, integrations, chatCapture, financeAssistant, ingestLimiter }, request, response);
       if (process.env.ERP_ACCESS_LOG === "1") console.log(`[access] ${new Date().toISOString()} ${request.method} ${url.pathname}`);
@@ -1561,7 +1583,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
   server.runtime = runtime;
   aiModels.journal.sweep();
   const historyTimer=setInterval(()=>aiModels.journal.sweep(),60*60*1000);historyTimer.unref();
-  server.once('close',()=>{clearInterval(historyTimer);aiModels.journal.close();botActivity.close();});
+  server.once('close',()=>{clearInterval(historyTimer);aiModels.journal.close();appleInbox.db?.close();botActivity.close();});
   const automationTimer = automation?setInterval(() => { runAutomation(runtime,{fetchImpl:notificationFetch,dingtalk}); }, 5 * 60 * 1000):null;
   automationTimer?.unref?.();
   const startupTimer=automation?setTimeout(() => { runAutomation(runtime,{fetchImpl:notificationFetch,dingtalk}); }, 60_000):null;startupTimer?.unref?.();

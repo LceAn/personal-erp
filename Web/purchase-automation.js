@@ -1,4 +1,4 @@
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261209.8';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261212.1';
 
 const clean=value=>String(value??'').normalize('NFKC').replace(/[\p{C}]/gu,' ').trim();
 export const purchaseNameKey=value=>clean(value).toLowerCase().replace(/[\s·_\-—]/gu,'');

@@ -1,4 +1,5 @@
-import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261209.8';
+import {memberTerms} from './member-terms.js?v=20261212.1';
+import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261212.1';
 export function membershipMonthlyCost(item) {
   const price = Math.max(0, Number(item?.price || 0));
   const term=item?.purchaseTerm;
@@ -61,8 +62,9 @@ function subscriptionRows(members, assets, today) {
   const taken = new Set(matches.values());
   const rows = members.map(member => {
     const asset = matches.get(member);
-    const anchor = financeDay(member.nextBillingDate || member.renewalDate || '');
-    let date = anchor || asset?.expiresAt || '';
+    const explicitTerms=Boolean(member.entitlements?.length);
+    const anchor = financeDay(member.nextBillingDate || (!explicitTerms ? member.renewalDate : '') || '');
+    let date = anchor || (!explicitTerms ? asset?.expiresAt || '' : '');
     if (member.status === 'active' && member.autoRenew && anchor && anchor < today && ['monthly','yearly'].includes(member.billingCycle)) {
       const [year,month] = today.split('-').map(Number);
       const yearMonth = member.billingCycle === 'yearly' ? year+'-'+anchor.slice(5,7) : today.slice(0,7);
@@ -70,7 +72,9 @@ function subscriptionRows(members, assets, today) {
       const current = membershipOccurrence(member,yearMonth);
       date = current >= today ? current : membershipOccurrence(member,nextMonth);
     }
-    return {member, asset, title:member.name, active:member.status === 'active'&&(!member.purchaseCoverage||!date||date>=today),
+    const terms=memberTerms(member,asset),last=terms.at(-1)?.end;
+    const valid=explicitTerms?last>=today:!member.purchaseCoverage||!date||date>=today;
+    return {member, asset,terms, title:member.name, active:member.status === 'active' && valid,
       purchaseTerm:member.purchaseTerm,
       price:member.price, cycle:member.billingCycle, date,
       dateLabel:anchor && date !== anchor ? '预计续费' : member.nextBillingDate ? '下次续费' : '有效期至'};
@@ -78,7 +82,7 @@ function subscriptionRows(members, assets, today) {
   for (const asset of assets) {
     if (taken.has(asset)) continue;
     const active = asset.status === 'active' && (!asset.expiresAt || asset.expiresAt >= today);
-    rows.push({asset, title:asset.title, active, price:asset.renewPrice, cycle:asset.renewCycle,
+    rows.push({asset, terms:memberTerms(null,asset),title:asset.title, active, price:asset.renewPrice, cycle:asset.renewCycle,
       date:asset.expiresAt || '', dateLabel:'有效期至'});
   }
   return rows.sort((a,b) => Number(b.active) - Number(a.active) || byDate(a,b));
@@ -96,18 +100,30 @@ export function digitalSnapshot(state, today = financeDay()) {
   const monthly = recurring.reduce((sum,s) => sum + membershipMonthlyCost({price:s.price,billingCycle:s.cycle,purchaseTerm:s.purchaseTerm}), 0);
   const through = addFinanceDays(today, 30);
   const inWindow = date => date && date >= today && date <= through;
-  const due = [];
+  const due = [], schedule = [];
   for (const sub of subscriptions) {
     const dates = [];
     if (sub.active && inWindow(sub.date)) dates.push(sub);
-    if (sub.asset?.status === 'active' && inWindow(sub.asset.expiresAt)) {
+    if (sub.member && sub.asset?.status === 'active' && inWindow(sub.asset.expiresAt) &&
+        !sub.member.entitlements?.some(term => term.end === sub.asset.expiresAt)) {
       dates.push({title:sub.title,date:sub.asset.expiresAt,dateLabel:'授权到期'});
     }
-    if (dates.length) due.push(dates.sort(byDate)[0]);
+    for(const term of sub.member?.entitlements||[]){
+      if(inWindow(term.end)&&sub.member.status==='active')dates.push({title:sub.title+' · '+term.name,date:term.end,time:term.time,dateLabel:'权益到期'});
+    }
+    if (dates.length) {
+      due.push(dates.sort(byDate)[0]);
+      schedule.push(...dates);
+    }
   }
   for (const right of held) {
-    if (inWindow(right.expiresAt)) due.push({title:right.title,date:right.expiresAt,dateLabel:'授权到期'});
+    if (inWindow(right.expiresAt)) {
+      const expiry={title:right.title,date:right.expiresAt,dateLabel:'授权到期'};
+      due.push(expiry);
+      schedule.push(expiry);
+    }
   }
   due.sort(byDate);
-  return {subscriptions, rights, balance, valuation, monthly, annual:monthly*12, due, recurringCount:recurring.length, today};
+  schedule.sort(byDate);
+  return {subscriptions, rights, balance, valuation, monthly, annual:monthly*12, due, schedule, recurringCount:recurring.length, today};
 }

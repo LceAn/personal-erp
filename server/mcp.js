@@ -1,10 +1,10 @@
-// MCP（Model Context Protocol）服务端为账本查询和自然语言记账提供单独授权。
+// MCP 与 REST 共用业务授权和账本动作，另支持专用的自然语言记账令牌。
 // 传输采用 Streamable HTTP 的无状态形态：客户端 POST JSON-RPC，服务端直接回 JSON。
 // 认证复用集成令牌体系，每个令牌只发现和执行该授权范围的工具。
 import { totals, currentBalance, summarizeLogs, logDisplayAmount } from "../Web/model.js";
 import { calendarMonth, calendarDate } from "../Web/calendar.js";
-import { businessRecords } from './business-api.js';
-import { API_RESOURCES } from '../Web/api-catalog.js';
+import { apiCatalogue, businessRecords, executeBusiness } from './business-api.js';
+import { API_COMMANDS, API_RESOURCES, grantAllows } from '../Web/api-catalog.js';
 import { assistantRulesSnapshot } from "../Web/assistant-rules.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
@@ -120,7 +120,28 @@ export const MCP_TOOLS = [
   },
 ];
 
-const toolByName = new Map(MCP_TOOLS.map(tool => [tool.name, tool]));
+const recordID={type:'string',minLength:1,maxLength:80};
+const fields={type:'object',description:'业务表单字段。保存时包含稳定的 id；使用 get_business_catalog 获取示例。'};
+const choices=(action)=>({type:'string',enum:[...API_RESOURCES.values()].filter(row=>row.actions.includes(action)).map(row=>row.id)});
+function businessTool(name,description,permission,properties,run,required=Object.keys(properties)) {
+  return {name,description,permission,run,inputSchema:{type:'object',additionalProperties:false,properties,required},
+    annotations:{readOnlyHint:permission==='read',destructiveHint:permission==='manage',openWorldHint:false}};
+}
+const businessTools=[
+  businessTool('get_business_catalog','查看资源、授权动作、业务命令和请求示例。可传 resource 仅查看指定资源。','read',{resource:choices('read')},(store,scope,args)=>apiCatalogue(scope,args.resource),[]),
+  businessTool('get_business_record','按资源名和记录 id 读取一条档案。','read',{resource:choices('read'),id:recordID},
+    (store,scope,{resource,id})=>executeBusiness(store,scope,{action:'read',resource,id})),
+  businessTool('save_business_record','新增流水，或按固定 id 保存业务档案。沿用账本的校验与关联规则。','write',{resource:choices('save'),data:fields},
+    (store,scope,{resource,data})=>executeBusiness(store,scope,{action:'save',resource,input:data})),
+  businessTool('edit_transaction','修改流水的标题、日期、分类、标签及关联兴趣等描述字段。','write',{id:recordID,changes:{type:'object'}},
+    (store,scope,{id,changes})=>executeBusiness(store,scope,{action:'edit',resource:'transactions',id,input:changes})),
+  businessTool('run_business_command','执行目录中的业务动作，例如次卡核销、实物估值或旅行费用关联。','write',{command:{type:'string',enum:API_COMMANDS.map(row=>row.id)},data:fields},
+    (store,scope,{command,data})=>executeBusiness(store,scope,{action:'command',resource:command,input:data})),
+  businessTool('manage_business_record','按目录归档、恢复或删除记录。删除可能不可撤销。','manage',{
+    resource:{type:'string',enum:[...API_RESOURCES.values()].filter(row=>row.actions.some(a=>['delete','archive','restore'].includes(a))).map(row=>row.id)},
+    id:recordID,action:{type:'string',enum:['archive','restore','delete']}},
+    (store,scope,{resource,id,action})=>executeBusiness(store,scope,{resource,id,action})),
+];
 const assistantTool={
   name:"ask_ledger",
   description:"用自然语言查已有账本，包括指定日期的出行开销、支出分类、流水、余额、预算和待办。提供同一个 conversationId 可继续追问。仅查询。",
@@ -140,6 +161,17 @@ const captureTool = {
   }},
   annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:true},
 };
+
+function enabledTools(scope) {
+  if(scope==='mcp-capture')return [captureTool];
+  if(!grantAllows(scope,'read'))return [];
+  return [assistantTool,...MCP_TOOLS,...businessTools.filter(tool=>grantAllows(scope,tool.permission)),
+    ...(grantAllows(scope,'write')?[captureTool]:[])];
+}
+export function mcpToolManifest(scope) {
+  return enabledTools(scope).map(({name,description,inputSchema,annotations})=>({name,description,inputSchema,
+    annotations:annotations||{readOnlyHint:true,openWorldHint:false}}));
+}
 
 async function readBody(request, limit = 256 * 1024) {
   let size = 0;
@@ -180,7 +212,7 @@ export async function handleMCP({ runtime, integrations, chatCapture, financeAss
   const authorize = () => integrations.verify(bearer?.[1]);
   try {
     ({row:token,user}=await authorize());
-    if(token.scope!=="read"&&!(token.scope==="mcp-capture"&&token.channel==="mcp"))return reply(jsonrpcError(null,-32000,"此令牌未获 MCP 授权"),403);
+    if(!grantAllows(token.scope,'read')&&!(token.scope==="mcp-capture"&&token.channel==="mcp"))return reply(jsonrpcError(null,-32000,"此令牌未获 MCP 授权"),403);
   } catch (error) {
     return reply(jsonrpcError(null, -32000, error.message || "认证失败"), error.statusCode || 401);
   }
@@ -197,27 +229,37 @@ export async function handleMCP({ runtime, integrations, chatCapture, financeAss
   }
 
   const { method, id, params } = message || {};
-  const capture=token.scope==="mcp-capture";
+  const enabled=enabledTools(token.scope);
   try {
     if (method === "initialize") {
-      return reply({ jsonrpc: "2.0", id, result: { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: "personal-erp", version: "1.1.0", title: capture?"Personal ERP 记账":"Personal ERP 账本查询" } } });
+      return reply({ jsonrpc: "2.0", id, result: { protocolVersion: PROTOCOL_VERSION, capabilities: { tools: { listChanged: false } }, serverInfo: { name: "personal-erp", version: "1.2.0", title:"家底册 · 业务工作台" } } });
     }
     if (method === "ping") return reply({ jsonrpc: "2.0", id, result: {} });
     if (method === "tools/list") {
-      return reply({ jsonrpc: "2.0", id, result: { tools: capture?[captureTool]:[assistantTool,...MCP_TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations:{readOnlyHint:true,openWorldHint:false} }))] } });
+      return reply({ jsonrpc: "2.0", id, result: { tools:mcpToolManifest(token.scope) } });
     }
     if (method === "tools/call") {
       const name = String(params?.name || "");
-      const tool = capture?(name===captureTool.name?captureTool:null):name===assistantTool.name?assistantTool:toolByName.get(name);
+      const tool=enabled.find(entry=>entry.name===name);
       if (!tool) return reply(jsonrpcError(id, -32602, `未知工具：${name}`));
       const store = await runtime.stateStoreFor(user);
       let result;
       try {
-        if(capture){
+        const args=params?.arguments||{};
+        if(!ingestLimiter.check('mcp-tools:'+user.id))throw Error('请求过于频繁，请稍后再试');
+        if(tool.permission){
+          const schema=tool.inputSchema;
+          if(typeof args!=='object'||Array.isArray(args)||Object.keys(args).some(k=>!Object.hasOwn(schema.properties,k)) ||
+             schema.required.some(k=>!Object.hasOwn(args,k)) || Object.keys(args).some(k=>typeof args[k]!==schema.properties[k].type || args[k]===null ||
+               Array.isArray(args[k]) || (schema.properties[k].enum && !schema.properties[k].enum.includes(args[k])) ||
+               (schema.properties[k]===recordID && (!args[k].trim() || args[k].length>recordID.maxLength))))throw Error('请按工具描述提供有效的参数');
+          result=await tool.run(store,token.scope,args);
+          if(tool.permission!=='read')await runtime.audit('business_api_write',{username:user.username,detail:['MCP',token.id,tool.name,args.resource||args.command||'transactions',args.action||''].join(' ').trim()});
+        }else if(tool===captureTool){
           if(!ingestLimiter.check("mcp:"+user.id))throw Error("请求过于频繁，请稍后再试");
           const {text,messageId,messageAt}=params?.arguments||{};
           if(typeof text!=="string"||!text.trim()||text.length>240)throw Error("请提交一条 1 至 240 字的消息");
-          const actor={...token,scope:"income-expense",senderId:token.id};
+          const actor={...token,channel:"mcp",scope:"income-expense",accountMode:"auto",captureMode:token.captureMode||"confirm",senderId:token.id};
           result=await chatCapture.handle({text:text.trim(),messageId,messageAt,action:"capture",channel:"mcp",conversationId:token.id,senderId:token.id,chatType:"private"},actor,store,authorize);
         }else if(tool===assistantTool){
           if(!ingestLimiter.check("mcp-read:"+token.id))throw Error("请求过于频繁，请稍后再试");

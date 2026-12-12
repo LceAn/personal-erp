@@ -1,9 +1,9 @@
-import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261209.8';
-import {currentBalance,formatMoney,formatCompact,incomeMonthSummary,rateFor,paymentAccountRemoval} from './model.js?v=20261209.8';
-import {paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20261209.8';
-import {financeDay,addFinanceDays,recurrenceRecorded,pendingOccurrences,recurrenceLabel,recurringMonthAmount,recurrenceRecord} from './recurrence.js?v=20261209.8';
-import {workspaceHash} from './workspace.js?v=20261209.8';
-import {uiIcon} from './icons.js?v=20261209.8';
+import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261212.1';
+import {currentBalance,formatMoney,formatCompact,incomeMonthSummary,rateFor,paymentAccountRemoval} from './model.js?v=20261212.1';
+import {paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20261212.1';
+import {financeDay,addFinanceDays,recurrenceRecorded,pendingOccurrences,recurrenceLabel,recurringMonthAmount,recurrenceRecord} from './recurrence.js?v=20261212.1';
+import {workspaceHash} from './workspace.js?v=20261212.1';
+import {uiIcon} from './icons.js?v=20261212.1';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function paymentOverviewHTML(state){
   const groups=[

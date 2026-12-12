@@ -134,6 +134,23 @@ test('unified digital archives count a membership once and retain both editable 
   assert.deepEqual(empty.due,[]);
 });
 
+test('membership schedule lists the actual debit and every approaching tier expiry once', async () => {
+  const {digitalSnapshot} = await import('../Web/digital-model.js');
+  const member = {id:'member',name:'影音会员',billingCycle:'yearly',price:120,status:'active',autoRenew:true,
+    renewalDate:'2026-12-25',nextBillingDate:'2026-12-22',entitlements:[
+      {name:'SVIP',end:'2026-12-21',time:'22:33'},{name:'VIP',end:'2026-12-25',time:''}
+    ]};
+  const asset = {id:'mirror',membershipID:member.id,title:member.name,billing:'subscription',status:'active',expiresAt:'2026-12-25'};
+  const report=digitalSnapshot({memberships:[member],digitalAssets:[asset]},'2026-12-11');
+  assert.deepEqual(report.schedule.map(row=>[row.date,row.dateLabel]),[
+    ['2026-12-21','权益到期'],['2026-12-22','下次续费'],['2026-12-25','权益到期']
+  ]);
+  assert.equal(report.schedule[0].time,'22:33');
+  const withoutDebit=digitalSnapshot({memberships:[{...member,nextBillingDate:''}],digitalAssets:[asset]},'2026-12-11');
+  assert.equal(withoutDebit.subscriptions[0].date,'');
+  assert.equal(withoutDebit.schedule.length,2);
+});
+
 test('editing either side of a legacy pair keeps the membership linked after renaming and repricing', async () => {
   const {applyRecord,seededState} = await import('../Web/model.js');
   const {digitalSnapshot} = await import('../Web/digital-model.js');

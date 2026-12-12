@@ -1,47 +1,45 @@
-import {PHONE_CYCLES,PHONE_CURRENCIES,phonePlanRows,phonePlanID,phonePrice} from './phone-plans.js?v=20261209.8';
-import { recurrenceLabel } from './recurrence.js?v=20261209.8';
-import { investmentSnapshot } from "./investment-view.js?v=20261209.8";
-import { nativeAmount } from "./record-options.js?v=20261209.8";
-import {tripAdviceHTML} from './attention.js?v=20261209.8';
-import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, possessionSavingsSnapshot, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261209.8';
-import { calendarDate } from './calendar.js?v=20261209.8';
-import { BOOK_STATES,MOVIE_STATES,MOVIE_KINDS,MOVIE_FORMATS,TRIP_STATES,VISION_STATES,POLICY_TYPES,POLICY_STATUS,POLICY_CYCLES,HOLDING_TYPES,DOCUMENT_TYPES,HEALTH_TYPES,LOAN_TYPES,VEHICLE_ENERGY,VEHICLE_COST_TYPES,PET_COST_TYPES,DONATION_CAUSES,MEDICATION_STATES,MEDICATION_TYPES,MEDICATION_FORMS,MEDICATION_FREQUENCIES,MEDICATION_UNITS,MEDICATION_LOW_STOCK_DAYS,MEDICATION_EXPIRY_SOON_DAYS,prepaymentSimulation,insuranceCoverageMatrix,medicationSnapshot,medicationStockDays , NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, PHONE_KINDS,PHONE_STATUS,NETWORK_SITE_KINDS, networkGraph, networkSiteNames, networkSiteSummary, DIGITAL_KINDS, DIGITAL_BILLING, DIGITAL_STATUS } from './life-model.js?v=20261209.8';
-import { uiIcon } from './icons.js?v=20261209.8';
-import { travelCoverage } from './geo-places.js?v=20261209.8';
-import { formatTravelStops, travelRoute } from './travel-route.js?v=20261209.8';
-import { VEHICLE_PLATE_STYLES } from './vehicle-plates.js?v=20261209.8';
+import {LIFE_FIELDS} from './life-fields.js?v=20261212.1';
+export {LIFE_FIELDS};
+import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261212.1';
+import { recurrenceLabel } from './recurrence.js?v=20261212.1';
+import { investmentSnapshot } from "./investment-view.js?v=20261212.1";
+import { nativeAmount } from "./record-options.js?v=20261212.1";
+import {tripAdviceHTML} from './attention.js?v=20261212.1';
+import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, possessionSavingsSnapshot, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261212.1';
+import { calendarDate } from './calendar.js?v=20261212.1';
+import {BOOK_STATES, MOVIE_STATES, MOVIE_KINDS, MOVIE_FORMATS, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, DOCUMENT_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, medicationSnapshot, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261212.1';
+import { travelCoverage } from './geo-places.js?v=20261212.1';
+import { formatTravelStops, travelRoute } from './travel-route.js?v=20261212.1';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261212.1';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={book:'书籍',movie:'电影',trip:'旅行',vision:'愿景'};
 const states={book:BOOK_STATES,movie:MOVIE_STATES,trip:TRIP_STATES,vision:VISION_STATES};
-export const LIFE_FIELDS={
- movie:[['title','片名','text'],['kind','类型',MOVIE_KINDS],['status','状态',MOVIE_STATES],['year','上映年份','number'],['director','导演','text'],['genre','类型（剧情 / 科幻…）','text'],['format','观看方式',MOVIE_FORMATS],['runtime','片长（分钟）','number'],['watchedAt','观看日期','date'],['rating','评分（0–5）','rating'],['doubanRating','豆瓣评分（0–10，自动带出）','number'],['notes','观后感 / 想看的原因','textarea']],
- book:[['title','书名','text'],['author','作者','text'],['status','阅读状态',BOOK_STATES],['category','分类','text'],['totalPages','总页数','number'],['currentPage','已读页数','number'],['startedAt','开始阅读','date'],['finishedAt','读完日期','date'],['rating','评分（0–5）','rating'],['doubanRating','豆瓣评分（0–10，自动带出）','number'],['notes','阅读笔记 / 想读的理由','textarea']],
- trip:[['title','旅行名称','text'],['destination','目的地','text'],['places','途经城市','text'],['status','状态',TRIP_STATES],['budget','预算（人民币）','money'],['startDate','出发日期','date'],['endDate','返程日期','date'],['routeStops','路线站点','routeStops'],['travelMode','交通方式',{unknown:'尚未确定',rail:'高铁',flight:'飞机',other:'其他'}],['departureLocation','出发站点 / 机场','text'],['departureTime','出发时刻（可选）','time'],['travelers','出行人数','number'],['travelConditionsConfirmed','额外适用条件','check'],['itinerary','行程安排（每行一项）','textarea'],['notes','准备事项 / 旅行笔记','textarea']],
- vision:[['title','愿景名称','text'],['kind','类型',{goal:'生活目标',experience:'想体验',subscription:'计划订阅'}],['status','状态',VISION_STATES],['priority','优先级',{medium:'普通',high:'优先',low:'稍后'}],['targetDate','目标日期','date'],['targetAmount','参考预算（人民币）','money'],['completedAt','实现日期','date'],['notes','行动计划 / 实现记录','textarea']],
- policy:[['title','保险名称','text'],['insType','保险类型',POLICY_TYPES],['status','状态',POLICY_STATUS],['insurer','保险公司','text'],['policyNumber','保单号','text'],['insured','被保人','text'],['beneficiary','受益人','text'],['cycle','缴费周期',POLICY_CYCLES],['premium','每期保费（人民币）','money'],['coverage','保障额度（人民币）','money'],['nextDueDate','下次缴费日','date'],['effectiveAt','生效日期','date'],['expiresAt','保障到期','date'],['notes','保障范围 / 备注','textarea']],
- holding:[['title','持仓名称','text'],['holdType','资产类别',HOLDING_TYPES],['quantity','持有数量','number'],['costPrice','成本单价','money'],['currentPrice','当前单价 / 估值','money'],['currency','计价货币（如 CNY、USD、HKD）','text'],['accountID','关联账户（可选）','holdingAccount'],['valuedAt','估值日期','date'],['notes','持仓备注','textarea']],
- document:[['title','证件 / 档案名称','text'],['docType','类型',DOCUMENT_TYPES],['number','证件号码','text'],['issuer','签发机构','text'],['issuedAt','签发日期','date'],['expiresAt','到期日期','date'],['remindBefore','提前提醒天数（1–180）','number'],['notes','备注','textarea']],
- healthRecord:[['title','事项名称','text'],['healthType','记录类型',HEALTH_TYPES],['date','日期','date'],['institution','机构 / 医院','text'],['costSelf','自费金额（人民币）','money'],['costReimbursed','医保 / 商保报销金额','money'],['notes','诊断 / 用药与备注','textarea']],
- // 药物档案：剂量、频次、库存与效期四件事。按需服用可以不填日消耗，界面会显示「按需」而不是编一个天数。
- medication:[['title','药品名称','text'],['medType','药品类型',MEDICATION_TYPES],['dosageForm','剂型',MEDICATION_FORMS],['status','状态',MEDICATION_STATES],['spec','规格（如 0.5g × 24 片）','text'],['dosage','单次剂量（如 1 片 / 5ml）','text'],['frequency','服用频次',MEDICATION_FREQUENCIES],['stock','剩余库存','number'],['stockUnit','库存单位',MEDICATION_UNITS],['dailyUse','每日消耗量（片 / 粒 / ml）','number'],['forWhom','用药人（可留空）','text'],['prescribedAt','开方 / 购买日期','date'],['expiresAt','有效期至','date'],['prescriber','医院 / 医生 / 药店','text'],['remindBefore','提前提醒天数（1–180）','number'],['notes','用法与注意事项','textarea']],
- loan:[['title','贷款名称','text'],['loanType','贷款类型',LOAN_TYPES],['accountID','关联负债账户','account'],['principal','贷款本金（人民币）','money'],['rate','年利率（%，如 3.85）','number'],['termMonths','期限（月）','number'],['monthlyPayment','月供（人民币）','money'],['startDate','放款日期','date'],['notes','还款方式 / 备注','textarea']],
- phone:[['title','标签（可选）','text'],['number','手机号','tel'],['country','国家 / 地区','text'],['region','城市或省份','text'],['carrier','运营商','text'],['kind','SIM 类型',PHONE_KINDS],['status','号码状态',PHONE_STATUS],['iccid','ICCID（SIM 卡号）','text'],['planID','所属套餐','phonePlan'],['billingAmount','每期费用','money'],['billingCurrency','费用币种',PHONE_CURRENCIES],['billingCycle','付费方式',PHONE_CYCLES],['nextBillingDate','下次付款日期','date'],['expiresAt','号码有效期至','date'],['notes','备注 / 绑定服务','textarea']],
- phonePlan:[['title','套餐名称','text'],['carrier','运营商','text'],['billingAmount','每期费用','money'],['billingCurrency','费用币种',PHONE_CURRENCIES],['billingCycle','付费方式',PHONE_CYCLES],['nextBillingDate','下次付款日期','date'],['dataAllowance','流量','text'],['voiceAllowance','通话','text'],['smsAllowance','短信','text'],['notes','其他权益与说明','textarea']],
- vehicle:[['title','车辆名称','text'],['energy','车辆类型',VEHICLE_ENERGY],['plate','车牌号','plate'],['plateStyle','号牌样式',VEHICLE_PLATE_STYLES],['purchaseDate','购入日期','date'],['purchasePrice','购入价格（人民币）','money'],['mileageKm','当前里程（公里）','number'],['notes','备注','textarea']],
- vehicleCost:[['title','费用事项','text'],['vehicleID','车辆','vehicle'],['date','日期','date'],['costType','费用类型',VEHICLE_COST_TYPES],['amount','金额（人民币）','money'],['notes','备注','textarea']],
- pet:[['title','宠物名字','text'],['species','物种（猫 / 狗…）','text'],['breed','品种','text'],['birthday','生日','date'],['adoptedAt','到家日期','date'],['notes','备注','textarea']],
- petCost:[['title','费用事项','text'],['petID','宠物','pet'],['date','日期','date'],['costType','费用类型',PET_COST_TYPES],['amount','金额（人民币）','money'],['notes','备注','textarea']],
- donation:[['title','捐赠事项','text'],['cause','公益领域',DONATION_CAUSES],['date','日期','date'],['organization','机构 / 平台','text'],['amount','金额（人民币）','money'],['receipt','已取得捐赠票据','check'],['notes','备注','textarea']],
- pensionRecord:[['year','年份（每年一条）','number'],['contribution','当年缴存（人民币）','money'],['accountValue','年末账户市值（人民币）','money'],['note','备注','textarea']],
- networkDevice:[['title','设备名称','text'],['kind','设备类型',NETWORK_KINDS],['status','状态',NETWORK_STATUS],['location','所在环境','site'],['parentID','上级设备','device'],['linkType','与上级的连接',NETWORK_LINKS],['ip','IP / 主机名','text'],['mac','MAC 地址','text'],['vendor','品牌','text'],['model','型号','text'],['notes','备注（端口 / VLAN / 固定 IP 段）','textarea']],
- // 环境档案：只补「名字 + 网段 + 地址」，设备里存的仍是环境名，所以老账本不迁移也能用。
- digitalAsset:[['title','名称','text'],['kind','资产类型',DIGITAL_KINDS],['billing','授权方式',DIGITAL_BILLING],['platform','平台 / 厂商','text'],['account','绑定账号','text'],['purchasedAt','购入日期','date'],['price','购入价','money'],['expiresAt','到期 / 失效日','date'],['renewCycle','续费周期',{monthly:'每月',yearly:'每年',once:'一次性'}],['renewPrice','续费金额','money'],['balance','余额 / 额度','money'],['marketValue','当前估值','money'],['transferable','可转让','check'],['status','状态',DIGITAL_STATUS],['notes','备注（授权范围 / 设备数 / 转让条件）','textarea']],
- networkSite:[['title','环境名称','text'],['kind','环境类型',NETWORK_SITE_KINDS],['network','内网网段（如 192.168.1.0/24）','text'],['address','地址 / 位置描述','text'],['notes','备注（宽带、运营商、机柜等）','textarea']],
-};
+export function networkParentOptions(state, id, location, parentID, includeOther=false) {
+  const candidates=networkParentCandidates(state,id);
+  const selected=(state.networkDevices||[]).find(row=>row.id===parentID);
+  const option=(row)=>`<option value="${esc(row.id)}"${row.id===parentID?' selected':''}>${esc(row.title)}（${esc(networkLocation(row))}）</option>`;
+  const groups=new Map();
+  for (const row of candidates) {
+    const area=networkLocation(row);
+    if (area!==location && !includeOther) continue;
+    if (!groups.has(area)) groups.set(area,[]);
+    groups.get(area).push(row);
+  }
+  const group=(name)=>`<optgroup label="${name===location?'本区 · ':'跨区 · '}${esc(name)}">${groups.get(name).map(option).join('')}</optgroup>`;
+  const legacy=parentID && !candidates.some(row=>row.id===parentID) ? `<option value="${esc(parentID)}" selected>${esc(selected?.title||'原上级未找到')}（当前上级，需核对）</option>`:'';
+  return '<option value="">无上级（顶层设备）</option>'+legacy+[...groups.keys()].sort((a,b)=>a===b?0:a===location?-1:b===location?1:a.localeCompare(b,'zh')).map(group).join('');
+}
+
 export function lifeFormHTML(type,item={},state={}) {
  // 动态选项：贷款账户、车辆与宠物选择器需要当前账本；旧调用不传 state 时退化为文本输入。
  const dynamic={account:(state.accounts||[]).filter(a=>a.kind==='liability'&&!(state.loans||[]).some(loan=>loan.id!==item.id&&loan.accountID===a.id))
-   .map(a=>[a.id,`${a.name}（余额 ${nativeAmount(Math.max(0,currentBalance(state,a.id)),a.currency)}）`]),vehicle:(state.vehicles||[]).map(v=>[v.id,v.title]),pet:(state.pets||[]).map(v=>[v.id,v.title]),device:(state.networkDevices||[]).filter(d=>d.status!=='retired').map(d=>[d.id,`${d.title}（${d.location||'家'}）`])};
+   .map(a=>[a.id,`${a.name}（余额 ${nativeAmount(Math.max(0,currentBalance(state,a.id)),a.currency)}）`]),vehicle:(state.vehicles||[]).map(v=>[v.id,v.title]),pet:(state.pets||[]).map(v=>[v.id,v.title])};
+ const siteNames=type==='networkDevice'?networkSiteNames(state):[];
+ const location=item.location?.trim() || (type==='networkDevice' && item.id?networkLocation(item):siteNames.length===1?siteNames[0]:'');
+ if (location && !siteNames.includes(location)) siteNames.push(location);
+ const currentParent=type==='networkDevice' && (state.networkDevices||[]).find(row=>row.id===item.parentID);
+ const crossArea=Boolean(currentParent && networkLocation(currentParent)!==location);
  if(type==='phone'||type==='phonePlan'){
    const price=phonePrice(item);
    item={...item,planID:phonePlanID(item),billingAmount:price.amount||'',billingCurrency:price.currency,billingCycle:price.cycle};
@@ -49,13 +47,15 @@ export function lifeFormHTML(type,item={},state={}) {
  const renderField=([key,label,kind])=>{
   if(key==='routeStops'&&item.id)return '';
   let value=item[key]??(key==='travelers'?1:key==='travelMode'?'unknown':'');
+  if(type==='networkDevice'&&key==='status'&&!value)value='unknown';
   if(key==='plateStyle'&&!Object.hasOwn(VEHICLE_PLATE_STYLES,value))value='auto';
   if(type==='phone'&&key==='title'&&value===item.number)value='';
   if(key==='status'&&value==='archived')value=item.archivedFrom||Object.keys(states[type])[0];
   const attrs=`name="${key}" id="life-${key}"`;
   const field=typeof kind==='object'?`<select ${attrs}>${Object.entries(kind).filter(([v])=>v!=='archived').map(([v,l])=>`<option value="${v}" ${String(value)===v?'selected':''}>${l}</option>`).join('')}</select>`
    :kind==='check'?`<label class="life-check"><input ${attrs} type="checkbox" value="true" ${value===true||value==='true'?'checked':''} /><span>${key==='transferable'?'允许转让':key==='travelConditionsConfirmed'?'已核对本次行程符合权益的额外条件（如支付卡、票种、身份）':'是，已取得票据'}</span></label>`
-   :kind==='site'?`<input ${attrs} type="text" list="life-site-options" value="${esc(value)}" maxlength="40" placeholder="家 / 公司 / 老家…（可直接输入新环境）" /><datalist id="life-site-options">${networkSiteNames(state).map((name)=>`<option value="${esc(name)}"></option>`).join('')}</datalist>`
+   :kind==='site'?(siteNames.length?`<select ${attrs} required><option value="">选择所属区域</option>${siteNames.map(name=>`<option value="${esc(name)}"${name===location?' selected':''}>${esc(name)}</option>`).join('')}</select>`:`<input ${attrs} required maxlength="200" placeholder="例如家里、公司或房间号" value="${esc(location)}">`)
+   :kind==='device'?`<select ${attrs}>${networkParentOptions(state,item.id,location,item.parentID,crossArea)}</select>`
    :kind==='phonePlan'?`<select ${attrs}><option value="">独立计费 / 未加入套餐</option>${phonePlanRows(state).map(plan=>`<option value="${esc(plan.id)}" ${value===plan.id?'selected':''}>${esc(plan.title)}</option>`).join('')}</select>`
    :kind==='holdingAccount'?`<select ${attrs}><option value="">暂不关联</option>${(state.accounts||[]).map(account=>`<option value="${esc(account.id)}" ${value===account.id?'selected':''}>${esc(account.name)}</option>`).join('')}</select>`
    :dynamic[kind]?`<select ${attrs} ${key==='parentID'?'':'required'}>${key==='parentID'?'<option value="">（无上级：作为出口 / 顶层设备）</option>':kind==='vehicle'&&!value&&dynamic.vehicle.length>1?'<option value="" selected disabled>选择车辆</option>':''}${dynamic[kind].length?dynamic[kind].map(([v,l])=>`<option value="${esc(v)}" ${value===v?'selected':''}>${esc(l)}</option>`).join(''):(key==='parentID'?'':'<option value="">（暂无可选项，请先建档）</option>')}</select>`
@@ -64,7 +64,7 @@ export function lifeFormHTML(type,item={},state={}) {
    :kind==='plate'?`<input ${attrs} type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(value)}" />`
    :kind==='textarea'?`<textarea ${attrs} rows="${type==='phone'?3:4}" maxlength="${type==='phone'?1000:6000}">${esc(value)}</textarea>`
    :`<input ${attrs} type="${['money','rating','number'].includes(kind)?'number':kind}" value="${esc(value)}" ${key==='title'?(type==='phone'?'maxlength="200"':'required maxlength="200"'):''} ${['money','rating','number'].includes(kind)?`min="0" max="${kind==='rating'?5:kind==='money'?1e9:key==='year'?9999:key==='mileageKm'?1e7:100000}" step="${kind==='number'?(key==='year'||key.endsWith('Km')||key.endsWith('Months')?1:.01):kind==='rating'?.5:.01}"`:''} ${kind==='date'?'min="1900-01-01"':''} ${kind==='text'?'maxlength="200"':''} />`;
-  return `<label class="${kind==='textarea'||kind==='routeStops'||type==='trip'&&['title','places','travelConditionsConfirmed'].includes(key)||['vehicle','vehicleCost'].includes(type)&&key==='title'?'span-two':''}">${label}${field}</label>`;
+  return `<label class="${kind==='textarea'||kind==='routeStops'||type==='trip'&&['title','places','travelConditionsConfirmed'].includes(key)||['vehicle','vehicleCost','networkDevice','networkSite'].includes(type)&&key==='title'?'span-two':''}">${label}${field}</label>`;
  };
  const sections={trip:[
   ['calendar','基本信息',['title','destination','status','startDate','endDate','places','budget','routeStops']],
@@ -81,9 +81,22 @@ export function lifeFormHTML(type,item={},state={}) {
   ['car','车辆资料',['title','energy','plate','plateStyle']],['wallet','购入与里程',['purchaseDate','purchasePrice','mileageKm']],['file','其他信息',['notes']],
  ],vehicleCost:[
   ['wallet','费用信息',['title','vehicleID','date','costType','amount']],['file','其他信息',['notes']],
+ ],networkDevice:[
+  ['chip','设备信息',['title','kind','status','vendor','model']],
+  ['grid','连接关系',['location','parentID','linkType']],
+  ['globe','网络地址',['ip','mac']],
+  ['file','备注',['notes']],
+ ],networkSite:[
+  ['home','区域信息',['title','kind','address','network']],
+  ['file','备注',['notes']],
  ]}[type];
  if(!sections)return LIFE_FIELDS[type].map(renderField).join('');
  const fields=Object.fromEntries(LIFE_FIELDS[type].map(field=>[field[0],renderField(field)]));
+ if(type==='phone')fields.planID+='<p class="ph-shared-billing" aria-live="polite" hidden></p>';
+ if(type==='networkDevice'){
+   const available=siteNames.length>1 || crossArea;
+   fields.linkType += `<label class="nt-cross-toggle span-two" data-net-cross-field ${available?'':'hidden'}><input type="checkbox" data-net-cross ${crossArea?'checked':''}>允许选择其他区域的上级设备</label>`;
+ }
  const sectionStyle=type==='trip'?'travel':['phone','phonePlan'].includes(type)?'phone':'garage';
  const markup=sections.map(([icon,title,keys])=>`<section class="${sectionStyle}-edit-section"><h3>${uiIcon(icon)}${title}</h3><div class="form-grid">${keys.map(key=>fields[key]).join('')}</div></section>`).join('');
  if(type!=='phonePlan')return markup;
@@ -706,161 +719,4 @@ export function pensionCardHTML(state) {
 }
 
 
-// ── 网络拓扑：家与公司的设备树，只读清单，不进净资产 ──────────
-const NETWORK_NODE_ICONS={internet:'globe',router:'wifi',ap:'wifi',switch:'grid',firewall:'shield',nas:'server',server:'server',pc:'device',phone:'device',camera:'camera',tv:'film',printer:'file',iot:'box',other:'chip'};
-const NETWORK_KIND_TONE={internet:'var(--cyan)',router:'var(--primary)',switch:'var(--purple)',firewall:'var(--red)',nas:'var(--green)',server:'var(--green)'};
-export function networkHTML(state,filter='all') {
-  const devices=(state.networkDevices||[]).filter(d=>d.status!=='retired');
-  const sites=networkSiteNames(state);
-  const metaOf=name=>(state.networkSites||[]).find(s=>String(s.name||'').trim()===name)||null;
-  const legend=`<div class="calendar-legend net-legend"><span><i class="net-link-solid"></i>有线</span><span><i class="net-link-dash"></i>无线 / VPN</span></div>`;
-  const addSite=`<button class="secondary-button" data-life-add="networkSite">＋ 新增环境</button>`;
-
-  // 空账本：先给两条路——建环境（家 / 公司 / 老家）或直接加第一台设备。
-  if(!devices.length&&!sites.length)return metrics([
-    ['设备总数',0,'还没有设备档案'],
-    ['环境',0,'家、公司、老家分开建'],
-    ['在线率','—','先从出口 / 光猫建起'],
-  ])+`<div class="life-empty">${uiIcon('grid')}<h3>把你的网络画成图</h3><p>先建「家 / 公司 / 老家」这些环境，再从出口 / 光猫开始把路由、交换机、NAS 与终端逐层挂上去。每个环境一张独立的拓扑图。</p><div class="life-empty-actions">${addSite}</div></div>`;
-
-  const graphOf=list=>networkGraph({...state,networkDevices:list});
-  const totals=graphOf(devices).stats;
-
-  // 多个环境时，「全部」是总览网格（每个环境一张紧凑卡片），点进去才画大图。
-  // 否则环境一多，每个都占满一屏，要滚很久才能看到第二个。
-  const activeFilter=sites.includes(filter)?filter:'all';
-  const overviewMode=sites.length>1&&activeFilter==='all';
-  if(overviewMode){
-    const cards=sites.map(name=>{
-      const list=devices.filter(d=>String(d.location||'家')===name);
-      const summary=networkSiteSummary(state,name);
-      const meta=metaOf(name);
-      const kinds={};
-      list.forEach(d=>{kinds[d.kind]=(kinds[d.kind]||0)+1;});
-      const kindLine=Object.entries(kinds).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([kind,count])=>`${NETWORK_KINDS[kind]||'设备'} ${count}`).join(' · ');
-      const rate=summary.total?Math.round(summary.online/summary.total*100):0;
-      // 类型是「家」而环境也叫「家」时只显示一次；只有机房这种「类型 ≠ 名字」才带上类型。
-      const kindLabel=meta?NETWORK_SITE_KINDS[meta.kind]||'环境':'环境';
-      const metaBits=[kindLabel===name?'':kindLabel,meta?.network||'',meta?.address||''].filter(Boolean);
-      return `<button class="net-overview-card" data-life-filter="${esc(name)}">
-        <div class="net-overview-head"><div class="net-site-label"><span class="view-icon">${uiIcon('grid')}</span><div><h3>${esc(name)}</h3>${metaBits.length?`<p>${esc(metaBits.join(' · '))}</p>`:''}</div></div><span class="net-overview-badge${summary.total&&summary.online===summary.total?' is-ok':''}">${summary.total?`${summary.online} / ${summary.total} 在线`:'空环境'}</span></div>
-        <div class="net-overview-bar"><i style="width:${rate}%"></i></div>
-        <p class="net-overview-kinds">${esc(kindLine||'还没有设备，点进去添加第一台')}</p>
-        <span class="net-overview-go">查看拓扑 →</span>
-      </button>`;
-    }).join('');
-    return metrics([
-      ['设备总数',`${totals.total} 台`,totals.total?`在线 ${totals.online} · 离线 ${totals.offline}`:'还没有设备'],
-      ['环境',sites.length,sites.join(' / ')||'—'],
-      ['独立分支',totals.roots,'按未连接上级的设备统计'],
-    ])+`<div class="life-toolbar" data-topbar>${chips([['all',`全部 ${totals.total}`],...sites.map(name=>[name,`${name} ${networkSiteSummary(state,name).total}`])],activeFilter,'data-life-filter')}${addSite}</div>
-    <div class="net-overview">${cards}</div>
-    <p class="life-footnote">点任意环境进入它的拓扑图；设备不计入净资产，购机支出请在收支账本记账。</p>`;
-  }
-
-  // 环境分组：选中某个环境就只画它；单环境时「全部」直接等于它。
-  // 环境被删掉后 filter 可能还停在旧名字上，回落到「全部」，否则会渲染出一张空图。
-  const groups=(activeFilter==='all'?sites:[activeFilter]).filter(Boolean);
-  const backLink=sites.length>1?`<button class="link-button" data-life-filter="all">← 全部环境</button>`:'';
-  const boardHTML=groups.map(name=>{
-    const list=devices.filter(d=>String(d.location||'家')===name);
-    const graph=graphOf(list);
-    const meta=metaOf(name);
-    const summary=networkSiteSummary(state,name);
-      // 类型是「家」而环境也叫「家」时只显示一次；只有机房这种「类型 ≠ 名字」才带上类型。
-      const kindLabel=meta?NETWORK_SITE_KINDS[meta.kind]||'环境':'环境';
-      const metaBits=[kindLabel===name?'':kindLabel,meta?.network||'',meta?.address||''].filter(Boolean);
-    const head=`<div class="net-site-head"><div>${backLink}<div class="net-site-label"><span class="view-icon">${uiIcon('grid')}</span><div><h3>${esc(name)}</h3><p>${esc(metaBits.join(' · ')||'本地网络')}</p></div></div></div><div class="net-site-actions"><button class="secondary-button" data-life-edit="networkSite" data-life-id="${esc(meta?.id||'')}" ${meta?'':'hidden'}>编辑环境</button></div></div>`;
-    if(!list.length)return `<article class="card net-board net-site" data-net-site="${esc(name)}">${head}<p class="net-site-empty">这个环境还没有设备。</p></article>`;
-    // 节点尺寸随布局走。视觉上是「图标圆 + 名称 + IP」的竖排单元：
-    // 之前是 200×72 的三行文字卡片，一排排看下来像表单而不是网络图。
-    const NW=graph.nodeSize.width,NH=graph.nodeSize.height;
-    const CX=NW/2,DISC=20;
-    // 按像素截断：名称居中在图标下方，超宽会顶到相邻节点。
-    const clipPx=(text,maxPx,fontPx)=>{
-      const str=String(text||'');
-      let out='',used=0,lastBreak=-1,lastBreakUsed=0;
-      for(let i=0;i<str.length;i+=1){
-        const ch=str[i];
-        const width=/[\u4e00-\u9fa5\uff00-\uffef]/.test(ch)?fontPx:fontPx*0.6;
-        if(used+width>maxPx){
-          if(lastBreak>2&&lastBreakUsed>maxPx*0.65)return str.slice(0,lastBreak).trimEnd()+'…';
-          return out+'…';
-        }
-        out+=ch;used+=width;
-        if(ch===' '||ch==='·'||ch==='（'||ch==='('){lastBreak=i;lastBreakUsed=used;}
-      }
-      return out;
-    };
-    const nodeSVG=graph.nodes.map(({device,x,y,side})=>{
-      const tone=NETWORK_KIND_TONE[device.kind]||'var(--muted)';
-      const status=device.status==='online'?'is-online':device.status==='offline'?'is-offline':'';
-      const isRoot=side==='root';
-      // 名字里已经带着 IP 时（导入的设备常叫「未识别设备 192.168.3.89」），
-      // 把 IP 从名字里摘掉——下面一行就是它，留着只会被截断成「192.16…」。
-      const rawTitle=String(device.title||'');
-      const titleText=device.ip&&rawTitle.includes(device.ip)?rawTitle.replace(device.ip,'').trim():rawTitle;
-      // 根节点是整张图的标题，允许比设备宽一些；普通设备必须收在节点宽度内，否则会和邻列顶在一起。
-      const nameBudget=isRoot?NW+56:NW-18;
-      const name=clipPx(titleText||rawTitle,nameBudget,12);
-      const ip=clipPx(device.ip||NETWORK_KINDS[device.kind]||'',NW-18,10.5);
-      const title=[device.title,device.ip,NETWORK_KINDS[device.kind],device.vendor,device.model].filter(Boolean).join(' · ');
-      return `<g class="net-node${isRoot?' is-root':''}" style="--tone:${tone}" data-network-device="${esc(device.id)}" role="button" tabindex="0" aria-label="${esc([title,NETWORK_STATUS[device.status]].filter(Boolean).join(' · '))}" aria-controls="network-popover" aria-expanded="false" transform="translate(${x},${y})">
-        <title>${esc(title)}</title>
-        <rect class="net-node-hit" x="-7" y="-2" width="${NW+14}" height="${NH-6}" rx="14"/>
-        ${isRoot?`<circle class="net-root-halo" cx="${CX}" cy="${DISC+6}" r="${DISC+10}"/>`:''}
-        <circle class="net-node-disc" cx="${CX}" cy="${DISC+6}" r="${isRoot?DISC+4:DISC}"/>
-        <g class="net-node-icon${isRoot?' is-root-icon':''}" transform="translate(${CX-(isRoot?13:11)},${DISC+6-(isRoot?13:11)})">${uiIcon(NETWORK_NODE_ICONS[device.kind]||'sliders').replace('<svg','<svg width="'+(isRoot?26:22)+'" height="'+(isRoot?26:22)+'"')}</g>
-        <circle class="net-status ${status}" cx="${CX+(isRoot?15:14)}" cy="${DISC+6+(isRoot?15:14)}" r="4.5"/>
-        <text class="net-name" x="${CX}" y="${DISC+(isRoot?54:42)}" text-anchor="middle">${esc(name)}</text>
-        <text class="net-sub" x="${CX}" y="${DISC+(isRoot?71:59)}" text-anchor="middle">${esc(ip)}</text>
-      </g>`;
-    }).join('');
-    // 连线从图标圆的左右边缘引出（不是从卡片角），所以同一侧的兄弟线是平行的。
-    const edgeSVG=graph.edges.map(({from,to,linkType})=>{
-      const toRight=to.x>from.x;
-      const fromRoot=from.side==='root',toRoot=to.side==='root';
-      const x1=toRight?from.x+CX+(fromRoot?DISC+4:DISC):from.x+CX-(fromRoot?DISC+4:DISC);
-      const x2=toRight?to.x+CX-(toRoot?DISC+4:DISC):to.x+CX+(toRoot?DISC+4:DISC);
-      const y1=from.y+DISC+6,y2=to.y+DISC+6;
-      const dx=Math.max(28,Math.abs(x2-x1)*0.45);
-      const c1=toRight?x1+dx:x1-dx,c2=toRight?x2-dx:x2+dx;
-      let path=`M${x1} ${y1} C${c1} ${y1},${c2} ${y2},${x2} ${y2}`;
-      // When capped depth puts a child in the same column, route beside the labels.
-      if(from.x===to.x){
-        const side=from.side==='left'?-1:1;
-        const port=from.x+CX+side*DISC;
-        const rail=port+side*(25+(from.depth%3)*7);
-        path=`M${port} ${y1} Q${rail} ${y1},${rail} ${y1+18} L${rail} ${y2-18} Q${rail} ${y2},${port} ${y2}`;
-      }
-      const dash=linkType==='wifi'||linkType==='vpn'?' stroke-dasharray="4 5"':'';
-      return `<path class="net-edge${dash?' is-wireless':''}" data-net-from="${esc(from.device.id)}" data-net-to="${esc(to.device.id)}" d="${path}"${dash}/>`;
-    }).join('');
-    const deviceRows=list.map(device=>`<button type="button" class="net-device-row" data-network-device="${esc(device.id)}" aria-controls="network-popover" aria-expanded="false"><span class="net-device-icon">${uiIcon(NETWORK_NODE_ICONS[device.kind]||'chip')}</span><span class="net-device-copy"><strong>${esc(device.title)}</strong><small>${esc([NETWORK_KINDS[device.kind],device.ip,device.vendor,device.model].filter(Boolean).join(' · '))}</small></span><span class="net-device-status is-${device.status==='online'?'online':'offline'}">${esc(NETWORK_STATUS[device.status]||'未标记')}</span></button>`).join('');
-    return `<article class="card net-board net-site" data-net-site="${esc(name)}">${head}
-      <div class="net-status-line"><span>${summary.total} 台设备</span><span><i class="net-dot is-online"></i>在线 ${summary.online}</span><span><i class="net-dot is-offline"></i>离线 ${graph.stats.offline}</span><span>${graph.edges.length} 条连接</span></div>
-      <div class="net-layout"><div class="net-canvas">
-        <div class="net-canvas-tools">${legend}<div class="view-controls" role="group" aria-label="拓扑缩放"><button type="button" data-net-zoom="out" aria-label="缩小拓扑">−</button><button type="button" data-net-zoom="in" aria-label="放大拓扑">＋</button><button type="button" data-net-zoom="fit">适配</button><button type="button" data-net-zoom="reset" aria-label="恢复拓扑原始大小">100%</button></div></div>
-        <div class="net-scroll" tabindex="0" role="region" aria-label="${esc(name)}的拓扑画布，可以滚动查看"><svg viewBox="0 0 ${graph.width} ${graph.height}" width="${graph.width}" height="${graph.height}" role="group" aria-label="${esc(name)} 的网络拓扑图">${edgeSVG}${nodeSVG}</svg></div>
-      </div><aside class="net-devices"><h4>设备清单</h4><label class="life-search">${uiIcon('search')}<input type="search" data-net-device-search placeholder="名称、类型或 IP" aria-label="搜索设备"></label><div class="net-device-list">${deviceRows}</div><p class="net-device-empty" hidden>没有匹配的设备</p></aside></div></article>`;
-  }).join('');
-
-  return `<div class="life-toolbar" data-topbar>${sites.length>1?chips([['all',`全部 ${totals.total}`],...sites.map(name=>[name,`${name} ${networkSiteSummary(state,name).total}`])],activeFilter,'data-life-filter'):''}${addSite}</div>
-  <div class="net-sites">${boardHTML}</div>`;
-}
-export function networkDetailHTML(state,id) {
-  const device=(state.networkDevices||[]).find(d=>d.id===id);
-  if(!device)return '';
-  const kids=(state.networkDevices||[]).filter(d=>d.parentID===device.id&&d.status!=='retired');
-  const parent=(state.networkDevices||[]).find(d=>d.id===device.parentID);
-  const row=(k,v)=>v?`<div class="doc-row-main"><strong>${k}</strong><small>${esc(v)}</small></div>`:'';
-  return `<div class="panel-heading"><div><p class="eyebrow">${esc(NETWORK_KINDS[device.kind]||'设备')}</p><h3>${esc(device.title)}</h3></div><button class="icon-button" data-network-close aria-label="关闭">×</button></div>
-  <div class="doc-list">
-    <article class="doc-row ${device.status==='offline'?'is-soon':''}"><div class="doc-row-main"><strong>${NETWORK_STATUS[device.status]||'在线'}</strong><small>${device.status==='offline'?'离线设备，检修后更新':'运行中'}</small></div></article>
-    ${row('IP / 主机名',device.ip)}${row('MAC',device.mac)}${row('品牌 / 型号',[device.vendor,device.model].filter(Boolean).join(' · '))}
-    ${row('环境',(()=>{const siteName=device.location||'家';const meta=(state.networkSites||[]).find(s=>String(s.name||'').trim()===siteName);const kindLabel=meta?NETWORK_SITE_KINDS[meta.kind]||'':'';return [siteName,kindLabel===siteName?'':kindLabel,meta?.network||''].filter(Boolean).join(' · ');})())}${row('上级',parent?`${parent.title}（${NETWORK_LINKS[device.linkType]||'网线'}）`:'无 · 顶层设备')}
-    ${kids.length?row('下接 '+kids.length+' 台',kids.map(k=>k.title).join('、')):''}
-    ${device.notes?row('备注',device.notes):''}
-  </div>
-  <div class="settings-actions"><button class="secondary-button" data-life-edit="networkDevice" data-life-id="${esc(device.id)}">编辑设备</button></div>`;
-}
+export { networkHTML, networkDetailHTML } from './network-view.js?v=20261212.1';

@@ -1,7 +1,7 @@
-import {reviewQueue,reviewFor,reviewAccounts,suggestedReview,reviewSchedule} from './monthly-review.js?v=20261209.8';
-import {financeDay} from './recurrence.js?v=20261209.8';
-import {formatMoney} from './model.js?v=20261209.8';
-import {uiIcon} from './icons.js?v=20261209.8';
+import {reviewQueue,reviewFor,reviewAccounts,suggestedReview,reviewSchedule} from './monthly-review.js?v=20261212.1';
+import {financeDay} from './recurrence.js?v=20261212.1';
+import {formatMoney} from './model.js?v=20261212.1';
+import {uiIcon} from './icons.js?v=20261212.1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'待核对':formatMoney(n);
 const labels={salary:'工资与个税',security:'社保公积金'};
@@ -31,9 +31,12 @@ export function createMonthlyUI({getState,canEdit,isReady,write,edit,accounts,to
     const inbox=$('#monthly-items');
     const content=html||'<p class="mr-clear">目前没有待确认的月度记录</p>';
     if(inbox.innerHTML!==content&&!panel.open)inbox.innerHTML=content;
+    const tabBadge=$('#attention-review-count');
+    tabBadge.hidden=!count;
+    tabBadge.textContent=badge.textContent;
     const board=$('#monthly-board');
-    board.hidden=!count;
-    board.innerHTML=count?`<div class="mr-head"><strong>待确认 · ${count}</strong>${settingsButton}</div><div class="mr-list">${html}</div>`:'';
+    const boardContent=count?`<div class="mr-list">${html}</div>`:'<div class="attention-empty">'+uiIcon('shield')+'<strong>目前没有待确认记录</strong><p>到了设定的发薪日，工资与缴费草稿会出现在这里。</p></div>';
+    if(board.innerHTML!==boardContent)board.innerHTML=boardContent;
     return rows;
   }
   function strip(month,kind){

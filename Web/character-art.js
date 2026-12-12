@@ -1,5 +1,5 @@
 // Local vector illustrations for the backpack. The outline library covers other categories.
-import {inventoryArt} from './inventory-art.js?v=20261209.8';
+import {inventoryArt} from './inventory-art.js?v=20261212.1';
 
 const lens=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" class="ca-dark"/><circle cx="${x}" cy="${y}" r="${r*.72}" class="ca-mid"/><circle cx="${x}" cy="${y}" r="${r*.47}" class="ca-dark"/><circle cx="${x-r*.18}" cy="${y-r*.18}" r="${r*.13}" class="ca-light"/>`;
 const monitor=`<path d="M51 61h13l1 10 12 3-1 3-38-2v-3l13-3z" class="ca-mid"/><path d="m17 20 78-6 5 3v42l-76 7-7-4z" class="ca-mid"/><path d="m17 20 77-6v44l-77 5z" class="ca-dark"/><path d="m22 24 67-5v34l-67 5z" class="ca-mid"/><path d="m22 49 17-15 17 9 33-22v32l-67 5z" class="ca-accent"/><path d="m22 54 25-10 14 4 28-15v20l-67 5z" class="ca-soft"/>`;

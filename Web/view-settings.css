@@ -63,7 +63,6 @@
 }
 
 #view-payments[data-hide-optional] .payment-overview article > :is(small,strong),
-#view-network[data-hide-optional] .net-sub,
 #view-cards-billing[data-hide-optional] #credit-calendar,
 #view-cards-strategy[data-hide-optional] #benefit-scorecard-panel { display:none; }
 #view-cards-billing[data-hide-optional] .billing-layout { grid-template-columns:1fr; }

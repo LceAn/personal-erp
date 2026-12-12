@@ -1,16 +1,17 @@
-import {reviewQueue} from './monthly-review.js?v=20261209.8';
-import {paydayBreakdown} from './payday.js?v=20261209.8';
-import {reminderBatch} from './message-templates.js?v=20261209.8';
-import {reminderPreviewHTML} from './message-editor.js?v=20261209.8';
-import {attentionBoardView,attentionCategory,ATTENTION_FILTERS,attentionSchedule,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261209.8';
-import {uiIcon} from './icons.js?v=20261209.8';
-import {notificationChannels} from './reminder-options.js?v=20261209.8';
-import {attentionSnapshot,attentionPeriod,attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261209.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261209.8';
-import {formatMoney} from './model.js?v=20261209.8';
-import {workspaceHash} from './workspace.js?v=20261209.8';
+import {reviewQueue} from './monthly-review.js?v=20261212.1';
+import {paydayBreakdown} from './payday.js?v=20261212.1';
+import {reminderBatch} from './message-templates.js?v=20261212.1';
+import {reminderPreviewHTML} from './message-editor.js?v=20261212.1';
+import {attentionBoardView,attentionCategory,ATTENTION_FILTERS,attentionSchedule,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261212.1';
+import {uiIcon} from './icons.js?v=20261212.1';
+import {notificationChannels} from './reminder-options.js?v=20261212.1';
+import {attentionSnapshot,attentionPeriod,attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261212.1';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261212.1';
+import {formatMoney} from './model.js?v=20261212.1';
+import {workspaceHash} from './workspace.js?v=20261212.1';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>`${Number(v.slice(5,7))}月${Number(v.slice(8,10))}日`;
+const weekLabel=day=>'日一二三四五六'[new Date(day+'T12:00:00Z').getUTCDay()];
 export function tripAdviceHTML(state,trip){
  if(['completed','cancelled','archived'].includes(trip.status))return '';
  const advice=tripBenefitAdvice(state,trip);
@@ -19,13 +20,12 @@ export function tripAdviceHTML(state,trip){
 export function benefitRuleFormHTML(){
  return `<fieldset class="benefit-rule-form span-two" data-record-group="benefit"><legend>出行适用规则（可选）</legend><label>适用场景<select id="record-benefit-scene"><option value="none">普通生活权益</option><option value="rail">高铁贵宾厅</option><option value="flight">机场贵宾厅</option></select></label><div id="benefit-travel-fields" hidden><label>适用站点 / 机场<textarea id="record-benefit-locations" rows="2" placeholder="按权益说明填写，多个站点用逗号分隔"></textarea></label><div class="attention-form-grid"><label>每次使用费用（元）<input id="record-benefit-usage-cost" type="number" min="0" max="1000000000" step="0.01" placeholder="未知留空，免费填0" /></label><label>最多适用人数（含本人）<input id="record-benefit-travelers" type="number" min="0" max="20" step="1" placeholder="未知留空，仅本人填1" /></label><label>需提前预约（小时）<input id="record-benefit-booking-hours" type="number" min="0" max="720" step="1" placeholder="未知留空，无需提前填0" /></label><label>预约入口（可选）<input id="record-benefit-booking-url" type="url" placeholder="https://" /></label></div><label>其他适用条件<textarea id="record-benefit-rule-notes" rows="2" placeholder="如支付卡、身份证件、开放时段等；复杂条件未确认时不要勾选下方核验"></textarea></label><label class="check-field"><input id="record-benefit-rule-verified" type="checkbox" />已核对本权益的适用条件及额外限制</label><p class="attention-note">未核验的资料只作为候选，不会判定免费或保证可用；次数沿用该权益库存，不重复创建资产。</p></div></fieldset>`;
 }
-export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,commitRecord,onChange,openSource,openBenefit,onRouteChange,notify}){
- const root=document.querySelector('#attention-root');
+export function createAttentionUI({getState,getOwner,isReady=()=>true,canEdit=()=>true,onSave,commitRecord,onChange,openSource,openBenefit,onRouteChange,notify}){
+ const root=document.querySelector('#attention-root'),workspace=root.closest('.view');
  const dialog=document.createElement('dialog');dialog.id='attention-workspace-dialog';dialog.className='attention-dialog';dialog.setAttribute('aria-labelledby','attention-dialog-title');document.body.append(dialog);
- let owner='',period='week',anchor=financeDay(),filter='all',mode=null,draft=null,saving=false,returnToSettings=false,previewKind='week',previewChannel='',opener=null;
+ let owner='',period='week',anchor=financeDay(),filter='all',activeTab='tasks',focusedDay='',mode=null,draft=null,saving=false,returnToSettings=false,previewKind='week',previewChannel='',opener=null;
  const $=selector=>root.querySelector(selector),inside=selector=>dialog.querySelector(selector);
  const currentPolicy=()=>safeAttentionPolicy(getState().notificationSettings?.attention).policy;
- const dateLabel=value=>`${Number(value.slice(5,7))}月${Number(value.slice(8,10))}日`;
  const closeDialog=()=>{if(saving)return;if(dialog.open)dialog.close();else resetDialog();};
  function resetDialog(){mode=null;draft=null;returnToSettings=false;dialog.innerHTML='';}
  function readPolicy(){
@@ -53,7 +53,12 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
   const categories=typeGroups.map(([group,label])=>`<div class="attention-category-group"><h4>${label}</h4><div>${Object.entries(ATTENTION_TYPES).filter(([key])=>key==='income'?group==='money':attentionCategory({eventType:key})===group).map(([key,name])=>`<label class="attention-category-option"><input type="checkbox" name="categories" value="${key}" ${p.categories.includes(key)?'checked':''}/><span>${name}</span></label>`).join('')}</div></div>`).join('');
   const body=`<form id="attention-policy-form"><label class="attention-master-switch"><span><strong>启用计划提醒</strong><small>由服务器检查，关闭页面后也能运行</small></span><input type="checkbox" name="enabled" ${p.enabled?'checked':''}/></label><section class="attention-editor-section"><div class="attention-editor-heading"><h3>提醒节奏</h3><span>北京时间</span></div><div class="attention-cadence-grid">${cadence('monthly','月初简报','每月1日，了解整月安排')}${cadence('weekly','周初简报','每周一，关注本周重点')}${cadence('event','临近提醒','具体事项到期前提醒')}</div><div class="attention-editor-fields"><label>统一发送时间<input type="time" name="time" value="${p.time}" required/></label><label>提前多久<select name="leadDays" ${p.event?'':'disabled'}>${[1,2,3,7].map(n=>`<option value="${n}" ${n===p.leadDays?'selected':''}>提前 ${n} 天</option>`).join('')}</select></label></div><label class="attention-inline-check"><input type="checkbox" name="dueDay" ${p.dueDay?'checked':''} ${p.event?'':'disabled'}/>到期当日仍未处理，再提醒一次</label></section><details class="attention-category-details"><summary>接收哪些内容 <span id="attention-category-count">已选 ${p.categories.length} 类</span></summary>${categories}<p class="attention-note">发薪日私聊会附上到卡金额、个税与五险一金。群聊和锁屏通知不展示薪税明细。</p></details><section class="attention-editor-section"><div class="attention-editor-heading"><h3>工资到账提醒</h3><span>北京时间</span></div><div class="attention-editor-fields"><label>每月发薪日<input name="paydayDay" type="number" min="1" max="31" value="${p.payday?.day||''}" placeholder="留空关闭"/></label><label>发送时间<input name="paydayTime" type="time" value="${p.payday?.time||p.time}"/></label></div></section><section class="attention-editor-section"><div class="attention-editor-heading"><h3>接收渠道</h3><button type="button" class="link-button" data-settings-tab="notifications" data-attention-manage-channels>管理渠道 →</button></div><div id="attention-editor-channels">${channelStatusHTML()}</div></section><div id="attention-live-preview" class="attention-live-summary" aria-live="polite"></div><p class="form-error" id="attention-policy-error" role="alert">${checked.invalid?'原设置存在无效字段，请核对后重新保存。':''}</p><p class="attention-note">保存后生效；首次启用从后续节点开始。同日内容合并，业务处理后停止本次提醒。</p></form>`;
   shell('提醒设置','先安排节奏，再选择接收内容和渠道',body,`<button type="button" class="secondary-button" data-attention-editor-preview>预览内容</button><span></span><button type="button" class="secondary-button" data-attention-close-dialog>取消</button><button type="submit" form="attention-policy-form" class="primary-button" id="attention-policy-save">保存设置</button>`);
-  updateEditorSummary();inside('[name=enabled]')?.focus();
+  updateEditorSummary();
+  if(!canEdit()){
+   dialog.querySelectorAll('#attention-policy-form input,#attention-policy-form select,#attention-policy-save').forEach(control=>control.disabled=true);
+   inside('#attention-policy-error').textContent='共享账本为只读，可查看当前设置。';
+  }
+  (canEdit()?inside('[name=enabled]'):inside('[data-attention-close-dialog]'))?.focus();
  }
  function channelStatusHTML(){
   const state=getState(),channels=notificationChannels(state.notificationSettings).filter(c=>c.enabled);
@@ -86,7 +91,7 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
   const all=[...new Map(groups.flatMap(g=>g.events).map(e=>[e.id,e])).values()],rows=channel?all.filter(e=>(channel.eventTypes||Object.keys(ATTENTION_TYPES)).includes(e.eventType)):all;
   const active=previewKind==='payday'?policy.payday&&policy.categories.includes('payday'):previewKind==='income'?policy.categories.includes('income'):previewKind==='event'?policy.event:previewKind==='month'?policy.monthly:policy.weekly;
   const title=previewKind==='month'?`${Number(today.slice(5,7))}月事项简报`:previewKind==='week'?'本周事项简报':previewKind==='income'?'入账记录提醒':previewKind==='payday'?'工资到账提醒':'临近事项提醒';
-  const rowHTML=e=>`<article class="attention-preview-row"><span>${dateLabel(e.day)}</span><div><strong>${esc(e.title)}</strong><small>${ATTENTION_TYPES[e.eventType]}</small><p>${esc(e.note)}</p></div><b>${typeof e.amount==='number'&&Number.isFinite(e.amount)?formatMoney(e.amount):e.remaining!==undefined?e.remaining+' 次':'提醒'}</b></article>`;
+  const rowHTML=e=>`<article class="attention-preview-row"><span>${date(e.day)}</span><div><strong>${esc(e.title)}</strong><small>${ATTENTION_TYPES[e.eventType]}</small><p>${esc(e.note)}</p></div><b>${typeof e.amount==='number'&&Number.isFinite(e.amount)?formatMoney(e.amount):e.remaining!==undefined?e.remaining+' 次':'提醒'}</b></article>`;
   const empty=!active?'这类提醒当前已关闭':!all.length?(previewKind==='event'?'今天没有命中提前或当日提醒节点':'当前没有符合所选类型的事项'):!rows.length?'当前事项不在该渠道接收的类型中':'当前没有待发送内容';
   if(rows.length&&channel?.type!=='webhook'){
     const parts=[],rich=!previewChannel||channel?.type?.startsWith('dingtalk');
@@ -105,38 +110,196 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
   }
   inside('#attention-preview-slot').innerHTML=`<div class="attention-preview-context"><span>${draft?'使用未保存设置预览':policy.enabled?'依据已保存设置预览':'尚未启用，仅预览内容'}</span><time>${attentionTime(reference)} · 北京时间</time></div><section class="attention-preview-paper"><header><span>${esc(channel?.name||'内容预览')}</span><h3>${title}</h3><p>${rows.length} 项${channel?'符合该渠道类型':'符合所选类型'} · 同日通知按后台规则合并</p></header>${rows.length?rows.slice(0,4).map(rowHTML).join(''):`<div class="attention-preview-empty">${uiIcon('calendar')}<strong>${empty}</strong><p>可以切换通知类型，或返回设置调整内容。</p></div>`}${rows.length>4?`<details class="attention-preview-more"><summary>展开其余 ${rows.length-4} 项</summary>${rows.slice(4).map(rowHTML).join('')}</details>`:''}</section><p class="attention-preview-footnote">${channel?`${all.length-rows.length} 项因渠道类型设置未纳入。`:!channels.length?'尚无启用的外部渠道，站内内容仍可查看。':'选择具体渠道，可核对实际接收范围。'} 入账已完成、待处理事项和权益次数分别展示；预览不会新增发送记录。</p>`;
  }
- function eventRows(rows){
-  return rows.map(r=>{const e=r.event;return `<article class="attention-item is-${r.tone}" data-attention-event="${esc(e.id)}"><div class="attention-date-tile"><small>${Number(e.day.slice(5,7))}月</small><strong>${Number(e.day.slice(8,10))}</strong></div><div class="attention-item-copy"><div class="attention-item-title"><span class="attention-type-icon">${uiIcon(r.icon)}</span><strong>${esc(e.title)}</strong><span class="attention-type-label">${ATTENTION_TYPES[e.eventType]}</span></div><div class="attention-item-status"><span class="attention-timing is-${r.tone}">${r.timing}</span>${e.certainty==='estimated'?'<span>未来估算</span>':''}</div><p>${esc(r.note)}</p></div><div class="attention-item-action"><span>${r.valueLabel}</span><strong class="${typeof e.amount==='number'?'is-money':''}">${esc(r.value)}</strong><button type="button" class="${r.tone==='danger'?'primary-button':'secondary-button'}" data-attention-open="${esc(e.id)}">${r.action}<span aria-hidden="true"> ›</span></button></div></article>`;}).join('');
+ function eventRows(rows,{historical=false}={}){
+  return rows.map(row=>{
+   const event=row.event;
+   const tone=historical?'neutral':row.tone;
+   const viewOnly=event.target==='commitments'&&(historical||row.delta>0||!canEdit());
+   const label=viewOnly?'查看档案':row.action;
+   const dateName=date(event.day);
+   return `<article class="attention-item is-${tone}" data-attention-event="${esc(event.id)}">
+    <div class="attention-item-copy"><div class="attention-item-meta">
+      <span class="attention-type-icon">${uiIcon(row.icon)}</span><span>${ATTENTION_TYPES[event.eventType]}</span>
+      ${tone==='danger'?'<span class="attention-overdue-tag">账单逾期</span>':''}
+    </div><h4>${esc(event.title)}</h4>${row.note?`<p>${esc(row.note)}</p>`:''}</div>
+    <div class="attention-item-action"><div>${row.valueLabel?`<span>${row.valueLabel}</span>`:''}
+      <strong class="${typeof event.amount==='number'?'is-money':''}">${esc(row.value)}</strong></div>
+      <button type="button" class="attention-row-button" data-attention-open="${esc(event.id)}" aria-label="${label}：${esc(event.title)}，${dateName}">${label}${uiIcon('chevron')}</button>
+    </div>
+   </article>`;
+  }).join('');
+ }
+ function eventGroups(view){
+  return view.groups.map(group=>{
+   const dates=new Map();
+   for(const row of group.rows){
+    if(!dates.has(row.event.day))dates.set(row.event.day,[]);
+    dates.get(row.event.day).push(row);
+   }
+   return `<section class="attention-group" data-attention-group="${group.id}">
+    <header><h3>${group.title}</h3><span>${group.rows.length} 项</span></header>
+    ${[...dates.entries()].map(([day,rows])=>`<div class="attention-day">
+      <time datetime="${day}">${date(day)}<span>周${weekLabel(day)}</span></time>
+      <div class="attention-day-items">${eventRows(rows,{historical:view.range.past})}</div></div>`).join('')}
+   </section>`;
+  }).join('');
+ }
+ function weekStrip(range,counts,today){
+  if(range.period!=='week')return '';
+  return `<div class="attention-weekstrip" role="group" aria-label="按星期筛选待办">${Array.from({length:7},(_,index)=>{
+   const day=addFinanceDays(range.start,index);
+   const count=counts.get(day)||0;
+   return `<button type="button" data-attention-day="${day}" aria-pressed="${focusedDay===day}" ${today===day?'aria-current="date"':''}
+     aria-label="${date(day)}，周${weekLabel(day)}，${count} 项"><span>${today===day?'今天':'周'+weekLabel(day)}</span><strong>${Number(day.slice(8,10))}</strong><b>${count||'·'}</b></button>`;
+  }).join('')}</div>`;
+ }
+ function reminderRail(state,reference,upcoming){
+  const stored=state.notificationSettings?.attention,safe=safeAttentionPolicy(stored,reference),policy=safe.policy;
+  const configured=policy.categories.length>0&&(policy.monthly||policy.weekly||policy.event||policy.categories.includes('income')
+    ||Boolean(policy.payday&&policy.categories.includes('payday')));
+  const enabled=!safe.invalid&&Boolean(stored)&&policy.enabled&&configured;
+  const status=safe.invalid?'设置待核对':!stored?'尚未设置':!policy.enabled?'已暂停':configured?'已启用':'未选内容';
+  const channels=notificationChannels(state.notificationSettings).filter(channel=>channel.enabled);
+  const schedule=enabled?attentionSchedule(state,policy,reference).filter(row=>row.active):[];
+  return `<aside class="attention-side">
+   <section class="attention-side-panel"><div class="attention-side-heading"><h3>${uiIcon('bell')}提醒计划</h3><span class="attention-state ${enabled?'is-good':'is-muted'}">${status}</span></div>
+    ${schedule.length?`<dl class="attention-next-schedule">${schedule.map(row=>`<div><dt>${row.label}</dt><dd>${row.text}</dd></div>`).join('')}</dl>`:
+      '<p class="attention-side-caption">可设置月初简报、周初简报和到期提醒。</p>'}
+    <div class="attention-delivery-readiness"><span>${channels.length?`${channels.length} 个外部渠道已启用`:state.notificationSettings?.pushEnabled?'浏览器推送已开启':'尚无启用的外部渠道'}</span><a href="#settings?tab=notifications">管理渠道</a></div>
+    <div class="attention-rail-actions"><button type="button" class="secondary-button" data-attention-preview>预览通知</button><a href="#activity?tab=delivery">发送记录 ↗</a></div>
+   </section>
+   ${upcoming.length?`<section class="attention-side-panel"><div class="attention-side-heading"><h3>${uiIcon('travel')}近期出行</h3><a href="#travel">全部 ↗</a></div>
+    ${upcoming.map(trip=>{
+      const advice=tripBenefitAdvice(state,trip,reference),matched=advice.filter(row=>row.eligible).length;
+      return `<div class="attention-upcoming-trip"><time datetime="${esc(trip.startDate)}">${date(trip.startDate)}</time>
+        <button type="button" class="link-button" data-attention-trip-open="${esc(trip.id)}">${esc(trip.title)} ${uiIcon('chevron')}</button>
+        <small>${matched?`${matched} 项权益匹配`:advice.length?'有权益待核验':'可核对出行权益'}</small></div>`;
+    }).join('')}
+   </section>`:''}
+  </aside>`;
  }
  function render(){
-  if(owner!==getOwner()){owner=getOwner();filter='all';if(dialog.open)dialog.close();resetDialog();}
-  if(!isReady()){root.innerHTML='<div class="card attention-loading" role="status">正在载入待办与权益，请稍候…</div>';return;}
-  const state=getState(),snapshot=attentionSnapshot(state,period,anchor);
-  if(state.monthlyReview?.enabled){
-    const pending=new Set(reviewQueue(state).filter(r=>r.kind==='salary').map(r=>r.month));
-    snapshot.events=snapshot.events.filter(e=>e.eventType!=='payday'||(!pending.has(e.day.slice(0,7))&&!state.monthlyReview.history?.[e.day.slice(0,7)]?.salary));
-    snapshot.count=snapshot.events.length;snapshot.overdue=snapshot.events.filter(e=>e.overdue).length;
+  if(owner!==getOwner()){
+   owner=getOwner();filter='all';focusedDay='';
+   if(dialog.open)dialog.close();
+   resetDialog();
   }
-  const view=attentionBoardView(snapshot,filter),stored=state.notificationSettings?.attention,safe=safeAttentionPolicy(stored),policy=safe.policy;
-  const hasSchedule=policy.monthly||policy.weekly||policy.event||policy.categories.includes('income')||Boolean(policy.payday&&policy.categories.includes('payday'));
-  const schedule=attentionSchedule(state,{...policy,enabled:policy.enabled&&policy.categories.length>0&&hasSchedule}),channels=notificationChannels(state.notificationSettings).filter(c=>c.enabled),status=safe.invalid?'设置待核对':stored===undefined?'尚未设置':policy.enabled?(policy.categories.length&&hasSchedule?'计划已启用':'未选择提醒内容'):'计划已暂停';
-  const today=financeDay(),upcoming=(state.trips||[]).filter(t=>!['completed','cancelled','archived'].includes(t.status)&&t.startDate>=today&&t.startDate<=addFinanceDays(today,45)).sort((a,b)=>a.startDate.localeCompare(b.startDate)).slice(0,2);
-  const listing=view.groups.map(g=>`<section class="attention-group" data-attention-group="${g.id}"><header><div><span class="attention-group-dot ${g.id==='priority'?'is-attention':''}"></span><h3>${g.title}</h3><b>${g.rows.length}</b></div><small>${g.note}</small></header>${eventRows(g.rows)}</section>`).join('');
-  const empty=filter!=='all'&&snapshot.count?`<div class="attention-empty">${uiIcon(filter==='benefits'?'ticket':filter==='money'?'wallet':'shield')}<strong>这个周期暂无${ATTENTION_FILTERS.find(([id])=>id===filter)?.[1]}</strong><p>其他类型仍有 ${snapshot.count} 项，可切回全部事项查看。</p><button type="button" class="secondary-button" data-attention-filter="all">查看全部事项</button></div>`:`<div class="attention-empty">${uiIcon('calendar')}<strong>${view.range.past?'所选周期暂无可核对安排':'这个周期暂时没有待办'}</strong><p>已维护的账单、订阅、周期收支与权益会自动汇总；已处理的事项随业务记录更新。</p><button type="button" class="secondary-button" data-view="calendar">查看全景日历</button></div>`;
-  const calendarLink=workspaceHash('calendar',{month:anchor.slice(0,7),day:anchor});
-  root.innerHTML=`<div class="attention-toolbar"><div class="attention-view-switch" role="group" aria-label="待办周期"><button type="button" data-attention-period="week" class="${period==='week'?'active':''}" aria-pressed="${period==='week'}">周视图</button><button type="button" data-attention-period="month" class="${period==='month'?'active':''}" aria-pressed="${period==='month'}">月视图</button></div><div class="attention-period-nav"><button type="button" class="attention-page-arrow" data-attention-shift="-1" aria-label="上一${period==='week'?'周':'月'}">‹</button><div><strong>${view.range.title}</strong><span>${view.range.dates}</span></div><button type="button" class="attention-page-arrow" data-attention-shift="1" aria-label="下一${period==='week'?'周':'月'}">›</button></div><div class="attention-toolbar-actions"><details class="attention-anchor-menu"><summary aria-label="选择查看${period==='week'?'日期':'月份'}">${uiIcon('calendar')}<span>选择${period==='week'?'日期':'月份'}</span></summary><label class="attention-anchor-label">查看${period==='week'?'日期':'月份'}<input id="attention-anchor" type="${period==='month'?'month':'date'}" min="${period==='month'?'1900-01':'1900-01-01'}" max="${period==='month'?'9999-12':'9999-12-31'}" aria-label="选择查看${period==='week'?'日期':'月份'}" value="${period==='month'?anchor.slice(0,7):anchor}" /></label></details>${!view.range.current?`<button type="button" class="link-button" data-attention-today>回到本${period==='week'?'周':'月'}</button>`:''}<a class="link-button" href="${calendarLink}">在日历查看 ↗</a><button type="button" class="secondary-button" data-attention-policy>${uiIcon('sliders')}提醒设置</button></div></div><div class="attention-metrics"><article><div>${uiIcon('calendar')}<span>${view.range.current?view.range.title:'所选周期'}关注事项</span></div><strong>${snapshot.count}<small>项</small></strong><p>${view.range.past?'按当前档案核对':view.priorityCount?`${view.priorityCount} 项优先核对，其余可提前安排`:'按日期了解接下来的安排'}</p></article><article><div>${uiIcon('wallet')}<span>已知待安排金额</span></div><strong class="${view.moneyValue==='待确认'?'is-pending':''}">${view.moneyValue}</strong><p>${view.moneyNote}</p></article><article><div>${uiIcon('ticket')}<span>权益与出行</span></div><strong>${view.counts.benefits}<small>项</small></strong><p>${snapshot.benefitCount} 项到期或重置 · ${view.travelCount} 项出行准备</p></article></div><div class="attention-layout"><section class="card attention-list"><div class="attention-list-heading"><div><h2>事项清单</h2><p>${view.range.past?'所选周期已结束，以下为当前档案中的日期安排':'核对实际记录后，待办会自动更新'}</p></div><span>${view.visibleCount} / ${snapshot.count} 项</span></div><div class="attention-filter-bar" role="group" aria-label="事项类型">${ATTENTION_FILTERS.map(([id,label])=>`<button type="button" data-attention-filter="${id}" aria-pressed="${filter===id}" class="${filter===id?'active':''}">${label}<span>${view.counts[id]}</span></button>`).join('')}</div><div id="attention-event-list">${listing||empty}</div><p class="attention-list-footnote">${uiIcon('shield')}已读代表看过消息；还款、续费及使用结果以实际业务记录为准。</p></section><aside class="attention-side"><section class="card attention-reminder-card"><div class="attention-side-heading"><h3>提醒安排</h3><span class="attention-state ${policy.enabled&&!safe.invalid&&policy.categories.length&&hasSchedule?'is-good':'is-muted'}">${status}</span></div><p class="attention-side-caption">${policy.enabled?'下次计划 · 北京时间':'保存并启用后，按所选节奏检查'}</p><div class="attention-schedule-list">${schedule.map(row=>`<div class="attention-schedule-row ${row.active?'':'is-off'}"><span class="attention-schedule-mark" aria-hidden="true">${uiIcon(row.kind==='event'?'calendar':['income','payday'].includes(row.kind)?'incoming':'repeat')}</span><div><strong>${row.label}</strong><p>${row.text}</p></div><small>${row.rule}</small></div>`).join('')}</div><div class="attention-delivery-readiness">${uiIcon('shield')}<span>${channels.length?`${channels.length} 个外部渠道已启用`:state.notificationSettings?.pushEnabled?'浏览器推送需设备授权':'尚无启用的外部渠道'}</span><button type="button" class="link-button" data-settings-tab="notifications">管理</button></div><button type="button" class="secondary-button attention-preview-button" data-attention-preview>预览通知内容<span aria-hidden="true">›</span></button><p class="attention-note">按计划检查，暂无符合内容时不外发；可在<a href="#activity?tab=delivery">通知发送日志</a>核对结果。</p></section><section class="card attention-travel-card"><div class="attention-side-heading"><h3>近期出行</h3><button type="button" class="link-button" data-view="travel">全部 →</button></div>${upcoming.map(t=>{const advice=tripBenefitAdvice(state,t),eligible=advice.filter(a=>a.eligible).length,unverified=advice.length-eligible;return `<article class="attention-trip-summary"><div class="attention-trip-date">${uiIcon(t.travelMode==='rail'?'ticket':'travel')}<span>${dateLabel(t.startDate)}</span></div><h4>${esc(t.title)}</h4><p>${esc(t.departureLocation||t.destination||'出发站点待补')}</p><div class="attention-trip-badges">${eligible?`<span class="is-good">${eligible} 项条件匹配</span>`:''}${unverified?`<span>${unverified} 项需核验</span>`:''}${!advice.length?'<span>权益资料待补</span>':''}</div><button type="button" class="link-button" data-attention-trip-open="${esc(t.id)}">${advice.length?'查看行程与建议':'完善行程与权益'} →</button></article>`;}).join('')||`<div class="attention-travel-empty">${uiIcon('travel')}<p>未来45天暂无已确定日期的出行。</p><small>有计划时，在这里检查已有权益能否派上用场。</small></div>`}</section></aside></div>`;
+  for(const button of workspace.querySelectorAll('[data-attention-tab]')){
+   button.setAttribute('aria-pressed',String(button.dataset.attentionTab===activeTab));
+  }
+  for(const pane of workspace.querySelectorAll('[data-attention-pane]'))pane.hidden=pane.dataset.attentionPane!==activeTab;
+  if(activeTab!=='tasks')return;
+  if(!isReady()){root.innerHTML='<div class="attention-loading" role="status">正在载入待办…</div>';return;}
+  const state=getState(),reference=new Date(),today=financeDay(reference);
+  const snapshot=attentionSnapshot(state,period,anchor,reference);
+  if(state.monthlyReview?.enabled){
+   const pending=new Set(reviewQueue(state,reference).filter(row=>row.kind==='salary').map(row=>row.month));
+   snapshot.events=snapshot.events.filter(event=>event.eventType!=='payday'||(!pending.has(event.day.slice(0,7))&&!state.monthlyReview.history?.[event.day.slice(0,7)]?.salary));
+  }
+  const view=attentionBoardView(snapshot,filter,reference,focusedDay);
+  const counts=new Map();
+  for(const row of view.rows)counts.set(row.event.day,(counts.get(row.event.day)||0)+1);
+  const upcoming=(state.trips||[]).filter(trip=>!['completed','cancelled','archived'].includes(trip.status)
+    &&trip.startDate>=today&&trip.startDate<=addFinanceDays(today,45)).sort((a,b)=>a.startDate.localeCompare(b.startDate)).slice(0,2);
+  const scope=focusedDay?date(focusedDay):'所选周期';
+  const listing=eventGroups(view);
+  const empty=view.counts.all
+    ? `<div class="attention-empty">${uiIcon('search')}<strong>${scope}没有这类事项</strong><button type="button" class="secondary-button" data-attention-filter="all">查看全部类型</button></div>`
+    : `<div class="attention-empty">${uiIcon('calendar')}<strong>${scope}暂无${view.range.past?'档案安排':'待办'}</strong>
+       ${focusedDay?'<button type="button" class="secondary-button" data-attention-clear-day>查看整周</button>':''}</div>`;
+  const calendarDay=focusedDay||anchor;
+  const calendarLink=workspaceHash('calendar',{month:calendarDay.slice(0,7),day:calendarDay});
+  const windowName=period==='week'?'周':'月';
+  const anchorType=period==='week'?'date':'month';
+  const dayWeekday=period==='week'?'日期':'月份';
+  const amountFoot=[view.plannedCount?`计划及估算 ${view.plannedValue}`:'',view.unknownCount?`${view.unknownCount} 项金额待核对`:''].filter(Boolean).join(' · ');
+  root.innerHTML=`<section class="attention-overview" aria-labelledby="attention-range-title">
+   <header class="attention-overview-head"><div><h2 id="attention-range-title">${view.range.title}${view.range.current?'待办':''}</h2><p>${view.range.dates}</p></div>
+    <div class="attention-overview-tools">
+      <div class="attention-view-switch" role="group" aria-label="待办周期">${[['week','按周'],['month','按月']].map(([key,label])=>`<button type="button" data-attention-period="${key}" aria-pressed="${period===key}">${label}</button>`).join('')}</div>
+      <div class="attention-period-nav">
+       <button type="button" class="attention-page-arrow" data-attention-shift="-1" aria-label="上一${windowName}">‹</button>
+       <details class="attention-anchor-menu"><summary aria-label="选择查看${dayWeekday}" title="选择查看${dayWeekday}">${uiIcon('calendar')}</summary><label class="attention-anchor-label">选择${dayWeekday}
+        <input id="attention-anchor" type="${anchorType}" min="${period==='month'?'1900-01':'1900-01-01'}" max="${period==='month'?'9998-12':'9998-12-31'}" value="${esc(period==='month'?anchor.slice(0,7):anchor)}" /></label></details>
+       <button type="button" class="attention-page-arrow" data-attention-shift="1" aria-label="下一${windowName}">›</button>
+      </div>
+      ${!view.range.current?`<button type="button" class="attention-overview-link" data-attention-today>回本${windowName}</button>`:''}
+    </div></header>
+   <dl class="attention-overview-numbers">
+    <div><dt>${view.range.past?'档案安排':'本期事项'}</dt><dd>${view.rows.length}<small> 项</small></dd></div>
+    ${view.range.past?'<div class="attention-historical"><dt>历史档案</dt><dd>按当前资料展示</dd></div>':
+      `<div><dt>今天 / 日期已过</dt><dd>${view.todayCount}<small> / </small>${view.overdueCount}</dd></div>
+       <div class="attention-overview-money"><dt>已确认待付</dt><dd>${view.confirmedCount?view.moneyValue:'—'}</dd>${amountFoot?`<p>${amountFoot}</p>`:''}</div>`}
+   </dl>
+   ${weekStrip(snapshot.range,counts,today)}
+  </section>
+  <div class="attention-layout">
+   <section class="attention-list">
+    <div class="attention-list-heading"><div><h2>${focusedDay?date(focusedDay)+'待办':'事项清单'}</h2>${focusedDay?`<button type="button" class="link-button" data-attention-clear-day>查看整周</button>`:''}</div><a class="link-button" href="${calendarLink}">全景日历 ↗</a></div>
+    <div class="attention-filter-bar" role="group" aria-label="事项类型">${ATTENTION_FILTERS.map(([id,label])=>`<button type="button" data-attention-filter="${id}" aria-pressed="${filter===id}" class="${filter===id?'active':''}">${label}<span>${view.counts[id]}</span></button>`).join('')}</div>
+    <div id="attention-event-list">${listing||empty}</div>
+   </section>
+   ${reminderRail(state,reference,upcoming)}
+  </div>`;
  }
- root.addEventListener('click',event=>{
-  const periodButton=event.target.closest('[data-attention-period]');if(periodButton){period=periodButton.dataset.attentionPeriod;filter='all';render();onRouteChange();return;}
-  const kind=event.target.closest('[data-attention-filter]');if(kind){filter=kind.dataset.attentionFilter;render();return;}
-  const shift=event.target.closest('[data-attention-shift]');if(shift){const delta=Number(shift.dataset.attentionShift);let next;if(period==='week')next=addFinanceDays(anchor,delta*7);else{const [y,m]=anchor.split('-').map(Number);next=new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,10);}if(validAttentionDay(next)){anchor=next;render();onRouteChange();}return;}
-  if(event.target.closest('[data-attention-today]')){anchor=financeDay();render();onRouteChange();return;}
-  const settings=event.target.closest('[data-attention-policy]');if(settings){openSettings(settings);return;}
-  const preview=event.target.closest('[data-attention-preview]');if(preview){openPreview(preview);return;}
-  const source=event.target.closest('[data-attention-open]');if(source){const row=attentionSnapshot(getState(),period,anchor).events.find(e=>e.id===source.dataset.attentionOpen);if(row)openSource(row);return;}
-  const trip=event.target.closest('[data-attention-trip-open]');if(trip)openSource({eventType:'travel',sourceID:trip.dataset.attentionTripOpen,target:'travel'});
+ function refreshControl(control){render();$(control)?.focus({preventScroll:true});}
+ workspace.addEventListener('click',event=>{
+  const tab=event.target.closest('[data-attention-tab]');
+  if(tab){
+    activeTab=tab.dataset.attentionTab;
+    render();
+    onRouteChange();
+    return;
+  }
+  const settings=event.target.closest('[data-attention-policy]');
+  if(settings){openSettings(settings);return;}
+  const preview=event.target.closest('[data-attention-preview]');
+  if(preview){openPreview(preview);return;}
+  const periodButton=event.target.closest('[data-attention-period]');
+  if(periodButton){
+   period=periodButton.dataset.attentionPeriod;
+   focusedDay='';
+   refreshControl(`[data-attention-period="${period}"]`);onRouteChange();return;
+  }
+  const kind=event.target.closest('[data-attention-filter]');
+  if(kind){filter=kind.dataset.attentionFilter;refreshControl(`[data-attention-filter="${filter}"]`);return;}
+  const day=event.target.closest('[data-attention-day]');
+  if(day){
+   const value=day.dataset.attentionDay;
+   focusedDay=focusedDay===value?'':value;
+   refreshControl(`[data-attention-day="${value}"]`);return;
+  }
+  if(event.target.closest('[data-attention-clear-day]')){
+   const previous=focusedDay;
+   focusedDay='';
+   refreshControl(`[data-attention-day="${previous}"]`);return;
+  }
+  const shift=event.target.closest('[data-attention-shift]');
+  if(shift){
+   const delta=Number(shift.dataset.attentionShift);
+   const [y,m]=anchor.split('-').map(Number);
+   const next=period==='week'?addFinanceDays(anchor,delta*7):new Date(Date.UTC(y,m-1+delta,1)).toISOString().slice(0,10);
+   if(validAttentionDay(next)){anchor=next;focusedDay='';refreshControl(`[data-attention-shift="${delta}"]`);onRouteChange();}
+   return;
+  }
+  if(event.target.closest('[data-attention-today]')){
+   anchor=financeDay();focusedDay='';refreshControl(`[data-attention-period="${period}"]`);onRouteChange();return;
+  }
+  const source=event.target.closest('[data-attention-open]');
+  if(source){
+   const reference=new Date(),snapshot=attentionSnapshot(getState(),period,anchor,reference);
+   const row=snapshot.events.find(item=>item.id===source.dataset.attentionOpen);
+   if(row)openSource(row,{historical:snapshot.range.end<financeDay(reference)});
+   return;
+  }
+  const trip=event.target.closest('[data-attention-trip-open]');
+  if(trip)openSource({eventType:'travel',sourceID:trip.dataset.attentionTripOpen,target:'travel'});
  });
- root.addEventListener('change',event=>{if(event.target.id!=='attention-anchor')return;const raw=event.target.value,value=period==='month'?raw+'-01':raw;if(validAttentionDay(value)){anchor=value;render();onRouteChange();}});
+ root.addEventListener('change',event=>{
+  if(event.target.id!=='attention-anchor')return;
+  const value=period==='month'?event.target.value+'-01':event.target.value;
+  if(validAttentionDay(value)){anchor=value;focusedDay='';refreshControl('.attention-anchor-menu summary');onRouteChange();}
+ });
  dialog.addEventListener('click',event=>{
   if(event.target.closest('[data-attention-close-dialog]')){closeDialog();return;}
   if(event.target.closest('[data-attention-editor-preview]')){openPreview(null,{fromEditor:true});return;}
@@ -147,7 +310,7 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
  dialog.addEventListener('input',event=>{if(event.target.closest('#attention-policy-form'))updateEditorSummary();});
  dialog.addEventListener('change',event=>{if(event.target.closest('#attention-policy-form'))updateEditorSummary();if(event.target.id==='attention-preview-kind'){previewKind=event.target.value;renderPreview();}if(event.target.id==='attention-preview-channel'){previewChannel=event.target.value;renderPreview();}});
  dialog.addEventListener('submit',async event=>{
-  if(event.target.id!=='attention-policy-form')return;event.preventDefault();if(saving)return;
+  if(event.target.id!=='attention-policy-form')return;event.preventDefault();if(saving||!canEdit())return;
   let policy;try{policy=readPolicy();}catch(error){inside('#attention-policy-error').textContent=error.message;return;}
   saving=true;const saveOwner=getOwner(),button=inside('#attention-policy-save');button.disabled=true;dialog.querySelectorAll('[data-attention-close-dialog],[data-attention-editor-preview]').forEach(el=>el.disabled=true);
   try{const result=await onSave({attention:policy});if(result===false)throw Error('服务器尚未保存，请恢复连接后重试');if(saveOwner===getOwner()){saving=false;dialog.close();onChange();notify(policy.enabled?'提醒设置已保存':'计划提醒已暂停');}}
@@ -155,12 +318,12 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,onSave,com
   finally{saving=false;button.disabled=false;dialog.querySelectorAll('[data-attention-close-dialog],[data-attention-editor-preview]').forEach(el=>el.disabled=false);}
  });
  dialog.addEventListener('cancel',event=>{if(saving)event.preventDefault();});
- dialog.addEventListener('close',()=>{resetDialog();if(root.closest('.view')?.classList.contains('active'))(opener?.isConnected?opener:$('[data-attention-policy]'))?.focus();});
+ dialog.addEventListener('close',()=>{resetDialog();if(root.closest('.view')?.classList.contains('active'))(opener?.isConnected?opener:workspace.querySelector('[data-attention-policy]'))?.focus();});
  document.addEventListener('click',async event=>{
   const edit=event.target.closest('[data-attention-benefit]');if(edit){openBenefit(edit.dataset.attentionBenefit,edit.dataset.attentionCard);return;}
   const plan=event.target.closest('[data-trip-benefit-plan]');if(!plan)return;plan.disabled=true;
   try{await commitRecord({recordType:'tripBenefitPlan',tripID:plan.dataset.attentionTrip,benefitID:plan.dataset.tripBenefitPlan,selected:plan.dataset.planSelected==='true'});onChange();notify('出行清单已更新，未扣除权益次数');}
   catch(error){notify(error.message,'error');}finally{plan.disabled=false;}
  });
- return {render,getContext:()=>({period,day:anchor}),restore(context={}){period=['week','month'].includes(context.period)?context.period:'week';anchor=validAttentionDay(context.day)?context.day:financeDay();},clear(){owner='';period='week';anchor=financeDay();filter='all';if(dialog.open)dialog.close();resetDialog();root.innerHTML='';}};
+ return {render,getContext:()=>({period,day:anchor,tab:activeTab==='tasks'?'':activeTab}),restore(context={}){period=['week','month'].includes(context.period)?context.period:'week';anchor=validAttentionDay(context.day)?context.day:financeDay();activeTab=['review','messages'].includes(context.tab)?context.tab:'tasks';focusedDay='';},clear(){owner='';period='week';anchor=financeDay();filter='all';activeTab='tasks';focusedDay='';if(dialog.open)dialog.close();resetDialog();root.innerHTML='';}};
 }

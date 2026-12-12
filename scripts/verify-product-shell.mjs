@@ -33,7 +33,7 @@ win.HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute('download'
 win.scrollTo=()=>{};win.HTMLElement.prototype.scrollIntoView=()=>{};
 win.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
 win.HTMLDialogElement.prototype.close=function(){if(!this.open)return;this.open=false;this.dispatchEvent(new win.Event('close'));};
-for(const key of ['window','document','location','history','localStorage','sessionStorage','navigator','HTMLElement','HTMLInputElement','HTMLSelectElement','HTMLTextAreaElement','HTMLDialogElement','FormData','Event','MouseEvent','KeyboardEvent'])Object.defineProperty(globalThis,key,{configurable:true,value:win[key]});
+for(const key of ['window','document','location','history','localStorage','sessionStorage','navigator','HTMLElement','HTMLInputElement','HTMLSelectElement','HTMLTextAreaElement','HTMLDialogElement','FormData','Event','MouseEvent','KeyboardEvent','MutationObserver'])Object.defineProperty(globalThis,key,{configurable:true,value:win[key]});
 globalThis.isSecureContext=false;
 globalThis.requestAnimationFrame=fn=>setTimeout(fn,0);globalThis.cancelAnimationFrame=clearTimeout;
 globalThis.fetch=(url,options={})=>{const target=new URL(url,base);assert.equal(target.origin,base,'No external HTTP requests');requests++;return nativeFetch(target,{...options,headers:{...options.headers,cookie}});};
@@ -311,7 +311,7 @@ try{
   await navigate('#settings?tab=api');
   assert.equal(location.hash,'#settings?tab=integrations&section=api');
   assert.equal($('[data-settings-subpage-panel="api"]').hidden,false);
-  assert.match($('#mcp-tool-list').textContent,/submit_transaction_message/);
+  await until(()=>$('#mcp-tool-list').textContent.includes('submit_transaction_message'));
   click('#mcp-create-capture-token');
   await until(()=>!$('#mcp-secret-box').hidden&&$('#mcp-tokens').textContent.includes('逐笔确认'));
   assert.match($('#mcp-secret').value,/^erp_ingest_/);

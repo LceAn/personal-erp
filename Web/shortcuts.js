@@ -64,7 +64,8 @@ export function effectiveShortcut(overrides, id) {
 /** 该动作当前是否被这个按键触发（含不可改的备用键）。 */
 export function shortcutMatches(overrides, id, key) {
   const current = effectiveShortcut(overrides, id);
-  if (current && current === key) return true;
+  if (!current) return false;
+  if (current === key) return true;
   const item = SHORTCUTS.find((entry) => entry.id === id);
   return Boolean(item?.aliases?.includes(key));
 }

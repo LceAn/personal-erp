@@ -1,7 +1,7 @@
-import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261209.8';
-import {financeDay} from './recurrence.js?v=20261209.8';
-import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261209.8';
-import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix } from './life-model.js?v=20261209.8';
+import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261212.1';
+import {financeDay} from './recurrence.js?v=20261212.1';
+import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261212.1';
+import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix } from './life-model.js?v=20261212.1';
 
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 export function calendarDate(value = new Date()) {
@@ -155,7 +155,7 @@ export function calendarMonth(state, month, reference = new Date(), {adjacentDay
   for(const event of attentionEvents(state,{from:month+'-01',to:month+'-'+String(lastDay(month)).padStart(2,'0'),reference})){
     if(['statement','warranty'].includes(event.eventType))continue;
     if(month<currentMonth&&(['recurringIncome','recurringExpense'].includes(event.eventType)||event.certainty==='estimated'||event.certainty==='unknown'))continue;
-    const source=({repayment:event.amount===null?'cardPlan':'card',membership:'membership',recurringIncome:'commitment',recurringExpense:'commitment',insurance:'policy',document:'document',medication:'medication',benefit:'benefit',travel:'travelBenefit',annualFee:'cardFee'})[event.eventType];
+    const source=({repayment:event.amount===null?'cardPlan':'card',membership:'membership',hobbyCard:'benefit',recurringIncome:'commitment',recurringExpense:'commitment',insurance:'policy',document:'document',medication:'medication',benefit:'benefit',travel:'travelBenefit',annualFee:'cardFee'})[event.eventType];
     const id=event.eventType.startsWith('recurring')?event.id.replace('recurring:','commitment:'):event.id;
     add({...event,id,occurrenceID:event.id,source,type:'plan',label:event.eventType==='repayment'?'还款日':ATTENTION_TYPES[event.eventType]});
   }

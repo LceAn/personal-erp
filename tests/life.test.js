@@ -398,3 +398,61 @@ test('health compares the same dates and tolerates incomplete historical costs',
  assert.match(html,/较同期少 ¥20.00/);
  assert.doesNotMatch(html,/NaN|undefined|¥300.00/);
 });
+
+test('hobby cards retain legacy passes, use explicit validity and keep card price separate from spending', async () => {
+ const {suggestedHobbyCardEnd,hobbyAccessCards,hobbyCardStatus}=await import('../Web/hobby-profile.js');
+ assert.equal(suggestedHobbyCardEnd('2024-01-31','monthly'),'2024-02-29');
+ assert.equal(suggestedHobbyCardEnd('2025-06-01','yearly'),'2026-05-31');
+ const add=(s,input)=>applyRecord(s,{recordType:'hobbyCard',hobbyID:'swim',...input});
+ let s=applyRecord({...base(),hobbies:[]},{recordType:'hobby',id:'swim',name:'游泳',passes:[{id:'old',name:'旧次卡',total:10,used:2}]});
+ const plan={id:'year',kind:'yearly',name:'泳馆年卡',startsAt:'2026-10-01',price:800};
+ s=add(s,plan);
+ assert.equal(s.logs.length,0);
+ assert.equal(s.hobbies[0].passes[0].used,2);
+ assert.equal(s.hobbies[0].accessCards[0].expiresAt,'2027-09-30');
+ assert.equal(hobbyCardStatus(hobbyAccessCards(s.hobbies[0])[1],'2026-09-30').label,'待生效');
+ assert.equal(hobbyCardStatus(hobbyAccessCards(s.hobbies[0])[1],'2027-09-30').label,'今天到期');
+ assert.equal(hobbyCardStatus(hobbyAccessCards(s.hobbies[0])[1],'2027-10-01').label,'已到期');
+ assert.equal(add(s,plan).hobbies[0].accessCards.length,1);
+ assert.throws(()=>add(s,{...plan,id:'bad',expiresAt:'2026-09-30'}),/到期日不能早于/);
+ assert.throws(()=>add(s,{id:'old',edit:true,kind:'count',name:'旧次卡',total:10,used:3,expectedUsed:1}),/重新打开/);
+ const reminder=attentionEvents(s,{from:'2027-09-29',to:'2027-09-30',reference:new Date('2027-09-29T09:00:00+08:00')}).find(row=>row.eventType==='hobbyCard');
+ assert.equal(reminder?.sourceID,'swim');
+ assert.equal(reminder?.amount,null);
+});
+
+test('activity edits preserve historical counts and each activity keeps its original template', () => {
+ let s=applyRecord({...base(),hobbies:[]},{recordType:'hobby',id:'swim',name:'游泳',completedSessions:3});
+ const activity={recordType:'hobbyActivity',id:'practice',hobbyID:'swim',date:'2026-11-03',fields:{distance:250,style:'蝶泳',route:'无关字段'}};
+ s=applyRecord(s,activity);
+ assert.equal(s.hobbies[0].completedSessions,4);
+ assert.deepEqual(s.hobbies[0].activities[0].fields,{distance:250,style:'蝶泳'});
+ assert.equal(applyRecord(s,activity).hobbies[0].completedSessions,4);
+ s=applyRecord(s,{recordType:'hobby',id:'swim',name:'游泳',profileType:'cycle',completedSessions:4});
+ s=applyRecord(s,{...activity,edit:true,fields:{distance:300,style:'蛙泳'}});
+ assert.equal(s.hobbies[0].activities[0].profile,'swim');
+ assert.equal(s.hobbies[0].activities[0].fields.distance,300);
+ assert.equal(s.hobbies[0].completedSessions,4);
+ s=applyRecord(s,{...activity,remove:true});
+ assert.equal(s.hobbies[0].completedSessions,3);
+ assert.equal(s.hobbies[0].activities.length,0);
+});
+
+test('time progress follows Beijing midnight, leap years and weekend makeup shifts', async () => {
+ const {progressSnapshot,progressHTML}=await import('../Web/progress.js');
+ const midnight=progressSnapshot(new Date('2023-12-31T16:00:00Z'));
+ assert.equal(midnight.day,'2024-01-01');
+ assert.equal(midnight.annual.pct,0);
+ assert.equal(midnight.annual.total,366);
+ assert.equal(midnight.weekly.pct,0);
+ const workSaturday=progressSnapshot(new Date('2026-10-10T10:00:00+08:00'));
+ assert.equal(workSaturday.weekend.day,'2026-10-11');
+ assert.equal(workSaturday.weekend.inDays,1);
+ const sunday=progressSnapshot(new Date('2026-10-11T10:00:00+08:00'));
+ assert.equal(sunday.weekend.inDays,0);
+ const holiday=progressSnapshot(new Date('2027-01-02T10:00:00+08:00')).holiday;
+ assert.deepEqual(holiday,{start:'2027-01-01',end:'2027-01-03',name:'元旦',inDays:0});
+ const html=progressHTML({...base(),loans:[{id:'x',title:'未关联贷款',principal:100,termMonths:80,startDate:'2020-01-02'}]},now);
+ assert.match(html,/待核对账户/);
+ assert.doesNotMatch(html,/已还 \d+ \/ 80/);
+});

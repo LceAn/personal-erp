@@ -1,4 +1,4 @@
-import { paymentAccountLabel } from './record-options.js?v=20261209.8';
+import { paymentAccountLabel } from './record-options.js?v=20261212.1';
 
 export function createCardNumberDialog({getUser,onExpired,onSaved}){
   const $=id=>document.getElementById(id);

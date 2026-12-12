@@ -18,7 +18,7 @@ test('unknown-only money displays pending while explicit zero remains a known am
 test('category filters preserve period totals and separate optional expiring benefits from financial priorities',()=>{
  const rows=[event({day:'2026-11-07'}),event({id:'b',eventType:'benefit',day:'2026-11-06',remaining:2,amount:null,direction:'none'}),event({id:'d',eventType:'document',day:'2026-11-25',amount:null,direction:'none'})];
  const view=attentionBoardView(snapshot(rows),'benefits',now);assert.equal(view.visibleCount,1);assert.equal(view.counts.all,3);assert.equal(view.counts.money,1);assert.equal(view.counts.benefits,1);assert.equal(view.groups[0].id,'soon');assert.equal(view.groups[0].rows[0].event.id,'b');
- assert.equal(attentionBoardView(snapshot(rows),'all',now).groups[0].rows[0].event.id,'repay');
+ assert.deepEqual(attentionBoardView(snapshot(rows),'all',now).groups[0].rows.map(row=>row.event.id),['b','repay']);
 });
 test('historical months are explicitly labelled and cross-year weeks retain both years',()=>{
  assert.equal(attentionRangeLabel(attentionPeriod('month','2026-11-01'),now).title,'本月');
@@ -42,4 +42,24 @@ test('malformed saved settings and timestamps do not crash the workspace or impl
  const result=safeAttentionPolicy({enabled:true,time:'bad'},now);assert.equal(result.invalid,true);assert.equal(result.policy.enabled,false);
  for(const value of [undefined,null,'','not-a-date'])assert.equal(attentionTime(value),'时间待核对');
  assert.match(attentionTime('2026-11-05T01:30:00Z'),/11.*5.*09:30/);
+});
+
+test('the board separates calendar urgency, historical schedules and amount certainty',()=>{
+ const data=snapshot([
+   event({id:'late',day:'2026-11-04',amount:125}),
+   event({id:'today',day:'2026-11-05',amount:51,certainty:'planned'}),
+   event({id:'tomorrow',day:'2026-11-06',amount:89,certainty:'estimated'}),
+   event({id:'later',day:'2026-11-20',amount:null,certainty:'unknown'}),
+ ]);
+ const view=attentionBoardView(data,'all',now);
+ assert.deepEqual(view.groups.map(group=>group.id),['overdue','today','soon','later']);
+ assert.equal(view.todayCount,1);
+ assert.equal(view.overdueCount,1);
+ assert.match(view.moneyValue,/125/);
+ assert.match(view.plannedValue,/140/);
+ assert.equal(view.unknownCount,1);
+ const single=attentionBoardView(data,'all',now,'2026-11-06');
+ assert.equal(single.counts.all,1);
+ assert.equal(single.groups[0].rows[0].event.id,'tomorrow');
+ assert.equal(single.confirmedCount,1);
 });

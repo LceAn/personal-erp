@@ -1,8 +1,9 @@
-import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, hobbyCardStatus } from './hobby-profile.js?v=20261209.8';
-import { financeDay } from './recurrence.js?v=20261209.8';
+import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, hobbyCardStatus } from './hobby-profile.js?v=20261212.1';
+import { financeDay } from './recurrence.js?v=20261212.1';
 
 const ART = {
   swim: '<circle cx="78" cy="70" r="12"/><path d="M38 102c15-11 31-12 45-4"/><path d="M90 98l27 21 35-15"/><path d="M26 140c11-9 23-9 34 0s23 9 34 0 23-9 34 0 23 9 34 0"/><path d="M26 166c11-9 23-9 34 0s23 9 34 0 23-9 34 0 23 9 34 0"/>',
+  cycle: '<circle cx="57" cy="126" r="24"/><circle cx="143" cy="126" r="24"/><path d="M57 126l26-43 24 43H57l19-32h48l-17 32m36 0-19-52h16M70 83h23"/>',
   run: '<circle cx="98" cy="54" r="13"/><path d="M94 72l-8 32 26 12 6 32"/><path d="M86 104l-26 12M98 84l28 16 20-10"/><path d="M62 152l-14 28M132 148l18 30"/>',
   guitar: '<path d="M118 38l18 18-32 32"/><path d="M110 80c-18-14-38-6-40 14-2 18 10 32 28 30 18-2 28-18 22-32"/><circle cx="102" cy="112" r="10"/>',
   camera: '<rect x="46" y="78" width="108" height="74" rx="12"/><path d="M76 78l10-16h28l10 16"/><circle cx="100" cy="115" r="22"/>',
@@ -20,7 +21,8 @@ function artKey(item) {
   if (/口琴|布鲁斯|十孔|HOHNER/.test(text)) return "harmonica";
   if (/无线电|手台|对讲|电台|UV-K5/.test(text)) return "radio";
   if (/游泳|潜水|水|划船/.test(text)) return "swim";
-  if (/跑|马拉松|骑行|徒步|登山/.test(text)) return "run";
+  if (/骑行|自行车/.test(text)) return "cycle";
+  if (/跑|马拉松|徒步|登山/.test(text)) return "run";
   if (/吉他|钢琴|音乐|唱|鼓|尤克里里/.test(text)) return "guitar";
   if (/摄影|拍照|相机|影像/.test(text)) return "camera";
   if (/读|书|写作/.test(text)) return "book";

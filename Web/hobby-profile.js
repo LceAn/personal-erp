@@ -1,4 +1,4 @@
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261209.8';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261212.1';
 
 export const HOBBY_PROFILES = {
   swim: { label: '游泳', activity: '游泳', place: '游泳馆', fields: [
@@ -84,7 +84,8 @@ export function updateHobbyProfile(state, input, id, fail, today = financeDay())
   const field = isCard ? (input.kind === 'count' ? 'passes' : 'accessCards') : 'activities';
   const records = hobby[field] || [];
   const existing = records.find((row) => row.id === id);
-  if (input.edit && !existing) fail('记录已移除，请刷新后重试');
+  if (!input.edit && existing && !input.remove) return hobby;
+  if (input.edit && !existing && !input.remove) fail('记录已移除，请刷新后重试');
   let update;
   if (input.remove) {
     if (!existing) return hobby;

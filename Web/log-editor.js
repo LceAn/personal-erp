@@ -1,5 +1,5 @@
-import {recordTagChoices,isRecordTag,expenseCategoryGroups,EXPENSE_CATEGORIES,INCOME_CATEGORIES,ASSET_CATEGORIES} from './record-options.js?v=20261212.1';
-import {HOBBY_COST_TYPES,LOG_KINDS} from './model.js?v=20261212.1';
+import {recordTagChoices,isRecordTag,expenseCategoryGroups,EXPENSE_CATEGORIES,INCOME_CATEGORIES,ASSET_CATEGORIES} from './record-options.js?v=20261220.6';
+import {HOBBY_COST_TYPES,LOG_KINDS} from './model.js?v=20261220.6';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function categoryOptions(type,current='',state){
  const rows=type==='fixedAssetPurchase'?ASSET_CATEGORIES:type==='income'?INCOME_CATEGORIES:state&&type==='expense'?Object.values(expenseCategoryGroups(state)).flat():EXPENSE_CATEGORIES;

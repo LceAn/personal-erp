@@ -354,7 +354,7 @@ export function travelPoints(state) {
   const coverage = travelCoverage(state?.trips || []);
   const map = new Map();
   const add = (hit, visited) => {
-    const name = hit.city || hit.province;
+    const name = hit.city || hit.province || hit.country;
     if (!name) return;
     const key = `${name}|${visited ? 'v' : 'p'}`;
     const coord = coordsOf(hit);
@@ -370,7 +370,8 @@ export function travelPoints(state) {
     map.set(key, {
       id: key,
       name,
-      province: hit.province,
+      province: hit.province || hit.country,
+      abroad: Boolean(hit.country&&hit.country!=='中国'),
       lat: coord.lat,
       lng: coord.lng,
       exact: coord.exact,

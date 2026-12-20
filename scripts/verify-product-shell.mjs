@@ -16,6 +16,9 @@ const server=await createApp({env:{ERP_DATA_FILE:join(dir,'state.json')},automat
 await server.runtime.register({username:'qa_admin',password:'Synthetic-shell-2026'});
 const user=await server.runtime.register({username:'qa_member',password:'Synthetic-shell-2026',displayName:'产品走查 · 合成账本'});
 const fixture=applyLog({...seededState(),logs:[],possessions:[{id:'camera',name:'合成相机',category:'家用设备',storageLocation:'客厅',serialNumber:'CAM-FIXTURE',purchaseStatus:'purchased',purchasePrice:900,purchaseDate:'2026-02-01T10:00:00+08:00'}],investments:[{id:'usd-asset',title:'合成美元持仓',currency:'USD',accountID:'cash',holdType:'stock',quantity:2,currentPrice:10,costPrice:8,valuedAt:'2026-11-01'}],accounts:[{id:'cash',name:'合成现金',kind:'cash',openingBalance:10000}],commitments:[],memberships:[],benefits:[],trips:[],books:[],games:[],visions:[],socialSecurity:[],payrollStatements:[],insurancePolicies:[],documents:[],annualReviews:[]},{id:'qa-original',kind:'expense',title:'合成原单',amount:100,accountID:'cash',occurredAt:'2026-10-20T12:00:00+08:00'});
+fixture.accounts.push({id:'face-preview',kind:'creditCard',name:'测试竖版卡',bankName:'示例银行',
+  cardNetwork:'银联',lastFour:'0123',openingBalance:0,creditLimit:10000,
+  cardFaceProduct:'data:image/jpeg;base64,/9j/AA==',cardFaceProductInfo:{portrait:true}});
 await (await server.runtime.stateStoreFor(user)).save(fixture);
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base=`http://127.0.0.1:${server.address().port}`;
@@ -26,7 +29,8 @@ let standalone=false,clipboardText='',downloads=[],requests=0;
 Object.defineProperty(win,'isSecureContext',{configurable:true,value:false});
 Object.defineProperty(win.navigator,'clipboard',{configurable:true,value:{writeText:async text=>{clipboardText=text;}}});
 const mediaListeners=[];
-win.matchMedia=query=>({matches:query==='(display-mode: standalone)'&&standalone,addEventListener:(_,fn)=>{if(query==='(display-mode: standalone)')mediaListeners.push(fn);},removeEventListener(){}});
+let desktopTools=false;
+win.matchMedia=query=>({get matches(){return query==='(min-width: 901px)'?desktopTools:query==='(display-mode: standalone)'&&standalone;},addEventListener:(_,fn)=>{if(query==='(display-mode: standalone)')mediaListeners.push(fn);},removeEventListener(){}});
 win.URL.createObjectURL=()=> 'blob:synthetic';win.URL.revokeObjectURL=()=>{};
 const clickAnchor=win.HTMLAnchorElement.prototype.click;
 win.HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute('download'))downloads.push({name:this.download,url:this.href});else clickAnchor.call(this);};
@@ -116,19 +120,39 @@ try{
   assert.equal($('#account-ledger-dialog').open,false);
   assert.equal($('#detail-dialog').open,true);
   assert.match($('#detail-body').textContent,/合成原单/);
+  click('#detail-dialog [data-edit-log]');
+  input('#edit-title','未保存的修改');
+  click('#cancel-log-edit');
+  assert.equal($('#edit-title'), null);
+  assert.match($('#detail-body').textContent,/合成原单/);
   $('#detail-dialog').close();
   passed.push('calendar amount labels and exact day totals survive agenda filtering');
 
+  click('#calendar-agenda .ledger-day-link');
+  await until(()=>$('#all-logs [data-log-id="qa-original"]') && win.location.hash.startsWith('#logs?'));
+  assert.match(win.location.hash,/from=2026-10-20&to=2026-10-20/);
+  click('.topbar-log');
+  assert.equal($('#log-date').value,'2026-10-20');
+  $('#log-dialog').close();
+  passed.push('day ledger keeps the date for new entries and cancelling an edit restores the original detail');
+
   await navigate('#calendar?month=2026-10&day=2026-10-01');
-  assert.equal($('#calendar-holidays').getAttribute('aria-checked'),'false');
-  assert.equal($('.calendar-holiday'),null);
-  click('#calendar-holidays');
-  assert.equal($('#calendar-holidays').getAttribute('aria-checked'),'true');
+  assert.ok($('#current-view-preferences').hidden);
+  assert.equal($('#view-calendar [data-vitals-open],#calendar-holidays,.calendar-holiday'),null);
+  const setCalendarOption=async (key,value)=>{
+    await navigate('#settings?tab=views&section=calendar');
+    const toggle=$('[data-view-setting="calendar"][data-view-key="'+key+'"]');
+    assert.ok(toggle);assert.notEqual(toggle.checked,value);
+    toggle.click();
+    assert.equal($('[data-view-setting="calendar"][data-view-key="'+key+'"]').checked,value);
+    await navigate('#calendar?month=2026-10&day=2026-10-01');
+  };
+  await setCalendarOption('showChinaHolidays',true);
   assert.match($('[data-calendar-day="2026-10-01"] .calendar-holiday').textContent,/休.*国庆节/);
   assert.match($('[data-calendar-day="2026-10-10"] .calendar-holiday').textContent,/班.*国庆节/);
   assert.match($('.calendar-holiday-agenda').textContent,/国庆节 · 放假/);
   assert.equal(all('#calendar-agenda [data-log-id]').length,0);
-  click('#calendar-holidays');
+  await setCalendarOption('showChinaHolidays',false);
   assert.equal($('.calendar-holiday-agenda'),null);
   click('[data-calendar-day-step="-1"]');
   assert.equal($('#calendar-month').value,'2026-09');
@@ -155,10 +179,11 @@ try{
   await navigate('#calendar?month=2026-10&day=2026-10-20');
   passed.push('return to today focuses the visually distinct date and compact calendar controls');
 
-  assert.deepEqual(all('.nav-list [data-rail-page]').map(item=>item.dataset.view),['calendar','dashboard','notifications','assistant','progress','character','achievements']);
+  assert.deepEqual(all('.nav-list [data-rail-page]').map(item=>item.dataset.view),['calendar','dashboard','notifications','assistant']);
+  assert.deepEqual(all('#account-shell-menu [data-personal-view]').map(item=>item.dataset.view),['character','achievements','progress']);
   assert.equal($('.nav-list [aria-current="page"]').dataset.view,'calendar');
   assert.equal($('#notification-count').closest('button').dataset.view,'notifications');
-  assert.deepEqual(all('#workspace-subnav [data-view]').map(button=>button.dataset.view),['calendar','dashboard','notifications','assistant','progress','character','achievements']);
+  assert.deepEqual(all('#workspace-subnav [data-view]').map(button=>button.dataset.view),['calendar','dashboard','notifications','assistant']);
   click('#calendar-agenda a[href^="#notifications"]');
   await until(()=>$('#page-title').textContent==='待办与提醒');
   assert.equal(location.hash,'#notifications?period=month&day=2026-10-20');
@@ -174,7 +199,17 @@ try{
   await navigate('#payments');
   click('#payment-overview-content a[href="#cards"]');
   await until(()=>location.hash==='#cards'&&$('#view-cards').classList.contains('active'));
-  const paymentSection=['payments','cards','payment-debit','payment-virtual'];
+  const cardHeadings=all('#credit-card-grid .credit-card-heading');
+  assert.ok($('#credit-card-grid [data-card-number="face-preview"] img.is-portrait'));
+  assert.match($('#credit-card-grid .credit-card-bank .masked-card-number').textContent,/0123/);
+  for(const heading of cardHeadings){
+    const face=heading.querySelector('button.credit-card-face');
+    assert.ok(face?.querySelector('.card-art'));
+    assert.ok(heading.querySelector('.credit-card-bank strong')?.textContent);
+    assert.ok(!face.querySelector('.credit-card-bank,.masked-card-number'));
+  }
+  passed.push('credit card identity stays outside the artwork button');
+  const paymentSection=['payments','cards','payment-debit','payment-virtual','payment-meal'];
   for(const view of ['cards-manage','cards-billing','cards-strategy','cards']){
     click('#workspace-subnav-detail [data-view="'+view+'"]');
     assert.equal(location.hash,'#'+view);
@@ -187,7 +222,7 @@ try{
   click('#workspace-subnav [data-view=payments]');
   assert.equal(location.hash,'#payments');
   assert.equal($('#workspace-subnav-detail').hidden,true);
-  for(const view of ['payment-debit','payment-virtual']){
+  for(const view of ['payment-debit','payment-virtual','payment-meal']){
     click('#workspace-subnav [data-view="'+view+'"]');
     assert.equal(location.hash,'#'+view);
     click('#workspace-subnav [data-view=payments]');
@@ -240,8 +275,10 @@ try{
   passed.push('private payday template, salary variables and monthly reconciliation link');
 
   await navigate('#calendar');
+  desktopTools=true;
   click('#workspace-subnav [data-view="assistant"]');
   await until(()=>$('#page-title').textContent==='工作台助手');
+  assert.ok($('.workspace-commands #assistant-new'));
   assert.equal(location.hash,'#assistant');
   input('#assistant-input','这个月花了多少钱？');
   $('#assistant-form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
@@ -250,6 +287,10 @@ try{
   click('#view-assistant [data-settings-section="bots"]');
   await until(()=>$('[data-chat-channel="dingtalk"] [data-chat-status]').textContent==='待授权');
   assert.equal(location.hash,'#settings?tab=integrations&section=bots');
+  assert.ok($('#view-assistant #assistant-new'));
+  assert.equal($('.workspace-commands #assistant-new'),null);
+  desktopTools=false;
+  passed.push('leaving the desktop assistant returns its header controls to the chat');
   assert.equal(all('[data-chat-channel]').length,4);
   assert.equal($('#integration-message-endpoint').value,base+'/api/integrations/messages');
   click('[data-chat-channel="feishu"]');

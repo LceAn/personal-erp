@@ -1,5 +1,5 @@
 import {createCipheriv,createDecipheriv,createHash,randomBytes} from 'node:crypto';
-import {mkdir,readFile,rename,rm,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,rename,rm,writeFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
 
 const fail=(message,statusCode=422)=>Object.assign(new Error(message),{statusCode});
@@ -39,6 +39,10 @@ export class CardVault{
   path(owner,accountID){
     const hash=createHash('sha256').update(JSON.stringify([owner,accountID])).digest('hex');
     return join(this.directory,hash+'.enc');
+  }
+  async has(owner,accountID){
+    try{return (await stat(this.path(owner,accountID))).isFile();}
+    catch(error){if(error.code==='ENOENT')return false;throw error;}
   }
   async save(owner,accountID,number){
     const digits=normalizeCardNumber(number);

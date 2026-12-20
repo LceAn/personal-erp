@@ -257,3 +257,209 @@ test("default listen host is all interfaces and the startup log hides virtual ad
     "VPN 隧道与保留网段不应出现在启动日志里");
   assert.deepEqual(reachableEndpoints(4173, "127.0.0.1"), [{ label: "监听", url: "http://127.0.0.1:4173" }]);
 });
+
+test('reminder polls signal ledger changes and conditional log writes only reject conflicting records', async t=>{
+  const {ledgerSignal,logSnapshot,changedLogs}=await import('../Web/ledger-activity.js');
+  const {baseURL,store,server,directory}=await runningServer();
+  t.after(async()=>{await store.close();await new Promise(resolve=>server.close(resolve));await rm(directory,{recursive:true,force:true});});
+  const get=async path=>(await fetch(baseURL+path)).json();
+  const edit=(method,snapshot,title)=>fetch(baseURL+'/api/log/device-a',{
+    method,headers:{'content-type':'application/json'},body:JSON.stringify({expectedLog:snapshot,title})
+  });
+  const entry={kind:'expense',accountID:'cmb_debit',amount:8,title:'采购',occurredAt:'2026-12-10T08:00:00+08:00'};
+  const {payload}=await postLog(baseURL,{...entry,id:'device-a'});
+  const snapshot=logSnapshot(payload.logs.find(log=>log.id==='device-a'));
+  const before=await get('/api/prompts?changes=1');
+  assert.equal(before.activity.stamp,ledgerSignal(payload.logs).stamp);
+  assert.equal((await get('/api/prompts')).activity,undefined);
+  await postLog(baseURL,{...entry,id:'device-b'});
+  const edited=await edit('PATCH',snapshot,'先修改');
+  assert.equal(edited.status,200);
+  const latest=await edited.json();
+  const changes=changedLogs(payload.logs,latest.logs);
+  assert.deepEqual(changes.map(row=>row.type).sort(),['added','edited']);
+  const currentStamp=(await get('/api/prompts?changes=1')).activity;
+  assert.equal(currentStamp.count,before.activity.count+1);
+  assert.notEqual(currentStamp.stamp,before.activity.stamp);
+  for (const method of ['PATCH','DELETE']) {
+    const stale=await edit(method,snapshot,'过期修改');
+    assert.equal(stale.status,409);
+    assert.match((await stale.json()).error,/别处修改/);
+  }
+  const current=await get('/api/state');
+  const item=current.logs.find(log=>log.id==='device-a');
+  assert.equal(item.title,'先修改');
+  assert.equal((await edit('PATCH',logSnapshot(item),'再次修改')).status,200);
+  const next=await get('/api/prompts?changes=1');
+  assert.equal(next.activity.count,currentStamp.count);
+  assert.notEqual(next.activity.stamp,currentStamp.stamp);
+  const final=await get('/api/state');
+  const removed=await edit('DELETE',logSnapshot(final.logs.find(log=>log.id==='device-a')));
+  assert.equal(removed.status,200);
+  assert.deepEqual(changedLogs(final.logs,(await removed.json()).logs).map(row=>row.type),['removed']);
+  assert.equal((await edit('PATCH',snapshot,'已删除')).status,409);
+});
+
+test("daily metrics endpoint merges weather and health per day without touching the ledger", async (t) => {
+  const context = await runningServer();
+  t.after(async () => {
+    await context.store.close();
+    await new Promise((resolve) => context.server.close(resolve));
+    await rm(context.directory, { recursive: true, force: true });
+  });
+  const before = await fetch(`${context.baseURL}/api/state`).then((response) => response.json());
+  const postMetrics = (metrics) => fetch(`${context.baseURL}/api/daily-metrics`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ metrics }),
+  });
+
+  let response = await postMetrics({ "2026-12-12": { tempHigh: 14.2, tempLow: 4.1 } });
+  assert.equal(response.status, 200);
+  let payload = await response.json();
+  assert.deepEqual(payload.dailyMetrics["2026-12-12"], { tempHigh: 14.2, tempLow: 4.1 });
+
+  // 第二次只写健康字段：温度不能被覆盖
+  response = await postMetrics({ "2026-12-12": { steps: 6100, sleepMinutes: 330 } });
+  payload = await response.json();
+  assert.deepEqual(payload.dailyMetrics["2026-12-12"], { tempHigh: 14.2, tempLow: 4.1, steps: 6100, sleepMinutes: 330 });
+  // 账本本身不受影响
+  assert.equal(payload.logs.length, before.logs.length);
+  assert.equal(payload.accounts.length, before.accounts.length);
+
+  // 非法载荷（metrics 不是对象）被拒绝
+  response = await postMetrics([]);
+  assert.equal(response.status, 422);
+});
+
+test("mirror schedule runs in Shanghai time and catches up after downtime without replaying each missed day",async()=>{
+  const {nextSyncAt,recordSync,syncDue,publicSync,scheduleTime}=await import('../server/storage-schedule.js');
+  const before=Date.parse('2026-12-31T18:59:59Z');
+  const due=nextSyncAt('03:00',before);
+  assert.equal(due,'2026-12-31T19:00:00.000Z');
+  assert.equal(nextSyncAt('03:00',Date.parse(due)),'2027-01-01T19:00:00.000Z');
+  for(const invalid of ['3:00','25:00','23:60',null,'01:02:03'])assert.throws(()=>scheduleTime(invalid),/北京时间/);
+  const sync={enabled:true,time:'03:00',nextAt:due,fingerprint:'internal',target:'internal'};
+  assert.equal(syncDue(sync,before),false);
+  assert.equal(syncDue(sync,before+1000),true);
+  const later=Date.parse('2027-01-03T21:01:00Z');
+  assert.equal(syncDue(sync,later),true);
+  assert.equal(syncDue({...sync,enabled:false},later),false);
+  const ok=recordSync(sync,{ok:true,kind:'scheduled'},later);
+  assert.equal(ok.nextAt,'2027-01-04T19:00:00.000Z');
+  assert.equal(syncDue(ok,later+30000),false);
+  assert(!JSON.stringify(publicSync(ok)).includes('internal'));
+});
+
+test("mirror failure preserves the latest success, retries with backoff and limits history",async()=>{
+  const {recordSync}=await import('../server/storage-schedule.js');
+  let now=Date.parse('2026-12-31T19:00:00Z');
+  let sync=recordSync({enabled:true,time:'03:00'},{ok:true,kind:'manual'},now);
+  const last=sync.lastSuccessAt;
+  for(let i=0;i<16;i++){
+    sync=recordSync(sync,{ok:false,message:'未连接'},now);
+    assert.equal(sync.lastSuccessAt,last);
+    assert.equal(Date.parse(sync.nextAt)-now,[15,30,60][Math.min(i,2)]*60000);
+    now=Date.parse(sync.nextAt);
+  }
+  assert.equal(sync.history.length,12);
+  const retry=recordSync(sync,{ok:true},now);
+  assert.equal(retry.failures,0);
+  assert.equal(retry.lastError,null);
+  assert.equal(recordSync({...sync,enabled:false},{ok:true},now).nextAt,null);
+});
+
+test("storage targets accept pasted server URLs but never embedded credentials or database paths",async()=>{
+  const {normalizeMySQLConfig}=await import('../server/persistence.js');
+  const values={host:'http://db.example.net:3307/',database:'erp',user:'tester'};
+  const result=normalizeMySQLConfig(values);
+  assert.equal(result.host,'db.example.net');
+  assert.equal(result.port,3307);
+  for(const host of ['http://name:password@db.example.net','https://example.net/erp','http://example.net:70000'])
+    assert.throws(()=>normalizeMySQLConfig({...values,host}));
+});
+
+test("only an administrator can sync and a missing replica cannot be activated accidentally",async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'erp-storage-role-'));
+  const app=await createApp({env:{ERP_DATA_FILE:join(dir,'state.json')},automation:false});
+  t.after(async()=>{await new Promise(r=>app.close(r));await app.runtime.close();await rm(dir,{recursive:true,force:true});});
+  await new Promise(r=>app.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+app.address().port+'/api/';
+  const post=(path,body,cookie='')=>fetch(base+path,{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(body)});
+  const cookie=async username=>(await post('auth/register',{username,password:'only-for-tests-27'})).headers.get('set-cookie').split(';')[0];
+  const admin=await cookie('admin_qa'),member=await cookie('member_qa');
+  for(const endpoint of ['replicate','sync','schedule']){
+    const path='admin/storage/'+endpoint;
+    assert.equal((await post(path,{enabled:true},member)).status,403);
+    assert.equal((await post(path,{enabled:true},admin)).ok,false);
+  }
+  assert.equal((await readdir(dir)).includes('storage-config.json'),false);
+});
+
+test('queued initial copy waits for credentials without exposing a password in the ledger or losing the daily plan',async t=>{
+  const {createRuntimeFromEnv,readStorageSettings}=await import('../server/persistence.js');
+  const {createStorageManager}=await import('../server/storage-migration.js');
+  const {readFile,writeFile}=await import('node:fs/promises');
+  const directory=await mkdtemp(join(tmpdir(),'erp-pending-'));
+  const env={ERP_DATA_FILE:join(directory,'state.json'),ERP_MYSQL_CREDENTIAL_FILE:join(directory,'connection')};
+  const mysql={host:'db.example.net',database:'erp',port:3306,user:'service',password:'private-test-key'};
+  const runtime=await createRuntimeFromEnv(env);
+  t.after(async()=>{await runtime.close();await rm(directory,{recursive:true,force:true});});
+  await writeFile(env.ERP_MYSQL_CREDENTIAL_FILE,JSON.stringify(mysql));
+  const storage=createStorageManager(runtime,env);
+  const plan=await storage.queueInitial(mysql);
+  assert.equal(plan.pending,true);
+  assert.equal(plan.time,'03:00');
+  assert.equal((await readStorageSettings(env)).mysql.password,mysql.password);
+  await assert.rejects(storage.queueInitial(mysql),/已经有/);
+  await writeFile(env.ERP_MYSQL_CREDENTIAL_FILE,JSON.stringify({...mysql,host:'other.invalid'}));
+  await assert.rejects(storage.tick(),/凭据/);
+  assert.equal(await storage.tick(),undefined);
+  const info=await storage.info();
+  assert.equal(info.backend,'json');
+  assert.equal(info.sync.lastSuccessAt,null);
+  assert.equal(info.sync.history[0].ok,false);
+  assert.equal(info.mysql.hasPassword,false);
+  assert(!JSON.stringify(info).includes(mysql.password));
+  assert(!(await readFile(join(directory,'storage-config.json'),'utf8')).includes(mysql.password));
+  await storage.schedule({enabled:false});
+  assert.equal((await storage.info()).sync.nextAt,null);
+});
+
+test("ledger replacements accept large backups and reject concurrent changes, including resets",async t=>{
+  const {baseURL,server,store,directory}=await runningServer();
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();await rm(directory,{recursive:true,force:true});});
+  const current=await fetch(baseURL+'/api/state');
+  const revision=current.headers.get('x-ledger-revision');
+  assert.ok(revision);
+  const headers={'content-type':'application/json','x-ledger-revision':revision};
+  const state=await current.json();
+  state.logs[0].memo='x'.repeat(2_200_000);
+  const update=await fetch(baseURL+'/api/state',{method:'PUT',headers,body:JSON.stringify(state)});
+  assert.equal(update.status,200);
+  assert.equal((await update.json()).logs[0].memo.length,2_200_000);
+  for (const [path,method] of [['state','PUT'],['reset','POST']]){
+    const stale=await fetch(baseURL+'/api/'+path,{method,headers,body:method==='PUT'?JSON.stringify(state):undefined});
+    assert.equal(stale.status,409);
+  }
+  const fresh=await fetch(baseURL+'/api/state');
+  assert.notEqual(fresh.headers.get('x-ledger-revision'),revision);
+  assert.equal((await fresh.json()).logs[0].memo.length,2_200_000);
+});
+
+test("recycle restores stored journal lines atomically with original IDs and refuses double credit",async t=>{
+  const {baseURL,server,store,directory}=await runningServer();
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();await rm(directory,{recursive:true,force:true});});
+  const {payload}=await postLog(baseURL,{id:'recycled',kind:'expense',accountID:'cmb_debit',title:'早饭',amount:12.56,transactionCategory:'餐饮',importKey:'fixture-restore'});
+  const original=payload.logs.find(row=>row.id==='recycled');
+  assert.equal((await fetch(baseURL+'/api/log/recycled',{method:'DELETE'})).status,200);
+  const send=item=>fetch(baseURL+'/api/log/restore',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(item)});
+  const restored=await send(original);
+  assert.equal(restored.status,200);
+  const body=await restored.json();
+  assert.deepEqual(body.logs.find(row=>row.id==='recycled'),original);
+  assert.equal(currentBalance(body,'cmb_debit'),currentBalance(payload,'cmb_debit'));
+  for(const row of [original,{...original,id:'different'},{...original,id:'bad',importKey:'different',entries:[{accountID:'missing',monetaryDelta:-1}]}]) {
+    assert.equal((await send(row)).status,422);
+  }
+});

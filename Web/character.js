@@ -1,8 +1,8 @@
-import {backpackArt} from './character-art.js?v=20261212.1';
-import {uiIcon} from './icons.js?v=20261212.1';
-import {inventoryIcon} from './inventory-icons.js?v=20261212.1';
-import {possessionValuation} from './model.js?v=20261212.1';
-import {CHARACTER_FRONT,mountCharacterModel} from './character-model.js?v=20261212.1';
+import {backpackArt} from './character-art.js?v=20261220.6';
+import {uiIcon} from './icons.js?v=20261220.6';
+import {inventoryIcon} from './inventory-icons.js?v=20261220.6';
+import {possessionValuation} from './model.js?v=20261220.6';
+import {CHARACTER_FRONT,mountCharacterModel} from './character-model.js?v=20261220.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/gu,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const SLOTS=[
@@ -180,7 +180,7 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
       <div class="ch-stage" data-scene="${view.scene||'portrait'}">
         <div class="ch-slot-column">${column(['hat','top','pants'])}</div>
         <div class="ch-model">
-          <img class="ch-portrait" src="./character-portrait.webp?v=20261212.1" width="640" height="960" alt="">
+          <img class="ch-portrait" src="./character-portrait.webp?v=20261220.6" width="640" height="960" alt="">
           <canvas tabindex="0" aria-label="三维角色。使用左右方向键旋转，按 Home 回到正面。"></canvas>
           <div class="ch-turn" aria-label="旋转角色">
             <button type="button" data-character-turn="left" aria-label="向左旋转">${uiIcon('chevron')}</button>

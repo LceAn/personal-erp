@@ -158,7 +158,8 @@ export function explicitCreditWallet(text){
   if(mentions.some(hint=>!quickCreditWallet(hint)&&!['支付宝','微信','微信支付'].includes(hint)))return '';
   const hints=mentions.map(quickCreditWallet).filter(Boolean);
   if(new Set(hints).size!==1)return '';
-  const named=text.match(purchasePrefix)?.[1]||text.match(new RegExp('(?:用|从|通过)\\s*('+creditWalletPattern+')','u'))?.[1];
+  const match=text.match(purchasePrefix)||text.match(new RegExp('(?:用(?:的(?:是)?)?|从|通过)\\s*(?:我的)?('+creditWalletPattern+')|('+creditWalletPattern+')\\s*(?:支付|付款|给|充值)','u'));
+  const named=match?.[1]||match?.[2];
   return named?quickCreditWallet(named):'';
 }
 

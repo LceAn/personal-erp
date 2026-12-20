@@ -1,0 +1,176 @@
+// End-to-end collaboration checks. Always create a new local server, three
+// temporary accounts and a disposable shared ledger. Never use PREVIEW_BASE.
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {existsSync} from 'node:fs';
+import {mkdir,mkdtemp,rm} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {homedir,tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {createApp} from '../server/index.js';
+import {seededState} from '../Web/model.js';
+
+const require=createRequire(import.meta.url);
+const {chromium}=(()=>{try {return require('playwright');} catch {return require('./lib/probe-chromium.cjs');}})();
+const macChrome=join(homedir(),'Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing');
+const executablePath=process.env.CHROMIUM_EXECUTABLE || (existsSync(macChrome)?macChrome:undefined);
+const directory=await mkdtemp(join(tmpdir(),'ledger-collaboration-'));
+const output=process.env.ERP_QA_SCREENSHOTS;
+const errors=[];
+let server,browser;
+try {
+  if (output) await mkdir(output,{recursive:true});
+  server=await createApp({env:{ERP_DATA_FILE:join(directory,'state.json')},automation:false});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const base='http://127.0.0.1:'+server.address().port;
+  browser=await chromium.launch({executablePath});
+  async function member(username,width) {
+    const password='Example-'+randomUUID();
+    const user=await server.runtime.register({username,password});
+    const ctx=await browser.newContext({viewport:{width,height:880}});
+    await ctx.route('**/*',req=>req.request().url().startsWith(base+'/') ? req.continue() : req.abort());
+    const login=await ctx.request.post(base+'/api/auth/login',{data:{username,password}});
+    assert.equal(login.ok(),true);
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(9000);
+    page.on('pageerror',e=>errors.push(e.message));
+    return {page,user,api:ctx.request};
+  }
+  const a=await member('test-owner',1320);
+  const b=await member('test-writer',390);
+  const c=await member('test-reader',390);
+  for(const member of [a,b,c]) {
+    const result=await a.api.patch(base+'/api/admin/users/'+member.user.id,{data:{sharedRole:member===c?'read':'write'}});
+    assert.equal(result.ok(),true);
+  }
+  const store=await server.runtime.stateStoreFor({...a.user,sharedLedger:true});
+  const state=seededState();
+  const expense=state.logs.find(log=>log.kind==='expense');
+  expense.id='cooperative';
+  expense.tags.push('采购','自定义');
+  await store.save(state);
+  const snap=async(page,name)=>{
+    if (output) await page.screenshot({path:join(output,name+'.png'),animations:'disabled'});
+  };
+  const go=async(page,route)=>{
+    await page.goto(base+'/#'+route);
+    await page.locator('#workspace[data-ledger-status=ready]').waitFor();
+    await page.locator('section.view.active').waitFor();
+  };
+  const poll=async page=>{
+    const response=page.waitForResponse(r=>r.url().includes('/api/prompts?') && r.url().includes('changes=1'));
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+    assert.ok((await response).ok());
+  };
+  const edit=async(page,title)=>{
+    await page.locator('#all-logs [data-log-id=cooperative]').click();
+    await page.locator('#detail-dialog [data-edit-log]').click();
+    await page.locator('#edit-title').fill(title);
+  };
+  const save=async page=>{
+    await page.locator('#save-log-edit').click();
+    await page.locator('#detail-dialog').waitFor({state:'hidden'});
+  };
+  const add=async id=>{
+    const response=await b.api.post(base+'/api/log',{data:{kind:'expense',id,amount:15.4,accountID:'cmb_debit',title:'外部采购'+id,occurredAt:'2026-07-02T03:00:00Z'}});
+    assert.ok(response.ok());
+  };
+  await c.page.route('**/api/auth/me',route=>route.abort('connectionreset'),{times:1});
+  for (const {page} of [a,b,c]) await go(page,'logs?month=2026-06');
+  assert.equal(await c.page.locator('body[data-readonly-ledger]').count(),1);
+  await c.page.locator('#log-search').fill('采购');
+  await c.page.waitForFunction(()=>document.querySelectorAll('#all-logs .log-row').length===1);
+  await edit(a.page,'本机尚未保存的标题');
+  await edit(b.page,'家庭采购 · 已修改');
+  await save(b.page);
+  await a.page.locator('#save-log-edit').click();
+  await a.page.locator('.log-conflict').waitFor();
+  assert.equal(await a.page.locator('#edit-title').inputValue(),'本机尚未保存的标题');
+  await snap(a.page,'edit-conflict');
+  await a.page.locator('.log-conflict button').click();
+  await a.page.locator('#confirm-accept').click();
+  await a.page.locator('#detail-body h2').filter({hasText:'家庭采购 · 已修改'}).waitFor();
+  await a.page.keyboard.press('Escape');
+  await poll(c.page);
+  await c.page.locator('#ledger-update-notice').waitFor();
+  assert.match(await c.page.locator('#ledger-update-notice strong').innerText(),/流水有更新/);
+  await c.page.locator('[data-ledger-dismiss]').click();
+  await poll(c.page);
+  await add('remote');
+  await poll(c.page);
+  await c.page.locator('#ledger-update-notice').getByText(/净增/).waitFor();
+  await snap(c.page,'shared-update');
+  await c.page.locator('[data-ledger-review]').click();
+  await c.page.locator('#ledger-changes').waitFor();
+  assert.equal(await c.page.locator('#ledger-changes .change-row').count(),2);
+  assert.equal(await c.page.locator('#log-search').inputValue(),'采购');
+  assert.match(c.page.url(),/month=2026-06/);
+  await snap(c.page,'shared-diff');
+  await c.page.locator('#ledger-changes [data-log-id=remote]').click();
+  await c.page.locator('#detail-dialog').waitFor();
+  assert.equal(await c.page.locator('#detail-dialog [data-edit-log]').count(),0);
+  await c.page.keyboard.press('Escape');
+  assert.equal(await c.page.locator('#all-logs .log-row').count(),1);
+  console.log('PASS two writers, one reader, stale edit, cross-month changes and preserved filters');
+  await a.page.locator('#all-logs [data-log-id=cooperative]').click();
+  await edit(b.page,'再次修改');
+  await save(b.page);
+  await a.page.locator('[data-delete-log]').click();
+  await a.page.locator('#confirm-accept').click();
+  await a.page.locator('.log-conflict').waitFor();
+  assert.equal(await a.page.evaluate(()=>Object.keys(localStorage).some(k=>k.endsWith(':recycle')&&JSON.parse(localStorage[k]).length)),false);
+  await a.page.keyboard.press('Escape');
+  await a.page.locator('#refresh-ledger').click();
+  await a.page.locator('#all-logs').getByText('再次修改').waitFor();
+  await a.page.locator('#log-filter-toggle').click();
+  await a.page.locator('#log-tag-filter').selectOption('采购');
+  await a.page.locator('[data-open-tag-manager]').click();
+  await a.page.locator('[data-tag-rename=采购]').fill('自定义');
+  await snap(a.page,'tag-manager');
+  await add('while-renaming');
+  await a.page.locator('[data-tag-rename-go=采购]').click();
+  await a.page.locator('#confirm-accept').click();
+  await a.page.locator('[data-tag-rename=采购]').waitFor({state:'detached'});
+  await a.page.keyboard.press('Escape');
+  assert.equal(await a.page.locator('#log-tag-filter').inputValue(),'自定义');
+  const latest=(await store.load()).logs;
+  assert.ok(latest.some(log=>log.id==='while-renaming'));
+  assert.ok(!latest.find(log=>log.id==='cooperative').tags.includes('采购'));
+  console.log('PASS stale deletion, recycle bin, tag merge with concurrent expense');
+  await go(a.page,'assets?tab=commitments');
+  await a.page.locator('.recurring-tabs [data-recurring-filter=income]').click();
+  await a.page.locator('.topbar-log').click();
+  assert.equal(await a.page.locator('#record-commitment-kind').inputValue(),'income');
+  await a.page.keyboard.press('Escape');
+  await a.page.locator('[data-recurring-filter=all]').click();
+  await snap(a.page,'plans-desktop');
+  await go(b.page,'assets?tab=commitments');
+  await b.page.locator('[data-defer-commitment=rent_parking]').waitFor();
+  await b.page.locator('.mobile-nav .mobile-add').click();
+  assert.equal(await b.page.locator('#record-commitment-kind').inputValue(),'fixedCost');
+  await b.page.keyboard.press('Escape');
+  await snap(b.page,'recurring');
+  await add('while-deferring');
+  await b.page.locator('[data-defer-commitment=rent_parking]').click();
+  await b.page.locator('#confirm-accept').click();
+  await b.page.locator('[data-defer-commitment=rent_parking][data-resume=true]').waitFor();
+  assert.ok((await store.load()).logs.some(log=>log.id==='while-deferring'));
+  assert.equal(await b.page.locator('[data-recurring-record=rent_parking]').count(),0);
+  await b.page.locator('[data-defer-commitment=rent_parking]').click();
+  await b.page.locator('#confirm-accept').click();
+  await b.page.locator('[data-recurring-record=rent_parking]').waitFor();
+  await b.page.locator('[data-recurring-record=rent_parking]').click();
+  assert.equal(await b.page.locator('#log-commitment').inputValue(),'rent_parking');
+  await b.page.keyboard.press('Escape');
+  await b.page.locator('a[href="#logs?plan=mortgage_monthly"]').click();
+  await b.page.locator('[data-remove-log-filter=plan]').waitFor();
+  assert.equal(await b.page.locator('#all-logs .log-row').count(),state.logs.filter(log=>log.commitmentID==='mortgage_monthly').length);
+  await go(c.page,'assets?tab=commitments');
+  assert.equal(await c.page.locator('[data-defer-commitment], [data-new-recurring], [data-recurring-record]').count(),0);
+  assert.deepEqual(errors,[]);
+  console.log('PASS skip, restore, plan history and read-only plan view');
+} finally {
+  await browser?.close();
+  if (server?.listening) await new Promise(resolve=>server.close(resolve));
+  await rm(directory,{recursive:true,force:true});
+}

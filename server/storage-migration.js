@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {mkdir,readFile,rm} from 'node:fs/promises';
 import {dirname,join} from 'node:path';
+import {defaultSyncTime,nextSyncAt,publicSync,recordSync,scheduleTime,syncDue} from './storage-schedule.js';
 import {IntegrationTokens} from './integrations.js';
 import {
   MultiUserJsonStore,MultiUserMySQLStore,exportRuntimeData,importRuntimeData,verifyRuntimeData,
@@ -22,6 +23,12 @@ function databaseError(error){
   const messages={
     ECONNREFUSED:'连接被拒绝，请检查数据库服务、地址和端口。',
     ETIMEDOUT:'数据库连接超时，请检查 NAS 到数据库的网络。',
+    EHOSTUNREACH:'服务器无法访问数据库主机，请核对网络路径。',
+    ECONNRESET:'数据库连接已中断，请检查网络后重试。',
+    PROTOCOL_CONNECTION_LOST:'未收到完整的 MySQL 响应，请检查数据库服务、监听地址和端口。',
+    EAI_AGAIN:'数据库主机解析暂时失败，将在下次同步时重试。',
+    ER_HOST_NOT_PRIVILEGED:'数据库未允许这台服务器登录，请检查访问来源限制。',
+    ER_NET_PACKET_TOO_LARGE:'账本超过 MySQL 单次传输限制，请检查 max_allowed_packet。',
     ENOTFOUND:'找不到数据库主机，请核对地址。',
     ER_ACCESS_DENIED_ERROR:'登录失败，请检查用户名、密码和允许连接的主机。',
     ER_DBACCESS_DENIED_ERROR:'此账号无权访问目标数据库，请授权后重试。',
@@ -56,6 +63,7 @@ async function inspectMySQL(config,{create=false}={}){
   const quoted=sqlIdentifier(database);
   try{
     connection=await driver.createConnection({...credentials,connectTimeout:6000});
+    connection.connection.stream.setTimeout(30000,()=>connection.destroy());
     const [[{version}]]=await connection.query('SELECT VERSION() AS version');
     try{await connection.query('USE '+quoted);}
     catch(error){
@@ -83,7 +91,7 @@ async function relatedData(runtime,users){
       readJSON(join(root,'vapid.json'),null),
       Promise.all(users.map(async ({id})=>({
         snapshots:(await readJSON(join(root,`snapshots-${id}.json`),{snapshots:[]})).snapshots.map(row=>({userID:id,day:row.day,netWorth:row.netWorth,assets:row.assets,liabilities:row.liabilities})),
-        push:(await runtime.listPushSubscriptions(id)).map(row=>({userID:id,endpoint:row.endpoint,...row.keys})),
+        push:(await readJSON(join(root,`push-${id}.json`),{subscriptions:[]})).subscriptions.map(row=>({userID:id,endpoint:row.endpoint,...row.keys})),
       }))),
     ]);
     return {tokens:tokens.tokens,push:byUser.flatMap(row=>row.push),snapshots:byUser.flatMap(row=>row.snapshots),vapid};
@@ -159,6 +167,69 @@ async function applyJSONChanges(directory,files){
   }
 }
 
+const targetKey=({host,port,user,database})=>digest([host,port,user,database]);
+function snapshotHash(data){
+  return digest({users:sorted(data.core.users,u=>u.id),states:data.core.states,related:comparableRelated(data.related)});
+}
+function managedTarget(file,config){
+  const sync=file?.sync;
+  return (sync?.fingerprint||sync?.pending)&&sync.target===targetKey(config)?sync:null;
+}
+const changedTarget=()=>invalid('MySQL 副本已被其他程序修改，已停止写入。请核对两边的数据或使用新的空库。',409);
+const managedTables=['erp_integration_token','erp_push','erp_snapshot','erp_vapid','erp_state','erp_user'];
+async function copyToMySQL(config,previous,data,{promote=false,checkSource}={}){
+  let connection,locked=false,transaction=false;
+  const fingerprint=snapshotHash(data);
+  try{
+    const driver=await import('mysql2/promise');
+    connection=await driver.createConnection({...config,connectTimeout:6500,charset:'utf8mb4'});
+    connection.connection.stream.setTimeout(45000,()=>connection.destroy());
+    const lock='personal-erp-migration-'+digest(config.database).slice(0,25);
+    const [[outcome]]=await connection.execute('SELECT GET_LOCK(?,8) AS acquired',[lock]);
+    if(Number(outcome.acquired)!==1)throw invalid('目标数据库正在复制，请稍后重试。',409);
+    locked=true;
+    const [schema]=await connection.query('SELECT TABLE_NAME AS name, ENGINE AS engine FROM information_schema.tables WHERE table_schema=DATABASE()');
+    if(schema.length!==tables.length||schema.some(t=>!tables.includes(t.name)||t.engine!=='InnoDB'))
+      throw invalid('目标库结构不符。请选择由本平台初始化的专用数据库。',409);
+    const [triggers]=await connection.query('SHOW TRIGGERS');
+    if(triggers.length)throw invalid('目标库有额外的触发器，请改用专用数据库。',409);
+    await connection.query('SET SESSION innodb_lock_wait_timeout = 8');
+    await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    await connection.beginTransaction();
+    transaction=true;
+    // Lock rows and insertion gaps before checking ownership and the previous contents.
+    for(const name of tables)await connection.query('SELECT 1 FROM '+sqlIdentifier(name)+' FOR UPDATE');
+    const target={name:'mysql',pool:connection};
+    let unchanged=false;
+    if(previous?.fingerprint){
+      const actual=snapshotHash(await loadSnapshot(target));
+      if(actual!==previous.fingerprint&&actual!==fingerprint)throw changedTarget();
+      unchanged=actual===fingerprint;
+    }else if((await inspectTables(connection)).databaseState!=='ready'){
+      throw invalid('只允许写入空库或本服务已校验的副本。',409);
+    }
+    if(!unchanged){
+      if(previous?.fingerprint)for(const name of managedTables)await connection.query('DELETE FROM '+sqlIdentifier(name));
+      await importRuntimeData(target,data.core,{insertOnly:true});
+      await insertRelated(connection,data.related);
+    }
+    // Never reactivate previous MySQL logins after switching back from JSON.
+    if(promote&&previous?.fingerprint)await connection.query('DELETE FROM erp_session');
+    const counts=compareData(data,await loadSnapshot(target));
+    if(checkSource)await checkSource(fingerprint);
+    await connection.commit();
+    transaction=false;
+    return {fingerprint,counts,unchanged};
+  }catch(error){
+    if(transaction)await connection.rollback().catch(()=>{});
+    throw databaseError(error);
+  }finally{
+    if(locked)await connection.query('SELECT RELEASE_ALL_LOCKS()').catch(()=>{});
+    await connection?.end().catch(()=>{});
+  }
+}
+
+
 export function createStorageManager(runtime,env){
   const plans=new Map();
   let preparing=false;
@@ -168,7 +239,7 @@ export function createStorageManager(runtime,env){
     const mysql=normalizeMySQLConfig(input.mysql||{});
     if(!input.useStoredPassword)return mysql;
     const stored=(await readStorageSettings(env)).mysql;
-    if(!stored.password||['host','port','user'].some(key=>stored[key]!==mysql[key]))
+    if(!stored.password||['host','port','user','database'].some(key=>stored[key]!==mysql[key]))
       throw invalid('已保存密码仅可用于原有连接，请输入此连接的密码。');
     return {...mysql,password:stored.password};
   };
@@ -185,14 +256,110 @@ export function createStorageManager(runtime,env){
       return store;
     }catch(error){await store.close().catch(()=>{});throw databaseError(error);}
   };
-  const ready=async config=>{
+  const inspect=async config=>{
     const result=await inspectMySQL(config);
+    if(result.reason==='erp_data'&&managedTarget(await readStorageConfig(env),config)?.fingerprint)result.databaseState='replica';
+    return result;
+  };
+  const ready=async config=>{
+    const result=await inspect(config);
     if(result.databaseState==='occupied')throw invalid('目标库已有数据或其他表，请选择一个专用的空数据库。',409);
-    if(result.databaseState!=='ready')throw invalid('请先创建并初始化目标数据库。',409);
+    if(!['ready','replica'].includes(result.databaseState))throw invalid('请先创建并初始化目标数据库。',409);
     return result;
   };
 
+  async function initializeEmpty(config){
+    if(config.mounted)throw invalid('服务器上的数据库凭据不可用，请重新配置连接。',409);
+    const status=await inspectMySQL(config,{create:true});
+    if(status.databaseState==='occupied')throw invalid('目标库已有数据或其他表，请改用专用空库。',409);
+    if(status.databaseState!=='ready'){
+      const store=await initialized(config);
+      await store.close();
+    }
+    return ready(config);
+  }
+
+  // Provisioning from a trusted server console can be queued while the DB is offline.
+  // Never make this a way to adopt a populated schema or replace an existing plan.
+  const queueInitial=async(mysql,time=defaultSyncTime)=>{
+    if(runtime.name!=='json'||runtime.storageChanging||preparing||syncing)throw invalid('存储正在使用中。',409);
+    preparing=true;
+    try{
+      const previous=await readStorageConfig(env);
+      if(previous)throw invalid('已经有存储配置，请在管理页修改。',409);
+      const config=normalizeMySQLConfig(mysql);
+      const sync={pending:true,time:scheduleTime(time),enabled:true,nextAt:new Date().toISOString(),target:targetKey(config)};
+      await writeStorageConfig({backend:'json',mysql:config,sync},env);
+      return publicSync(sync);
+    }finally{preparing=false;}
+  };
+  let syncing=false;
+  const runSync=async (kind,owner,input)=>{
+    if(runtime.name!=='json'||runtime.storageChanging||preparing||syncing){
+      if(kind==='scheduled')return;
+      throw invalid('仅在 JSON 主存储空闲时可同步副本。',409);
+    }
+    syncing=true;
+    try{
+      const file=await readStorageConfig(env);
+      if(kind==='scheduled'&&!syncDue(file?.sync))return;
+      const first=kind==='setup';
+      const config=first?await targetConfig(input):file?.mysql;
+      const previous=config&&managedTarget(file,config);
+      if(!config||(!first&&!previous))throw invalid('请先完成 MySQL 副本的首次校验。',409);
+      const time=first?scheduleTime(input.time):previous.time;
+      const plan=first?plans.get(owner):null;
+      if(first&&(!plan||plan.operation!=='sync'||plan.planId!==input.planId||plan.expires<=Date.now()
+        ||plan.target!==digest(config)||plan.time!==time||plan.daily!==(input.daily===true)))
+        throw invalid('请重新核对同步预览。',409);
+      const sync={...previous,time,enabled:first?input.daily===true:previous.enabled,target:targetKey(config)};
+      let result;
+      try{
+        if(config.mounted)throw invalid('服务器上的数据库凭据不可用，请重新配置连接。',409);
+        if(!first&&previous?.pending)await initializeEmpty(config);
+        const data=await loadSnapshot(runtime);
+        if(!data.core.users.length||data.core.users.some(u=>!Object.hasOwn(data.core.states,u.sharedLedger?'shared':u.id)))
+          throw invalid('源账本文件不完整，已保留上次成功的副本。',409);
+        if(first&&plan.source!==snapshotHash(data))throw invalid('预览后数据有更新，请重新核对。',409);
+        result=await copyToMySQL(config,previous,data,{checkSource:async original=>{
+          if(original!==snapshotHash(await loadSnapshot(runtime)))throw invalid('同步期间账本有更新，请重试。',409);
+        }});
+      }catch(error){
+        const safe=error.statusCode?error:invalid('无法读取完整的源数据，已停止同步。',503);
+        if(!first){
+          const failed=recordSync(sync,{kind,ok:false,message:safe.message});
+          await writeStorageConfig({...file,sync:failed},env);
+        }
+        throw safe;
+      }
+      const {fingerprint,counts,unchanged}=result;
+      const saved=recordSync({...sync,pending:false,fingerprint},{kind,ok:true,counts,unchanged});
+      await writeStorageConfig({...file,backend:'json',mysql:config,sync:saved},env);
+      plans.clear();
+      return {ok:true,counts,unchanged,sync:publicSync(saved)};
+    }finally{syncing=false;}
+  };
+  const schedule=async input=>{
+    if(runtime.name!=='json'||preparing||syncing||runtime.storageChanging)throw invalid('当前无法修改同步计划。',409);
+    if(typeof input.enabled!=='boolean')throw invalid('请选择是否启用定时同步。');
+    preparing=true;
+    try{
+      const file=await readStorageConfig(env);
+      if(!file?.mysql||!managedTarget(file,file.mysql))throw invalid('请先完成一次副本同步。',409);
+      const time=scheduleTime(input.time??file.sync.time);
+      const sync={...file.sync,time,enabled:input.enabled,nextAt:input.enabled?nextSyncAt(time):null};
+      await writeStorageConfig({...file,sync},env);
+      plans.clear();
+      return {ok:true,sync:publicSync(sync)};
+    }finally{preparing=false;}
+  };
+
+
   return {
+    schedule,queueInitial,
+    sync:()=>runSync('manual'),
+    tick:()=>runSync('scheduled'),
+    replicate:(owner,input)=>runSync('setup',owner,input),
     async info(){
       const [config,settings,core]=await Promise.all([readStorageConfig(env),readStorageSettings(env),exportRuntimeData(runtime)]);
       const {password,...fields}=settings.mysql;
@@ -200,63 +367,51 @@ export function createStorageManager(runtime,env){
       return {backend:runtime.name,configSource:settings.source,
         mysql:runtime.name==='mysql'||config?.mysql||env.MYSQL_HOST?{...fields,hasPassword:Boolean(password)}:null,
         counts:{users:core.users.length,states:Object.values(core.states).map(state=>({logs:state.logs?.length||0,accounts:state.accounts?.length||0}))},
-        migration:last||null};
+        migration:last||null,sync:publicSync(runtime.name==='json'?config?.sync:null,syncing)};
     },
-    async test(input){return inspectMySQL(await targetConfig(input));},
+    async test(input){return inspect(await targetConfig(input));},
     async prepare(input){
       if(runtime.name==='mysql')throw invalid('当前已使用 MySQL，无需创建迁移目标。',409);
-      if(preparing||runtime.storageChanging)throw invalid('已有存储操作正在执行。',409);
+      if(preparing||syncing||runtime.storageChanging)throw invalid('已有存储操作正在执行。',409);
       preparing=true;
       try{
-        const config=await targetConfig(input),result=await inspectMySQL(config,{create:true});
-        if(result.databaseState==='occupied')throw invalid('目标库已有数据或其他表，请改用专用空库。',409);
-        const store=await initialized(config);
-        await store.close();
-        return ready(config);
+        return await initializeEmpty(await targetConfig(input));
       }finally{preparing=false;}
     },
     async preview(owner,input){
       const backend=targetFor(input.backend),config=backend==='mysql'?await targetConfig(input):null;
+      const operation=input.operation==='sync'?'sync':'switch';
+      if(operation==='sync'&&!config)throw invalid('仅支持从 JSON 同步到 MySQL。');
+      const time=operation==='sync'?scheduleTime(input.time):null;
       if(config)await ready(config);
       const data=await loadSnapshot(runtime),planId=randomUUID(),expires=Date.now()+planTTL;
       for(const [id,plan] of plans)if(plan.expires<=Date.now()||id===owner)plans.delete(id);
       // The preview binds the exact target, including connection credentials. It holds no password.
-      plans.set(owner,{planId,backend,target:digest(config),source:digest(data.core),expires});
-      return {planId,from:runtime.name,to:backend,database:config?.database||null,counts:migrationCounts(data),expiresAt:new Date(expires).toISOString()};
+      plans.set(owner,{planId,backend,operation,time,daily:input.daily===true,target:digest(config),source:snapshotHash(data),expires});
+      return {planId,operation,time,from:runtime.name,to:backend,database:config?.database||null,counts:migrationCounts(data),expiresAt:new Date(expires).toISOString()};
     },
     async migrate(owner,input,drain){
       const backend=targetFor(input.backend),config=backend==='mysql'?await targetConfig(input):null;
       const plan=plans.get(owner);
-      if(input.migrate===false||!plan||plan.planId!==input.planId||plan.expires<=Date.now()||plan.backend!==backend||plan.target!==digest(config))
+      if(input.migrate===false||!plan||plan.operation!=='switch'||plan.planId!==input.planId||plan.expires<=Date.now()||plan.backend!==backend||plan.target!==digest(config))
         throw invalid('请重新核对迁移预览。',409);
-      if(runtime.storageChanging||preparing)throw invalid('已有存储操作进行中。',409);
+      if(runtime.storageChanging||syncing||preparing)throw invalid('已有存储操作进行中。',409);
       runtime.storageChanging=true;
-      let store,connection,locked=false,backupPath,completed=false,sqlCommitted=false,previousFiles;
+      let backupPath,completed=false,sqlCommitted=false,previousFiles;
       try{
         await drain();
         const data=await loadSnapshot(runtime);
-        if(plan.source!==digest(data.core))throw invalid('预览后账本有更新，请重新核对数据量。',409);
+        if(plan.source!==snapshotHash(data))throw invalid('预览后账本有更新，请重新核对数据量。',409);
         const id=new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14)+'-'+randomUUID().slice(0,8);
         const backup=join(directory,'storage-migrations',id);
         await mkdir(backup,{recursive:true,mode:0o700});
         backupPath=join('storage-migrations',id,'source.json');
         await writePrivateStorageJSON(join(directory,backupPath),data);
+        const file=await readStorageConfig(env);
         let counts;
         if(config){
-          await ready(config);
-          store=await initialized(config);
-          connection=await store.pool.getConnection();
-          const lock='personal-erp-migration-'+digest(config.database).slice(0,25);
-          const [[outcome]]=await connection.execute('SELECT GET_LOCK(?,8) AS acquired',[lock]);
-          if(Number(outcome.acquired)!==1)throw invalid('目标数据库正在迁移，请稍后重试。',409);
-          locked=true;
-          if((await inspectTables(connection)).databaseState!=='ready')throw invalid('目标数据库已变化，请改用专用空库。',409);
-          await connection.beginTransaction();
-          const target={name:'mysql',pool:connection};
-          await importRuntimeData(target,data.core,{insertOnly:true});
-          await insertRelated(connection,data.related);
-          counts=compareData(data,await loadSnapshot(target));
-          await connection.commit();
+          const result=await copyToMySQL(config,managedTarget(file,config),data,{promote:true});
+          counts=result.counts;
           sqlCommitted=true;
         }else{
           const files=jsonChanges(data);
@@ -267,13 +422,15 @@ export function createStorageManager(runtime,env){
           counts=compareData(data,await loadSnapshot(await new MultiUserJsonStore({directory,...options}).init()));
         }
         const result={from:runtime.name,to:backend,counts,backup:backupPath,finishedAt:new Date().toISOString()};
-        const stored=(await readStorageConfig(env))?.mysql;
-        await writeStorageConfig({backend,...(config||stored?{mysql:config||stored}:{}),migration:result},env);
+        const stored=config||file?.mysql;
+        // A successful return to JSON leaves a verified but paused copy on MySQL.
+        const sync=!config&&stored?recordSync({time:defaultSyncTime,enabled:false,target:targetKey(stored),fingerprint:snapshotHash(data)},
+          {kind:'return',ok:true,counts,unchanged:true}):undefined;
+        await writeStorageConfig({backend,...(stored?{mysql:stored}:{}),sync,migration:result},env);
         completed=true;
         plans.delete(owner);
         return {ok:true,backend,verify:{users:counts.users,states:counts.ledgers},migration:result};
       }catch(error){
-        if(connection)await connection.rollback().catch(()=>{});
         if(previousFiles){
           try{await applyJSONChanges(directory,previousFiles);}
           catch{throw invalid('JSON 文件回退未完成，MySQL 仍在服务。可使用迁移目录的 previous-json.json 恢复。',503);}
@@ -283,11 +440,6 @@ export function createStorageManager(runtime,env){
         if(config&&(store||error.code))throw databaseError(error);
         throw invalid(backupPath?'切换未完成，原后端仍在使用，迁移备份已保留。':'切换未完成，原后端仍在使用。',503);
       }finally{
-        if(connection){
-          if(locked)await connection.query('SELECT RELEASE_ALL_LOCKS()').catch(()=>{});
-          connection.release();
-        }
-        await store?.close().catch(()=>{});
         if(!completed)runtime.storageChanging=false;
       }
     },

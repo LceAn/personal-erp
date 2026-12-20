@@ -107,6 +107,10 @@ export class ModelJournal{
       });
     });
   }
+  latestInference(owner){
+    this.prune(owner);
+    return this.database().prepare("SELECT started,stage,provider,model,transport,outcome,duration FROM calls WHERE owner=? AND stage!='test' ORDER BY seq DESC LIMIT 1").get(owner)||null;
+  }
   list(owner,query){
     this.prune(owner);
     const stage=query.get('stage')||'',status=query.get('status')||'',before=query.get('before');

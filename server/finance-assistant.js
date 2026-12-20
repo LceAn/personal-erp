@@ -330,7 +330,7 @@ function formatCapture(result){
   }
   if(result.status==='needs_input')return {...result,text:result.error};
   if(result.status==='cancelled')return {...result,text:'这笔待确认记录已取消。'};
-  const detail=p?[p.date,p.kind==='income'?'收入':'支出',p.title,format(p.amount),p.category,p.account||'账户待确认'].join(' · '):'';
+  const detail=p?[p.date,p.mealCharge?'充值 · 不计消费':p.kind==='income'?'收入':'支出',p.title,format(p.amount),p.category,p.account||'账户待确认'].join(' · '):'';
   const headline=result.status==='recorded'?(result.duplicate?'这条消息已经处理过。':'已记到账本。'):
     result.reason==='cardUnmatched'?`已识别商品和金额。卡片尾号 ${p.cardRef.suffix} 尚未匹配，请在财务助手或消息日志中选择实际卡片。`:
     result.reason==='installmentExisting'?'账本中已有对应消费。确认后为原流水补充分期。':
@@ -387,6 +387,7 @@ export class FinanceAssistant {
     const workspace=actor.channel==='web'?workspaceInquiry(text,{view:input.contextView,tab:input.contextTab,
       previous:current?.expires>now&&current.workspaceScope===actor.analysisScope?current.workspace:undefined}):null;
     if(workspace?.navigation)return workspace.navigation;
+    if(/(?:饭卡|餐卡)/u.test(text)&&/\d/u.test(text)&&!/查|多少|明细|统计|汇总|余额|流水|几笔|算一下|[?？]/u.test(text))return record();
     if(reportRequest(text)||(['web','dingtalk'].includes(actor.channel)&&hobbyVisitRequested(text)))return record();
     if(actor.channel==='web'){
       if(workspace){

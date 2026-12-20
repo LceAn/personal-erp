@@ -1,5 +1,5 @@
 const guides={
-  dingtalk:{step:'在钉钉开放平台建企业内部应用机器人，使用 Stream 接收单聊消息。',url:'https://github.com/open-dingtalk/dingtalk-stream-sdk-nodejs'},
+  dingtalk:{step:'在钉钉开放平台创建企业内部应用机器人，使用 Stream 接收单聊和卡片回调。开通互动卡片权限后，私聊可直接选账户、确认或取消。',url:'https://github.com/open-dingtalk/dingtalk-stream-sdk-nodejs'},
   wecom:{step:'在企业微信建自建应用，配置接收消息并完成回调校验与解密。',url:'https://developer.work.weixin.qq.com/document/path/90930'},
   feishu:{step:'在飞书开放平台建应用机器人，添加「接收消息」事件并发布应用。',url:'https://open.feishu.cn/document/server-docs/im-v1/message/events/receive'},
   telegram:{step:'通过 BotFather 建立机器人。内网部署可使用长轮询接收私聊。',url:'https://core.telegram.org/bots/api#getupdates'},

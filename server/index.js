@@ -1,3 +1,4 @@
+import {CloudService} from './cloud.js';
 import {AppleInbox} from './apple-inbox.js';
 import {grantAllows} from '../Web/api-catalog.js';
 import {saveMonthlyPlan,confirmMonthly,autoConfirmMonthly,saveReviewedRecord,reviewQueue} from '../Web/monthly-review.js';
@@ -13,13 +14,14 @@ import {dispatchAttention} from './attention-dispatch.js';
 import {attentionSnapshot,attentionReminderGroups,normalizeAttentionPolicy} from '../Web/attention-model.js';
 import {notificationChannels,validateChannels,reminderEvents,deliverChannel,dispatchReminders} from './notifications.js';
 import {financeDay} from '../Web/recurrence.js';
+import {ledgerSignal, logSnapshot} from '../Web/ledger-activity.js';
 import { createServer } from "node:http";
 import { mkdir, readdir, readFile, stat, writeFile, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyAccount, applyLog, applyRecord, advanceOverdueMemberships, dataPrompts, dueCommitmentTriggers, importStatementRows, isValidState, ledgerAuditReport, seededState, totals, updateLogMeta, ValidationError } from "../Web/model.js";
+import { applyAccount, applyLog, applyRecord, advanceOverdueMemberships, dataPrompts, dueCommitmentTriggers, importStatementRows, upgradeState, isValidState, ledgerAuditReport, seededState, totals, updateLogMeta, ValidationError } from "../Web/model.js";
 import { sendNotification } from "./push.js";
 import { createRuntimeFromEnv, PersistenceError } from "./persistence.js";
 import { createStorageManager } from "./storage-migration.js";
@@ -34,9 +36,12 @@ import { AIModels } from "./ai-models.js";
 import { handleMCP, mcpToolManifest } from "./mcp.js";
 import { listAccounts, allAccounts, upsertAccount, removeAccount, getAccount, markSynced, isDue } from "./accounts.js";
 import { resolveSteamID as steamResolveID, fetchProfile as steamProfile, fetchLibrary as steamLibrary, fetchLevel as steamLevel } from "./steam.js";
-import { applyGameRecord, matchingGame, normalizeGameState } from "../Web/game-model.js";
+import { applyGameRecord, matchingGame, normalizeGameState, refreshSteamHours } from "../Web/game-model.js";
+import { validMetricDay, HEALTH_METRIC_KEYS, mergeDailyMetrics } from "../Web/daily-metrics.js";
+import { weatherForMonth } from "./weather.js";
 
 // AppID → 商店封面地址（含空结果），避免重复请求商店接口。
+import {gameArt} from "./game-art.js";
 const steamCoverCache = new Map();
 // 海报模块按需加载：部署时若这个文件没进镜像，也只让海报不可用，
 // 不能让整个服务在 import 阶段直接崩掉（真实踩过一次）。
@@ -62,10 +67,11 @@ try {
 import { generateTotpSecret, verifyTotp, otpauthURL, generateBackupCodes } from "./totp.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hostname as osHostname, release as osRelease, type as osType, networkInterfaces } from "node:os";
-import { removeLog } from "../Web/model.js";
+import { removeLog, restoreLog } from "../Web/model.js";
+import { PRODUCT } from "../Web/product-config.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const VERSION = "1.0.0";
+const VERSION = PRODUCT.version;
 const WEB_ROOT = join(ROOT, "Web");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
 const COMPRESSIBLE = /^(text\/|application\/(json|javascript|manifest\+json)|image\/svg)/;
@@ -109,12 +115,21 @@ let statePayloadCache = null;
 function statePayload(state) {
   if (!statePayloadCache || statePayloadCache.state !== state) {
     const plain = Buffer.from(JSON.stringify(publicState(state)), "utf8");
-    statePayloadCache = { state, plain, gzipped: gzipSync(plain) };
+    statePayloadCache = { state, plain, gzipped: gzipSync(plain), revision: createHash("sha256").update(plain).digest("hex") };
   }
   return statePayloadCache;
 }
 
 const BODY_LIMIT = Math.max(100_000, Number(process.env.ERP_BODY_LIMIT) || 2_000_000);
+
+// Only whole-ledger restores need a larger request budget than everyday mutations.
+const RESTORE_LIMIT = Number(process.env.ERP_BODY_LIMIT) > 0 ? BODY_LIMIT : 32 * 1024 * 1024;
+function checkLedgerRevision(request, current) {
+  const expected = request.headers["x-ledger-revision"];
+  if (expected !== undefined && expected !== statePayload(current).revision) {
+    throw Object.assign(new ValidationError("预览后账本已更新，请刷新后重新核对。"), {statusCode:409});
+  }
+}
 
 async function body(request, limit = BODY_LIMIT) {
   const chunks = [];
@@ -135,7 +150,7 @@ function publicState(state) {
 }
 
 
-/** 把一个 Steam 账号的库合并进指定 store（重复的按 platform+externalID 跳过）。 */
+/** 只增加游玩时长，不覆盖手动进度和价格。 */
 async function applyAccountLibrary(store, account) {
   const rows = await steamLibrary(account.steamKey, account.steamID);
   let added = 0;
@@ -143,7 +158,11 @@ async function applyAccountLibrary(store, account) {
     const draft = { ...current, games: [...(current.games || [])], gameCosts: [...(current.gameCosts || [])] };
     normalizeGameState(draft);
     for (const row of rows) {
-      if (matchingGame(draft.games, row)) continue;
+      const prior=matchingGame(draft.games,row);
+      if(prior){
+        refreshSteamHours(draft.games,prior,row);
+        continue;
+      }
       applyGameRecord(draft, { ...row, id: `steam:${row.externalID}`, recordType: "game" }, Error, () => 0);
       added += 1;
     }
@@ -162,6 +181,17 @@ async function autoSyncAccounts(runtime) {
       const outcome = await applyAccountLibrary(store, account);
       await markSynced(account.id, { count: outcome.count, hours: outcome.hours });
     } catch (_) { /* 单账号失败不影响其他 */ }
+  }
+}
+
+function checkLogSnapshot(state, id, expected) {
+  // Old clients do not send a precondition. New ones compare the value they
+  // actually displayed, not a later copy fetched while the editor was open.
+  if (expected === undefined) return;
+  const row = state.logs.find(item=>item.id===id);
+  if (!row || expected !== logSnapshot(row)) {
+    const message = row ? '这笔流水已在别处修改。本次操作未提交，请刷新后核对。' : '这笔流水已被移除，请刷新账本。';
+    throw Object.assign(new ValidationError(message),{statusCode:409});
   }
 }
 
@@ -294,6 +324,14 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
       return json(response, 400, { error: error.message || "Epic 未登录" }, request);
     }
   }
+  if (request.method === "GET" && url.pathname === "/api/steam/art") {
+    const appid=url.searchParams.get("appid")||'';
+    if(!/^[1-9]\d{0,9}$/.test(appid))return json(response,400,{error:'无效的游戏编号'},request);
+    const image=await gameArt(appid);
+    if(!image)return json(response,404,{error:'暂无封面'},request);
+    response.writeHead(200,{...SECURITY_HEADERS,'content-type':'image/jpeg','cache-control':'private, max-age=86400','content-length':image.length});
+    return response.end(image);
+  }
   if (request.method === "GET" && url.pathname === "/api/steam/cover") {
     // 新上架游戏的图片走哈希路径，老式 <appid>/header.jpg 会 404。
     // 前端在三级回退都失败后才来问这里，问一次就缓存，避免反复打商店接口。
@@ -317,11 +355,11 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
       return json(response, 502, { error: `查询封面失败：${error.message}` }, request);
     }
   }
-  if (request.method === "GET" && url.pathname === "/api/steam/library") {
+  if (["GET","POST"].includes(request.method) && url.pathname === "/api/steam/library") {
     // Steam 官方接口：只要 API Key + SteamID64 就能拿到全部已拥有游戏与时长。
     // 只读代理，不落库——客户端拿到后走既有的 gameImport 批量导入，重复的会被跳过。
-    const steamKey = url.searchParams.get("key") || "";
-    const rawID = (url.searchParams.get("steamid") || "").trim();
+    const input=request.method==='POST'?await body(request,20000):Object.fromEntries(url.searchParams);
+    const steamKey=String(input?.key||'').trim(),rawID=String(input?.steamid||'').trim();
     if (!steamKey || !rawID) return json(response, 400, { error: "请填写 Steam API Key 与 SteamID" }, request);
     try {
       // 允许直接填自定义 ID（aeorz）：先换成 17 位 SteamID64，省得用户自己去翻资料页。
@@ -363,6 +401,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
   if (request.method === "GET" && url.pathname === "/api/state") {
     const entry = statePayload(await store.load());
     const headers = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", "cache-control": "no-store", vary: "accept-encoding" };
+    headers["x-ledger-revision"] = entry.revision;
     const body = acceptsGzip(request) ? entry.gzipped : entry.plain;
     if (acceptsGzip(request)) headers["content-encoding"] = "gzip";
     headers["content-length"] = body.length;
@@ -378,7 +417,11 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     const reference = url.searchParams.get("date") ? new Date(url.searchParams.get("date")) : new Date();
     if (Number.isNaN(reference.getTime())) return json(response, 422, { error: "提示日期格式无效" }, request);
     const daysAhead = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 7));
-    return json(response, 200, { monthlyRevision:current.monthlyReview?.revision||0, prompts: reminderEvents({...current,notificationSettings:{...current.notificationSettings,reminderDays:daysAhead}},reference), generatedAt: new Date().toISOString(), settings: current.notificationSettings || {} }, request);
+    const activity = url.searchParams.get('changes')==='1' ? {
+      ...ledgerSignal(current.logs), ...(current.healthSync?.at?{healthAt:current.healthSync.at}:{}), userID:ownerId, shared:Boolean(sessionUser?.sharedLedger),
+      role:sessionUser?.sharedLedger ? (sessionUser.sharedRole==='read'?'read':'write') : ''
+    } : undefined;
+    return json(response, 200, { activity, monthlyRevision:current.monthlyReview?.revision||0, prompts: reminderEvents({...current,notificationSettings:{...current.notificationSettings,reminderDays:daysAhead}},reference), generatedAt: new Date().toISOString(), settings: current.notificationSettings || {} }, request);
   }
   if(request.method==='GET'&&url.pathname==='/api/attention'){
     try{return json(response,200,attentionSnapshot(await store.load(),url.searchParams.get('period')||'week',url.searchParams.get('day')||undefined),request);}catch(e){return json(response,422,{error:e.message},request);}
@@ -406,11 +449,59 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     });
     return json(response, 200, { settings: next.notificationSettings, generatedAt: new Date().toISOString() }, request);
   }
+  if (request.method === "GET" && url.pathname === "/api/weather") {
+    // 天气代理：CSP 不允许浏览器直连外部接口，这里由服务端向 Open-Meteo 取当月每日最高/最低温。
+    const place = String(url.searchParams.get("place") || "").trim().slice(0, 40);
+    const month = String(url.searchParams.get("month") || "").slice(0, 7);
+    if (!place || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return json(response, 422, { error: "请提供城市与月份" }, request);
+    try {
+      return json(response, 200, await weatherForMonth(place, month), request);
+    } catch (error) {
+      return json(response, 502, { error: error.message || "天气服务暂时不可用" }, request);
+    }
+  }
+  if (request.method === "GET" && url.pathname === "/api/daily-metrics") {
+    const {dailyMetrics,healthSync,weatherSource}=await store.load();
+    return json(response,200,{dailyMetrics,healthSync,weatherSource},request,{'cache-control':'no-store'});
+  }
+  if (request.method === "POST" && url.pathname === "/api/daily-metrics") {
+    // 日历叠加层（天气/健康）按天合并：只改 dailyMetrics，不整本覆盖，避免和正在编辑的账本互相踩。
+    const input = await body(request, 500_000);
+    const patch = input && typeof input.metrics === "object" && input.metrics && !Array.isArray(input.metrics) ? input.metrics : null;
+    if (!patch || Object.keys(patch).length > 4000) return json(response, 422, { error: "每日指标格式无效" }, request);
+    const next = await store.update(current => {
+      const merged = mergeDailyMetrics(current.dailyMetrics, patch);
+      if (!Object.keys(merged).length) return current;
+      const changes={dailyMetrics:merged};
+      const days=Object.keys(patch).filter(validMetricDay).sort();
+      if(days.length&&input.source==='xml')changes.healthSync={day:days.at(-1),source:'xml',at:new Date().toISOString()};
+      if(days.length&&typeof input.place==='string'&&input.place.trim()&&days.every(day=>day.slice(0,7)===days[0].slice(0,7))){
+        const place=input.place.trim().slice(0,40),month=days[0].slice(0,7);
+        const previous=current.weatherSource;
+        const months=previous?.months||{};
+        for(const day of Object.keys(merged)){
+          if(day.startsWith(month)&&months[month]?.place!==place){
+            for(const key of ['tempLow','tempHigh','weatherCode'])if(!Object.hasOwn(patch[day]||{},key))delete merged[day][key];
+          }
+        }
+        changes.weatherSource={place,months:{...months,[month]:{place,at:new Date().toISOString()}}};
+      }
+      return { ...current, ...changes };
+    });
+    return json(response, 200, publicState(next), request);
+  }
   if (request.method === "PUT" && url.pathname === "/api/state") {
-    const next = await body(request);
+    const next = await body(request, RESTORE_LIMIT);
     if (!isValidState(next)) return json(response, 422, { error: "状态数据格式无效" }, request);
     const {chatCaptures,purchaseScreenshots,...ledger}=next;
-    return json(response, 200, publicState(await store.update(current => ({...ledger,chatCaptures:current.chatCaptures,purchaseScreenshots:current.purchaseScreenshots}))), request);
+    return json(response, 200, publicState(await store.update(current => {
+      checkLedgerRevision(request,current);
+      return {...ledger,chatCaptures:current.chatCaptures,purchaseScreenshots:current.purchaseScreenshots};
+    })), request);
+  }
+  if (request.method === "POST" && url.pathname === "/api/log/restore") {
+    const item = await body(request, 100_000);
+    return json(response, 200, publicState(await store.update(current => restoreLog(current,item))), request);
   }
   if (request.method === "POST" && url.pathname === "/api/log") {
     const input = await body(request, 100_000);
@@ -443,16 +534,26 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
   }
   if (request.method === "PATCH" && url.pathname.startsWith("/api/log/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/log/".length));
-    const input = await body(request, 50_000);
-    return json(response, 200, publicState(await store.update((current) => updateLogMeta(current, id, input))), request);
+    const {expectedLog,...input} = await body(request, 100_000);
+    return json(response, 200, publicState(await store.update(current => {
+      checkLogSnapshot(current,id,expectedLog);
+      return updateLogMeta(current,id,input);
+    })), request);
   }
   if (request.method === "DELETE" && url.pathname.startsWith("/api/log/")) {
     const id = decodeURIComponent(url.pathname.slice("/api/log/".length));
-    return json(response, 200, publicState(await store.update((current) => removeLog(current, id))), request);
+    const {expectedLog} = await body(request, 100_000);
+    return json(response, 200, publicState(await store.update(current => {
+      checkLogSnapshot(current,id,expectedLog);
+      return removeLog(current,id);
+    })), request);
   }
   if (request.method === "POST" && url.pathname === "/api/reset") {
     const next = seededState();
-    return json(response, 200, publicState(await store.update(current => ({...next,chatCaptures:current.chatCaptures}))), request);
+    return json(response, 200, publicState(await store.update(current => {
+      checkLedgerRevision(request,current);
+      return {...next,chatCaptures:current.chatCaptures,purchaseScreenshots:current.purchaseScreenshots};
+    })), request);
   }
   return json(response, 404, { error: "API 路径不存在" }, request);
 }
@@ -570,13 +671,21 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
     await writeAudit(runtime, "totp_enabled", { username: user.username });
     return json(response, 200, { backupCodes }, request);
   }
-  if (request.method === "POST" && action === "totp/disable") {
+  if (request.method === "POST" && ["totp/disable","totp/renew"].includes(action)) {
     const user = await runtime.verifySession(readSessionToken(request));
     if (!user) return json(response, 401, { error: "请先登录" }, request);
     const full = await runtime.getAuthUser(user.id);
+    if(!full?.totpEnabled||!full.totpSecret)return json(response,409,{error:"两步验证未开启"},request);
+    if(!limiter.check("totp-change:"+user.id))return json(response,429,{error:"尝试次数过多，请稍后再试"},request);
     const input = await authJSONBody(request, 4_000);
     if (!verifyPassword(input.password || "", full.passwordHash)) return json(response, 401, { error: "密码不正确" }, request);
     if (!verifyTotp(full.totpSecret, String(input.code || ""))) return json(response, 422, { error: "验证码不正确" }, request);
+    if(action==="totp/renew"){
+      const backupCodes=generateBackupCodes();
+      await runtime.updateTotp(user.id,{backupCodes:backupCodes.map(code=>createHash("sha256").update(code).digest("hex"))});
+      await writeAudit(runtime,"totp_renewed",{username:user.username});
+      return json(response,200,{backupCodes},request,{"cache-control":"private, no-store"});
+    }
     await runtime.updateTotp(user.id, { totpEnabled: false, totpSecret: null, backupCodes: null });
     await writeAudit(runtime, "totp_disabled", { username: user.username });
     return json(response, 200, { ok: true }, request);
@@ -585,7 +694,8 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
     const user = await runtime.verifySession(readSessionToken(request));
     if (!user) return json(response, 401, { error: "请先登录" }, request);
     // 分页：pageSize 5-50，默认 30（兼容旧客户端）；page 从 1 起。
-    const all = (await runtime.readAudit(300)).filter(row => row.username === user.username);
+    const onlyLogins=url.searchParams.get("scope")==="login";
+    const all = (await runtime.readAudit(300)).filter(row => row.username === user.username&&(!onlyLogins||["login","login_failed","login_blocked","mfa_failed","registered"].includes(row.event)));
     const pageSize = Math.min(50, Math.max(5, Math.floor(Number(url.searchParams.get("pageSize"))) || 30));
     const pages = Math.max(1, Math.ceil(all.length / pageSize));
     const page = Math.min(pages, Math.max(1, Math.floor(Number(url.searchParams.get("page"))) || 1));
@@ -610,7 +720,7 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
     if (!user) return json(response, 401, { error: "请先登录" }, request);
     const input = await authJSONBody(request, 10_000);
     await runtime.deleteAccount(user.id, input.password);
-    journal.forget(user.id);
+    journal.forget(user.id);runtime.cloudForget?.(user.id);
     response.setHeader("set-cookie", clearedSessionCookie());
     await writeAudit(runtime, "account_deleted", { username: user.username });
     return json(response, 200, { ok: true }, request);
@@ -639,11 +749,14 @@ async function routeSessions(request, response, runtime, url) {
     return json(response, 200, { ok: true }, request);
   }
   if (request.method === "GET" && url.pathname === "/api/auth/sessions") {
-    const sessions = await runtime.listSessions(user.id);
-    return json(response, 200, { sessions: sessions.map((item) => ({ ...item, current: currentHash.startsWith(item.id) })) }, request);
+    const [all,full]=await Promise.all([runtime.listSessions(user.id),runtime.getAuthUser(user.id)]);
+    const sessions=all.filter(item=>Date.parse(item.expiresAt)>Date.now()).map(item=>({...item,current:currentHash.startsWith(item.id)}));
+    return json(response,200,{sessions,totpEnabled:full?.totpEnabled===true,
+      backupCodesRemaining:full?.totpEnabled&&Array.isArray(full.backupCodes)?full.backupCodes.length:0},request,{"cache-control":"private, no-store"});
   }
   if (request.method === "DELETE" && url.pathname.startsWith("/api/auth/sessions/")) {
     const sessionID = decodeURIComponent(url.pathname.slice("/api/auth/sessions/".length));
+    if(!/^[a-zA-Z0-9+/]{12}$/.test(sessionID)||currentHash.startsWith(sessionID))return json(response,400,{error:"请选择其他有效会话"},request);
     const revoked = await runtime.revokeSession(user.id, sessionID);
     if (!revoked) return json(response, 404, { error: "会话不存在或已失效" }, request);
     await writeAudit(runtime, "session_revoked", { username: user.username });
@@ -707,27 +820,62 @@ async function routeRuntime(request, response, runtime) {
   }, request);
 }
 
+// Undo is a narrow inverse operation on the latest unchanged statement batch.
+// Unrelated records are never restored from a browser snapshot.
+function statementRevision(state) {
+  const {statementUndo, ...ledger} = state;
+  const sorted = (_,v) => v && typeof v==='object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])) : v;
+  return createHash('sha256').update(JSON.stringify(ledger,sorted)).digest('hex');
+}
+
+function applyStatementBatch(current,rows,user,{accountID,batch=true,preserve=false}={}){
+  const {state:next,...stats}=importStatementRows(current,rows,accountID,{batch,preserve});
+  if(!batch||!stats.applied)return {next,stats};
+  const existing=new Set((current.games||[]).map(g=>g.id));
+  const normalized=upgradeState(next);
+  normalized.statementUndo={id:next.statementBatches[0].id,user:user.id,revision:statementRevision(normalized),
+    newGames:normalized.games.filter(g=>!existing.has(g.id)).map(g=>g.id)};
+  return {next:normalized,stats};
+}
+
 async function routeImport(request, response, runtime) {
   const user = await runtime.verifySession(readSessionToken(request));
-  if (!user) return json(response, 401, { error: "请先登录" }, request);
+  if (!user) return json(response,401,{error:"请先登录"},request);
   if(user.sharedRole==='read')return json(response,403,{error:'共享账本只读权限'},request);
-  if (request.method !== "POST") return json(response, 405, { error: "请求方法不支持" }, request, { allow: "POST" });
-  if (!String(request.headers["content-type"] || "").includes("application/json")) {
-    return json(response, 415, { error: "请使用 application/json 请求体" }, request);
+  if(request.method!=='POST')return json(response,405,{error:'请用 POST 提交账单'},request,{allow:'POST'});
+  if(!String(request.headers['content-type']||'').includes('application/json'))return json(response,415,{error:'请使用 JSON 请求体'},request);
+  const input=await body(request,12_000_000);
+  const userStore=await runtime.stateStoreFor(user);
+  if(input?.action==='undo'){
+    const next=await userStore.update(current=>{
+      const last=current.statementBatches?.[0],undo=current.statementUndo;
+      if(!last||last.undoneAt||last.id!==input.batchID||undo?.id!==last.id||undo.user!==user.id||
+          undo.revision!==statementRevision(current))throw new ValidationError('账本已变更，或当前账号不是本次操作人，无法安全撤销。请刷新后在账本逐笔核对。');
+      const items=current.logs.filter(r=>r.statementBatch===last.id);
+      if(items.length!==last.applied+last.adjustments||items.some(r=>!['income','expense','balanceAdjustment'].includes(r.kind)))throw new ValidationError('批次已发生变化，无法撤销');
+      const removed=new Set(items.map(r=>r.id)),games=new Set(undo.newGames);
+      const {statementUndo,...rest}=current;
+      return {...rest,logs:current.logs.filter(r=>!removed.has(r.id)),
+        games:(current.games||[]).filter(g=>!games.has(g.id)),
+        gameCosts:(current.gameCosts||[]).filter(c=>!removed.has(c.logID)),
+        statementBatches:[{...last,undoneAt:new Date().toISOString()},...current.statementBatches.slice(1)]};
+    });
+    await writeAudit(runtime,'statement_undone',{username:user.username,detail:'removed '+next.statementBatches[0].applied});
+    return json(response,200,{state:publicState(next)},request);
   }
-  const input = await body(request, 4_000_000);
-  const rows = Array.isArray(input.rows) ? input.rows : [];
-  if (!rows.length) return json(response, 422, { error: "没有可导入的账单行" }, request);
-  if (rows.length > 2000) return json(response, 413, { error: "单次最多导入 2000 行，请分批处理" }, request);
-  const userStore = await runtime.stateStoreFor(user);
-  let stats = { applied: 0, skipped: 0, failed: [] };
-  const nextState = await userStore.update((current) => {
-    const outcome = importStatementRows(current, rows, input.accountID);
-    stats = { applied: outcome.applied, skipped: outcome.skipped, recovered: outcome.recovered, failed: outcome.failed };
-    return outcome.state;
+  const rows=Array.isArray(input?.rows)?input.rows:[];
+  const batch=input?.batch===true,limit=batch?12000:2000;
+  if(!rows.length)return json(response,422,{error:'没有可导入的账单行'},request);
+  if(rows.length>limit)return json(response,413,{error:'单次最多导入 '+limit+' 行，请按月份分批处理'},request);
+  let stats;
+  const nextState=await userStore.update(current=>{
+    const outcome=applyStatementBatch(current,rows,user,{accountID:input.accountID,batch,preserve:input.preserve===true});
+    stats=outcome.stats;
+    return outcome.next;
   });
-  await writeAudit(runtime, "statement_imported", { username: user.username, detail: `applied ${stats.applied} skipped ${stats.skipped} failed ${stats.failed.length}` });
-  return json(response, 200, { state: publicState(nextState), applied: stats.applied, skipped: stats.skipped, recovered: stats.recovered, failed: stats.failed }, request);
+  await writeAudit(runtime,'statement_imported',{username:user.username,detail:'applied '+stats.applied+' skipped '+stats.skipped+' failed '+stats.failed.length});
+  return json(response,200,{state:publicState(nextState),...stats},request);
 }
 
 async function requireAdmin(request, runtime) {
@@ -752,6 +900,12 @@ async function routeAdmin(request, response, runtime, url, journal, storage, dra
     if(action==="test")return json(response,200,await storage.test(input),request,headers);
     if(action==="prepare")return json(response,200,await storage.prepare(input),request,headers);
     if(action==="preview")return json(response,200,await storage.preview(admin.id,input),request,headers);
+    if(['replicate','sync','schedule'].includes(action)){
+      const result=action==='replicate'?await storage.replicate(admin.id,input):
+        action==='schedule'?await storage.schedule(input):await storage.sync();
+      await writeAudit(runtime,"storage_"+action,{by:admin.username});
+      return json(response,200,result,request,headers);
+    }
     if(action==="switch"){
       const result=await storage.migrate(admin.id,input,drain);
       await writeAudit(runtime,"storage_backend_switched",{from:result.migration.from,to:result.backend,by:admin.username});
@@ -810,7 +964,7 @@ async function routeAdmin(request, response, runtime, url, journal, storage, dra
   if (request.method === "DELETE" && segments[0] === "users" && segments[1] && !segments[2]) {
     if (segments[1] === admin.id) return json(response, 422, { error: "不能删除当前登录的管理员" }, request);
     await runtime.adminDeleteUser(segments[1]);
-    journal.forget(segments[1]);
+    journal.forget(segments[1]);runtime.cloudForget?.(segments[1]);
     await writeAudit(runtime, "admin_user_deleted", { by: admin.username });
     return json(response, 200, { ok: true }, request);
   }
@@ -1083,7 +1237,10 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
       // 1) Commitments flagged as auto-trigger fall due.
       const current = await userStore.load();
       for (const trigger of dueCommitmentTriggers(current,reference)) {
-        try { await userStore.update((state) => applyLog(state, { kind: "commitmentTrigger", commitmentID: trigger.commitmentID, occurredAt: trigger.occurredAt, title: trigger.title })); }
+        try { await userStore.update(state => {
+          const due=dueCommitmentTriggers(state,reference).some(t=>t.commitmentID===trigger.commitmentID&&t.occurredAt===trigger.occurredAt);
+          return due?applyLog(state,{kind:"commitmentTrigger",...trigger}):state;
+        }); }
         catch (_) { /* duplicate or invalid: skip this round */ }
       }
       // The store serializes manual confirmations and scheduled ones. Re-read
@@ -1195,7 +1352,7 @@ function handleAPIError(error, request, response) {
  * Production mode: `createApp()` builds the env-configured multi-user
  * runtime and requires every data route to carry a valid session cookie.
  */
-export async function createApp({ store, env=process.env, notificationFetch=fetch, chatFetch=fetch, automation=true,
+export async function createApp({ store, env=process.env, notificationFetch=fetch, chatFetch=fetch, cloudFetch=fetch, automation=true,
   requestRestart=env===process.env?()=>setTimeout(()=>process.exit(0),650):undefined } = {}) {
   if (store) {
     const server = createServer(async (request, response) => {
@@ -1219,8 +1376,10 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
     .catch(()=>{console.warn('[dingtalk] 无法读取主动通知配置');return null;});
   const botActivity=new BotActivity(dirname(aiModels.directory));
   const screenshots=new PurchaseScreenshots(dirname(aiModels.directory),aiModels);
+  const cloud=new CloudService({directory:dirname(aiModels.directory),env,integrations,vault:aiModels,fetcher:cloudFetch,apply:applyStatementBatch});
   const appleInbox=new AppleInbox(dirname(aiModels.directory));
   const cardVault=new CardVault(dirname(aiModels.directory));
+  runtime.cloudForget=id=>cloud.forget(id);
   const vaultOrigin=normalizedVaultOrigin(env.ERP_CARD_VAULT_ORIGIN);
   const vaultLimiter=new RateLimiter({max:8,windowMs:60000});
   const chatCapture = new ChatCapture(aiModels);
@@ -1253,11 +1412,44 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
       }
       const drain=async()=>{
         const deadline=Date.now()+15000;
-        while([...pendingAPI].some(active=>active!==task)||runtime.automationRunning){
+        while([...pendingAPI].some(active=>active!==task)||runtime.automationRunning||cloud.running){
           if(Date.now()>deadline)throw Object.assign(new Error("有请求仍在运行，请稍后重新核对迁移。"),{statusCode:409});
           await new Promise(resolve=>setTimeout(resolve,30));
         }
       };
+      if(url.pathname.startsWith('/api/cloud/')){
+        const route=url.pathname.slice('/api/cloud/'.length);
+        if(route==='device'&&request.method==='POST'){
+          if(!ingestLimiter.check('cloud:'+clientKey(request)))return json(response,429,{error:'同步过于频繁'},request);
+          const bearer=/^Bearer ([\w-]{43})$/.exec(request.headers.authorization||'')?.[1];
+          const input=await authJSONBody(request,bearer?17_000_000:1024);
+          return json(response,200,await cloud.device(bearer,input),request);
+        }
+        const session=readSessionToken(request);
+        const user=await runtime.verifySession(session);
+        if(!user)return json(response,401,{error:'请先登录'},request);
+        if(route==='client'&&request.method==='GET'){
+          const content=await readFile(join(ROOT,'server','drive-client.mjs'));
+          response.writeHead(200,{...SECURITY_HEADERS,'content-type':'application/octet-stream','cache-control':'no-store','content-disposition':'attachment; filename="jiadice-drive.mjs"'});
+          return response.end(content);
+        }
+        if(route==='callback'&&request.method==='GET'){
+          await cloud.manage(user.id,{action:'callback'},hashToken(session),'',url.searchParams);
+          response.writeHead(303,{'cache-control':'no-store','referrer-policy':'no-referrer',location:'/#settings?tab=integrations&section=apple'});
+          return response.end();
+        }
+        if(route!=='manage'||request.method!=='POST')return json(response,404,{error:'未找到接口'},request);
+        const input=await authJSONBody(request,4096);
+        const origin=request.headers.origin||'';
+        if(!input||input.action==='callback'||(origin&&(!/^https?:\/\/[^/]+$/.test(origin)||origin.split('//')[1]!==request.headers.host)))return json(response,403,{error:'请从当前站点访问'},request);
+        if(['connect','code'].includes(input.action)&&!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
+          return json(response,403,{error:'请通过 HTTPS 域名或本机 localhost 配置授权。'},request);
+        const result=await cloud.manage(user.id,input,hashToken(session),origin);
+        if(result.entries)result.origin=vaultOrigin;
+        if(['schedule','intake','unlink','disconnect','code','backup','dismiss'].includes(input.action))
+          await writeAudit(runtime,'cloud_'+input.action,{username:user.username});
+        return json(response,200,result,request);
+      }
       const screenshotPath='/api/v1/possession-screenshots';
       if(url.pathname===screenshotPath||url.pathname.startsWith(screenshotPath+'/')){
         const user=await runtime.verifySession(readSessionToken(request));
@@ -1277,6 +1469,24 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         }
         return json(response,405,{error:'不支持该请求方法'},request);
       }
+      if(url.pathname==='/api/integrations/apple/health'){
+        if(request.method!=='POST')return json(response,405,{error:'请使用 POST'},request);
+        const bearer=/^Bearer (.+)$/i.exec(request.headers.authorization||'')?.[1];
+        const {row,user}=await integrations.verify(bearer,{scope:'health-write'});
+        if(row.channel!=='apple-health'||user.sharedRole==='read')return json(response,403,{error:'请使用健康专用令牌'},request);
+        if(!ingestLimiter.check('metrics:'+row.id))return json(response,429,{error:'同步过于频繁'},request);
+        const data=await authJSONBody(request,1024);
+        const limits={steps:250000,sleepMinutes:1440,exerciseMinutes:1440,energy:50000};
+        const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+        const fields=Object.keys(data||{}).filter(key=>key!=='date');
+        if(!validMetricDay(data?.date)||data.date>today||!fields.length||fields.some(k=>!HEALTH_METRIC_KEYS.includes(k)||
+          !/^\d{1,6}(\.\d{1,6})?$/.test(String(data[k]))||!['number','string'].includes(typeof data[k])||Number(data[k])>limits[k]))
+          return json(response,422,{error:'请提交有效日期和当天健康汇总'},request);
+        const store=await runtime.stateStoreFor(user);
+        await store.update(current=>({...current,dailyMetrics:mergeDailyMetrics(current.dailyMetrics,{[data.date]:data}),
+          healthSync:{day:data.date,at:new Date().toISOString(),source:'shortcut'}}));
+        return json(response,200,{ok:true,date:data.date},request,{'cache-control':'no-store'});
+      }
       if(url.pathname==='/api/integrations/apple/bridge'){
         if(request.method!=='POST')return json(response,405,{error:'请使用 POST'},request);
         const bearer=/^Bearer (.+)$/i.exec(request.headers.authorization||'')?.[1];
@@ -1291,6 +1501,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         if(request.method==='GET')return json(response,200,appleInbox.list(user.id),request);
         if(request.method!=='POST'||user.sharedRole==='read')return json(response,403,{error:'需要可写账户'},request);
         const input=await authJSONBody(request,40000);
+        if(input.action==='pause')return json(response,200,appleInbox.setPaused(user.id,input),request);
         return json(response,200,input.action==='retry'?appleInbox.retry(user.id,input.id):appleInbox.enqueue(user.id,input),request);
       }
       if(url.pathname.startsWith('/api/v1/')){
@@ -1422,7 +1633,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
           return json(response,200,await aiModels.saveFallback(user.id,await authJSONBody(request,1200)),request);
         }
         if(url.pathname==='/api/integrations/ai-models'){
-          if(request.method==='GET')return json(response,200,await aiModels.get(user.id),request);
+          if(request.method==='GET')return json(response,200,{...await aiModels.get(user.id),lastCall:aiModels.journal.latestInference(user.id)},request);
           if(request.method==='PUT')return json(response,200,await aiModels.save(user.id,await authJSONBody(request,4000)),request);
         }
         if(request.method==='POST'&&['/api/integrations/ai-models/test','/api/integrations/ai-models/local','/api/integrations/ai-models/catalog'].includes(url.pathname)){
@@ -1494,14 +1705,20 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         return json(response,404,{error:'API 路径不存在'},request);
       }
       if(url.pathname==='/api/payment-cards/access'){
+        if(request.method==='POST'&&!cardVaultOrigin(request,vaultOrigin))return json(response,403,{error:'请使用安全连接查看或录入完整卡号。'},request);
         const user=await runtime.verifySession(readSessionToken(request));
         if(!user)return json(response,401,{error:'请先登录'},request);
         if(request.method==='GET')return json(response,200,{httpsOrigin:vaultOrigin},request);
         if(request.method!=='POST')return json(response,405,{error:'仅支持 GET 或 POST'},request,{allow:'GET, POST'});
-        if(!cardVaultOrigin(request,vaultOrigin))return json(response,403,{error:'请使用安全连接查看或录入完整卡号。'},request);
         if(user.sharedRole==='read')return json(response,403,{error:'共享账本只读成员只能查看尾号'},request);
-        if(!vaultLimiter.check(user.id))return json(response,429,{error:'验证请求过于频繁，请稍后再试'},request);
         const input=await authJSONBody(request,2000);
+        if(input.action==='status'){
+          const store=await runtime.stateStoreFor(user);
+          const card=(await store.load()).accounts.find(row=>row.id===input.accountID&&isBankCard(row));
+          if(!card)return json(response,404,{error:'银行卡不存在'},request);
+          return json(response,200,{stored:await cardVault.has(user.id,card.id)},request);
+        }
+        if(!vaultLimiter.check(user.id))return json(response,429,{error:'验证请求过于频繁，请稍后再试'},request);
         const auth=await runtime.getAuthUser(user.id);
         if(typeof input.password!=='string'||input.password.length>256||!auth||!verifyPassword(input.password,auth.passwordHash)){
           return json(response,403,{error:'登录密码不正确'},request);
@@ -1581,14 +1798,25 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
   });
   runtime.automationFailures = 0;
   server.runtime = runtime;
+  server.cloud=cloud;
+  const runCloud=()=>cloud.tick().catch(()=>console.warn('[cloud] 无法检查同步任务'));
+  const cloudTimer=automation?setInterval(runCloud,60000):null;
+  const cloudStart=automation?setTimeout(runCloud,20000):null;
+  cloudTimer?.unref();cloudStart?.unref();
+  server.once('close',()=>{clearInterval(cloudTimer);clearTimeout(cloudStart);cloud.database?.close();});
   aiModels.journal.sweep();
   const historyTimer=setInterval(()=>aiModels.journal.sweep(),60*60*1000);historyTimer.unref();
   server.once('close',()=>{clearInterval(historyTimer);aiModels.journal.close();appleInbox.db?.close();botActivity.close();});
   const automationTimer = automation?setInterval(() => { runAutomation(runtime,{fetchImpl:notificationFetch,dingtalk}); }, 5 * 60 * 1000):null;
   automationTimer?.unref?.();
   const startupTimer=automation?setTimeout(() => { runAutomation(runtime,{fetchImpl:notificationFetch,dingtalk}); }, 60_000):null;startupTimer?.unref?.();
+  const runMirror=()=>storage.tick().catch(()=>console.warn('[storage] MySQL 同步未完成，请查看存储与同步页面。'));
+  const scheduleSync=automation&&runtime.name==='json';
+  const mirrorTimer=scheduleSync?setInterval(runMirror,60_000):null;
+  const mirrorStartup=scheduleSync?setTimeout(runMirror,10_000):null;
+  mirrorTimer?.unref();mirrorStartup?.unref();
   const originalClose = server.close.bind(server);
-  server.close = (...args) => { clearTimeout(startupTimer);clearInterval(automationTimer); return originalClose(...args); };
+  server.close = (...args) => { clearInterval(mirrorTimer);clearTimeout(mirrorStartup);clearTimeout(startupTimer);clearInterval(automationTimer); return originalClose(...args); };
   return server;
 }
 

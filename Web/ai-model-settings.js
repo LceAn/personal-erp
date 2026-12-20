@@ -32,6 +32,44 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
   const backupForm=$('#ai-fallback-form'),backupModel=$('#ai-fallback-model'),backupStatus=$('#ai-fallback-status');
   const backupEnabled=$('#ai-fallback-enabled'),backupVision=$('#ai-fallback-vision'),backupVisionModel=$('#ai-fallback-vision-model');
   let visible=false,owner='',revision=0,settings=null,busy=false;
+  const routes=document.querySelectorAll('[data-ai-role]');
+  const feedback=$('#ai-test-feedback');
+  function switchRole(role){
+    const primary=role==='primary';
+    $('.ai-control-layout').hidden=!primary;
+    $('.ai-fallback-panel').hidden=primary;
+    const vision=role==='vision';
+    $('#ai-secondary-title').textContent=vision?'图片识别':'文本备用';
+    for(const field of [backupEnabled,backupModel])field.closest('label').hidden=vision;
+    for(const field of [backupVision,backupVisionModel])field.closest('label').hidden=!vision;
+    backupForm.querySelector('[type=submit]').textContent=vision?'保存图片识别':'保存文本备用';
+    backupStatus.textContent='';
+    $('#ai-secondary-help').textContent=vision?'钉钉购物截图只交给这里指定的本地多模态模型。留空时沿用文本备用。':'主力模型超时或结果未通过校验时，使用本地 Ollama 再试一次。';
+    for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.aiRole===role));
+    if(!primary){
+      if(window.matchMedia('(max-width: 700px)').matches)$('.ai-fallback-panel').scrollIntoView({block:'center'});
+      else (vision?backupVisionModel:backupModel).focus({preventScroll:true});
+    }
+  }
+  for(const button of routes)button.onclick=()=>switchRole(button.dataset.aiRole);
+  function displayRoles(data){
+    const fallback=data.fallback||{};
+    const identical=!data.cloud&&fallback.model===data.model&&data.model;
+    const primary=data.providers.find(p=>p.id===data.active);
+    const name=primary?.label||modes[data.active]?.label||'模型服务';
+    $('#ai-primary-name').textContent=name;
+    $('#ai-primary-note').textContent=data.model?'规则无法处理时调用':'仅使用内置规则';
+    $('#ai-backup-name').textContent=fallback.model||'尚未配置';
+    $('#ai-backup-note').textContent=!fallback.enabled?'未启用':data.active==='off'?'仅规则模式 · 已暂停':identical?'与主力相同 · 跳过回退':'主力失败或校验不通过时调用';
+    $('#ai-vision-name').textContent=fallback.visionModel||fallback.model||'尚未配置';
+    $('#ai-vision-note').textContent=fallback.vision?(fallback.visionModel?'已启用 · 钉钉截图':'已启用 · 沿用文本备用'):'未启用';
+    $('#ai-model-current').textContent=data.model||'仅内置规则';
+    const call=data.lastCall;
+    const stage=({vision:'图片识别',fallback:'文本备用',capture:'记账',route:'意图识别',workflow:'任务拆分',analysis:'分析'})[call?.stage]||'文本';
+    const result=call?.transport==='error'||call?.outcome==='error'?'失败':call?.transport==='pending'?'请求中':call?.outcome==='needs_input'?'待补充信息':'已返回';
+    $('#ai-recent-call').textContent=call?'最近调用 · '+new Date(call.started).toLocaleString('zh-CN',{hour12:false})+' · '+stage+' · '+call.model+' · '+result+(call.duration?' · '+(call.duration/1000).toFixed(1)+' 秒':''):'暂无实际调用记录';
+    $('#ai-model-hero-note').textContent=data.model?name+' · 工作台助手与机器人共用，规则命中时跳过模型。':'暂未启用文本主力模型。';
+  }
   function showBackup(row){
     backupForm.hidden=false;
     backupModel.value=row?.model||'';backupEnabled.checked=row?.enabled===true;backupVision.checked=row?.vision===true;backupVisionModel.value=row?.visionModel||'';
@@ -67,7 +105,7 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
     $('#ai-provider-protocol').textContent=option?.protocol||'';
     $('#ai-provider-note').textContent=option?.cloud?'启用后，需要模型推理的消息将发送到此服务商。':'地址由服务器部署配置提供。';
     $('#ai-editor-title').textContent=option?.label||modes[selected]?.label||'连接配置';
-    $('#ai-editor-status').textContent=selected===settings?.active?'正在为助手和机器人提供服务':saved?.model?'配置已保存，尚未启用':option?'填写连接信息后测试或保存':'选择后可立即启用';
+    $('#ai-editor-status').textContent=selected===settings?.active?(option&&model.value!==saved?.model?'编辑中 · 保存并启用后生效':'当前已启用'):saved?.model?'配置已保存，尚未启用':option?'填写连接信息后测试或保存':'选择后可立即启用';
     find.disabled=busy||!canConnect;
     save.disabled=busy||Boolean(option&&!canTest)||Boolean(!option&&selected===settings?.active);
     save.textContent=option?'保存并启用':'启用';
@@ -90,23 +128,23 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
     controls();
   }
   function draw(data,selected=data.active){
-    settings=data;
+    settings={...data,lastCall:data.lastCall??settings?.lastCall};
     showBackup(data.fallback);
     provider.replaceChildren(...choiceRows(data).map(({id,label})=>{
       const item=document.createElement('option');item.value=id;item.textContent=label;return item;
     }));
-    const active=data.providers.find(row=>row.id===data.active);
-    const name=active?.label||modes[data.active]?.label||'模型服务';
-    $('#ai-model-current').textContent=data.model?`${name} · ${data.model}`:name;
     const badge=$('#ai-model-badge');
     badge.textContent=data.model?(data.cloud?'云端':'本地'):'规则模式';
     badge.dataset.cloud=String(Boolean(data.cloud));
-    $('#ai-model-hero-note').textContent=data.model?'用于当前账户的工作台助手与机器人。':'当前按内置规则处理消息。';
+    displayRoles(settings);
     grid.innerHTML=aiProviderGridHTML(data,selected);
     form.hidden=false;
     select(selected);
   }
   function clear(){
+    switchRole('primary');feedback.textContent='';
+    for(const button of routes)for(const field of button.querySelectorAll('strong,span'))field.textContent='';
+    $('#ai-recent-call').textContent='';
     revision++;visible=false;owner='';busy=false;settings=null;
     key.value='';model.value='';form.hidden=true;backupForm.hidden=true;backupStatus.textContent='';
     datalist.replaceChildren();chips.replaceChildren();grid.replaceChildren();testResult.textContent='';
@@ -125,7 +163,7 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
     const check=revision;
     $('#ai-model-current').textContent='正在读取…';tell();
     try{const data=await request();if(check===revision)draw(data);}
-    catch(error){if(check===revision)tell(error.message,true);}
+    catch(error){if(check===revision){tell(error.message,true);$('#ai-model-current').textContent='读取失败';}}
   }
   provider.addEventListener('change',()=>{if(!busy){select(provider.value);tell();}});
   grid.addEventListener('click',event=>{
@@ -150,9 +188,10 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
   });
   function runTest(body){
     const started=performance.now();
-    testResult.textContent='';
-    run(()=>request('/test','POST',body),'正在发送固定测试消息…',data=>{
+    testResult.textContent='';feedback.textContent=body.provider?'正在测试草稿…':'正在测试生效模型…';
+    run(async()=>{try{return await request('/test','POST',body);}catch(error){if(visible)feedback.textContent=error.message;throw error;}},'正在发送固定测试消息…',data=>{
       tell('连接与结构化输出测试通过。');
+      feedback.textContent=(body.provider?'草稿':'当前主力')+' · '+data.model+' · 测试通过 · '+Math.round(performance.now()-started)+' ms';
       testResult.innerHTML=`<span class="is-ok">${esc(data.model)}</span><em>${Math.round(performance.now()-started)} ms</em>`;
     });
   }
@@ -182,14 +221,19 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
   });
   backupForm.addEventListener('submit',async event=>{
     event.preventDefault();
-    const check=revision,button=event.submitter;
+    const check=revision,button=event.submitter||backupForm.querySelector('[type=submit]');
+    if(!settings||button.disabled)return;
+    const vision=$('[data-ai-role=vision]').getAttribute('aria-pressed')==='true';
+    const changed=vision?{vision:backupVision.checked,visionModel:backupVisionModel.value}:{model:backupModel.value,enabled:backupEnabled.checked};
+    for(const route of routes)route.disabled=true;
     button.disabled=true;backupStatus.textContent='正在保存…';
     try{
-      const data=await request('/fallback','PUT',{model:backupModel.value,enabled:backupEnabled.checked,vision:backupVision.checked,visionModel:backupVisionModel.value});
+      const data=await request('/fallback','PUT',{...settings.fallback,...changed});
       if(check!==revision)return;
-      showBackup(data.fallback);backupStatus.textContent='已保存。';
+      settings={...settings,fallback:data.fallback};
+      displayRoles(settings);backupStatus.textContent=vision?'图片识别设置已保存。':'文本备用设置已保存。';
     }catch(error){if(check===revision)backupStatus.textContent=error.message;}
-    finally{button.disabled=false;}
+    finally{button.disabled=false;for(const route of routes)route.disabled=false;}
   });
   $('#ai-fallback-local').addEventListener('click',async event=>{
     const check=revision,button=event.currentTarget;
@@ -199,7 +243,7 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
       if(check!==revision)return;
       $('#ai-fallback-models').replaceChildren(...models.map(name=>new Option(name)));
       backupStatus.textContent=models.length?'已读取，输入或选择模型名。':'未找到本地模型。';
-      backupModel.focus();
+      ($('[data-ai-role=vision]').getAttribute('aria-pressed')==='true'?backupVisionModel:backupModel).focus();
     }catch(error){if(check===revision)backupStatus.textContent=error.message;}
     finally{button.disabled=false;}
   });

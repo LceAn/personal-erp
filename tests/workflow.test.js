@@ -112,3 +112,209 @@ test('entry shortcuts include pending current weekly and monthly occurrences and
   state=applyLog(state,{kind:'commitmentTrigger',commitmentID:'m',amount:2000,occurredAt:on+'T09:00:00+08:00'});
   assert.deepEqual(upcomingPeriodEntries(state,on).map(({row})=>row.id),['weekly']);
 });
+
+test('skip and restore a weekly occurrence without losing adjacent dates or charging a term', async () => {
+  const {upcomingPeriodEntries} = await import('../Web/recurrence.js');
+  const initial = applyRecord(base(),{...weekly,autoTrigger:true});
+  const skip = {recordType:'commitmentDeferral',commitmentID:weekly.id,day:'2027-01-03'};
+  const next = applyRecord(initial,skip);
+  const row = next.commitments[0];
+  assert.equal(row.paidTerms,initial.commitments[0].paidTerms);
+  assert.equal(next.logs.length,0);
+  assert.deepEqual(recurrenceDates(row,'2026-12-27','2027-01-10'),['2026-12-27','2027-01-10']);
+  assert.deepEqual(upcomingPeriodEntries(next,'2026-12-28'),[]);
+  assert.equal(upcomingPeriodEntries(next,'2027-01-04')[0].due,'2027-01-10');
+  assert.equal(dueCommitmentTriggers(next,new Date('2027-01-03T12:00:00+08:00')).length,0);
+  const input={kind:'commitmentTrigger',commitmentID:weekly.id,occurredAt:'2027-01-03T09:00:00+08:00'};
+  assert.throws(()=>applyLog(next,input),/已暂缓/);
+  const resumed=applyRecord(next,{...skip,resume:true});
+  assert.equal(upcomingPeriodEntries(resumed,'2026-12-28')[0].due,'2027-01-03');
+  const booked=applyLog(resumed,input);
+  assert.throws(()=>applyRecord(booked,skip),/已经入账/);
+  assert.throws(()=>applyRecord(initial,{...skip,day:'2027-01-05'}),/日期已变更/);
+});
+
+test('a monthly skip honors month end and does not modify the previous month',()=>{
+  const s=applyRecord(base(),{...weekly,frequency:'monthly',dueDay:31});
+  const result=applyRecord(s,{recordType:'commitmentDeferral',commitmentID:weekly.id,day:'2027-02-28'});
+  assert.deepEqual(recurrenceDates(result.commitments[0],'2027-01-01','2027-03-31'),['2027-01-31','2027-03-31']);
+  assert.equal(recurringMonthAmount(result.commitments[0],'2027-02'),0);
+  assert.equal(recurringMonthAmount(result.commitments[0],'2027-03'),100);
+});
+
+test('merging custom tags preserves other tags, system fields and concurrent entries', () => {
+  const s=seededState();
+  const source=s.logs.find(log=>log.kind==='expense');
+  source.tags=['credit-card','出行','周末','买菜','日常','家用','周五','饮食','外卖','旅行','纪念'];
+  const added=applyLog(s,{kind:'expense',id:'second-device',accountID:'cmb_debit',amount:8,title:'家人补记'});
+  const action={recordType:'tagChange',from:'出行',to:'旅行'};
+  const result=applyRecord(added,action);
+  assert.equal(result.logs.length,added.logs.length);
+  assert.equal(result.logs.find(log=>log.id==='second-device').title,'家人补记');
+  assert.deepEqual(result.logs.find(log=>log.id===source.id).tags,['credit-card','旅行','周末','买菜','日常','家用','周五','饮食','外卖','纪念']);
+  assert.throws(()=>applyRecord(added,{...action,to:'fixed-asset'}),/自定义标签/);
+  assert.throws(()=>applyRecord(added,{...action,from:'credit-card'}),/自定义标签/);
+});
+
+test('credit line adjustments from either card create one shared journal entry and no spending', async () => {
+  const {creditLine,creditOverview,creditCardSnapshots,applyAccount,account,upgradeState}=await import('../Web/model.js');
+  const {creditHistoryHTML}=await import('../Web/credit-limit.js');
+  const state=base();
+  const main='cmb_credit_main',sub='cmb_credit_sub';
+  const change={recordType:'creditLimitChange',accountID:sub,ownerID:main,id:'adjust',expectedLimit:50000,
+    creditLimit:'52600.50',day:'2025-01-01',note:'银行提额 <test>'};
+  const next=applyRecord(state,change);
+  assert.equal(creditOverview(state).totalLimit,50000);
+  assert.equal(creditOverview(next).totalLimit,52600.5);
+  assert.equal(creditLine(next,sub).owner.lastLimitIncreaseAt,change.day);
+  assert.equal(creditLine(next,main).history.length,1);
+  assert.equal(account(next,sub).creditLimit,undefined);
+  assert.equal(creditCardSnapshots(next).find(c=>c.id===sub).poolLimit,52600.5);
+  assert.deepEqual(next.logs,state.logs);
+  assert.equal(currentBalance(next,sub), currentBalance(state,sub));
+  assert.deepEqual(applyRecord(next,change),next);
+  assert.throws(()=>applyRecord(next,{...change,id:'concurrent'}),/变化/);
+  assert.match(creditHistoryHTML(next,sub),/银行提额 &lt;test&gt;/);
+  assert.equal(creditHistoryHTML(next,sub),creditHistoryHTML(next,main));
+  const lower=applyAccount(next,{...account(next,main),creditLimit:40000,expectedLimit:52600.5,changeID:'edit'});
+  assert.equal(account(lower,main).creditLimit,40000);
+  assert.equal(creditLine(lower,sub).history[0].source,'edit');
+  assert.equal(account(lower,main).lastLimitIncreaseAt,change.day);
+  assert.throws(()=>applyAccount(lower,{...account(next,main),expectedLimit:52600.5}),/变化/);
+  const renamed=applyAccount(lower,{...account(lower,main),name:'主卡新名称'});
+  assert.equal(creditLine(renamed,main).history.length,2);
+  const historical={...change,id:'previous',historyOnly:true,day:'2024-08-31',before:46000,creditLimit:50000,expectedLimit:40000};
+  const replay=upgradeState(JSON.parse(JSON.stringify(applyRecord(renamed,historical))));
+  assert.equal(creditOverview(replay).totalLimit,40000);
+  assert.equal(creditLine(replay,sub).history.length,3);
+  assert.equal(account(replay,main).lastLimitIncreaseAt,'2025-01-01');
+  assert.throws(()=>applyRecord(replay,{...historical,id:'duplicate'}),/已登记/);
+  assert.throws(()=>applyRecord(replay,{...historical,id:'old',historyOnly:false}),/更晚/);
+});
+
+test('credit journal rejects invalid input, handles missing limits, and does not invent a prior amount',async()=>{
+  const {creditLine}=await import('../Web/model.js');
+  const state=base();
+  state.accounts.push({id:'unset',kind:'creditCard',name:'待核实',currency:'人民币'});
+  const row={recordType:'creditLimitChange',accountID:'unset',ownerID:'unset',expectedLimit:0,creditLimit:4000};
+  for(const patch of [{day:'2025-02-29'},{day:'2999-01-01'},{creditLimit:0},{creditLimit:12.345},{creditLimit:'NaN'},
+    {creditLimit:-2},{accountID:'cmb_debit'},{ownerID:'missing'},{currency:'美元'},{historyOnly:true},{note:'1'.repeat(16)}]){
+    assert.throws(()=>applyRecord(state,{...row,...patch}));
+  }
+  const line=creditLine(applyRecord(state,row),'unset');
+  assert.equal(line.owner.lastLimitIncreaseAt,undefined);
+  assert.equal(line.history[0].before,null);
+  assert.equal(line.limit,4000);
+});
+
+test('payment directory exposes number actions only for bank cards and keeps read-only mode',async()=>{
+  const {paymentOverviewHTML,paymentAccountsHTML}=await import('../Web/payment-views.js');
+  const state=base();
+  state.accounts.push({id:'huabei',kind:'creditCard',name:'花呗',creditLimit:1000});
+  const html=paymentOverviewHTML(state);
+  assert.match(html,/data-card-number="cmb_debit"/);
+  assert.match(html,/data-card-number="cmb_credit_main"/);
+  assert.doesNotMatch(html,/data-card-number="huabei"/);
+  assert.match(html,/data-credit-limit="huabei"/);
+  assert.match(html,/data-credit-limit="cmb_credit_sub"/);
+  assert.match(html,/data-payment-filter/);
+  assert.doesNotMatch(paymentOverviewHTML(state,{writable:false}),/data-edit-card|data-edit-record|调额度/);
+  assert.doesNotMatch(paymentAccountsHTML(state,'debit','original',{writable:false}),/data-payment-remove|data-edit-record/);
+});
+
+test('an imported raise date survives new adjustments until its amounts are supplied',async()=>{
+  const {creditHistoryHTML}=await import('../Web/credit-limit.js');
+  const state=base();
+  const id='cmb_credit_main',early='2024-03-09';
+  state.accounts.find(a=>a.id===id).lastLimitIncreaseAt=early;
+  assert.match(creditHistoryHTML(state,'',true),/补录金额/);
+  assert.doesNotMatch(creditHistoryHTML(state,'',false),/补录金额/);
+  const record={recordType:'creditLimitChange',ownerID:id,accountID:id,expectedLimit:50000,day:'2025-04-28',creditLimit:60000};
+  const current=applyRecord(state,record);
+  assert.match(creditHistoryHTML(current,id),/2024-03-09 · 旧档案提额 · 金额待补/);
+  const filled=applyRecord(current,{...record,historyOnly:true,day:early,before:40000,creditLimit:50000,expectedLimit:60000});
+  assert.doesNotMatch(creditHistoryHTML(filled,id),/金额待补/);
+  assert.equal(filled.accounts.find(a=>a.id===id).creditLimit,60000);
+});
+
+test('same issuer has one facility while statements, physical pair and journals belong to cards', async()=>{
+  const {creditLine,creditOverview,creditCardPortfolio,applyAccount,account,creditCardSnapshots,cardIssuesOf}=await import('../Web/model.js');
+  const {creditHistoryHTML}=await import('../Web/credit-limit.js');
+  const state={...base(),accounts:[]};
+  const a={id:'first',name:'旅行卡',kind:'creditCard',bankName:'中国工商银行',cardNetwork:'银联',creditLimit:18000,lastFour:'1234',statementDay:7,dueDay:20};
+  const b={id:'second',name:'国际卡',kind:'creditCard',bankName:'工商银行',cardNetwork:'Mastercard',lastFour:'4321',statementDay:8,dueDay:22};
+  const initial=applyAccount(applyAccount(state,a),b);
+  assert.equal(creditOverview(initial).poolCount,1);
+  assert.equal(creditOverview(initial).totalLimit,18000);
+  assert.equal(creditLine(initial,b.id).owner.id,b.id);
+  assert.ok(!account(initial,b.id).pairedCardID && !account(initial,b.id).parentCardID);
+  const paired=applyAccount(initial,{...b,pairedCardID:a.id});
+  assert.equal(account(paired,b.id).pairedCardID,a.id);
+  assert.equal(account(paired,a.id).pairedCardID,b.id);
+  assert.ok(!account(paired,b.id).isSupplementary);
+  assert.equal(account(paired,b.id).sharesWaiverProgress,false);
+  assert.ok(!cardIssuesOf(creditCardSnapshots(paired).find(i=>i.id===b.id)).some(i=>i.id==='limit'));
+  assert.throws(()=>applyAccount(paired,{...b,id:'bad',pairedCardID:b.id}),/已有套卡/);
+  assert.throws(()=>applyAccount(paired,{...b,id:'other',bankName:'中国银行',creditLimit:10000,pairedCardID:b.id}),/同一家银行/);
+  const updated=applyRecord(paired,{recordType:'creditLimitChange',accountID:b.id,ownerID:b.id,creditLimit:15000,expectedLimit:18000,note:'独立调额记录'});
+  assert.equal(creditOverview(updated).totalLimit,15000);
+  assert.equal(creditCardPortfolio(updated).summary.totalLimit,15000);
+  assert.equal(creditLine(updated,a.id).limit,15000);
+  assert.equal(creditLine(updated,b.id).limit,15000);
+  assert.equal(account(updated,a.id).dueDay,20);
+  assert.equal(account(updated,b.id).dueDay,22);
+  assert.doesNotMatch(creditHistoryHTML(updated,a.id),/独立调额记录/);
+  assert.match(creditHistoryHTML(updated,b.id),/独立调额记录/);
+  assert.throws(()=>applyAccount(updated,{...a,expectedLimit:18000}),/额度已变化/);
+  const raised=applyAccount(updated,{...a,creditLimit:19500,expectedLimit:15000,pairedCardID:''});
+  assert.equal(creditLine(raised,b.id).limit,19500);
+  assert.equal(creditLine(raised,a.id).history[0].before,15000);
+  assert.equal(creditLine(raised,b.id).history.length,1);
+  assert.ok(!account(raised,a.id).pairedCardID && !account(raised,b.id).pairedCardID);
+  assert.equal(creditOverview(raised).totalLimit,19500);
+  assert.equal(creditOverview(initial).totalLimit,18000);
+});
+
+test('card face changes are scoped, optional, and exclude external links and active image formats',async()=>{
+  const {faceHTML}=await import('../Web/card-faces.js');
+  const {account}=await import('../Web/model.js');
+  const state=base(),id='cmb_debit';
+  const setFace=(state,face,accountID=id)=>applyRecord(state,{recordType:'paymentCardFace',accountID,face});
+  const custom=setFace(state,'city');
+  assert.match(faceHTML(account(custom,id)),/art-city/);
+  assert.equal(account(state,id).cardFace,undefined);
+  assert.equal(account(setFace(custom,''),id).cardFace,undefined);
+  assert.deepEqual(custom.logs,state.logs);
+  for(const face of ['https://example.com/card.jpg','data:image/svg+xml,<svg>','data:image/jpeg;base64,AAAA','bad'])assert.throws(()=>setFace(state,face),/卡面/);
+  assert.throws(()=>setFace(state,'city','missing'),/银行卡/);
+});
+
+test('issuer artwork keeps its own orientation and caption when restoring the default face',async()=>{
+  const {faceHTML,productCaption}=await import('../Web/card-faces.js');
+  const card={cardFaceProduct:'data:image/jpeg;base64,/9j/AA==',
+    cardFaceProductInfo:{label:'发卡行 · 万事达借记卡',portrait:true,sample:true}};
+  assert.match(faceHTML(card),/is-portrait/);
+  assert.match(productCaption(card),/万事达借记卡.*样例/);
+  for(const cardFace of ['ridge','data:image/jpeg;base64,/9j/BA==']){
+    assert.doesNotMatch(faceHTML({...card,cardFace}),/is-portrait/);
+    assert.equal(productCaption({...card,cardFace}),'');
+  }
+  assert.equal(productCaption({...card,cardFaceProduct:'https://invalid.example/'}),'');
+  assert.doesNotMatch(faceHTML({...card,cardFaceProductInfo:{label:'<script>'}}),/script|is-portrait/);
+});
+
+test('candidate art stays opt-in, local to its own card, and resets without duplicating image data',async()=>{
+  const {faceHTML,productCaption}=await import('../Web/card-faces.js');
+  const {account}=await import('../Web/model.js');
+  const s=base(),id='cmb_debit',r={recordType:'paymentCardFace',accountID:id,face:'option-01'};
+  const choice={key:r.face,name:'标准款',image:'data:image/jpeg;base64,/9j/AA==',label:'借记卡参考款'};
+  assert.throws(()=>applyRecord(s,r),/无效/);
+  account(s,id).cardFaceOptions=[choice,{...choice,key:'option-02',image:'https://example.com/unsafe.jpg'}];
+  assert.throws(()=>applyRecord(s,{...r,face:'option-02'}),/无效/);
+  assert.doesNotMatch(faceHTML(account(s,id)),/is-product/);
+  const active=applyRecord(s,r);
+  assert.equal(account(active,id).cardFace,r.face);
+  assert.match(faceHTML(account(active,id)),/is-product/);
+  assert.equal(productCaption(account(active,id)),choice.label);
+  assert.doesNotMatch(faceHTML(account(applyRecord(active,{...r,face:''}),id)),/is-product/);
+});

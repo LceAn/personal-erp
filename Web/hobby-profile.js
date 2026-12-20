@@ -1,4 +1,4 @@
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261212.1';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261220.6';
 
 export const HOBBY_PROFILES = {
   swim: { label: '游泳', activity: '游泳', place: '游泳馆', fields: [
@@ -22,6 +22,22 @@ export const HOBBY_PROFILES = {
     { key: 'piece', label: '练习曲目或内容' },
     { key: 'minutes', label: '时长', unit: '分钟', max: 1440 },
   ] },
+  hike: { label: '徒步与登山', activity: '徒步', place: '俱乐部', fields: [
+    { key: 'route', label: '徒步路线' },
+    { key: 'distance', label: '里程', unit: '公里', max: 2000, step: 0.1 },
+    { key: 'ascent', label: '累计爬升', unit: '米', max: 30000 },
+    { key: 'minutes', label: '时长', unit: '分钟', max: 43200 },
+  ] },
+  camp: { label: '露营', activity: '露营', place: '营地', fields: [
+    { key: 'venue', label: '露营地点' },
+    { key: 'nights', label: '过夜天数', unit: '晚', max: 365 },
+    { key: 'subject', label: '营地与装备体验' },
+  ] },
+  radio: { label: '无线电', activity: '通联', place: '无线电俱乐部', fields: [
+    { key: 'subject', label: '呼号与频段' },
+    { key: 'venue', label: '通联地点' },
+    { key: 'distance', label: '通联距离', unit: '公里', max: 50000, step: 0.1 },
+  ] },
   training: { label: '健身与球类', activity: '训练', place: '训练场馆', fields: [
     { key: 'subject', label: '训练内容' },
     { key: 'venue', label: '场馆' },
@@ -40,6 +56,9 @@ const durations = { monthly: 1, quarterly: 3, yearly: 12 };
 export function hobbyProfileID(hobby) {
   if (Object.hasOwn(HOBBY_PROFILES, hobby.profileType)) return hobby.profileType;
   const text = `${hobby.name || ''} ${hobby.category || ''}`;
+  if (/无线电|对讲机|手台/.test(text)) return 'radio';
+  if (/露营|野营/.test(text)) return 'camp';
+  if (/登山|徒步/.test(text)) return 'hike';
   if (/泳/.test(text)) return 'swim';
   if (/骑行|自行车/.test(text)) return 'cycle';
   if (/摄影|相机|拍照|摄像/.test(text)) return 'photo';

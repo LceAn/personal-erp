@@ -278,21 +278,6 @@ h1, h2, h3, p { margin-top: 0; }
 .card-installment-schedule time { text-align: right; color: var(--muted); }
 .credit-card-grid { display: grid; min-width: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .credit-card-unit { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-overlay); background: var(--surface); box-shadow: var(--shadow-sm); }
-.credit-card-face { position: relative; display: flex; width: calc(100% - 20px); aspect-ratio: 1.72; min-height: 176px; flex-direction: column; justify-content: space-between; margin: 10px; padding: 20px; overflow: hidden; color: #fff; border: 0; border-radius: var(--radius-card); background: linear-gradient(145deg, var(--card-from, #1f4e9b), var(--card-to, #183261)); box-shadow: 0 14px 28px rgba(27, 54, 99, .18); text-align: left; }
-.credit-card-face::before, .credit-card-face::after { position: absolute; width: 180px; height: 180px; border: 1px solid rgba(255,255,255,.13); border-radius: 50%; content: ""; }.credit-card-face::before { top: -98px; right: -52px; }.credit-card-face::after { right: -100px; bottom: -110px; }
-.credit-card-face.accent-green { background: linear-gradient(145deg, #157767, #17463f); }.credit-card-face.accent-yellow { background: linear-gradient(145deg, #b47814, #6d3c13); }.credit-card-face.accent-red { background: linear-gradient(145deg, #a6434f, #57243a); }.credit-card-face.accent-purple { background: linear-gradient(145deg, #6852b7, #302c67); }
-.credit-card-top, .credit-card-bottom { position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; overflow: hidden; }.credit-card-top > span:first-child:not(.credit-card-bank) { display: grid; }.credit-card-top small, .credit-card-bottom small { display: block; margin-bottom: 2px; color: rgba(255,255,255,.68); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
-.credit-card-bank small { overflow: hidden; max-width: 140px; text-overflow: ellipsis; white-space: nowrap; }.credit-card-top strong { max-width: 100%; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }.credit-card-top b { font-size: 13px; font-style: italic; letter-spacing: -.02em; }
-/* 银行徽标：卡面按发卡行着色还不够——招行、工行、中行都是红色系，
-   光看渐变分不出来。补一个缩写方块（CMB / ICBC / BOC…）做第二重识别。 */
-.credit-card-bank { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-.credit-card-bank > span:last-child { display: grid; min-width: 0; }
-.bank-mark { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border: 1px solid rgba(255, 255, 255, .24); border-radius: 8px; background: rgba(255, 255, 255, .15); font-size: 9px; font-weight: 800; letter-spacing: .01em; line-height: 1; }
-/* 选择器要带上 .credit-card-top b，否则被 `.credit-card-top b { font-style: italic }`
-   覆盖——那条特异性更高，单独写 .credit-card-network 赢不了。 */
-.credit-card-top b.credit-card-network { flex: 0 0 auto; padding: 2px 7px; border: 1px solid rgba(255, 255, 255, .26); border-radius: var(--radius-pill); background: rgba(255, 255, 255, .12); font-size: 10px; font-style: normal; font-weight: 700; letter-spacing: .06em; }.credit-card-bottom { align-items: end; font-size: 13px; }.credit-card-bottom > span:last-child { text-align: right; }
-.card-chip { position: absolute; z-index: 1; top: 66px; left: 20px; width: 31px; height: 23px; border: 1px solid rgba(77,56,12,.34); border-radius: 6px; background: linear-gradient(135deg, #f8dda0, #c69f42); }.card-chip::before { position: absolute; inset: 6px 0; border-top: 1px solid rgba(77,56,12,.3); border-bottom: 1px solid rgba(77,56,12,.3); content: ""; }
-.masked-card-number { position: relative; z-index: 1; margin-top: auto; margin-bottom: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(13px, 1.6vw, 17px); font-weight: 660; letter-spacing: .045em; white-space: nowrap; }
 .credit-card-data { padding: 8px 16px 14px; }
 /* 关键数字：当前待还 / 本期账单 / 最低还款 / 到期还款 */
 .card-statement-line { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 11px; border-radius: var(--radius-control); background: var(--surface-soft); }
@@ -442,7 +427,7 @@ dialog { color: var(--text); }
   .summary-strip, .asset-overview, .insight-kpis { gap: 8px; }.summary-item, .overview-item, .insight-kpi { padding: 12px; }.summary-item strong, .overview-item strong, .insight-kpi strong { font-size: 14px; }#view-assets .overview-item { align-items: flex-start; gap: 8px; }.overview-icon { width: 27px; height: 27px; }.overview-item p { white-space: normal; }.notification-heading-actions { flex: 0 0 auto; }.notification-heading-actions .secondary-button { padding-inline: 9px; }.notification-row { grid-template-columns: 31px 1fr auto; gap: 9px; padding: 13px 14px; }.notification-row strong { font-size: 11px; }.notification-row small { white-space: normal; }
   .headline-number { display: none; }.asset-heading-actions { min-width: 0; flex: 0 0 auto; gap: 0; }.asset-heading-actions .primary-button { max-width: 118px; padding-inline: 10px; white-space: nowrap; }.asset-cockpit { gap: 10px; }.asset-net-card { min-height: 210px; padding: 19px; }.asset-structure-card, .asset-attention-card { min-height: 0; padding: 16px; }.asset-module-copy > p:last-child { line-height: 1.5; }.asset-module-actions { align-items: stretch; flex-direction: column; gap: 8px; }.asset-period-control { min-width: 0; }.segmented { width: 100%; }.segmented button { min-width: 0; flex: 1; padding-inline: 7px; }.asset-segmented button { gap: 4px; }
 .asset-segmented button.active small { color: var(--primary); }.asset-row { padding: 13px; }.asset-side { display: block; }.asset-actions { flex-direction: column; }.possession-row, .account-asset-row, .benefit-asset-row, .commitment-asset-row { align-items: flex-start; flex-wrap: wrap; }.possession-row .asset-copy, .account-asset-row .asset-copy, .benefit-asset-row .asset-copy, .commitment-asset-row .asset-copy { flex-basis: calc(100% - 48px); }.possession-row .asset-value, .account-asset-row .asset-value, .benefit-asset-row .asset-value, .commitment-asset-row .asset-value { min-width: 0; margin-left: 48px; text-align: left; }.possession-row .asset-action, .account-asset-row .asset-action, .benefit-asset-row .asset-actions, .commitment-asset-row .asset-actions { margin-left: auto; }.possession-saving-line { gap: 4px 9px; }.asset-inline-empty { align-items: flex-start; flex-wrap: wrap; }.asset-inline-empty > div { flex-basis: calc(100% - 38px); }.asset-inline-empty .asset-action { margin-left: auto; }.security-record-totals { grid-template-columns: 1fr 1fr; }.security-breakdown { grid-template-columns: 1fr 1fr; }.security-period-banner { align-items: flex-start; flex-wrap: wrap; }.security-period-banner > div { flex-basis: calc(100% - 40px); }.security-period-banner .asset-action { margin-left: 37px; }.security-list-heading { padding-inline: 13px; }.security-record { padding-inline: 13px; }.security-empty { align-items: flex-start; flex-wrap: wrap; padding-inline: 13px; }.security-empty > div { flex-basis: calc(100% - 47px); }.security-empty .asset-action { margin-left: 47px; }
-  .credit-card-grid, .credit-rail { grid-template-columns: minmax(0, 1fr); }.credit-card-face { min-width: 0; min-height: 184px; }.credit-overview { gap: 8px; }.credit-kpi { min-height: 88px; padding: 12px; }.credit-kpi .metric-icon { display: none; }.credit-kpi strong { font-size: 14px; }.privacy-note { display: none; }.installment-row { align-items: flex-start; padding: 13px; }.installment-icon { display: none; }.installment-terms { min-width: 72px; }.installment-row .asset-action { display: none; }
+  .credit-card-grid, .credit-rail { grid-template-columns: minmax(0, 1fr); }.credit-overview { gap: 8px; }.credit-kpi { min-height: 88px; padding: 12px; }.credit-kpi .metric-icon { display: none; }.credit-kpi strong { font-size: 14px; }.privacy-note { display: none; }.installment-row { align-items: flex-start; padding: 13px; }.installment-icon { display: none; }.installment-terms { min-width: 72px; }.installment-row .asset-action { display: none; }
   .insight-layout { gap: 11px; }.cashflow-chart { gap: 7px; padding-inline: 12px; }.donut-layout { grid-template-columns: 112px 1fr; }.donut { width: 108px; height: 108px; }.insight-bottom { grid-template-columns: 1fr; gap: 11px; }.insight-bottom > :first-child { grid-column: auto; }/* 只改模板不够：.forecast-events 的 grid-column:2 会隐式造出第二列，
    必须一并复位为 auto，网格才真正塌成单列。 */
 #forecast-card { grid-template-columns: minmax(0, 1fr); }
@@ -1785,46 +1770,6 @@ body.sidebar-collapsed .storage-card { display: none; }
   }
   .log-toolbar .search-box {
     min-width: 100%;
-  }
-}
-
-/* --- 手机端卡面紧凑模式 --- */
-@media (max-width: 768px) {
-  .credit-card-face {
-    padding: 14px;
-    min-height: 140px;
-  }
-  .credit-card-top {
-    gap: 6px;
-  }
-  .credit-card-bank {
-    gap: 6px;
-  }
-  .bank-mark {
-    width: 24px;
-    height: 24px;
-    font-size: 8px;
-  }
-  .credit-card-bank small {
-    max-width: 100px;
-    font-size: 9px;
-  }
-  .credit-card-top strong {
-    font-size: 12px;
-  }
-  .credit-card-network {
-    display: none; /* 手机端隐藏卡组织标，减少拥挤 */
-  }
-  .masked-card-number {
-    font-size: 12px;
-    letter-spacing: .04em;
-  }
-  .credit-card-bottom {
-    font-size: 11px;
-  }
-  .credit-card-top small, .credit-card-bottom small {
-    font-size: 9px;
-    letter-spacing: .04em;
   }
 }
 

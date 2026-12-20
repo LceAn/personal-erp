@@ -10,6 +10,8 @@ services:
       - erp-data:/app/data
     environment:
       - ERP_SESSION_TTL_DAYS=30
+      # 完整卡号仅允许本机或指定的 HTTPS 站点。反向代理需保留 Host 并传递 X-Forwarded-Proto。
+      - ERP_CARD_VAULT_ORIGIN=${ERP_CARD_VAULT_ORIGIN:-}
       # 如需 MySQL，取消下方注释并填入 NAS 上的 MySQL 地址
       # - ERP_STORAGE=mysql
       # - MYSQL_HOST=192.168.x.x

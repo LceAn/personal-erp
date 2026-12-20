@@ -456,3 +456,72 @@ test('time progress follows Beijing midnight, leap years and weekend makeup shif
  assert.match(html,/待核对账户/);
  assert.doesNotMatch(html,/已还 \d+ \/ 80/);
 });
+
+import {loanPlan} from '../Web/loan-plan.js';
+import {hobbySummary} from '../Web/model.js';
+import {hobbyAttribution} from '../Web/hobby-links.js';
+const sampleLoan={principal:600000,startDate:'2020-09-23',firstDue:'2020-11-01',termMonths:360,pricing:'firstHome',rate:5.65,resetDay:'january'};
+test('LPR resets, spread changes and stub periods are independent of the payment field',()=>{
+ const p=loanPlan({...sampleLoan,monthlyPayment:1},'2026-11-02');
+ assert.deepEqual(p,loanPlan({...sampleLoan,monthlyPayment:56000},'2026-11-02'));
+ assert.deepEqual(p.phases.map(r=>r.rate),[565,530,430,420,390,330,320]);
+ assert.equal(p.paid[0].interest,3672.5);
+ assert.equal(p.paid.find(r=>r.date==='2023-01-01').rate,565);
+ assert.equal(p.paid.find(r=>r.date==='2023-02-01').rate,530);
+ const split=p.paid.find(r=>r.date==='2023-10-01');
+ const opening=p.paid[split.no-2].balance;
+ assert.equal(split.interest,Math.round(opening*(530*24+430*6)/30/1200)/100);
+ assert.equal(p.last.date,'2026-11-01');
+ assert.equal(p.next.date,'2026-12-01');
+ assert.equal(loanPlan(sampleLoan,'2020-10-29').paid.length,0);
+ assert.equal(loanPlan({...sampleLoan,resetDay:'anniversary'},'2022-12-01').rate,530);
+ assert.equal(loanPlan({...sampleLoan,pricing:'lpr'},'2024-11-01').rate,520);
+});
+test('loan calibration fits bank balance and carries it forward without fabricating postings',()=>{
+ const bank=loanPlan(sampleLoan,'2026-07-31').last.balance;
+ const loan={...sampleLoan,rate:0,checkpointDate:'2026-07-31',checkpointBalance:bank+2};
+ const result=loanPlan(loan,'2026-08-01');
+ assert.equal(result.initial,565);assert.equal(result.checkpointDiff,-2);
+ assert.equal(result.paid.at(-2).balance,bank+2);
+ assert.equal(result.last.interest,Math.round((bank+2)*320/1200)/100);
+ assert.equal(loanPlan({...loan,checkpointBalance:1},'2026-08-01'),null);
+ const s=base();s.accounts.push({id:'home',kind:'liability',openingBalance:bank});
+ const input={...loan,recordType:'loan',title:'示例',loanType:'mortgage',accountID:'home'};
+ assert.deepEqual(applyRecord(s,input).logs,s.logs);
+ assert.throws(()=>applyRecord(s,{...input,firstDue:'2020-08-01'}),/首期/);
+ assert.throws(()=>applyRecord(s,{...input,checkpointBalance:0}),/银行剩余/);
+});
+test('fixed loans amortize to zero, keeping month ends and no false rate fallback',()=>{
+ const loan={principal:12000,rate:4.2,termMonths:12,startDate:'2023-12-31'};
+ const p=loanPlan(loan,'2025-01-01');
+ assert.equal(p.paid[1].date,'2024-02-29');assert.equal(p.paid[2].date,'2024-03-31');
+ assert.equal(p.last.balance,0);assert.equal(p.next,undefined);
+ assert.equal(loanPlan({...loan,rate:0,monthlyPayment:2000}),null);
+});
+test('hobby attribution is conservative and net of linked refunds',()=>{
+ let s=base();s.hobbies=[{id:'m',name:'音乐'},{id:'c',name:'露营'},{id:'h',name:'徒步'}];s.possessions=[];
+ assert.equal(hobbyAttribution(s.hobbies,'冲锋衣清洗剂'),undefined);
+ assert.equal(hobbyAttribution(s.hobbies,'徒步登山帐篷').hobbyID,'c');
+ assert.equal(hobbyAttribution(s.hobbies,'登山杖三脚架'),undefined);
+ assert.equal(hobbyAttribution([...s.hobbies,{name:'听歌'}],'蓝牙音箱'),undefined);
+ const expense={kind:'expense',title:'蓝牙音箱',amount:100,accountID:'cmb_debit',occurredAt:'2026-08-01'};
+ s=applyLog(s,{...expense,id:'music'});
+ s=applyLog(s,{...expense,id:'chosen',hobbyID:'c'});
+ assert.equal(hobbySummary(s,'m','2026-09-01').totalCost,100);
+ assert.equal(hobbySummary(s,'c','2026-09-01').totalCost,100);
+ s=applyLog(s,{kind:'purchaseRefund',refundOfID:'music',amount:40,occurredAt:'2026-08-03'});
+ assert.equal(hobbySummary(s,'m','2026-09-01').totalCost,60);
+ assert.equal(hobbySummary(s,'m','2026-08-02').totalCost,100);
+});
+test('unknown cost can be supplemented or resolved with an existing platform payment once',()=>{
+ let s=base();s.hobbies=[{id:'r',name:'无线电'}];s.possessions=[{id:'p',platform:'商城',hobbyID:'r',name:'对讲机',purchaseStatus:'purchased',purchasePrice:0,purchaseDate:'2026-07-20'}];
+ s=applyLog(s,{kind:'expense',id:'bill',amount:77,title:'先用后付',counterparty:'商城',accountID:'cmb_debit',occurredAt:'2026-08-01'});
+ assert.equal(hobbySummary(s,'r').missingPrices.length,1);
+ const input={recordType:'hobbyEquipmentCost',possessionID:'p',hobbyID:'r'};
+ const temp=applyRecord(s,{...input,amount:80});
+ assert.equal(hobbySummary(temp,'r').totalCost,80);assert.deepEqual(temp.logs,s.logs);
+ const assigned=applyRecord(temp,{...input,sourceLogID:'bill'});
+ assert.equal(hobbySummary(assigned,'r').totalCost,77);assert.equal(assigned.possessions[0].purchasePrice,77);
+ assert.equal(assigned.logs.length,s.logs.length);assert.deepEqual(assigned.logs[0].entries,s.logs[0].entries);
+ assert.throws(()=>applyRecord(assigned,{...input,amount:45}),/仅可补录/);
+});

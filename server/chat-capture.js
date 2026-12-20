@@ -1,7 +1,8 @@
 import { hobbyVisitRequested, planHobbyVisit } from './hobby-workflow.js';
 import { modelOperation } from './model-journal.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { CHAT_CHANNELS, isQuickAccount, matchesQuickAccount, cardFitsReference, paymentCardMentions, parseQuickEntry, validQuickDay } from '../Web/quick-entry.js';
+import { CHAT_CHANNELS, quickDate, isQuickAccount, matchesQuickAccount, cardFitsReference, paymentCardMentions, parseQuickEntry, validQuickDay } from '../Web/quick-entry.js';
+import {isMealCard} from '../Web/record-options.js';
 import { financeDay } from '../Web/recurrence.js';
 import { describePurchase } from '../Web/purchase-automation.js';
 import { ingestTransaction } from './integrations.js';
@@ -50,7 +51,7 @@ export class ChatCapture {
         if(!row)fail('找不到这张卡片关联的草稿',404);
         conversation=row.conversationId;
       }
-      return reviewChat(store,{id:confirmationId,accountName:input.accountName,action,token,conversationId:conversation});
+      return reviewChat(store,{id:confirmationId,accountName:input.accountName,accountChoice:conversationId==="dingtalk-card"?input.accountChoice:undefined,action,token,conversationId:conversation});
     }
     const draft=this.pending.get(confirmationId);
     if(!draft)fail('草稿已失效，请重新发送记账消息',410);
@@ -109,6 +110,27 @@ export class ChatCapture {
       await reauthorize();
       return saveAutonomousChat(store,{id:externalId,input,token,fingerprint,action:input.action,model,parser,
         brief:{workflow,amount,title,date:day||workflow.day,kind:'expense',category:'娱乐',categorySource:'explicit',hobbyCostType:type}});
+    }
+    if(/饭卡|餐卡/u.test(normalized)){
+      const problem=error=>({ok:false,status:'needs_input',field:'meal',error});
+      if(!auto)return problem('饭卡请使用自主选账户模式或在支付方式中登记。');
+      const cards=(await store.load()).accounts.filter(a=>isMealCard(a)&&!a.archived);
+      const matches=cards.filter(a=>normalized.includes(a.name));
+      const card=matches.length===1?matches[0]:cards.length===1?cards[0]:null;
+      if(!card)return problem(cards.length?'请写明饭卡全名。':'请先在支付方式添加饭卡。');
+      const dateText=normalized.match(/昨天|今天|前天|昨晚|今早|(?:\d{4}年)?\d{1,2}月\d{1,2}[日号]|\d{4}-\d{1,2}-\d{1,2}|[上本这]?(?:周|星期)[一二三四五六日天]/u)?.[0]||'';
+      const date=quickDate(dateText,messageAt);
+      const stripped=normalized.replace(dateText,'').replace(card.name,'饭卡');
+      const values=stripped.match(/\d+(?:\.\d+)?/gu)||[];
+      const amount=Number(values[0]),charge=/充(?:值|了|入|进)?|转入|转到/u.test(stripped);
+      if(!date||values.length!==1||!(amount>0&&amount<=1e9)||!/^\d+(\.\d{1,2})?$/.test(values[0])||
+          /[万千百角毛分美欧]|押金|退|没|不|余额不足|明天|后天|打算|准备|计划|多少|查询|还有|剩下|剩余|以后|如果|下周|未付|待付|预计|手机|话费|电费|[?？+-]|[0-9][日号]/u.test(stripped.replace(/元/g,''))||
+          !charge&&!/消费|刷|吃|[早午晚]餐|花(?!呗)|支付|[饭餐]卡付/u.test(stripped))
+        return problem('请一次写一笔已发生的饭卡交易，例如「花呗给饭卡充值 200 元」或「刷饭卡午餐 15 元」。押金与退卡在饭卡页处理。');
+      const title=charge?card.name+' · 充值':(normalized.match(/早餐|午餐|晚餐|早饭|午饭|晚饭|夜宵/u)?.[0]||'食堂用餐');
+      await reauthorize();
+      return saveAutonomousChat(store,{id:externalId,input,token,fingerprint,action:input.action,parser:'template',
+        brief:{title,amount,date,kind:'expense',category:charge?'饭卡往来':'餐饮',categorySource:'explicit',mealCardID:card.id,mealCharge:charge}});
     }
     if(isWalletFunding(normalized))return {ok:false,status:'needs_input',field:'kind',error:'给自己的支付余额充值属于账户转账，请在收支账本选择「转账」。'};
     const purchase=isInstallmentPurchase(normalized)?installmentPurchaseDetails(normalized):null;

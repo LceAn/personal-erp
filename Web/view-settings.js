@@ -1,7 +1,7 @@
-import { uiIcon } from './icons.js?v=20261212.1';
-import { chinaHolidayYears } from './china-holidays.js?v=20261212.1';
-import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261212.1';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261220.6';
+import { chinaHolidayYears } from './china-holidays.js?v=20261220.6';
+import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261220.6';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261220.6';
 
 const select = (key,label,options,initial='all') => ({key,label,options,default:initial});
 const toggle = (key,label,initial=true) => ({key,label,type:'check',default:initial});
@@ -17,15 +17,16 @@ export const INVENTORY_SORTS = {
 
 export const VIEW_CATEGORIES = [
   {label:'日常财务',groups:[
-    group('character','角色档案','user',[summary('显示装备与技能摘要')]),
-    group('achievements','成就系统','badge',[toggle('showNear','显示「最接近达成」提示')]),
-    group('progress','时间与进度','target',[summary('显示年度与还款进度摘要')]),
     group('calendar','全景日历','calendar',[
       select('dateStyle','主日期样式',{digits:'公历数字 · 21',chinese:'公历汉字 · 二十一',...(supportsLunar?{lunar:'农历 · 初九'}:{})},'digits'),
       ...(supportsLunar?[toggle('showLunar','公历下方显示农历',false)]:[]),
       toggle('showChinaHolidays','显示中国节假日',false),
       select('weekStart','一周从哪天开始',{'1':'星期一','0':'星期日'},'1'),
-      filter({all:'全部事项',records:'已记录',plans:'计划与预计'})]),
+      filter({all:'全部事项',records:'已记录',plans:'计划与预计'}),
+      toggle('showWeather','显示天气和温度'),toggle('showVitals','显示每日健康数据')]),
+    group('character','角色档案','user',[summary('显示装备与技能摘要')]),
+    group('achievements','成就系统','badge',[toggle('showNear','显示「最接近达成」提示')]),
+    group('progress','时间与进度','target',[summary('显示年度与还款进度摘要')]),
     group('assistant','工作台助手','chat',[toggle('showLogShortcut','显示 AI 记账日志入口')]),
     group('dashboard','财务总览','chart',[toggle('showQuick','显示快速记账面板')]),
     group('notifications','待办与提醒','bell',[select('period','默认查看周期',{week:'本周',month:'本月'},'week')]),
@@ -58,7 +59,7 @@ export const VIEW_CATEGORIES = [
   ]},
   {label:'兴趣与计划',groups:[
     group('travel','旅行','travel',[select('mapSource','默认底图',{overview:'离线地图',street:'街道地图'},'overview')]),
-    group('games','游戏库','game',[select('sort','游戏排序',{recent:'最近更新',cost:'开销最高',hours:'游玩最久',title:'按名称'},'recent')]),
+    group('games','游戏库','game',[select('layout','收藏布局',{grid:'封面墙',list:'列表'},'grid'),toggle('covers','加载 Steam 封面'),select('sort','游戏排序',{recent:'最近更新',cost:'开销最高',hours:'游玩最久',title:'按名称'},'recent')]),
     group('movies','电影','film',[filter({all:'全部',watched:'看过',wishlist:'想看',archived:'已归档'}),poster('电影海报'),toggle('showDoubanRating','未打分时显示豆瓣评分')]),
     group('books','书架','book',[filter({all:'全部',reading:'在读',planned:'想读',completed:'读完',paused:'暂放',archived:'归档'}),poster('书籍封面')]),
     group('visions','愿景','target',[filter({all:'全部愿景',shopping:'购物愿望',subscriptions:'计划订阅',goals:'生活目标',archived:'归档'})]),
@@ -76,7 +77,7 @@ export const VIEW_CATEGORIES = [
   ]}
 ];
 export const VIEW_SETTING_GROUPS = VIEW_CATEGORIES.flatMap(c => c.groups);
-export const settingsForView = view => ['payment-debit','payment-virtual'].includes(view)?'payments':view;
+export const settingsForView = view => ['payment-debit','payment-virtual','payment-meal'].includes(view)?'payments':view;
 export const VIEW_SETTING_IDS = VIEW_SETTING_GROUPS.map(g => g.id);
 
 function validated(field,value) {
@@ -95,6 +96,7 @@ export function readViewSettings(stored={}) {
     const raw = stored.viewSettings?.[group.id] || {};
     for (const field of group.fields) {
       let value = raw[field.key];
+      if(group.id==='calendar'&&['showWeather','showVitals'].includes(field.key))value??=stored[field.key];
       if (group.id==='books' && value==='wishlist' && field.key==='defaultFilter') value='planned';
       if (group.id==='travel' && field.key==='mapSource') {
         value = value === 'route' ? 'street' : value ?? stored.travelMapSource;
@@ -143,5 +145,8 @@ export function viewSettingsHTML(prefs,selected='calendar') {
     <section class="vs-editor" data-view-settings="${current.id}"><header><div class="vs-icon">${uiIcon(current.icon)}</div><h2>${current.label}</h2><a href="#${current.id}" class="vs-open">打开视图 ↗</a></header>
     ${current.id==='calendar'?preview(prefs):''}
     <div class="vs-fields">${current.fields.map(f=>fieldHTML(prefs,current,f)).join('')}</div>
+    ${current.id==='calendar'?`<section class="vs-data-source"><div><b>天气与健康数据</b><small data-calendar-source></small></div>
+      <button type="button" data-vitals-open class="secondary-button">设置城市与导入</button>
+      <a class="link-button" href="#settings?tab=integrations&amp;section=apple">连接 iPhone ↗</a></section>`:''}
     <footer><span>偏好保存在此浏览器</span><button type="button" data-reset-view="${current.id}" ${customized?'':'disabled'}>恢复此视图默认值</button></footer></section></div>`;
 }

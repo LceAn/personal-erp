@@ -1,5 +1,5 @@
-import { PRODUCT } from './product-config.js?v=20261212.1';
-import { uiIcon } from './icons.js?v=20261212.1';
+import { PRODUCT } from './product-config.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261220.6';
 
 const clients=[
   ['desktop','浏览器与网页应用','可用','通过浏览器访问。HTTPS 地址可在支持的浏览器中安装到桌面或主屏幕。'],

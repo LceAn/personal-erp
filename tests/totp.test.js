@@ -90,6 +90,24 @@ test("full 2fa lifecycle: setup, enable, mfa login, backup codes, disable, event
   assert.ok(kinds.has("mfa_failed"));
   assert.ok(kinds.has("totp_enabled"));
 
+  const status = await fetch(`${context.baseURL}/api/auth/sessions`,{headers:{cookie}}).then(r=>r.json());
+  assert.equal(status.backupCodesRemaining,7);
+  assert.equal(status.totpEnabled,true);
+  assert.ok(!Object.hasOwn(status,'backupCodes')&&!Object.hasOwn(status,'totpSecret'));
+  const renew=password=>fetch(`${context.baseURL}/api/auth/totp/renew`,{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify({password,code:currentCode(setup.secret)})});
+  assert.equal((await renew('wrong-password')).status,401);
+  const replaced=await renew('pass-word-1');
+  assert.equal(replaced.status,200);
+  const refreshed=(await replaced.json()).backupCodes;
+  assert.equal(refreshed.length,8);
+  assert.equal(refreshed.some(code=>enabled.backupCodes.includes(code)),false);
+  const session=status.sessions.find(s=>s.current);
+  const revoke=id=>fetch(`${context.baseURL}/api/auth/sessions/${encodeURIComponent(id)}`,{method:'DELETE',headers:{cookie}});
+  assert.equal((await revoke(session.id)).status,400);
+  assert.equal((await revoke(session.id.slice(0,3))).status,400);
+  const recent=await fetch(`${context.baseURL}/api/auth/events?scope=login`,{headers:{cookie}}).then(r=>r.json());
+  assert.ok(recent.events.some(row=>row.event==='login'));
+  assert.ok(recent.events.every(row=>!row.event.startsWith('totp_')));
   // 关闭：密码 + 验证码
   const disableBad = await fetch(`${context.baseURL}/api/auth/totp/disable`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ password: "pass-word-1", code: "000000" }) });
   assert.equal(disableBad.status, 422);

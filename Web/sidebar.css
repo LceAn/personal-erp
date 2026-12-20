@@ -151,27 +151,64 @@
   #rail-flyout,#rail-tooltip { display:none; }
 }
 
-/* Leave the daily shortcuts within reach above an open module on short screens. */
-@media screen and (min-width:769px) and (max-height:1040px) {
-  body:not(.sidebar-collapsed) #sidebar-navigation:has(.expanded) .rail-daily:has(:nth-child(4)) {
-    display:flex; flex-wrap:nowrap; gap:2px; padding:3px;
-    background:rgb(2 24 27 / .2); border-radius:12px;
-  }
-  #sidebar-navigation:has(.expanded) .rail-daily:has(:nth-child(4)) :is(.nav-label,.nav-item>span:first-of-type) { display:none; }
-  #sidebar-navigation:has(.expanded) .rail-daily:has(:nth-child(4)) .nav-item {
-    flex:1 1 0; justify-content:center; height:34px; min-width:0; gap:0; padding:0; border-radius:9px;
-  }
-  #sidebar-navigation:has(.expanded) .rail-daily:has(:nth-child(4)) .nav-item svg { width:17px; height:17px; }
-  #sidebar-navigation:has(.expanded) .rail-daily .nav-item #notification-count:not([hidden]) {
-    position:absolute; top:0; right:1px; min-width:7px; height:7px; padding:0; background:#f9c583;
-    font-size:0; box-shadow:0 0 0 2px #153938;
-  }
-  .sidebar #sidebar-navigation:has(.expanded) { gap:10px; }
-  .sidebar #sidebar-navigation:has(.expanded) .rail-section + .rail-section { border:0; padding-top:0; }
+/* Keep the workbench and its labels fixed while the collection beneath it opens. */
+@media screen and (min-width:769px) {
+ .sidebar .rail-drawer {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden}
+ .sidebar .nav-group.expanded .rail-drawer {grid-template-rows:1fr;opacity:1;visibility:visible}
+ .sidebar #sidebar-navigation .rail-drawer .nav-sub {min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);margin:0 2px 0 20px;gap:2px;align-content:start}
+ .sidebar .rail-drawer .nav-sub:before,.sidebar .rail-drawer .nav-sub:after{content:"";height:3px}
+ .sidebar .nav-sub-item {white-space:nowrap}
+ .sidebar .rail-section,.sidebar .nav-group{min-width:0}
+ .sidebar .nav-item>span:first-of-type {white-space:nowrap}
+ .sidebar .nav-item[data-rail-page] {font-weight:565}
+ body.sidebar-collapsed .sidebar .rail-drawer {display:none}
+ .sidebar .nav-sub-item svg,.sidebar .nav-item>svg {transform-origin:center}
+ .sidebar .rail-disclosure{opacity:.85}
+ .sidebar .nav-group.expanded .rail-disclosure{opacity:1}
+ .sidebar .nav-item[data-nav-toggle] svg {color:var(--rail-accent)}
+ .sidebar .nav-item[data-nav-toggle=wealth]>svg {color:#bacef9}
+ .sidebar .nav-item[data-nav-toggle=inventory]>svg {color:#ffd097}
+ .sidebar .nav-item[data-nav-toggle=life]>svg {color:#d7c4f2}
+ .sidebar .nav-item[data-nav-toggle=family]>svg {color:#f6bcb1}
+ .sidebar .nav-item[data-nav-toggle] {font-weight:560}
+ .sidebar .nav-group:not(.expanded) .rail-drawer{pointer-events:none}
+ .sidebar .sidebar-user-info.is-system {box-shadow:inset 0 0 0 1px rgb(172 249 224/.32)}
 }
-@media screen and (min-width:769px) and (max-height:770px) {
-  .sidebar #sidebar-navigation:has(.expanded) { gap:6px; padding-bottom:5px; }
-  .sidebar #sidebar-navigation:has(.expanded) .nav-label { display:none; }
-  .sidebar #sidebar-navigation:has(.expanded) .nav-group .nav-item { height:33px; }
-  .sidebar #sidebar-navigation:has(.expanded) .nav-sub-item { min-height:30px; padding-block:4px; }
+@media screen and (min-width:769px) and (max-height:1000px){
+ :root body .sidebar{--rail-height:clamp(35px,4.35vh,41px);--rail-gap:2px}
+ .sidebar #sidebar-navigation{gap:11px;padding-bottom:6px}
+ .sidebar .rail-section+.rail-section{padding-top:10px}
+ .sidebar #sidebar-navigation .nav-sub-item{min-height:32px;padding-block:4px}
 }
+@media screen and (min-width:769px) and (max-height:770px){
+ .sidebar .rail-section .nav-label{display:none}
+ .sidebar #sidebar-navigation{gap:7px}
+ .sidebar .rail-section+.rail-section{padding-top:7px}
+ .sidebar .nav-sub-item{min-height:30px}
+}
+.account-shell-menu .personal-links {display:flex;gap:4px;padding:1px 0 7px;margin:0 0 4px;border-bottom:1px solid var(--line)}
+.personal-links:not(:has(button:not([hidden]))){display:none}
+.account-shell-menu .personal-links button {display:flex;flex-direction:column;justify-content:center;gap:6px;flex:1;min-height:62px;font-size:12px;border-radius:12px;background:var(--surface-soft);padding:8px 3px}
+.account-shell-menu .personal-links button svg{width:19px;height:19px;color:var(--primary)}
+.account-shell-menu .personal-links button:hover,.account-shell-menu .personal-links button.active{background:var(--primary-soft);color:var(--primary)}
+.account-shell-menu .personal-links button[data-view=achievements] svg{color:#c58724}
+.account-shell-menu [data-account-menu-profile]{color:var(--text);font-weight:620}
+@media (prefers-reduced-motion:no-preference) {
+ body:not(.reduce-motion) .sidebar .rail-drawer {transition:grid-template-rows .28s cubic-bezier(.23,.86,.26,1),opacity .15s ease,visibility 0s linear .28s}
+ body:not(.reduce-motion) .sidebar .expanded .rail-drawer {transition-delay:0s,.045s,0s}
+ body:not(.reduce-motion) .sidebar :is(.rail-disclosure,.sidebar-account-chevron,#sidebar-collapse svg){transition:transform .27s cubic-bezier(.2,.82,.26,1)}
+ body:not(.reduce-motion) .sidebar :is(.nav-item,.nav-sub-item,.sidebar-user-info),body:not(.reduce-motion) .account-shell-menu button{transition:background-color .18s,color .18s,box-shadow .2s,transform .18s ease}
+ body:not(.reduce-motion) .sidebar :is(.nav-item,.nav-sub-item,.sidebar-user-info):active {transform:scale(.978)}
+ body:not(.reduce-motion) .sidebar :is(.nav-item,.nav-sub-item)>svg{transition:transform .25s cubic-bezier(.18,.8,.25,1)}
+ body:not(.reduce-motion) .sidebar :is(.nav-item,.nav-sub-item):hover>svg{transform:scale(1.08)}
+ body:not(.reduce-motion) :is(#rail-flyout,#account-shell-menu):not([hidden]){animation:rail-pop .21s cubic-bezier(.22,.8,.25,1);transform-origin:left bottom}
+ body:not(.reduce-motion) #rail-flyout:not([hidden]){transform-origin:left center}
+ body:not(.reduce-motion) #account-shell-menu.is-mobile{transform-origin:right bottom}
+}
+@media (min-width:769px) and (prefers-reduced-motion:no-preference) {
+ body:not(.reduce-motion) .sidebar{transition:width .25s cubic-bezier(.25,.8,.25,1)}
+ body:not(.reduce-motion) .main-content{transition:width .25s cubic-bezier(.25,.8,.25,1),margin-left .25s cubic-bezier(.25,.8,.25,1)}
+ body:not(.reduce-motion):not(.sidebar-collapsed) .sidebar :is(.nav-item>span:first-of-type,.sidebar-user-copy,.brand>div){animation:rail-label .25s ease both}
+}
+@keyframes rail-label{0%,30%{opacity:0;transform:translateX(-5px)}100%{opacity:1;transform:none}}
+@keyframes rail-pop{from{opacity:0;transform:translateY(4px) scale(.972)}to{opacity:1;transform:none}}

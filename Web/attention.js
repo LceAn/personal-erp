@@ -1,14 +1,14 @@
-import {reviewQueue} from './monthly-review.js?v=20261212.1';
-import {paydayBreakdown} from './payday.js?v=20261212.1';
-import {reminderBatch} from './message-templates.js?v=20261212.1';
-import {reminderPreviewHTML} from './message-editor.js?v=20261212.1';
-import {attentionBoardView,attentionCategory,ATTENTION_FILTERS,attentionSchedule,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261212.1';
-import {uiIcon} from './icons.js?v=20261212.1';
-import {notificationChannels} from './reminder-options.js?v=20261212.1';
-import {attentionSnapshot,attentionPeriod,attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261212.1';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261212.1';
-import {formatMoney} from './model.js?v=20261212.1';
-import {workspaceHash} from './workspace.js?v=20261212.1';
+import {reviewQueue} from './monthly-review.js?v=20261220.6';
+import {paydayBreakdown} from './payday.js?v=20261220.6';
+import {reminderBatch} from './message-templates.js?v=20261220.6';
+import {reminderPreviewHTML} from './message-editor.js?v=20261220.6';
+import {attentionBoardView,attentionCategory,ATTENTION_FILTERS,attentionSchedule,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261220.6';
+import {uiIcon} from './icons.js?v=20261220.6';
+import {notificationChannels} from './reminder-options.js?v=20261220.6';
+import {attentionSnapshot,attentionPeriod,attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261220.6';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261220.6';
+import {formatMoney} from './model.js?v=20261220.6';
+import {workspaceHash} from './workspace.js?v=20261220.6';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>`${Number(v.slice(5,7))}月${Number(v.slice(8,10))}日`;
 const weekLabel=day=>'日一二三四五六'[new Date(day+'T12:00:00Z').getUTCDay()];
@@ -209,6 +209,7 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,canEdit=()
        ${focusedDay?'<button type="button" class="secondary-button" data-attention-clear-day>查看整周</button>':''}</div>`;
   const calendarDay=focusedDay||anchor;
   const calendarLink=workspaceHash('calendar',{month:calendarDay.slice(0,7),day:calendarDay});
+  const billRange=focusedDay?{from:focusedDay,to:focusedDay}:{from:snapshot.range.start,to:snapshot.range.end};
   const windowName=period==='week'?'周':'月';
   const anchorType=period==='week'?'date':'month';
   const dayWeekday=period==='week'?'日期':'月份';
@@ -235,7 +236,7 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,canEdit=()
   </section>
   <div class="attention-layout">
    <section class="attention-list">
-    <div class="attention-list-heading"><div><h2>${focusedDay?date(focusedDay)+'待办':'事项清单'}</h2>${focusedDay?`<button type="button" class="link-button" data-attention-clear-day>查看整周</button>`:''}</div><a class="link-button" href="${calendarLink}">全景日历 ↗</a></div>
+    <div class="attention-list-heading"><div><h2>${focusedDay?date(focusedDay)+'待办':'事项清单'}</h2>${focusedDay?`<button type="button" class="link-button" data-attention-clear-day>查看整周</button>`:''}</div><a class="link-button" href="${calendarLink}">全景日历 ↗</a><a class="link-button" href="${workspaceHash('logs',billRange)}">${focusedDay?'当天':(view.range.current?'本':'该')+windowName}流水 ↗</a></div>
     <div class="attention-filter-bar" role="group" aria-label="事项类型">${ATTENTION_FILTERS.map(([id,label])=>`<button type="button" data-attention-filter="${id}" aria-pressed="${filter===id}" class="${filter===id?'active':''}">${label}<span>${view.counts[id]}</span></button>`).join('')}</div>
     <div id="attention-event-list">${listing||empty}</div>
    </section>

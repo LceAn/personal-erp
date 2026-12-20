@@ -1,7 +1,7 @@
-import {reviewQueue,reviewFor,reviewAccounts,suggestedReview,reviewSchedule} from './monthly-review.js?v=20261212.1';
-import {financeDay} from './recurrence.js?v=20261212.1';
-import {formatMoney} from './model.js?v=20261212.1';
-import {uiIcon} from './icons.js?v=20261212.1';
+import {reviewQueue,reviewFor,reviewAccounts,suggestedReview,reviewSchedule} from './monthly-review.js?v=20261220.6';
+import {financeDay} from './recurrence.js?v=20261220.6';
+import {formatMoney} from './model.js?v=20261220.6';
+import {uiIcon} from './icons.js?v=20261220.6';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'待核对':formatMoney(n);
 const labels={salary:'工资与个税',security:'社保公积金'};

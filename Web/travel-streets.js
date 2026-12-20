@@ -1,9 +1,9 @@
-import {groupTravelStops} from './travel-route.js?v=20261212.1';
-import {createTravelArrows} from './travel-arrows.js?v=20261212.1';
+import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261220.6';
+import {createTravelArrows} from './travel-arrows.js?v=20261220.6';
 
 const BASEMAP_ORIGIN = 'https://tiles.openfreemap.org';
 const CENTER = [104.5, 35];
-const MIN_ZOOM = 3;
+const MIN_ZOOM = 0;
 const MAX_ZOOM = 18;
 let renderer;
 
@@ -11,9 +11,9 @@ function loadRenderer() {
   if (!renderer) {
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = './vendor/maplibre-gl.css?v=20261212.1';
+    stylesheet.href = './vendor/maplibre-gl.css?v=20261220.6';
     const script = document.createElement('script');
-    script.src = './vendor/maplibre-gl.js?v=20261212.1';
+    script.src = './vendor/maplibre-gl.js?v=20261220.6';
     const loaded = element => new Promise((resolve,reject) => {
       element.onload=resolve;
       element.onerror=() => reject(new Error('街道地图组件加载失败'));
@@ -43,7 +43,7 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
     container,
     style:streetStyle(),
     center:start ? [start.lng,start.lat] : CENTER,
-    zoom:start ? 10 : 3.5,
+    zoom:initialRegion ? 10 : 3.5,
     minZoom:MIN_ZOOM,
     maxZoom:MAX_ZOOM,
     dragRotate:false,
@@ -64,18 +64,31 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
   let style=streetStyle();
   const loading=document.createElement('span');
   loading.className='travel-street-loading';
-  loading.textContent='正在加载地图';
+  let slowTimer;
   loading.setAttribute('role','status');
   container.append(loading);
   const setBusy=busy => {
+    clearTimeout(slowTimer);
     loading.hidden=!busy;
+    if(busy){
+      loading.textContent='正在加载街道底图…';
+      slowTimer=setTimeout(()=>{loading.textContent='底图加载较慢，可切换至离线地图';},6500);
+    }
     container.setAttribute('aria-busy',String(busy));
   };
   setBusy(true);
   map.on('movestart',() => setBusy(true));
   map.on('idle',() => setBusy(false));
+  map.on('error',event=>{
+    if(!event.tile)return;
+    clearTimeout(slowTimer);
+    loading.hidden=false;
+    loading.textContent='部分街道未加载，可切换至离线地图';
+    container.setAttribute('aria-busy','false');
+  });
 
   function destroy() {
+    clearTimeout(slowTimer);
     markers.forEach(marker => marker.remove());
     markers=[];
     map.off('move',drawArrows);
@@ -89,7 +102,7 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
     await new Promise((resolve,reject) => {
       const finish = error => {
         clearTimeout(timer);
-        map.off('load',ready);
+        map.off('style.load',ready);
         map.off('error',failed);
         signal.removeEventListener('abort',abort);
         if(error)reject(error);else resolve();
@@ -98,7 +111,8 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
       const failed = event => { if(!map.isStyleLoaded())finish(event.error || new Error('街道底图加载失败')); };
       const abort = () => finish(new Error('地图视图已切换'));
       const timer = setTimeout(() => finish(new Error('街道底图加载超时')),10000);
-      map.on('load',ready);
+      // The itinerary is usable as soon as the style is ready. Tiles load independently.
+      map.on('style.load',ready);
       map.on('error',failed);
       signal.addEventListener('abort',abort,{once:true});
     });
@@ -108,6 +122,17 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
     throw error;
   }
 
+  const visiblePoints=()=>points.filter(point=>mode==='all'||point.visited===(mode==='visited'));
+  let autoFit=!initialRegion;
+  map.on('movestart',event=>{if(event.originalEvent)autoFit=false;});
+  function spreadMarkers(){
+    if(!route||markers.length<2)return;
+    const coords=markers.map(marker=>map.project(marker.getLngLat()));
+    const sizes=markers.map(marker=>marker.getElement().offsetWidth);
+    const offsets=travelBadgeOffsets(coords.map(p=>[p.x,p.y]),sizes);
+    markers.forEach((marker,i)=>marker.setOffset(offsets[i]));
+  }
+  map.on('zoomend',spreadMarkers);
   function updateMarkers() {
     markers.forEach(marker => marker.remove());
     if(route){
@@ -120,6 +145,8 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
         element.classList.toggle('is-focused',stop.numbers.includes(focusedStop));
         element.setAttribute('aria-label','第 '+stop.numbers.join('、')+' 站 '+stop.name);
         element.title=stop.name;
+        element.dataset.place=stop.name;
+        element.classList.toggle('is-origin',stop.numbers.includes(1));
         element.addEventListener('click',event=>{
           event.stopPropagation();
           const next=(stop.numbers.indexOf(focusedStop)+1)%stop.numbers.length;
@@ -127,9 +154,10 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
         });
         return new Marker({element,anchor:'center'}).setLngLat([stop.point.lng,stop.point.lat]).addTo(map);
       });
+      spreadMarkers();
       return;
     }
-    markers=points.filter(point => mode==='all'||point.visited===(mode==='visited')).map(point => {
+    markers=visiblePoints().map(point => {
       const element=document.createElement('button');
       element.type='button';
       element.className='travel-street-marker is-'+(point.visited?'visited':'planned');
@@ -138,7 +166,7 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
       element.title=element.getAttribute('aria-label');
       element.addEventListener('click',event=>{
         event.stopPropagation();
-        map.easeTo({center:[point.lng,point.lat],zoom:Math.max(10.5,map.getZoom())});
+        autoFit=false;map.easeTo({center:[point.lng,point.lat],zoom:Math.max(point.exact?10.5:5,map.getZoom())});
         onRegion(point.province);
       });
       return new Marker({element,anchor:'bottom'}).setLngLat([point.lng,point.lat]).addTo(map);
@@ -152,32 +180,42 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
     }))};
     const source=map.getSource(id);
     if(source){source.setData(data);return;}
-    if(!map.isStyleLoaded())return;
     const styles=getComputedStyle(container);
     map.addSource(id,{type:'geojson',data});
     const layout={'line-join':'round','line-cap':'round'};
     map.addLayer({id:id+'-outline',type:'line',source:id,layout,paint:{'line-color':styles.getPropertyValue('--map-point-rim').trim(),'line-width':7}});
-    map.addLayer({id:id+'-line',type:'line',source:id,layout,paint:{'line-color':styles.getPropertyValue('--map-route').trim(),'line-width':3.5,'line-dasharray':[2,2]}});
+    map.addLayer({id:id+'-line',type:'line',source:id,layout,paint:{'line-color':styles.getPropertyValue('--map-route').trim(),'line-width':3.5}});
   }
-  function fitRoute(){
-    const coords=(route?.located||[]).map(stop=>[stop.point.lng,stop.point.lat]);
-    if(!coords.length){map.easeTo({center:CENTER,zoom:3.5});return;}
-    const xs=coords.map(point=>point[0]),ys=coords.map(point=>point[1]);
-    const pad=Math.min(55,Math.floor(container.clientWidth/5));
+  function fitRoute(duration=0){
+    autoFit=true;
+    const coords=route?route.located.map(stop=>stop.point):visiblePoints();
+    if(!coords.length){map.easeTo({center:CENTER,zoom:3.5,duration});return;}
+    const xs=coords.map(p=>p.lng),ys=coords.map(p=>p.lat);
     if(Math.min(...xs)===Math.max(...xs)&&Math.min(...ys)===Math.max(...ys)){
-      map.easeTo({center:coords[0],zoom:route.located[0].point.exact?11:6});
-    }else map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],{padding:pad,maxZoom:14});
+      map.easeTo({center:[xs[0],ys[0]],zoom:coords[0].exact?11:5,duration});
+      return;
+    }
+    const side=Math.min(54,Math.floor(container.clientWidth/5));
+    const top=Math.min(84,Math.floor(container.clientHeight/4));
+    map.fitBounds([[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)]],
+      {padding:{top,bottom:Math.min(top,56),left:side,right:side},maxZoom:14,duration});
   }
-  map.on('styledata',()=>{
+  map.on('resize',()=>{if(autoFit)fitRoute();});
+  map.on('style.load',()=>{
     if(route&&!map.getSource('personal-travel-route'))drawRoute();
   });
   updateMarkers();
   return {
-    setSelection(nextMode,nextRegion) { mode=nextMode;region=nextRegion;if(!route)updateMarkers(); },
+    setSelection(nextMode,nextRegion) {
+      const refit=mode!==nextMode||Boolean(region&&!nextRegion);
+      mode=nextMode;region=nextRegion;
+      if(!route){updateMarkers();if(refit)fitRoute();}
+    },
     setRoute(next){
       const refit=Boolean(next||route);
       route=next;focusedStop=0;
-      if(refit){drawRoute();fitRoute();}
+      if(refit)drawRoute();
+      if(refit||!region)fitRoute();
       drawArrows();
       updateMarkers();
     },
@@ -185,19 +223,20 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
       const stop=route?.located.find(row=>row.number===number);
       if(!stop)return;
       focusedStop=number;updateMarkers();
-      if(moveMap)map.easeTo({center:[stop.point.lng,stop.point.lat]});
+      if(moveMap){autoFit=false;map.easeTo({center:[stop.point.lng,stop.point.lat],zoom:Math.max(map.getZoom(),stop.point.exact?10:5)});}
     },
     focusRegion(name) {
-      const point=points.find(row=>row.province===name&&(mode==='all'||row.visited===(mode==='visited')));
-      if(point)map.easeTo({center:[point.lng,point.lat],zoom:10});
+      autoFit=false;const point=visiblePoints().find(row=>row.province===name);
+      if(point)map.easeTo({center:[point.lng,point.lat],zoom:point.exact?10:5});
     },
     zoom(direction) {
-      if(direction==='reset')fitRoute();
+      autoFit=false;
+      if(direction==='reset')fitRoute(240);
       else map.easeTo({zoom:Math.min(MAX_ZOOM,Math.max(MIN_ZOOM,map.getZoom()+(direction==='in'?1:-1)))});
     },
     redraw() {
       const next=streetStyle();
-      if(style!==next){style=next;map.setStyle(next);}
+      if(style!==next){style=next;setBusy(true);map.setStyle(next);}
     },
     destroy,
   };

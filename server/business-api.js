@@ -2,7 +2,8 @@ import {createHash} from 'node:crypto';
 import {API_DOMAINS,API_OPERATIONS,API_RESOURCES,API_SINGLETONS,API_COMMANDS,API_EXAMPLES,apiPermission,grantAllows} from '../Web/api-catalog.js';
 import {saveReviewedRecord,reviewQueue,confirmMonthly} from '../Web/monthly-review.js';
 import {reviewPeriod,reviewMatches} from '../Web/review-period.js';
-import {applyAccount,applyLog,applyRecord,updateLogMeta,removeLog,importStatementRows} from '../Web/model.js';
+import {steamReconcile} from '../Web/steam-history.js';
+import {applyAccount,applyLog,applyRecord,updateLogMeta,removeLog,importStatementRows,incomeAmount,spendingAmount} from '../Web/model.js';
 import {usePass} from '../Web/hobby-pass.js';
 import {isQuickAccount} from '../Web/quick-entry.js';
 
@@ -30,6 +31,9 @@ export function businessRecords(state,{resource,id='',offset=0,limit=30}){
     rows=[{...fields,id:'current'}];
   }else if(resource==='monthly-confirmations'){
     rows=reviewQueue(state).map(({token,...row})=>({...row,id:row.kind+'-'+row.month,revisionKey:token}));
+  }else if(resource==='game-costs'&&state.steamHistory){
+    const {links}=steamReconcile(state,(s,l,k)=>k==='refund'?incomeAmount(s,l):spendingAmount(s,l));
+    rows=state.gameCosts.map(row=>row.source==='steam'?{...row,logID:links.get(row.orderID)||''}:row);
   }else rows=state[definition.collection]||[];
   if(id){
     const row=rows.find(record=>record.id===id);
@@ -57,6 +61,16 @@ export async function executeBusiness(store,scope,{action,resource,id,input={}})
     if(!command)rejection('未找到业务动作',404);
     requireInput(input);
     if(!validID(input.id))rejection('请提供稳定的业务 id');
+    if(command.type==='steamHistory'){
+      let result;
+      await store.update(state=>{
+        const next=applyRecord(state,{...input,recordType:command.type});
+        const {orders,links}=steamReconcile(next,(s,l,k)=>k==='refund'?incomeAmount(s,l):spendingAmount(s,l));
+        result={ok:true,command:resource,id:input.id,orders:orders.length,added:orders.length-(state.steamHistory?.orders?.length||0),linked:links.size};
+        return next;
+      });
+      return result;
+    }
     if(command.type==='statementImport'){
       if(!Array.isArray(input.rows)||!input.rows.length||input.rows.length>2000)rejection('请每次提交 1 至 2000 行已解析的账单');
       let stats;

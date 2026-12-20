@@ -1,6 +1,6 @@
-import { createBotConsole } from './bot-console.js?v=20261212.1';
-import { botTime } from './activity-log.js?v=20261212.1';
-import { CHAT_CHANNELS, isQuickAccount } from './quick-entry.js?v=20261212.1';
+import { createBotConsole } from './bot-console.js?v=20261220.6';
+import { botTime } from './activity-log.js?v=20261220.6';
+import { CHAT_CHANNELS, isQuickAccount } from './quick-entry.js?v=20261220.6';
 
 const CHAT_SETUP = {
   dingtalk: ['使用钉钉企业内部应用机器人，通过 Stream 接收单聊消息。', '填写接入程序收到的钉钉用户 ID。'],
@@ -231,7 +231,7 @@ export function createConnectionsUI({getState,getUser,isReady,notify,onExpired,c
     try {
       const {tokens: rows} = await api('tokens');
       if (request !== requestId) return;
-      tokens = rows.filter(token => token.scope !== 'read');
+      tokens = rows.filter(token => token.scope !== 'read'&&token.channel!=='apple-health');
       listStatus = '';
       loaded = true;
     } catch (e) {

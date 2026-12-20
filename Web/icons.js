@@ -1,5 +1,13 @@
 // Shared, decorative line icons. Names and paths are application-owned constants.
 const paths = {
+  medal:'<path d="M5 3h5l4 7H9zM15 3h4l-4 7h-2l-1-2z"/><circle cx="12" cy="15.5" r="6"/><path d="m12 13 .8 1.6 1.7.2-1.3 1.2.4 1.7-1.6-.8-1.6.8.4-1.7-1.3-1.2 1.7-.2Z"/>',
+  key:'<circle cx="7.5" cy="15.5" r="5"/><path d="m11 12 9-9m-3 3 3 3m-6 0 2 2"/>',
+  database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 12a8 3 0 0 0 16 0"/>',
+  edit: '<path d="M15 5l4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/>',
+  list: '<path d="M7 6h14M7 12h14M7 18h14M3 6h.2M3 12h.2M3 18h.2"/>',
+  meal:'<path d="M3 12h18a9 9 0 0 1-18 0Zm4 9h10M8 9c-3-3 2-3 0-6m5 6c-3-3 2-3 0-6m5 6c-3-3 2-3 0-6"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16a2 2 0 0 1-1-2V6a3 3 0 0 1 3-3h8a2 2 0 0 1 2 1"/>',
+  refresh: '<path d="M20 10a8 8 0 0 0-13.7-3.7L4 9m0-5v5h5M4 14a8 8 0 0 0 13.7 3.7L20 15m0 5v-5h-5"/>',
   bank: '<path d="M2 9l10-6 10 6H2ZM4 19h16M2 22h20M6 12v4m6-4v4m6-4v4"/>',
   trend: '<path d="M3 19h18M3 15l5-5 4 3 8-9m-5 0h5v5"/>',
   archive: '<path d="M3 5h18v4H3zM5 9v11h14V9M9 13h6"/>',
@@ -73,6 +81,10 @@ const paths = {
   speaker: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><circle cx="12" cy="14.5" r="3.5"/><circle cx="12" cy="7" r="1.25"/>',
   accessory: '<path d="M4 7h6v8H4zM10 9h3v4h-3M4 11H2m11 0h4a3 3 0 0 1 0 6h-3"/><path d="M14 15v4"/>',
   camera: '<path d="M4 7h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.4"/>',
+  // 日历叠加层：温度计、脚步、火焰（活动能量）
+  temp: '<path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0Z"/><path d="M12 10v6"/>',
+  steps: '<path d="M7 4c2 0 3 2 3 5s-1 4-3 4-3-2-3-5 1-4 3-4ZM17 11c2 0 3 2 3 5s-1 4-3 4-3-2-3-5 1-4 3-4Z"/><path d="M5 15h4M15 22h4"/>',
+  energy: '<path d="M13 2c.5 4-3 5.5-3 9.5A4.5 4.5 0 0 0 14.5 16c2.5-1 3.5-3.5 3-6.5 2 2 3.5 4.5 3.5 7A7 7 0 0 1 7 17c0-5 4-6 6-15Z"/>',
 };
 
 export function uiIcon(name) {

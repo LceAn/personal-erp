@@ -1,6 +1,6 @@
-import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261212.1';
-import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261212.1';
-import { uiIcon } from './icons.js?v=20261212.1';
+import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261220.6';
+import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261220.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');
@@ -104,11 +104,11 @@ function replyHTML(reply,accounts,readOnly){
   const installment=draft?.cardInstallmentTerms?`<div><dt>信用卡分期</dt><dd>${esc(draft.cardInstallmentTerms)} 期 · ${reply.status==='recorded'?'已登记':'待登记'}</dd></div>`:'';
   const rule=draft?.classificationRule?`<p class="assistant-note">命中分类规则「${esc(draft.classificationRule)}」。</p>`:'';
   const purchase=draft?.purchase;
-  const follow=purchase?.status==='review'?'<p class="assistant-note">已找到多个可能相关的档案，请核对后关联。</p>':
+  const follow=draft?.mealCharge||draft?.mealSpend?'<a class="link-button" href="#payment-meal">查看饭卡余额与押金 →</a>':purchase?.status==='review'?'<p class="assistant-note">已找到多个可能相关的档案，请核对后关联。</p>':
     purchase?.kind==='possession'?'<a class="link-button" href="#assets?tab=possessions">查看已登记的实物 →</a>':
     purchase?.kind==='membership'?`<p class="assistant-note">已登记会员${purchase.validUntil?` · ${purchase.estimated?'预计':'有效'}至 ${esc(purchase.validUntil)}`:''}</p><a class="link-button" href="#digital?tab=subscriptions">查看虚拟资产 →</a>`:'';
-  const facts=draft?`<dl class="capture-facts"><div><dt>账户</dt><dd>${esc(draft.cardRef?cardReferenceLabel(draft.cardRef):draft.account||(reply.requiresAccount?'待核对':'—'))}</dd></div>${draft.merchant?`<div><dt>商户</dt><dd>${esc(draft.merchant)}</dd></div>`:''}<div><dt>分类</dt><dd>${esc(draft.category)}</dd></div><div><dt>日期</dt><dd>${esc(draft.date)}</dd></div>${installment}</dl>${rule}${draft.commitment?`<p class="assistant-note">对应周期档案 ${esc(draft.commitment)}</p>`:''}`:'';
-  const heading=draft?`<div class="capture-heading"><h3>${esc(draft.title)}</h3><strong class="${draft.kind==='income'?'tone-green':'tone-red'}">${draft.kind==='income'?'+':'−'}${money.format(draft.amount)}</strong></div>`:'';
+  const facts=draft?`<dl class="capture-facts"><div><dt>${draft.mealCharge?'充值来源':draft.kind==='income'?'收款账户':'付款账户'}</dt><dd>${esc(draft.cardRef?cardReferenceLabel(draft.cardRef):draft.account||(reply.requiresAccount?'待核对':'—'))}</dd></div>${draft.merchant?`<div><dt>商户</dt><dd>${esc(draft.merchant)}</dd></div>`:''}<div><dt>分类</dt><dd>${esc(draft.category)}</dd></div><div><dt>日期</dt><dd>${esc(draft.date)}</dd></div>${installment}</dl>${rule}${draft.commitment?`<p class="assistant-note">对应周期档案 ${esc(draft.commitment)}</p>`:''}`:'';
+  const heading=draft?`<div class="capture-heading"><h3>${esc(draft.title)}</h3><strong class="${draft.mealCharge?'':draft.kind==='income'?'tone-green':'tone-red'}">${draft.mealCharge?'转入 ':draft.kind==='income'?'+':'−'}${money.format(draft.amount)}</strong></div>`:'';
   if(reply.status==='pending_confirmation'&&draft){
     const {html,hasAccounts}=captureReviewFields(draft,accounts,{requiresAccount:reply.requiresAccount,reason:reply.reason});
     const operation=readOnly?'':`<form class="chat-review-form" data-assistant-review="${esc(reply.confirmationId)}">

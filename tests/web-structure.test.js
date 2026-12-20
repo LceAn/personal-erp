@@ -2,6 +2,8 @@ import {NAVIGATION_GROUPS,navigationSelection,sidebarNavigationHTML,presetHidden
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { seededState } from "../Web/model.js";
+import { searchWorkspace } from "../Web/workspace-search.js";
 import { WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "../Web/workspace.js";
 
 const root = new URL("../Web/", import.meta.url);
@@ -9,6 +11,8 @@ const root = new URL("../Web/", import.meta.url);
 test("workspace URLs restore the correct income, asset, budget and settings context", () => {
   const routes = [
     ["#income?year=2025", "income", {year:"2025"}],
+    ["#logs?month=2026-06&account=cmb_debit", "logs", {month:"2026-06",account:"cmb_debit"}],
+    ["#logs?plan=mortgage_monthly", "logs", {plan:"mortgage_monthly"}],
     ["#income-monthly?month=2026-06", "income-monthly", {month:"2026-06"}],
     ["#assets?tab=overview", "dashboard", {}],
     ["#assets?tab=money&month=2026-12", "dashboard", {month:"2026-12"}],
@@ -24,6 +28,19 @@ test("workspace URLs restore the correct income, asset, budget and settings cont
     assert.deepEqual(workspaceRoute(hash), {view,context});
     assert.deepEqual(workspaceRoute(workspaceHash(view,context)), {view,context});
   }
+});
+
+test("workspace search matches older transactions by title, card tail and amount, then paginates", () => {
+  const state = seededState();
+  const expense = state.logs.find(log => log.kind === "expense");
+  for (let i = 0; i < 320; i++) state.logs.push({...expense, id:"new-"+i, title:"日常采购"});
+  state.logs.push({...expense, id:"past", title:"历史海岛青旅", occurredAt:"2023-08-01T21:00:00+08:00"});
+  const result = searchWorkspace(state, [], "青旅 1268 468", "log", 12);
+  assert.equal(result.count, 1);
+  assert.equal(result.matches[0].id, "past");
+  const page = searchWorkspace(state, [], "日常采购", "log", 12);
+  assert.equal(page.matches.length, 12);
+  assert.equal(page.count, 320);
 });
 
 test("workspace URLs discard impossible dates, unknown views and unrecognized fields", () => {
@@ -168,5 +185,8 @@ test('sidebar honors hidden workspaces, categories and alert preferences',()=>{
   const homeHidden=sidebarNavigationHTML({hidden:WORKSPACE_GROUPS.home.map(([view])=>view)});
   assert.doesNotMatch(homeHidden,/notification-count|data-rail-page=|rail-daily/);
   assert.equal((homeHidden.match(/data-nav-toggle=/g)||[]).length,NAVIGATION_GROUPS.length);
-  assert.equal((homeHidden.match(/data-nav-item=/g)||[]).length,NAVIGATION_GROUPS.flatMap(group=>group.items).length);
+  assert.equal((homeHidden.match(/data-nav-item=/g)||[]).length,NAVIGATION_GROUPS.flatMap(group=>group.items).length-2);
+  assert.match(homeHidden,/data-rail-aliases="budget annual analysis"/);
+  assert.match(sidebarNavigationHTML({hidden:['budget','analysis']}),/data-nav-item="annual"/);
+  assert.doesNotMatch(sidebarNavigationHTML(),/data-rail-page="(progress|character|achievements)"/);
 });

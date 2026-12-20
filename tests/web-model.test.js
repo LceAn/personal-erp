@@ -1121,7 +1121,7 @@ test("cardIssuesOf separates blocking gaps from reminders", () => {
   // applyAccount 已经拦住「独立卡额度 <= 0」，所以这类缺口只可能来自老数据/导入，
   // 这里按老数据的形态直接构造，模拟 upgradeState 之后的真实状态。
   const legacy = structuredClone(seededState());
-  legacy.accounts.push({ id: "legacy_card", name: "历史卡", kind: "creditCard", bankName: "招商银行", statementDay: 0, dueDay: 0, lastFour: "" });
+  legacy.accounts.push({ id: "legacy_card", name: "历史卡", kind: "creditCard", bankName: "未设置银行", statementDay: 0, dueDay: 0, lastFour: "" });
   const card = creditCardSnapshots(legacy).find((item) => item.name === "历史卡");
   const issues = cardIssuesOf(card);
   // 缺额度 / 缺账单日 / 缺还款日 / 缺后四位是硬缺口：不补就算不出账期与年费。
@@ -2096,4 +2096,72 @@ test('missing imported billing days do not create a synthetic credit bill or due
   assert.equal(creditRepaymentSchedule(normalized,new Date(2026,11,4)).length,0);
   const edited=applyAccount(normalized,{id:'unknown-cycle',name:'资料待补卡',bankName:'示例银行',creditLimit:9000,statementDay:6,dueDay:12});
   assert.equal(creditCardSnapshots(edited,new Date(2026,11,4))[0].statement.configured,true);
+});
+
+test("饭卡的押金和充值只发生资金往来，刷卡才记支出，历史调整不能透支",async()=>{
+  const {mealCardSummary,spendingAmount}=await import('../Web/model.js');
+  const start=applyRecord({...seededState(),accounts:[{id:'credit',name:'信用账户',kind:'creditCard',openingBalance:0,creditLimit:2000}],logs:[]},
+    {recordType:'mealCard',id:'meal',name:'食堂饭卡'});
+  const card=start.accounts.find(a=>a.id==='meal');
+  const charge={id:'charge',kind:'transfer',amount:160,fromAccountID:'credit',toAccountID:'meal',occurredAt:'2026-10-14T10:00:00+08:00'};
+  const paid=applyLog(start,charge);
+  assert.equal(spendingAmount(paid,paid.logs[0]),0);
+  assert.equal(currentBalance(paid,'credit'),160);
+  paid.logs[0].mealPending=60;
+  const use={id:'meal-expense',kind:'expense',accountID:'meal',amount:15.8,occurredAt:'2026-10-15T10:00:00+08:00'};
+  assert.throws(()=>applyLog(paid,{...use,amount:101}),/余额不足/);
+  const lunch=applyLog(paid,use);
+  const summary=s=>mealCardSummary(s,card,'2026-10');
+  assert.equal(summary(lunch).available,84.2);
+  assert.equal(summary(lunch).spent,15.8);
+  assert.equal(lunch.logs[0].category,'餐饮');
+  assert.throws(()=>removeLog(lunch,'charge'),/余额不足/);
+  assert.throws(()=>updateLogMeta(lunch,'meal-expense',{occurredAt:'2026-10-13T10:00:00+08:00'}),/余额不足/);
+  const resolution={recordType:'mealAllocation',logID:charge.id,mode:'included'};
+  const included=applyRecord(lunch,resolution);
+  assert.equal(included.logs.length,2);
+  assert.equal(summary(included).pending,0);
+  assert.equal(summary(included).deposit,60);
+  assert.equal(summary(included).available,84.2);
+  assert.throws(()=>applyRecord(included,resolution),/已核对/);
+  const separate=applyRecord(lunch,{...resolution,mode:'separate',fromAccountID:'credit'});
+  assert.equal(summary(separate).deposit,60);
+  assert.equal(summary(separate).pending,0);
+  assert.equal(summary(separate).available,144.2);
+  assert.equal(currentBalance(separate,'credit'),220);
+  const refund={kind:'transfer',amount:60,fromAccountID:'meal',toAccountID:'credit',mealDeposit:60,occurredAt:'2026-10-16T10:00:00+08:00'};
+  const returned=applyLog(separate,refund);
+  assert.equal(summary(returned).available,144.2);
+  assert.equal(currentBalance(returned,'credit'),160);
+  assert.throws(()=>applyLog(returned,refund),/超过已确认押金/);
+});
+
+test("标签候选不显示支付流水号、内部代码和消息来源，保留含数字的文字标签",async()=>{
+  const {recordTagChoices}=await import('../Web/record-options.js');
+  const skip=['12345','1234567890123456789\t','订单2026121822334455','１２３４５','9.99','fixed-asset','AI记账','消息记账','钉钉','网页对话','快捷导入'];
+  const names=recordTagChoices([{tags:[...skip,'出差2026','AA','朋友','朋友']}]);
+  for(const code of skip)assert.ok(!names.includes(code),code);
+  assert.ok(names.includes('出差2026'));
+  assert.ok(names.includes('AA'));
+  assert.equal(names.filter(t=>t==='朋友').length,1);
+});
+
+test('recovery rejects duplicate keys, handles original transfer units and keeps purchase references',async()=>{
+  const {restoreLog}=await import('../Web/model.js');
+  const {backupData}=await import('../Web/backup.js');
+  const state=seededState();
+  assert.throws(()=>backupData({...state,logs:[...state.logs,state.logs[0]]}),/重复/);
+  assert.throws(()=>backupData({...state,schemaVersion:999}),/更新版本/);
+  const purchase=applyLog(state,{kind:'expense',accountID:'cmb_debit',title:'淘宝买了个水月雨MM3A音箱',amount:616.9,id:'item-restore'});
+  const original=purchase.logs.find(item=>item.id==='item-restore');
+  assert.ok(original.purchaseAutomation?.profileID);
+  const restored=restoreLog(removeLog(purchase,original.id),original);
+  assert.equal(restored.possessions.filter(item=>item.sourceLogID===original.id).length,1);
+  assert.equal(restored.possessions.find(item=>item.sourceLogID===original.id).purchaseVoided,undefined);
+  const cash=state.accounts.filter(row=>row.kind==='cash');
+  const transfer=applyLog(state,{kind:'transfer',id:'two-lines',amount:240,fromAccountID:cash[0].id,toAccountID:cash[1].id});
+  const row=transfer.logs.find(r=>r.id==='two-lines');
+  const result=restoreLog(removeLog(transfer,row.id),row);
+  assert.deepEqual(result.logs.find(r=>r.id===row.id),row);
+  for(const entry of row.entries)assert.equal(currentBalance(result,entry.accountID),currentBalance(transfer,entry.accountID));
 });

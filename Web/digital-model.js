@@ -1,5 +1,5 @@
-import {memberTerms} from './member-terms.js?v=20261212.1';
-import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261212.1';
+import {memberTerms} from './member-terms.js?v=20261220.6';
+import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261220.6';
 export function membershipMonthlyCost(item) {
   const price = Math.max(0, Number(item?.price || 0));
   const term=item?.purchaseTerm;

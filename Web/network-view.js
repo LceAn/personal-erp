@@ -1,5 +1,5 @@
-import { NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, NETWORK_SITE_KINDS, networkGraph, networkLocation, networkSiteNames } from './life-model.js?v=20261212.1';
-import { uiIcon } from './icons.js?v=20261212.1';
+import { NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, NETWORK_SITE_KINDS, networkGraph, networkLocation, networkSiteNames } from './life-model.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261220.6';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const kinds = { internet:'globe', router:'router', ap:'wifi', switch:'grid', firewall:'shield', nas:'server', server:'server', pc:'device', phone:'phone', camera:'camera', tv:'film', printer:'file', iot:'box', other:'chip' };

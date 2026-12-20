@@ -1,17 +1,20 @@
-import {validatedTerms} from './member-terms.js?v=20261212.1';
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261212.1';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261212.1';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261212.1';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261212.1';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261212.1';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261212.1';
-import { isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType } from './record-options.js?v=20261212.1';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261212.1';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261212.1';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261212.1';
-import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261212.1';
-import { usePass } from './hobby-pass.js?v=20261212.1';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261212.1';
+import {validFace} from './card-art.js?v=20261220.6';
+import {validatedTerms} from './member-terms.js?v=20261220.6';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261220.6';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261220.6';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261220.6';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261220.6';
+import {hobbyAttribution} from './hobby-links.js?v=20261220.6';
+import {gameSignal,linkGamePayment} from './game-payments.js?v=20261220.6';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261220.6';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261220.6';
+import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261220.6';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261220.6';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261220.6';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261220.6';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261220.6';
+import { usePass } from './hobby-pass.js?v=20261220.6';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261220.6';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -208,7 +211,13 @@ function buildLedger(state) {
       if (timeline) {
         const delta = Number(line.monetaryDelta || 0);
         const previous = timeline.points.length ? timeline.points[timeline.points.length - 1].balance : timeline.opening;
-        timeline.points.push({ time, balance: previous + delta });
+        // Summing decimal entries in binary can drift after years of payments.
+        // Use integer cents when both operands are monetary amounts, without
+        // rounding legacy holdings that intentionally use finer units.
+        const a=Math.round(previous*100),b=Math.round(delta*100);
+        const balance=a/100===previous&&b/100===delta&&Number.isSafeInteger(a+b)
+          ? (a+b)/100 : previous+delta;
+        timeline.points.push({ time, balance });
         if (cardIDs.has(line.accountID)) cardActivity.get(line.accountID).push({ time, amount: delta,
           ...(installmentTerms&&entries.length===1&&delta>0?{installmentTerms}:{}) });
       }
@@ -472,9 +481,115 @@ export function upgradeState(value) {
   return next;
 }
 
+// The issuer determines the credit facility. Physical pairing and fee sharing
+// are independent, and neither is inferred from the issuer or network.
+export function creditPoolKey(state, card) {
+  const parent = card.parentCardID && state.accounts.find(row => row.id === card.parentCardID && row.kind === 'creditCard');
+  const issuer = parent || card;
+  const bankName = String(issuer.bankName || issuer.institution || '').normalize('NFKC').trim();
+  const code = String(issuer.bankCode || '').trim();
+  if (isBankCard(issuer) && (code || (bankName && !/^(未设置银行|信用账户|未知银行|其他|无)$/.test(bankName)))) {
+    const bank = bankProfileOf({bankName}) || bankProfileOf({bankCode:code});
+    return 'issuer:' + (bank?.id || (bankName || code).toLowerCase().replace(/\s+/g,''));
+  }
+  return issuer.sharedLimitGroup || 'card-' + issuer.id;
+}
+
+function bankLimitCNY(state, cards) {
+  return roundMoney(Math.max(0, ...cards.map(item => Number(item.creditLimit || 0) * rateFor(state,item.currency))));
+}
+
+export function creditLine(state, cardID) {
+  const card = state.accounts.find(item => item.id === cardID && item.kind === 'creditCard');
+  if (!card) return null;
+  const key = creditPoolKey(state,card);
+  const cards = state.accounts.filter(item => item.kind === 'creditCard' && creditPoolKey(state,item) === key);
+  const owner = card.parentCardID ? cards.find(item => item.id === card.parentCardID) : card;
+  const limit = roundMoney(bankLimitCNY(state,cards) / rateFor(state,owner?.currency));
+  return {key,cards,owner,limit,editable:Boolean(owner),history:owner?.creditLimitHistory || []};
+}
+
+function writeLine(next, line, card, historyOnly) {
+  // Store one authoritative limit in the currency of the last adjustment.
+  // Peers read it from the pool. Their own journals and statements stay intact.
+  for (const peer of line.cards) {
+    const index = next.accounts.findIndex(item => item.id === peer.id);
+    if (peer.id === card.id) next.accounts[index] = card;
+    else if (!historyOnly && peer.creditLimit) next.accounts[index] = {...peer, creditLimit:undefined};
+  }
+}
+
+function pairCreditCards(next, card, requested) {
+  const other = requested && next.accounts.find(row => row.id === requested && row.kind === 'creditCard');
+  if (requested && (!other || other.id === card.id || !isBankCard(card) || !isBankCard(other) ||
+      creditPoolKey(next,card) !== creditPoolKey(next,other) || card.parentCardID || other.parentCardID))
+    throw new ValidationError('套卡需选择同一家银行的另一张独立卡');
+  if (other?.pairedCardID && other.pairedCardID !== card.id) throw new ValidationError('对方已有套卡，请先解除原配对');
+  next.accounts = next.accounts.map(row => {
+    if (row.id === card.id) return {...row,pairedCardID:requested || undefined};
+    if (row.id === requested) return {...row,pairedCardID:card.id};
+    return row.pairedCardID === card.id ? {...row,pairedCardID:undefined} : row;
+  });
+}
+
+function limitAmount(value) {
+  const text = String(value ?? '').trim();
+  if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(text) || Number(text) <= 0)
+    throw new ValidationError('请填写大于 0 的额度，最多保留两位小数');
+  return Number(text);
+}
+
+function withLimitChange(card, input, source) {
+  const previous = Number(card.creditLimit || 0);
+  const historyOnly = input.historyOnly === true;
+  const before = historyOnly ? limitAmount(input.before) : previous || null;
+  const after = limitAmount(input.creditLimit);
+  if (before === after) throw new ValidationError('调整前后额度相同，无需登记');
+  const day = String(input.day || financeDay());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1900-01-01' || day > financeDay() ||
+      !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day)
+    throw new ValidationError('请选择有效的变更日期，不能晚于今天');
+  const note = String(input.note || '').trim();
+  if (note.length > 120 || /(?:\d[ -]?){13,}/.test(note.normalize('NFKC')))
+    throw new ValidationError('备注限 120 字，请勿填写完整卡号');
+  const history = card.creditLimitHistory || [];
+  const lastIncrease = String(card.lastLimitIncreaseAt || '').slice(0, 10);
+  if (!historyOnly && (history.some(item => item.day > day) || (lastIncrease <= financeDay() && lastIncrease > day)))
+    throw new ValidationError('已有更晚的调额记录，请用「补录历史」登记早期变化');
+  if (historyOnly && history.some(item => item.day === day && item.before === before && item.after === after))
+    throw new ValidationError('相同的历史变更已登记');
+  const entry = {
+    id: input.id || uuid(), day, createdAt: new Date().toISOString(),
+    before, after, currency: card.currency || '人民币', source, historyOnly, note,
+    previousIncreaseAt: lastIncrease || undefined
+  };
+  const increased = before !== null && after > before;
+  return {...card, creditLimit: historyOnly ? card.creditLimit : after,
+    creditLimitHistory: [entry, ...history],
+    lastLimitIncreaseAt: increased && day > lastIncrease ? day : card.lastLimitIncreaseAt};
+}
+
+function changeCreditLimit(next, input) {
+  const line = creditLine(next, input.accountID);
+  if (!line) throw new ValidationError('信用卡不存在，请刷新后重试');
+  if (!line.editable) throw new ValidationError('请先在卡片管理中核对卡片关系');
+  const {owner, limit, history} = line;
+  if (input.id && history.some(item => item.id === input.id)) return next;
+  if (input.poolKey && input.poolKey !== line.key) throw new ValidationError('发卡银行已变化，请重新打开');
+  if (!input.historyOnly && line.cards.some(row => row.creditLimitHistory?.some(entry => entry.day > (input.day || financeDay()))))
+    throw new ValidationError('同一银行已有更晚的调额记录，请补录历史');
+  if (input.ownerID !== owner.id || Number(input.expectedLimit) !== limit ||
+      (input.currency && input.currency !== owner.currency))
+    throw new ValidationError('额度或卡片已变化，请刷新后核对再登记');
+  const updated = withLimitChange({...owner,creditLimit:limit},input,'journal');
+  if (input.historyOnly) updated.creditLimit = owner.creditLimit;
+  writeLine(next,line,updated,input.historyOnly);
+  return next;
+}
+
 export function applyAccount(state, input) {
   const next = workingCopy(state);
-  const existing = input.id ? account(next, input.id) : null;
+  const existing = input.id ? next.accounts.find(item => item.id === input.id) : null;
   if (existing && existing.kind !== "creditCard") throw new ValidationError("目前只支持维护信用卡账户");
   const name = String(input.name || "").trim();
   const bankName = String(input.bankName || "").trim();
@@ -515,10 +630,26 @@ export function applyAccount(state, input) {
     }
   }
 
-  const sharedSource = input.sharedSourceID ? account(next, input.sharedSourceID) : null;
-  if (sharedSource && (sharedSource.kind !== "creditCard" || sharedSource.id === existing?.id)) throw new ValidationError("共享额度来源卡无效");
-  const creditLimit = optionalNumber(input.creditLimit, existing?.creditLimit || 0);
-  if (!sharedSource && (creditLimit < 0 || (creditLimit === 0 && (!existing || existing.creditLimit > 0)))) throw new ValidationError("独立/主卡额度必须大于 0");
+  const sharedSource = input.sharedSourceID ? next.accounts.find(item => item.id === input.sharedSourceID) : null;
+  if (input.sharedSourceID && !sharedSource) throw new ValidationError("共享额度来源卡不存在");
+  if (sharedSource && (sharedSource.kind !== "creditCard" || sharedSource.id === existing?.id || sharedSource.parentCardID)) throw new ValidationError("共享额度来源卡无效");
+  const bankCode = String(input.bankCode ?? existing?.bankCode ?? '').trim().toUpperCase();
+  const currency = String(input.currency || existing?.currency || '人民币');
+  const issuer = creditPoolKey(next,{id:existing?.id || input.id,kind:'creditCard',bankName,bankCode,name});
+  const peers = next.accounts.filter(row => row.kind === 'creditCard' && row.id !== existing?.id && creditPoolKey(next,row) === issuer);
+  const previousLine = existing ? creditLine(next,existing.id) : null;
+  const sameBank = previousLine?.key === issuer;
+  const bankLimit = roundMoney(bankLimitCNY(next,peers) / rateFor(next,currency));
+  const prior = sameBank ? previousLine.limit : bankLimit;
+  const creditLimit = optionalNumber(input.creditLimit,prior);
+  if (input.expectedPool && previousLine?.key !== input.expectedPool) throw new ValidationError('银行已变化，请刷新后重新编辑');
+  if (input.expectedLimit !== undefined && !sameBank && bankLimit && creditLimit !== bankLimit && !sharedSource)
+    throw new ValidationError('同银行已有额度，请沿用当前额度，调额请单独登记');
+  if (!sharedSource && input.creditLimit != null && input.creditLimit !== '' && Number(input.creditLimit) !== 0) limitAmount(input.creditLimit);
+  if (existing && input.expectedLimit !== undefined && Number(input.expectedLimit) !== previousLine.limit &&
+      !(input.changeID && existing.creditLimitHistory?.[0]?.id === input.changeID && creditLimit === existing.creditLimit))
+    throw new ValidationError('额度已变化，请刷新后重新编辑');
+  if (!sharedSource && (creditLimit < 0 || (creditLimit === 0 && (!existing || prior > 0)))) throw new ValidationError("银行额度必须大于 0");
   let sharedLimitGroup = "";
   if (sharedSource) {
     sharedLimitGroup = sharedSource.sharedLimitGroup || `shared-${sharedSource.id}`;
@@ -526,21 +657,21 @@ export function applyAccount(state, input) {
     // the flag is written by replacing the item instead of mutating it.
     const sharedIndex = next.accounts.indexOf(sharedSource);
     if (sharedIndex >= 0) next.accounts[sharedIndex] = { ...sharedSource, sharedLimitGroup };
-  } else if (input.keepSharedGroup === true && existing?.sharedLimitGroup) sharedLimitGroup = existing.sharedLimitGroup;
-  const card = {
+  } else if (existing?.sharedLimitGroup && !existing.parentCardID && input.keepSharedGroup !== false) sharedLimitGroup = existing.sharedLimitGroup;
+  let card = {
     ...(existing || {}),
     id: existing?.id || input.id || uuid(),
     kind: "creditCard",
     name,
     bankName,
-    bankCode: String(input.bankCode || "").trim().toUpperCase(),
+    bankCode,
     lastFour,
-    cardNetwork: String(input.cardNetwork || "银联"),
+    cardNetwork: String(input.cardNetwork || existing?.cardNetwork || "银联"),
     country: String(input.country || "中国"),
-    currency: String(input.currency || "人民币"),
+    currency,
     cardTier: String(input.cardTier || "普卡"),
     openingBalance,
-    creditLimit: sharedSource ? undefined : creditLimit,
+    creditLimit: sharedSource || (bankLimit && creditLimit === bankLimit && !existing?.creditLimit) ? undefined : creditLimit,
     sharedLimitGroup: sharedLimitGroup || undefined,
     parentCardID: sharedSource?.id || undefined,
     isPrimary: !sharedSource,
@@ -565,11 +696,26 @@ export function applyAccount(state, input) {
     secondaryBenefits: String(input.secondaryBenefits || "").trim(),
     foreignTransactionFee: Math.max(0, optionalNumber(input.foreignTransactionFee, existing?.foreignTransactionFee || 0)),
     cashAdvanceFee: Math.max(0, optionalNumber(input.cashAdvanceFee, existing?.cashAdvanceFee || 0)),
-    lastLimitIncreaseAt: input.lastLimitIncreaseAt || undefined,
+    lastLimitIncreaseAt: (input.lastLimitIncreaseAt ?? existing?.lastLimitIncreaseAt) || undefined,
     accent: String(input.accent || existing?.accent || "blue"),
   };
-  if (existing) next.accounts[next.accounts.findIndex((item) => item.id === existing.id)] = card;
+  const changed = existing && sameBank && !sharedSource && !isSupplementaryCard(existing) && creditLimit !== prior;
+  if (changed) {
+    if (existing.currency && existing.currency !== card.currency) throw new ValidationError('请分别修改币种和额度');
+    const increasedOn = creditLimit > prior && input.lastLimitIncreaseAt !== String(existing.lastLimitIncreaseAt || '').slice(0,10)
+      ? input.lastLimitIncreaseAt : undefined;
+    card = withLimitChange({...card,creditLimit:prior,lastLimitIncreaseAt:existing.lastLimitIncreaseAt},
+      {id:input.changeID,creditLimit,day:increasedOn},'edit');
+    writeLine(next,previousLine,card,false);
+  } else if (existing) next.accounts[next.accounts.findIndex(item => item.id === existing.id)] = card;
   else next.accounts.push(card);
+  if (existing && (!sameBank || sharedSource) && existing.creditLimit && previousLine.cards.length > 1 && !existing.parentCardID) {
+    const remaining = previousLine.cards.find(item => item.id !== card.id && !item.parentCardID);
+    if (remaining) next.accounts[next.accounts.findIndex(row=>row.id===remaining.id)] = {...remaining,
+      creditLimit:roundMoney(previousLine.limit * rateFor(next,existing.currency) / rateFor(next,remaining.currency))};
+  }
+  if (input.pairedCardID !== undefined || (existing?.pairedCardID && (!sameBank || sharedSource)))
+    pairCreditCards(next,card,input.pairedCardID || '');
   return next;
 }
 
@@ -702,8 +848,29 @@ function normalizeHobbySkills(skills) {
 }
 
 export function applyRecord(state, input) {
-  const next = workingCopy(state);
   const recordType = String(input.recordType || "");
+  // Apply small changes to the current ledger, including when replaying offline operations.
+  if (recordType === "tagChange") return renameTag(state, input.from, input.to).state;
+  if (recordType === "commitmentAutomation") {
+    const item = state.commitments.find(c=>c.id===input.commitmentID);
+    if(!item || typeof input.enabled!=="boolean")throw new ValidationError("请选择有效的周期计划");
+    if(input.enabled && (item.isActive===false || (item.totalTerms>0 && item.paidTerms>=item.totalTerms) ||
+        !state.accounts.some(a=>a.id===item.cashAccountID && !a.archived && a.kind==='cash')))
+      throw new ValidationError("请先检查计划状态和收付账户");
+    return {...state,commitments:state.commitments.map(c=>c===item?{...c,autoTrigger:input.enabled}:c)};
+  }
+  if (recordType === "commitmentDeferral") {
+    return deferCommitment(state, input.commitmentID, {day:input.day, resume:input.resume === true});
+  }
+  const next = workingCopy(state);
+  if (recordType === 'paymentCardFace') {
+    const card=next.accounts.find(item=>item.id===input.accountID);
+    if (!card || !isBankCard(card)) throw new ValidationError('请选择银行卡');
+    if (!validFace(input.face,card)) throw new ValidationError('无效的卡面图片');
+    next.accounts[next.accounts.indexOf(card)]={...card,cardFace:input.face || undefined};
+    return next;
+  }
+  if (recordType === 'creditLimitChange') return changeCreditLimit(next, input);
   const id = input.id || uuid();
   const replaceOrPush = (collection, value) => {
     const index = collection.findIndex((item) => item.id === value.id);
@@ -801,9 +968,30 @@ export function applyRecord(state, input) {
     else if(choice==='ignore')updated.purchaseLink={kind:'ignore'};
     else updated.purchaseLink={kind:choice,name:requiredText(input.name,'服务或商品名称').slice(0,80),billing:choice==='membership'?'subscription':''};
     next.logs[position]=updated;
+  } else if (recordType === 'mealCard') {
+    const existing=next.accounts.find(a=>a.id===id);
+    if(existing&&!isMealCard(existing))throw new ValidationError('请选择饭卡');
+    const name=requiredText(input.name,'饭卡名称').slice(0,64);
+    if(next.accounts.some(a=>a.id!==id&&isMealCard(a)&&a.name===name))throw new ValidationError('已有同名饭卡');
+    const openingBalance=Number(input.openingBalance??existing?.openingBalance??0);
+    if(!Number.isFinite(openingBalance)||openingBalance<0||roundMoney(openingBalance)!==openingBalance||openingBalance>1e9)
+      throw new ValidationError('请核对期初可用余额');
+    if(existing&&openingBalance!==existing.openingBalance&&next.logs.some(l=>l.entries.some(e=>e.accountID===id)))
+      throw new ValidationError('已有流水，请通过充值或退余额调整');
+    replaceOrPush(next.accounts,{id,name,kind:'restrictedAsset',paymentType:'meal',paymentRegion:'mainland',currency:'人民币',openingBalance,accent:'green'});
+  } else if(recordType==='mealAllocation'){
+    const original=next.logs.find(row=>row.id===input.logID);
+    if(!original?.mealPending||!original.mealCardID||!['included','separate'].includes(input.mode))throw new ValidationError('这笔押金已核对或记录不存在');
+    const {mealPending,...updated}=original;
+    if(input.mode==='included')updated.mealDepositDelta=mealPending;
+    // Replace the row instead of merging it, so the pending hold is released.
+    next.logs[next.logs.indexOf(original)]=updated;
+    verifyMealHistory(next,updated);
+    if(input.mode==='separate')return applyLog(next,{id,kind:'transfer',fromAccountID:input.fromAccountID,toAccountID:original.mealCardID,
+      occurredAt:input.occurredAt||original.occurredAt,amount:mealPending,mealDeposit:mealPending});
   } else if (recordType === "paymentAccountStatus") {
     const target=next.accounts.find(row=>row.id===id);
-    if(!target||!['debit','virtual'].includes(paymentType(target)))throw new ValidationError("找不到这个支付账户");
+    if(!target||!['debit','virtual','meal'].includes(paymentType(target)))throw new ValidationError("找不到这个支付账户");
     const action=input.action;
     if(action==='delete'){
       if(paymentAccountRemoval(next,target)!=='delete')throw new ValidationError("该账户仍有余额或关联记录，可以归档");
@@ -813,6 +1001,7 @@ export function applyRecord(state, input) {
     }else throw new ValidationError("请选择有效的账户操作");
   } else if (recordType === "account") {
     const existing = next.accounts.find((item) => item.id === id);
+    if(isMealCard(existing))throw new ValidationError('请在支付方式的饭卡页编辑');
     const kind = String(input.kind || "cash");
     if (!["cash", "restrictedAsset", "liability"].includes(kind)) throw new ValidationError("账户类型无效");
     const openingBalance = optionalNumber(input.openingBalance);
@@ -880,6 +1069,9 @@ export function applyRecord(state, input) {
       priority: possessionPriority(input.priority),
       hobbyID: Object.hasOwn(input, "hobbyID") ? (input.hobbyID || undefined) : existing?.hobbyID,
     };
+    if(!savingsFields.hobbyID&&purchaseStatus==='purchased'&&(!existing||existing.purchaseStatus==='planned')){
+      savingsFields.hobbyID=hobbyAttribution(next.hobbies,input.name)?.hobbyID;
+    }
     if (savingsFields.hobbyID && !next.hobbies.some((item) => item.id === savingsFields.hobbyID)) throw new ValidationError("请选择有效的兴趣项目");
     if (existing && existing.purchaseStatus !== "planned") {
       if (purchaseStatus !== "purchased") throw new ValidationError("已购买物品不能退回待购状态，请使用冲正流程处理");
@@ -971,6 +1163,21 @@ export function applyRecord(state, input) {
       skills = Array.isArray(input.skills) ? input.skills : [];
     }
     replaceOrPush(next.hobbies, { ...hobby, skills: normalizeHobbySkills(skills) });
+  } else if (recordType === 'hobbyEquipmentCost') {
+    const row=next.possessions.find(p=>p.id===input.possessionID&&p.hobbyID===input.hobbyID);
+    const source=row&&next.logs.find(l=>l.id===row.sourceLogID);
+    if(!row||!row.hobbyID||row.purchaseStatus==='planned'||row.purchaseVoided||Number(row.purchasePrice)>0||source&&spendingAmount(next,source)>0)throw new ValidationError('仅可补录缺少购入金额的兴趣装备');
+    if(input.sourceLogID){
+      const match=equipmentCandidates(next,row,financeDay()).find(candidate=>candidate.id===input.sourceLogID);
+      if(!match)throw new ValidationError('该笔流水已变更或被其他装备关联，请重新选择');
+      const purchase=next.logs.find(l=>l.id===match.id);
+      next.logs=next.logs.map(l=>l===purchase?{...l,hobbyID:row.hobbyID,hobbyCostType:'equipment'}:l);
+      replaceOrPush(next.possessions,{...row,sourceLogID:purchase.id,purchaseDate:purchase.occurredAt,purchasePrice:match.amount,hobbyArchiveCost:undefined});
+      return next;
+    }
+    const price=Number(input.amount);
+    if(input.amount==null||!String(input.amount).trim()||!Number.isFinite(price)||price<0||price>1e9||price!==roundMoney(price))throw new ValidationError('请输入有效的实付金额，最多两位小数');
+    replaceOrPush(next.possessions,{...row,hobbyArchiveCost:price});
   } else if (recordType === "hobby") {
     const name = requiredText(input.name, "兴趣名称");
     const category = String(input.category || "其他").trim() || "其他";
@@ -1350,7 +1557,11 @@ function hobbyCostType(item) {
 function hobbyCostEntries(state, hobbyID, referenceDate) {
   const cutoff = hobbyDay(referenceDate);
   if (!cutoff) throw new ValidationError("统计日期无效");
-  const purchased = (state.possessions || []).filter((row) => row.purchaseStatus !== "planned");
+  const purchased = (state.possessions || []).filter((row) => row.purchaseStatus !== "planned" && !row.purchaseVoided);
+  const refunds=new Map();
+  for(const r of state.logs){
+    if(r.kind==='purchaseRefund'&&r.refundOfID&&hobbyDay(r.occurredAt)<=cutoff)refunds.set(r.refundOfID,(refunds.get(r.refundOfID)||0)+refundAmount(state,r));
+  }
   const owners = new Map();
   for (const row of purchased) {
     if (row.sourceLogID && (!owners.has(row.sourceLogID) || (!owners.get(row.sourceLogID).hobbyID && row.hobbyID))) owners.set(row.sourceLogID, row);
@@ -1363,17 +1574,21 @@ function hobbyCostEntries(state, hobbyID, referenceDate) {
     if (owner !== hobbyID) continue;
     const date = hobbyDay(item.occurredAt);
     if (!date || date > cutoff) continue;
-    const amount = roundMoney(spendingAmount(state, item));
+    // Imported statements may include a matching refund outside the ledger. Never
+    // add that amount to the ledger refund again if the source is later reconciled.
+    const imported=item.hobbyRefund?.date<=cutoff?Number(item.hobbyRefund.amount)||0:0;
+    const refunded=roundMoney(Math.max(imported,refunds.get(item.id)||0));
+    const amount = roundMoney(spendingAmount(state, item)-refunded);
     if (amount <= 0) continue;
-    rows.push({ id: `log:${item.id}`, date, occurredAt: item.occurredAt, title: item.title || "未命名开销", amount, costType: possession ? "equipment" : hobbyCostType(item), source: "ledger", logID: item.id, possessionID: possession?.id, category: item.category || "", item });
+    rows.push({ refunded, id: `log:${item.id}`, date, occurredAt: item.occurredAt, title: item.title || "未命名开销", amount, costType: possession ? "equipment" : hobbyCostType(item), source: "ledger", logID: item.id, possessionID: possession?.id, category: item.category || "", item });
   }
   for (const item of purchased) {
     if (item.hobbyID !== hobbyID) continue;
     const source = logsByID.get(item.sourceLogID);
-    if (source && spendingAmount(state, source) > 0) continue;
+    if (source && (spendingAmount(state, source) > 0||owners.get(source.id)!==item)) continue;
     const date = hobbyDay(item.purchaseDate);
     if (date && date > cutoff) continue;
-    const amount = roundMoney(Math.max(0, Number(item.purchasePrice || 0)));
+    const amount = roundMoney(Math.max(0, Number(item.purchasePrice || item.hobbyArchiveCost || 0)));
     if (!Number.isFinite(amount) || amount <= 0) continue;
     rows.push({ id: `equipment:${item.id}`, date, occurredAt: item.purchaseDate, title: item.name || "历史装备", amount, costType: "equipment", source: "archive", possessionID: item.id, category: item.category || "", item });
   }
@@ -1407,11 +1622,26 @@ export function hobbySpendingReport(state, hobbyID, options = {}, referenceDate 
   return { mode, month, year, entries, allEntries, categories, total: sum(entries), recordedTotal: sum(entries.filter((row) => row.source === "ledger")), archiveTotal: sum(entries.filter((row) => row.source === "archive")), equipmentCost: sum(entries.filter((row) => row.costType === "equipment")), serviceCost: sum(entries.filter((row) => row.costType !== "equipment")), monthCost: sum(allEntries.filter((row) => row.date.startsWith(currentDay.slice(0, 7)))), yearCost: sum(allEntries.filter((row) => row.date.startsWith(currentDay.slice(0, 4)))), unknownDateCount: allEntries.filter((row) => !row.date).length };
 }
 
+function equipmentCandidates(state,row,cutoff){
+  const day=hobbyDay(row.purchaseDate),platform=String(row.platform||'').trim();
+  if(!day||platform.length<2)return [];
+  const claimed=new Set(state.possessions.map(p=>p.sourceLogID));
+  const refunded=new Set(state.logs.filter(l=>l.refundOfID).map(l=>l.refundOfID));
+  return state.logs.filter(l=>l.kind==='expense'&&!l.hobbyID&&!l.hobbyRefund&&!l.purchaseAutomation&&!claimed.has(l.id)&&!refunded.has(l.id)
+    &&[l.counterparty,l.title,l.memo].some(s=>s?.includes(platform)))
+    .map(l=>({id:l.id,title:l.title,date:hobbyDay(l.occurredAt),amount:roundMoney(spendingAmount(state,l))}))
+    .filter(l=>l.amount>0&&l.date<=cutoff&&Math.abs(Date.parse(l.date)-Date.parse(day))<=31*DAY)
+    .sort((a,b)=>b.date.localeCompare(a.date));
+}
+
 export function hobbySummary(state, hobbyID, referenceDate = new Date()) {
   const hobby = (state.hobbies || []).find((item) => item.id === hobbyID);
   if (!hobby) return null;
   const report = hobbySpendingReport(state, hobbyID, {}, referenceDate);
-  const equipment = state.possessions.filter((item) => item.hobbyID === hobbyID && item.purchaseStatus !== "planned" && (!hobbyDay(item.purchaseDate) || hobbyDay(item.purchaseDate) <= hobbyDay(referenceDate)));
+  const equipment = state.possessions.filter((item) => item.hobbyID === hobbyID && item.purchaseStatus !== "planned" && !item.purchaseVoided && (!hobbyDay(item.purchaseDate) || hobbyDay(item.purchaseDate) <= hobbyDay(referenceDate)));
+  const priceGaps=equipment.filter(p=>!Number(p.purchasePrice)&&!state.logs.some(l=>l.id===p.sourceLogID&&spendingAmount(state,l)>0));
+  const candidates=Object.fromEntries(priceGaps.map(row=>[row.id,equipmentCandidates(state,row,hobbyDay(referenceDate))]));
+  const missingPrices=priceGaps.filter(p=>p.hobbyArchiveCost==null);
   const relatedLogs = report.allEntries.filter((row) => row.source === "ledger").map((row) => row.item);
   const sessionsCompleted = Math.max(0, Math.floor(Number(hobby.completedSessions || 0)));
   const targetSessions = Math.max(0, Math.floor(Number(hobby.targetSessions || 0)));
@@ -1420,7 +1650,7 @@ export function hobbySummary(state, hobbyID, referenceDate = new Date()) {
   const daysActive = started && !Number.isNaN(started.getTime()) && hobbyDay(started) <= hobbyDay(referenceDate) ? Math.max(1, Math.floor((Date.parse(hobbyDay(referenceDate)) - Date.parse(hobbyDay(started))) / DAY) + 1) : null;
   const rawBudget = hobby.monthlyBudget === null || hobby.monthlyBudget === undefined ? null : Number(hobby.monthlyBudget);
   const monthlyBudget = rawBudget !== null && Number.isFinite(rawBudget) && rawBudget >= 0 && rawBudget <= 1e9 ? rawBudget : null;
-  return { ...report, hobby, totalCost: report.total, equipmentCount: equipment.length, sessionsCompleted, targetSessions, remainingSessions: Math.max(0, targetSessions - sessionsCompleted), progress, progressPercent: Math.round(progress * 100), daysActive, dailyCost: daysActive ? report.total / daysActive : null, costPerSession: sessionsCompleted > 0 ? report.total / sessionsCompleted : null, monthlyBudget, budgetRemaining: monthlyBudget === null ? null : roundMoney(monthlyBudget - report.monthCost), lastActivityAt: [hobby.lastPracticedAt, ...(hobby.activities || []).map((item) => item.date), ...relatedLogs.map((item) => item.occurredAt), ...equipment.map((item) => item.purchaseDate)].filter((value) => hobbyDay(value) && hobbyDay(value) <= hobbyDay(referenceDate)).sort().at(-1) || null, relatedLogs, equipment };
+  return { ...report, hobby,priceGaps,missingPrices,candidates, totalCost: report.total, equipmentCount: equipment.length, sessionsCompleted, targetSessions, remainingSessions: Math.max(0, targetSessions - sessionsCompleted), progress, progressPercent: Math.round(progress * 100), daysActive, dailyCost: daysActive ? report.total / daysActive : null, costPerSession: sessionsCompleted > 0 ? report.total / sessionsCompleted : null, monthlyBudget, budgetRemaining: monthlyBudget === null ? null : roundMoney(monthlyBudget - report.monthCost), lastActivityAt: [hobby.lastPracticedAt, ...(hobby.activities || []).map((item) => item.date), ...relatedLogs.map((item) => item.occurredAt), ...equipment.map((item) => item.purchaseDate)].filter((value) => hobbyDay(value) && hobbyDay(value) <= hobbyDay(referenceDate)).sort().at(-1) || null, relatedLogs, equipment };
 }
 
 function promptDays(value, reference = new Date()) {
@@ -2091,13 +2321,13 @@ export function creditSnapshots(state, referenceDate = new Date()) {
   const cards = state.accounts.filter((item) => item.kind === "creditCard");
   const pools = new Map();
   cards.forEach((card) => {
-    const groupID = card.sharedLimitGroup || `card-${card.id}`;
+    const groupID = creditPoolKey(state,card);
     if (!pools.has(groupID)) pools.set(groupID, []);
     pools.get(groupID).push(card);
   });
   return [...pools].map(([groupID, poolCards]) => {
-    const limit = Math.max(0, ...poolCards.map((item) => Number(item.creditLimit || 0)));
-    const used = poolCards.reduce((sum, item) => sum + Math.max(0, balanceOf(item.id)), 0);
+    const limit = bankLimitCNY(state,poolCards);
+    const used = roundMoney(poolCards.reduce((sum, item) => sum + Math.max(0, balanceOf(item.id)) * rateFor(state,item.currency), 0));
     // 主附卡共用额度时，附属卡消费同样计入主卡的年费达标进度。
     const mergedActivity = poolCards.flatMap((card) => ownActivity(card.id)).sort((a, b) => a.time - b.time);
     return { groupID, cards: poolCards, used, limit, remaining: Math.max(0, limit - used), usageRatio: limit > 0 ? Math.min(1, used / limit) : 0, mergedActivity };
@@ -2114,9 +2344,12 @@ export function creditSnapshots(state, referenceDate = new Date()) {
       return {
         ...card,
         balance,
-        poolLimit: pool.limit,
-        poolUsed: pool.used,
-        poolRemaining: pool.remaining,
+        poolKey: pool.groupID,
+        poolSize: pool.cards.length,
+        poolLimitCNY: pool.limit,
+        poolLimit: roundMoney(pool.limit / rateFor(state,card.currency)),
+        poolUsed: roundMoney(pool.used / rateFor(state,card.currency)),
+        poolRemaining: roundMoney(pool.remaining / rateFor(state,card.currency)),
         usageRatio: pool.usageRatio,
         pooledFeeActivity: sharesWaiverProgressOf(card),
         annualFeeCycle,
@@ -2147,7 +2380,7 @@ export function creditOverview(state, referenceDate = new Date()) {
     poolCount: pools.length,
     totalLimit,
     used,
-    remaining: Math.max(0, totalLimit - used),
+    remaining: roundMoney(pools.reduce((sum,pool) => sum + pool.remaining,0)),
     usageRatio: totalLimit > 0 ? Math.min(1, used / totalLimit) : 0,
     annualFeeTotal: cards.reduce((sum, card) => sum + Number(card.annualFeeCycle.amount || 0), 0),
     annualFeeAtRisk: atRisk.reduce((sum, card) => sum + Number(card.annualFeeCycle.payableAmount || 0), 0),
@@ -2257,7 +2490,7 @@ export function cardIssuesOf(card) {
   }
   if (Number(card.annualFeeCycle?.payableAmount || 0) > 0) push("fee", "年费未达标", "amber");
   if (Number(card.usageRatio || 0) >= CARD_TIGHT_USAGE) push("tight", `额度已用 ${Math.round(Number(card.usageRatio) * 100)}%`, "amber");
-  if (!Number(card.creditLimit || 0) && !card.isSupplementary && !card.parentCardID) push("limit", "未设额度", "blue", true);
+  if (!Number(card.poolLimit || card.creditLimit || 0) && !card.isSupplementary && !card.parentCardID) push("limit", "未设额度", "blue", true);
   if (!Number(card.statementDay || 0)) push("statementDay", "缺账单日", "blue", true);
   if (!Number(card.dueDay || 0)) push("dueDay", "缺还款日", "blue", true);
   if (!String(card.lastFour || "").trim()) push("lastFour", "缺卡号后四位", "blue", true);
@@ -2329,7 +2562,7 @@ export function creditCardPortfolio(state, referenceDate = new Date(), options =
     attention: (a, b) => CARD_STATUS_ORDER[a.status].weight - CARD_STATUS_ORDER[b.status].weight || Number(b.balance) - Number(a.balance),
     due: (a, b) => Number(a.statement?.remainingDays ?? 999) - Number(b.statement?.remainingDays ?? 999),
     balance: (a, b) => Number(b.balance) - Number(a.balance),
-    limit: (a, b) => Number(b.creditLimit || 0) - Number(a.creditLimit || 0),
+    limit: (a, b) => Number(b.poolLimitCNY || 0) - Number(a.poolLimitCNY || 0) || Number(b.creditLimit || 0) - Number(a.creditLimit || 0),
     usage: (a, b) => Number(b.usageRatio || 0) - Number(a.usageRatio || 0),
     bank: (a, b) => String(a.bankLabel).localeCompare(String(b.bankLabel), "zh-CN") || String(a.name).localeCompare(String(b.name), "zh-CN"),
   };
@@ -2343,6 +2576,7 @@ export function creditCardPortfolio(state, referenceDate = new Date(), options =
     if (!buckets.has(key)) buckets.set(key, { key, label: group === "bank" ? card.bankLabel : group === "status" ? CARD_STATUS_ORDER[card.status].label : "全部卡片", tone: group === "status" ? CARD_STATUS_ORDER[card.status].tone : "", weight: group === "status" ? CARD_STATUS_ORDER[card.status].weight : 0, cards: [] });
     buckets.get(key).cards.push(card);
   });
+  const pooledLimit = rows => roundMoney([...new Map(rows.map(row => [row.poolKey,row.poolLimitCNY])).values()].reduce((sum,n) => sum+n,0));
   const groups = [...buckets.values()]
     .sort((a, b) => a.weight - b.weight || b.cards.length - a.cards.length || String(a.label).localeCompare(String(b.label), "zh-CN"))
     .map((bucket) => ({
@@ -2350,7 +2584,7 @@ export function creditCardPortfolio(state, referenceDate = new Date(), options =
       count: bucket.cards.length,
       // 分组内部沿用当前排序，切分组方式不该改变组内顺序。
       cards: [...bucket.cards].sort(comparators[sort]),
-      limit: bucket.cards.reduce((sum, item) => sum + Number(item.creditLimit || 0), 0),
+      limit: pooledLimit(bucket.cards),
       balance: roundMoney(bucket.cards.reduce((sum, item) => sum + Number(item.balance || 0), 0)),
     }));
 
@@ -2365,7 +2599,7 @@ export function creditCardPortfolio(state, referenceDate = new Date(), options =
     summary: {
       count: all.length,
       filtered: cards.length,
-      totalLimit: roundMoney(all.reduce((sum, item) => sum + Number(item.creditLimit || 0), 0)),
+      totalLimit: pooledLimit(all),
       totalBalance: roundMoney(all.reduce((sum, item) => sum + Number(item.balance || 0), 0)),
       attentionCount: all.filter((item) => item.needsAttention).length,
       dueCount: all.filter((item) => item.balance > 0 || Number(item.statement?.dueAmount || 0) > 0).length,
@@ -2610,7 +2844,7 @@ export function portfolioHealthReport(state, referenceDate = new Date()) {
   const overdue = snapshots.filter((card) => card.statement?.overdue).length;
   const overdueScore = overdue === 0 ? 25 : overdue === 1 ? 10 : 0;
 
-  const primary = snapshots.filter((card) => !card.parentCardID && Number(card.poolLimit || 0) > 0);
+  const primary = [...new Map(snapshots.filter(card => card.poolLimit > 0).map(card => [card.poolKey,card])).values()];
   const avgUsage = primary.length ? primary.reduce((sum, card) => sum + Math.min(1, Number(card.usageRatio || 0)), 0) / primary.length : 0;
   const usageScore = Math.round(25 * (avgUsage <= 0.3 ? 1 : avgUsage >= 0.9 ? 0 : (0.9 - avgUsage) / 0.6));
 
@@ -3148,13 +3382,78 @@ function assertAmount(amount, label = "金额") {
   return value;
 }
 
+// The ledger carries both spendable credit and refundable security in one
+// restricted asset. A deposit changes the split, never the expense budget.
+export function mealCardSummary(state,card,month=financeDay().slice(0,7)){
+  let deposit=0,pending=0,charged=0,spent=0,count=0;
+  const history=[];
+  for(const row of state.logs){
+    const line=row.entries.find(e=>e.accountID===card.id);
+    if(!line)continue;
+    const delta=Number(line.monetaryDelta);
+    const held=Number(row.mealDepositDelta||0);
+    deposit+=held;
+    pending+=Number(row.mealPending||0);
+    const day=financeDay(row.occurredAt);
+    const change=delta-held-Number(row.mealPending||0);
+    if(day.slice(0,7)===month){
+      if(row.kind==='expense'){spent-=delta;count++;}
+      if(row.kind==='purchaseRefund')spent-=delta;
+      if(row.kind==='transfer'&&delta>0)charged+=delta;
+    }
+    history.push({row,day,change,delta,held});
+  }
+  const total=roundMoney(currentBalance(state,card.id));
+  return {total,deposit:roundMoney(deposit),pending:roundMoney(pending),available:roundMoney(total-deposit-pending),
+    charged:roundMoney(charged),spent:roundMoney(spent),count,history};
+}
+
+// Check the entire affected timeline, including later purchases after a
+// backdated edit or deletion. Aggregate within a day for date-only entries.
+function verifyMealHistory(state,log){
+  if(!log)return;
+  for(const card of state.accounts.filter(a=>isMealCard(a)&&log.entries.some(e=>e.accountID===a.id))){
+    let available=Number(card.openingBalance||0),held=0;
+    const history=mealCardSummary(state,card).history.sort((a,b)=>a.day.localeCompare(b.day));
+    for(let i=0;i<history.length;i++){
+      available+=history[i].change;
+      held+=history[i].held;
+      if(history[i+1]?.day===history[i].day)continue;
+      if(roundMoney(held)<0)throw new ValidationError('退还金额超过已确认押金');
+      if(roundMoney(available)<0)throw new ValidationError(history[i].day+' 饭卡余额不足，请先核对充值和押金');
+    }
+  }
+}
+
+function mealTransfer(state,input,occurredAt){
+  const amount=assertAmount(input.amount);
+  const source=account(state,input.fromAccountID),destination=account(state,input.toAccountID);
+  const incoming=isMealCard(destination);
+  const card=incoming?destination:source,other=incoming?source:destination;
+  if(!isMealCard(card)||card.archived||!mealFundingAccount(other))throw new ValidationError('请选择在用饭卡和人民币付款或退回账户');
+  const deposit=Number(input.mealDeposit??0);
+  if(!Number.isFinite(deposit)||deposit<0||deposit>amount||roundMoney(deposit)!==deposit||roundMoney(amount)!==amount)
+    throw new ValidationError('金额最多两位小数，押金不能超过本次金额');
+  const direction=incoming?1:-1;
+  const action=deposit===amount?(incoming?'交押金':'退押金'):(incoming?'充值':'退余额');
+  const transfer=log('transfer',String(input.title||'').trim()||card.name+' · '+action,occurredAt,[
+    entry(other.id,(other.kind==='creditCard'?1:-1)*direction*amount,incoming?'充值付款':'退回原账户'),
+    entry(card.id,direction*amount,action)
+  ],'饭卡资金往来，不计收支',['transfer','饭卡']);
+  transfer.mealCardID=card.id;
+  if(deposit)transfer.mealDepositDelta=direction*deposit;
+  return transfer;
+}
+
 export function applyLog(state, input) {
   const next = workingCopy(state);
   if (input.id && next.logs.some((item) => item.id === input.id)) return next;
   const occurredAt = input.occurredAt ? new Date(input.occurredAt) : new Date();
   if (Number.isNaN(occurredAt.getTime())) throw new ValidationError("日期格式无效");
   const title = String(input.title || "").trim();
-  const hobbyID = input.hobbyID ? String(input.hobbyID) : undefined;
+  const autoHobby=!input.hobbyID&&['expense','fixedAssetPurchase'].includes(input.kind)&&!input.mealCardID
+    ?hobbyAttribution(next.hobbies,[title,input.memo,input.purchaseText].filter(Boolean).join(' ')):null;
+  const hobbyID = input.hobbyID ? String(input.hobbyID) : autoHobby?.hobbyID;
   if (hobbyID && !next.hobbies.some((hobby) => hobby.id === hobbyID)) throw new ValidationError("请选择有效的兴趣项目");
   let item;
   switch (input.kind) {
@@ -3180,6 +3479,12 @@ export function applyLog(state, input) {
     case "expense": {
       const amount = assertAmount(input.amount);
       const target = account(next, input.accountID);
+      if(isMealCard(target)){
+        if(target.archived||roundMoney(amount)!==amount)throw new ValidationError('饭卡需在用，金额最多两位小数');
+        item=log("expense",title||"食堂用餐",occurredAt,[entry(target.id,-amount,"饭卡消费")],"饭卡余额减少",["饭卡"]);
+        item.mealCardID=target.id;
+        break;
+      }
       if (!target || !["cash", "creditCard"].includes(target.kind)&&!isWalletBalanceAccount(target)) throw new ValidationError("请选择现金、支付余额或信用卡账户");
       item = log("expense", title || "即时支出", occurredAt, [entry(target.id, target.kind === "creditCard" ? amount : -amount, "支出入账")], target.kind === "creditCard" ? "信用卡负债增加" : "现金账户减少", ["manual"]);
       if (input.cardInstallmentTerms !== undefined) {
@@ -3201,6 +3506,10 @@ export function applyLog(state, input) {
       const amount = assertAmount(input.amount);
       const source = account(next, input.fromAccountID);
       const destination = account(next, input.toAccountID);
+      if(isMealCard(source)||isMealCard(destination)){
+        item=mealTransfer(next,input,occurredAt);
+        break;
+      }
       if (!source || !destination || source.id === destination.id || source.kind !== "cash" || destination.kind !== "cash") throw new ValidationError("转账请选择两个不同的现金账户");
       if ((source.currency || "人民币") !== (destination.currency || "人民币")) throw new ValidationError("暂不支持跨币种转账，请选择相同币种的账户");
       item = log("transfer", title || "账户转账", occurredAt, [entry(source.id, -amount, "转出"), entry(destination.id, amount, "转入")], "资产内部重分类", ["transfer"]);
@@ -3209,6 +3518,7 @@ export function applyLog(state, input) {
     case "balanceAdjustment": {
       const target = account(next, input.accountID);
       if (!target) throw new ValidationError("请选择有效的校准账户");
+      if(isMealCard(target))throw new ValidationError('请在支付方式的饭卡页登记充值、消费或退款，避免误改押金');
       if ((typeof input.actualBalance === "string" && !input.actualBalance.trim()) || input.actualBalance === undefined || input.actualBalance === null) throw new ValidationError("实际余额必须是有限数字");
       const actualBalance = Number(input.actualBalance);
       if (!Number.isFinite(actualBalance)) throw new ValidationError("实际余额必须是有限数字");
@@ -3285,6 +3595,7 @@ export function applyLog(state, input) {
       if (!commitment) throw new ValidationError("请选择有效的周期承诺");
       if (commitment.totalTerms > 0 && Number(commitment.paidTerms || 0) >= commitment.totalTerms) throw new ValidationError("该周期承诺已全部完成");
       const period=recurrencePeriod(commitment,occurredAt);
+      if (commitment.skippedPeriods?.includes(period)) throw new ValidationError('本期已暂缓，请先在周期收支中恢复');
       if(recurrenceRecorded(next,commitment,financeDay(occurredAt)))throw new ValidationError(recurrenceFrequency(commitment)==='weekly'?'该周期承诺本周已经记账':'该周期承诺本月已经记账');
       const on=financeDay(occurredAt);if(commitment.startDate&&on<financeDay(commitment.startDate)||commitment.endDate&&on>financeDay(commitment.endDate))throw new ValidationError('入账日期不在周期档案的有效期间');
       const actualAmount = input.amount !== undefined ? assertAmount(input.amount, "本期金额") : commitment.amount;
@@ -3321,6 +3632,7 @@ export function applyLog(state, input) {
     item.tripID=input.tripID;
   }
   if (hobbyID) item.hobbyID = hobbyID;
+  if(autoHobby)item.hobbyCostType=autoHobby.hobbyCostType;
   if (input.hobbyCostType && hobbyID && ["expense", "fixedAssetPurchase", "commitmentTrigger"].includes(item.kind)) {
     if (!Object.hasOwn(HOBBY_COST_TYPES, input.hobbyCostType)) throw new ValidationError("兴趣开销用途无效");
     item.hobbyCostType = input.hobbyCostType;
@@ -3334,7 +3646,14 @@ export function applyLog(state, input) {
   if (item.kind === "purchaseRefund") item.category = next.logs.find(row => row.id === item.refundOfID).category || "退款";
   item.counterparty = String(input.counterparty || input.title || "").trim();
   item.monthKey = occurredAt.toISOString().slice(0, 7);
+  if(item.mealCardID)item.category=item.kind==='transfer'?'饭卡往来':'餐饮';
   insertLogSorted(next.logs, item);
+  verifyMealHistory(next,item);
+  if(item.mealCardID)return next;
+  if(item.kind==='expense'){
+    const match=gameSignal(item,next.games);
+    if(match?.group==='ready'&&spendingAmount(next,item)>0)linkGamePayment(next,item,match);
+  }
   if(item.kind==='expense'&&(!input.importKey||typeof input.purchaseText==='string'||input.linkPurchase===true)){
     const rule=matchingClassificationRule(next.importRules,item.counterparty,item.title,item.memo);
     return linkExpensePurchase(next,item.id,{description:input.purchaseText,hint:input.purchaseHint,merchant:input.purchaseMerchant,rule:rule?.link});
@@ -3366,6 +3685,10 @@ export function updateLogMeta(state, id, patch = {}) {
   if(desired!==item.kind&&!['expense','fixedAssetPurchase'].every(k=>[item.kind,desired].includes(k)))throw new ValidationError('当前只支持普通支出与固资购买之间转换');
   const occurredAt=patch.occurredAt?optionalISODate(patch.occurredAt,'发生时间'):item.occurredAt;
   const changedDate=Date.parse(occurredAt)!==Date.parse(item.occurredAt);
+  if(item.statementBatch&&item.commitmentID){
+    const plan=state.commitments.find(c=>c.id===item.commitmentID);
+    if(desired!==item.kind||changedDate&&(!plan||recurrencePeriod(plan,occurredAt)!==item.recurrencePeriod))throw new ValidationError("已关联周期计划的流水不能跨期或更改收支类型");
+  }
   if (item.kind === "purchaseRefund") throw new ValidationError("退款需按原单核对。可删除后重新登记");
   const linkedRefunds = next.logs.filter(row => row.refundOfID === id);
   if (linkedRefunds.length && (desired !== item.kind || linkedRefunds.some(row => Date.parse(row.occurredAt) < Date.parse(occurredAt)))) {
@@ -3406,14 +3729,56 @@ export function updateLogMeta(state, id, patch = {}) {
   const system=(item.tags||[]).filter(t=>!isRecordTag(t)&&!(t==='fixed-asset'&&desired!=='fixedAssetPurchase'));
   if(desired==='fixedAssetPurchase'&&!system.includes('fixed-asset'))system.push('fixed-asset');
   let period=item.recurrencePeriod;
-  if(item.kind==='commitmentTrigger'&&changedDate){const row=next.commitments.find(r=>r.id===item.commitmentID);if(row){const without={...next,logs:next.logs.filter(l=>l.id!==id)};if(recurrenceRecorded(without,row,financeDay(occurredAt)))throw new ValidationError('目标周期已经入账，不能重复');if(row.startDate&&financeDay(occurredAt)<financeDay(row.startDate)||row.endDate&&financeDay(occurredAt)>financeDay(row.endDate))throw new ValidationError('日期不在周期档案有效期间');period=recurrencePeriod(row,occurredAt);}}
+  if(item.kind==='commitmentTrigger'&&changedDate){const row=next.commitments.find(r=>r.id===item.commitmentID);if(row){const without={...next,logs:next.logs.filter(l=>l.id!==id)};if(recurrenceRecorded(without,row,financeDay(occurredAt)))throw new ValidationError('目标周期已经入账，不能重复');if(row.startDate&&financeDay(occurredAt)<financeDay(row.startDate)||row.endDate&&financeDay(occurredAt)>financeDay(row.endDate))throw new ValidationError('日期不在周期档案有效期间');period=recurrencePeriod(row,occurredAt);if(row.skippedPeriods?.includes(period))throw new ValidationError('目标周期已暂缓，请先恢复该期');}}
   next.logs[index]={...item,...attribution,kind:desired,title,occurredAt,monthKey:financeDay(occurredAt).slice(0,7),recurrencePeriod:period,detachedPossessions:detached,memo:String(patch.memo??item.memo??'').trim(),category:String(patch.category??item.category??'').trim()||item.category,counterparty:String(patch.counterparty??item.counterparty??'').trim(),tags:[...new Set([...system,...custom])]};
   if (linkedRefunds.length && next.logs[index].category !== item.category) {
     const category = next.logs[index].category;
     next.logs = next.logs.map(row => row.refundOfID === id ? {...row, category} : row);
   }
   next.logs.sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt));
+  if(item.mealCardID&&item.kind==='expense')next.logs.find(row=>row.id===id).category='餐饮';
+  verifyMealHistory(next,item);
   return item.purchaseAutomation?reconcilePurchaseAutomation(next,next.logs.find(row=>row.id===id)):next;
+}
+
+// A deleted row contains journal entries, not the input fields used by applyLog.
+// Keep original IDs so refunds, purchases and import deduplication still work.
+export function restoreLog(state, item) {
+  if (!item || typeof item.id !== "string" || !item.id || !Number.isFinite(Date.parse(item.occurredAt)) ||
+      typeof item.title !== "string" || !Array.isArray(item.entries) || !item.entries.length ||
+      !["income","expense","fixedAssetPurchase","creditRepayment","transfer","purchaseRefund","balanceAdjustment","benefitRedemption"].includes(item.kind))
+    throw new ValidationError("回收记录不完整或类型无法恢复");
+  const next = workingCopy(state);
+  if (next.logs.some(row => row.id === item.id || (item.importKey && row.importKey === item.importKey)))
+    throw new ValidationError("这笔流水已在账本中，请勿重复恢复");
+  for (const line of item.entries) {
+    if (item.kind === "benefitRedemption") {
+      if (!line?.benefitID || !next.benefits.some(row => row.id === line.benefitID) ||
+          !Number.isFinite(line.quantityDelta) || line.quantityDelta >= 0 || line.accountID ||
+          benefitQuantity(next,line.benefitID,new Date(item.occurredAt)) < -line.quantityDelta)
+        throw new ValidationError("原权益不存在或可核销数量不足");
+    } else if (!line?.accountID || !account(next,line.accountID) || line.benefitID || !Number.isFinite(line.monetaryDelta)) {
+      throw new ValidationError("原账户不存在或流水金额无效");
+    }
+  }
+  if (item.hobbyID && !next.hobbies.some(row=>row.id===item.hobbyID)) throw new ValidationError("关联兴趣项目已移除");
+  if (item.tripID && !next.trips?.some(row=>row.id===item.tripID)) throw new ValidationError("关联行程已移除");
+  const original = item.kind === "purchaseRefund" && next.logs.find(row => row.id === item.refundOfID);
+  if (item.kind === "purchaseRefund") {
+    const basis = purchaseRefundStatus(next,original);
+    const amount = Math.abs(item.entries[0].monetaryDelta);
+    if (!basis || item.entries.length !== 1 || !amount || amount > basis.remaining || Date.parse(item.occurredAt)<Date.parse(original.occurredAt))
+      throw new ValidationError("请先恢复原消费，并核对可退金额");
+  }
+  const profile = item.purchaseAutomation;
+  if (profile?.kind === "possession" && profile.profileID) {
+    const row = next.possessions.find(value=>value.id===profile.profileID);
+    if (!row || (row.sourceLogID && row.sourceLogID!==item.id)) throw new ValidationError("物品档案已变更，请核对原购买记录");
+    next.possessions = next.possessions.map(value=>value===row ? {...row,sourceLogID:item.id} : value);
+  }
+  insertLogSorted(next.logs,item);
+  verifyMealHistory(next,item);
+  return reconcilePurchaseAutomation(next,original || item);
 }
 
 export function removeLog(state, id) {
@@ -3425,6 +3790,7 @@ export function removeLog(state, id) {
   if (item.kind === "payroll") throw new ValidationError("薪资入账参与年度累计个税计算，不能直接删除，请用新日志冲正");
   if (item.kind === "commitmentTrigger") throw new ValidationError("周期承诺入账推进了期数，不能直接删除，请在周期责任中调整");
   next.logs.splice(index, 1);
+  verifyMealHistory(next,item);
   return reconcilePurchaseAutomation(next,item.refundOfID?next.logs.find(row=>row.id===item.refundOfID):item);
 }
 
@@ -3467,20 +3833,28 @@ export function advanceOverdueMemberships(state, today = new Date()) {
   return next;
 }
 
-/** 承诺暂缓：本期不记账也不推进期数；带 totalTerms 的顺延一期，无限期仅标记。 */
-export function deferCommitment(state, commitmentID, note = "") {
+/** Skip only the selected calendar period. Other weeks, including history, are unchanged. */
+export function deferCommitment(state, commitmentID, {day, resume = false} = {}) {
+  const expectedDue = day;
+  day ||= financeDay();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || financeDay(day+'T12:00:00+08:00') !== day) throw new ValidationError("暂缓日期无效");
   const next = workingCopy(state);
   const index = next.commitments.findIndex((item) => item.id === commitmentID);
   if (index < 0) throw new ValidationError("未找到该周期承诺");
   const item = next.commitments[index];
   if (item.isActive === false) throw new ValidationError("承诺已停用，无需暂缓");
-  next.commitments[index] = { ...item, deferredUntil: recurrenceFrequency(item)==='weekly'?addFinanceDays(financeDay(),7):monthKeyOfNextMonth(new Date()) };
+  const {period,due} = periodOccurrence(item,day);
+  const periods = new Set(item.skippedPeriods || []);
+  if (resume ? !periods.has(period) : periods.has(period)) return state;
+  if (resume) periods.delete(period);
+  else {
+    if (recurrenceRecorded(state,item,day)) throw new ValidationError("本期已经入账，请刷新账本后核对");
+    if (item.totalTerms > 0 && item.paidTerms >= item.totalTerms) throw new ValidationError("已完成全部期数");
+    if (!due || (expectedDue && due !== expectedDue)) throw new ValidationError("计划日期已变更，请刷新账本后再试");
+    periods.add(period);
+  }
+  next.commitments[index] = { ...item, skippedPeriods: [...periods] };
   return next;
-}
-
-function monthKeyOfNextMonth(reference) {
-  const date = new Date(reference.getFullYear(), reference.getMonth() + 1, 1);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
 export function dueCommitmentTriggers(state, today = new Date()) {
@@ -3526,13 +3900,17 @@ export function parseCSV(text) {
 
 // 按字段名称映射，避免两个平台列数不同导致方向、金额和交易号错位。
 const STATEMENT_HEADERS = {
+  table: { date:"交易时间", type:"分类", counterparty:"交易对方", direction:"收/支", amount:"金额", payment:"支付方式", transaction:"流水编号", note:"备注" },
   wechat: { date: "交易时间", type: "交易类型", counterparty: "交易对方", description: "商品", direction: "收/支", amount: "金额", payment: "支付方式", status: "当前状态", transaction: "交易单号", merchant: "商户单号", note: "备注" },
   alipay: { date: "交易时间", type: "交易分类", counterparty: "交易对方", description: "商品说明", direction: "收/支", amount: "金额", payment: "收/付款方式", status: "交易状态", transaction: "交易订单号", merchant: "商家订单号", note: "备注" },
 };
 
 /** Detects WeChat/Alipay statement CSVs and returns normalized rows. */
 export function parseStatementCSV(rawText) {
-  const table = parseCSVRecords(rawText.replace(/^\uFEFF/, ""));
+  return parseStatementTable(parseCSVRecords(rawText.replace(/^\uFEFF/, "")));
+}
+
+export function parseStatementTable(table) {
   const normalize = (cell) => cell.trim().replace(/[（(]元[）)]$/, "");
   const headerIndex = table.findIndex(({ cells }) => {
     const names = cells.map(normalize);
@@ -3543,7 +3921,7 @@ export function parseStatementCSV(rawText) {
   // 仅用表头识别平台，商家名和备注里的「支付宝」「交易单号」不会干扰。
   // 单号列缺失时用「成对特征列」兜底：否则用户导出缺列只会看到「无法识别格式」，
   // 而真正的问题是缺了哪一列。
-  const kind = header.includes("交易订单号") || (header.includes("交易分类") && header.includes("收/付款方式"))
+  const kind = header.includes("流水编号") ? "table" : header.includes("交易订单号") || (header.includes("交易分类") && header.includes("收/付款方式"))
     ? "alipay"
     : header.includes("交易单号") || (header.includes("交易类型") && header.includes("支付方式"))
       ? "wechat"
@@ -3563,33 +3941,39 @@ export function parseStatementCSV(rawText) {
   if (missing.length) {
     throw new ValidationError(`账单缺少必需的列：${missing.join("、")}。请在${kind === "wechat" ? "微信" : "支付宝"}里导出「明细账单」而不是汇总账单。`);
   }
-  const rows = [], errors = [];
+  if(Object.values(STATEMENT_HEADERS[kind]).some(k=>header.filter(v=>v===k).length>1))throw new ValidationError("表头存在重复列，请检查原文件");
+  const rows = [], errors = [], ignored = [];
   let excluded = 0;
   let needsReview = 0;
   for (const { cells, line } of table.slice(headerIndex + 1)) {
     const cell = (key) => columns[key] >= 0 ? String(cells[columns[key]] || "").trim() : "";
     const direction = cell("direction");
     const occurredAt = cell("date");
-    // 页尾统计、空行和不计收支的记录不参与入账。
+    const status = cell("status"), type = cell("type");
+    const skip=(reason,review=false)=>{
+      excluded++;
+      if(review)needsReview++;
+      ignored.push({row:line,reason,review,date:occurredAt,party:cell("counterparty"),amount:cell("amount"),type});
+    };
     if (!["收入", "支出"].includes(direction)) {
-      if (direction === "不计收支" || direction === "/") excluded += 1;
+      if (["不计收支","/","中性交易"].includes(direction))skip("不计收支 · "+(type||status||"资金往来"),/退款|偿还|还款|转账|提现/.test(type+status));
+      else if(kind==="table"||cell("transaction")||cell("amount"))errors.push({row:line,reason:"收/支需填写收入或支出"});
       continue;
     }
-    const status = cell("status");
-    const type = cell("type");
     // Keep refunds and funding movements out of the ordinary income/expense
     // importer until their original transaction and accounts can be verified.
-    const reconciliation = kind === "alipay"
-      ? ["退款", "账户存取", "投资理财", "信用借还", "转账红包"].includes(type) || status === "退款成功"
+    const reconciliation = kind==="table" ? /退款|转账|还款|提现/.test(type) : kind === "alipay"
+      ? ["退款", "账户存取", "投资理财", "信用借还", "转账红包"].includes(type) || /退款|还款/.test(status)
       : /退款|提现|零钱通转|充值|还款|借款/.test(type) || /退款/.test(status) || type === "转账";
-    if (reconciliation) { excluded += 1; needsReview += 1; continue; }
+    if (reconciliation) { skip("需与原单或转出账户核对 · "+(type||status),true);continue; }
     const accepted = kind === "alipay"
       ? ["交易成功", "支付成功", "等待对方收货", "等待确认收货", "充值成功", "代付成功"]
       : ["支付成功", "已存入零钱", "已转入零钱通", "已收款"];
-    if (status && !accepted.includes(status)) { excluded += 1; continue; }
+    if (status && !accepted.includes(status)) { skip("交易状态 · "+status);continue; }
     // 金额：去掉货币符号/千分位，负号一并去掉——方向由「收/支」列决定，与金额正负无关。
-    const amountText = cell("amount").replace(/[¥￥\s,]/g, "");
-    const amount = Math.abs(Number(amountText));
+    const amountText = cell("amount").replace(/[¥￥\s]/g, "");
+    const amount = Math.abs(Number(amountText.replace(/,/g,"")));
+    if (kind!=="table"&&/^[-+]?0+(?:\.0+)?$/.test(amountText)){skip("零元订单 · 请核对合并付款或优惠",true);continue;}
     // 时间：官方导出是 2026-01-05 12:30:00，历史版本出现过 / 分隔和中文年月日。
     // 归一后必须补前导零再拼 ISO——`2026-1-5T12:30` 不是合法 ISO，Date.parse 会得到 NaN。
     const normalized = occurredAt
@@ -3598,20 +3982,25 @@ export function parseStatementCSV(rawText) {
       .replace(/\//g, "-")
       .replace(/\s+/g, " ")
       .trim();
-    const stamp = normalized.match(/^(\d{4})-(\d{1,2})-(\d{1,2}) (\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+    const stamp = normalized.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
     const pad = (value) => String(value).padStart(2, "0");
     const shanghaiTime = stamp
-      ? `${stamp[1]}-${pad(stamp[2])}-${pad(stamp[3])}T${pad(stamp[4])}:${pad(stamp[5])}:${pad(stamp[6] || "00")}+08:00`
+      ? `${stamp[1]}-${pad(stamp[2])}-${pad(stamp[3])}T${pad(stamp[4]||"00")}:${pad(stamp[5]||"00")}:${pad(stamp[6] || "00")}+08:00`
       : occurredAt;
-    if (!occurredAt || Number.isNaN(Date.parse(shanghaiTime))) {
+    if (!occurredAt || Number.isNaN(Date.parse(shanghaiTime)) ||
+        (stamp ? financeDay(shanghaiTime)!==shanghaiTime.slice(0,10) : !/^\d{4}-\d\d-\d\dT.*(?:Z|[+-]\d\d:\d\d)$/.test(occurredAt))) {
       errors.push({ row: line, reason: occurredAt ? `日期「${occurredAt}」无法解析（支持 2026-01-05 12:30:00 / 2026/1/5 12:30）` : "缺少交易时间" });
       continue;
     }
-    if (!Number.isFinite(amount) || amount <= 0) {
+    if (!/^[-+]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(amountText)||!Number.isFinite(amount) || amount <= 0 || amount>1e9) {
       errors.push({ row: line, reason: `金额「${amountText}」无效` });
       continue;
     }
-    const transactionID = cell("transaction") || cell("merchant");
+    const transactionID = cell("transaction");
+    if(!transactionID||transactionID==='/'||transactionID.length>115||/^[\d.]+e[+-]?\d+$/i.test(transactionID)){
+      errors.push({row:line,reason:kind==="table"?"请为每笔交易填写稳定、唯一的流水编号":"请使用带完整交易单号的原始文件，单号不可为空或科学计数法"});
+      continue;
+    }
     rows.push({
       sourceRow: line,
       occurredAt: new Date(shanghaiTime).toISOString(),
@@ -3620,11 +4009,12 @@ export function parseStatementCSV(rawText) {
       counterparty: cell("counterparty"),
       memo: [cell("type"), cell("description"), cell("note")].filter(Boolean).join(" · "),
       payMethod: cell("payment"),
-      importKey: `${kind}:${transactionID || `${occurredAt}|${amountText}|${cell("counterparty")}`}`,
-      category: kind === "alipay" ? cell("type") : "",
+      paymentStatus: status,
+      importKey: kind+":"+transactionID,
+      category: kind === "wechat" ? "" : cell("type"),
     });
   }
-  return { kind, rows, errors, excluded, needsReview };
+  return { kind, rows, errors, excluded, needsReview, ignored };
 }
 
 /**
@@ -3639,46 +4029,104 @@ export function applyImportRules(state, row) {
   return match ? String(match.category).slice(0,24) : row.category || "其他";
 }
 
-export function importStatementRows(state, rows, accountID) {
-  const target = account(state, accountID);
-  if (!target || !["cash", "creditCard"].includes(target.kind)) throw new ValidationError("请选择入账的现金或信用卡账户");
-  const knownKeys = new Set(state.logs.map((log) => log.importKey).filter(Boolean));
-  const recoverable=new Map(state.logs.filter(log=>log.importKey && !log.statementMemo && ['现金账户减少','信用卡负债增加','现金流入'].includes(log.memo)).map(log=>[log.importKey,log]));
-  const recovered=new Map();
-  let applied = 0;
-  let skipped = 0;
-  const failed = [];
-  let next = state;
-  rows.forEach((row, position) => {
-    if (knownKeys.has(row.importKey)) {
-      const original=recoverable.get(row.importKey);
-      const description=String(row.memo||'').trim().slice(0,2000);
-      if(original && description && original.counterparty===row.counterparty && original.kind===(row.direction==='收入'?'income':'expense')){
-        recovered.set(original.id,description);
+// A paid recurring item can be acknowledged by its imported transaction. Loan
+// principal and finite-term plans need their own settlement and never qualify.
+export function statementCommitment(state,row){
+  const day=financeDay(row.occurredAt);
+  const matches=state.commitments.filter(c=>c.isActive!==false&&!(c.totalTerms>0)&&
+    c.cashAccountID===row.accountID&&Number(c.amount)===Number(row.amount)&&
+    c.kind===(row.direction==='收入'?'income':'fixedCost')&&recurrenceDates(c,day,day).length);
+  return matches.length===1&&!recurrenceRecorded(state,matches[0],day)?matches[0]:null;
+}
+
+export function importStatementRows(state, rows, accountID, options={}) {
+  const batch=options.batch===true, preserve=batch&&options.preserve===true;
+  if(accountID&&!mealFundingAccount(account(state,accountID)))throw new ValidationError("请选择在用的人民币收付账户");
+  const known=new Map(state.logs.filter(log=>log.importKey).map(log=>[log.importKey,log]));
+  const recovered=new Map(),addedKeys=new Map(),totals=new Map(),sources=new Set();
+  const failed=[];
+  let next=state, applied=0, skipped=0, income=0, expense=0, first='',last='';
+  const batchID=batch?uuid():'',linkedPeriods=new Set();
+  rows.forEach((row,position)=>{
+    try{
+      if(!row||!['收入','支出'].includes(row.direction)||typeof row.importKey!=='string'||
+          !row.importKey.trim()||row.importKey.length>128||batch&&!/^(wechat|alipay|table):\S/.test(row.importKey))
+        throw new ValidationError('缺少有效方向或唯一流水编号');
+      const amount=Number(row.amount),kind=row.direction==='收入'?'income':'expense';
+      const at=Date.parse(row.occurredAt),day=financeDay(row.occurredAt);
+      if(!Number.isFinite(at)||day<'1900-01-01'||!Number.isFinite(amount)||amount<=0||amount>1e9||roundMoney(amount)!==amount)
+        throw new ValidationError('请检查交易日期或金额');
+      const original=known.get(row.importKey);
+      const seen=addedKeys.get(row.importKey);
+      if(original||seen){
+        if((original&&(original.kind!==kind||roundMoney(Math.abs(logDisplayAmount(state,original)))!==amount))||
+           (seen&&(seen.direction!==row.direction||Number(seen.amount)!==amount)))throw new ValidationError('交易单号相同但金额或方向不一致，请核对原单');
+        const description=String(row.memo||'').trim().slice(0,2000);
+        if(!batch&&original&&!original.statementMemo&&['现金账户减少','信用卡负债增加','现金流入'].includes(original.memo)
+            &&description&&original.counterparty===row.counterparty)recovered.set(original.id,description);
+        skipped++;
+        return;
       }
-      skipped+=1;
-      return;
-    }
-    try {
-      next = applyLog(next, {
-        kind: row.direction === "收入" ? "income" : "expense",
-        amount: row.amount,
-        accountID,
-        title: row.counterparty || (row.direction === "收入" ? "账单收入" : "账单支出"),
-        memo: [row.memo, row.payMethod ? `支付方式 ${row.payMethod}` : ""].filter(Boolean).join(" · "),
-        counterparty: row.counterparty,
-        transactionCategory: row.direction === "收入" ? undefined : applyImportRules(state, row),
-        occurredAt: row.occurredAt,
-        importKey: row.importKey,
+      // An account supplied by a legacy client remains authoritative.
+      const id=accountID||row.accountID,target=account(state,id);
+      if(!mealFundingAccount(target)||kind==='income'&&target.kind!=='cash')throw new ValidationError(kind==='income'?'请选择在用的人民币现金、储蓄卡或余额账户':'请选择在用的人民币付款账户');
+      if(preserve&&at>Date.now())throw new ValidationError('未来交易无法保留当前余额');
+      let link;
+      if(batch&&row.linkPlan){
+        const match=statementCommitment(state,{...row,accountID:id});
+        if(!match||match.id!==row.linkPlan)throw new ValidationError('周期计划或本期状态已变更，请核对后重试');
+        link={commitmentID:match.id,recurrencePeriod:recurrencePeriod(match,row.occurredAt)};
+        if(linkedPeriods.has(match.id+'|'+link.recurrencePeriod))throw new ValidationError('该计划本期已关联其他流水');
+      }
+      const source=row.importKey.split(':')[0];
+      next=applyLog(next,{
+        kind,amount,accountID:id,
+        title:String(row.counterparty||('账单'+row.direction)).slice(0,200),
+        memo:[row.memo,row.payMethod?'支付方式 '+row.payMethod:''].filter(Boolean).join(' · '),
+        counterparty:String(row.counterparty||'').slice(0,200),
+        transactionCategory:kind==='expense'?String(applyImportRules(state,row)).slice(0,60):undefined,
+        incomeCategory:source==='table'&&kind==='income'?row.category:undefined,
+        occurredAt:row.occurredAt,importKey:row.importKey,tags:[source==='table'?'表格导入':source],
       });
-      knownKeys.add(row.importKey);
-      applied += 1;
-    } catch (error) {
-      failed.push({ position: position + 1, row: row?.sourceRow || position + 1, error: error.message });
-    }
+      if(link)linkedPeriods.add(link.commitmentID+'|'+link.recurrencePeriod);
+      addedKeys.set(row.importKey,{...row,link});
+      applied++;
+      if(!batch)return;
+      const cents=Math.round(amount*100);
+      if(kind==='income')income+=cents;else expense+=cents;
+      const info=totals.get(id)||{net:0,at};
+      info.net+=kind==='income'||target.kind==='creditCard'?cents:-cents;
+      info.at=Math.min(at,info.at);totals.set(id,info);sources.add(source);
+      if(!first||day<first)first=day;
+      if(!last||day>last)last=day;
+    }catch(error){failed.push({position:position+1,row:row?.sourceRow||position+1,error:error.message});}
   });
   if(recovered.size)next={...next,logs:next.logs.map(log=>recovered.has(log.id)?{...log,statementMemo:recovered.get(log.id)}:log)};
-  return { state: next, applied, skipped, recovered:recovered.size, failed };
+  if(batch&&applied){
+    // Compensate each account immediately before its earliest imported row.
+    // This leaves opening balances, existing entries and income statistics untouched.
+    const offsets=new Set();
+    if(preserve)for(const [id,{net,at}] of totals){
+      if(!net)continue;
+      const occurredAt=new Date(at-1).toISOString();
+      const prior=currentBalanceAt(next,id,occurredAt);
+      const actualBalance=roundMoney(prior)===prior?roundMoney(prior-net/100):prior-net/100;
+      const offsetID=uuid();
+      next=applyLog(next,{id:offsetID,kind:'balanceAdjustment',accountID:id,occurredAt,actualBalance,title:'补录校准 · '+account(state,id).name});
+      const adjustment=next.logs.find(log=>log.id===offsetID);
+      adjustment.entries[0].monetaryDelta=-net/100;
+      offsets.add(offsetID);
+    }
+    next.logs=next.logs.map(item=>{
+      const row=addedKeys.get(item.importKey);
+      if(!row&&!offsets.has(item.id))return item;
+      return {...item,...row?.link,statementBatch:batchID,...(row?{statementMethod:String(row.payMethod||'').slice(0,100)}:{})};
+    });
+    const summary={id:batchID,at:new Date().toISOString(),sources:[...sources],applied,first,last,income:income/100,expense:expense/100,
+      preserve,adjustments:offsets.size,accounts:totals.size};
+    next.statementBatches=[summary,...(state.statementBatches||[])].slice(0,30);
+  }
+  return {state:next,applied,skipped,recovered:recovered.size,failed};
 }
 
 /**
@@ -3878,14 +4326,15 @@ export function allTags(state) {
 /** 标签重命名/合并（to 已存在即合并）/删除（to 为空），返回影响的日志数。 */
 export function renameTag(state, from, to) {
   const source = String(from || "").trim();
-  if (!source) throw new ValidationError("请填写要修改的标签");
-  const target = String(to || "").trim().slice(0, 24);
+  const target = String(to || "").trim();
+  if (!isRecordTag(source) || (target && !isRecordTag(target))) throw new ValidationError("请选择自定义标签，新名称不能超过 24 个字符或包含分隔符");
+  if (target === source) throw new ValidationError("请输入不同的标签名");
   const next = workingCopy(state);
   let affected = 0;
   next.logs = next.logs.map((log) => {
     if (!Array.isArray(log.tags) || !log.tags.includes(source)) return log;
     affected += 1;
-    const tags = target ? [...new Set([...log.tags.filter((tag) => tag !== source), target])].slice(0, 8) : log.tags.filter((tag) => tag !== source);
+    const tags = target ? [...new Set(log.tags.map(tag => tag === source ? target : tag))] : log.tags.filter(tag => tag !== source);
     return { ...log, tags };
   });
   if (!affected) throw new ValidationError(`没有日志使用标签「${source}」`);

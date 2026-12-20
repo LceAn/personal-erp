@@ -864,10 +864,14 @@ test('full card numbers require a secure origin and password and stay outside le
   const path='/api/payment-cards/access',headers={origin:c.base,'sec-fetch-site':'same-origin'};
   const synthetic='1111222233334826';
   const save=(data,options={})=>c.api(path,{method:'POST',headers,body:{action:'save',accountID:'vault-test',password:'test-secret-2026',number:synthetic,...data},...options});
+  const status=()=>c.api(path,{method:'POST',headers,body:{action:'status',accountID:'vault-test'}});
+  assert.deepEqual((await status()).data,{stored:false});
   assert.equal((await save({}, {headers:{origin:'http://192.168.1.20'}})).status,403);
   assert.equal((await save({password:'wrong-password'})).status,403);
   assert.equal((await save({number:'1111222233334827'})).status,422);
   assert.equal((await save({})).data.saved,true);
+  assert.deepEqual((await status()).data,{stored:true});
+  assert.equal((await save({action:'reveal',password:'',number:undefined})).status,403);
   const reveal=await save({action:'reveal',number:undefined});
   assert.equal(reveal.data.number,synthetic);
   assert.equal(JSON.stringify((await c.api('/api/state')).data).includes(synthetic),false);
@@ -1219,7 +1223,14 @@ test('business grants share capabilities, receipts and lifecycle across HTTP and
  assert.equal((await api(writer,root+'budgets','POST',{id:'client-budget',month:'2026-10',totalBudget:200})).data.item.id,'budget-2026-10');
  const fromRest=(await api(owner.token,catalog)).data;
  assert.equal(fromRest.domains.flatMap(domain=>domain.resources).length,42);
- assert.equal(fromRest.commands.length,15);
+ assert.equal(fromRest.commands.length,16);
+ assert.ok(fromRest.commands.some(c=>c.id==='steam-history'&&c.allowed));
+ const steamPath='/api/v1/commands/steam-history',steam={id:'order-demo',orders:[['2026-01-01','测试收藏','购买\n支付宝','¥ 9.99']]};
+ assert.equal((await api(reader,steamPath,'POST',steam)).status,403);
+ assert.equal((await api(writer,root+'games','POST',{id:'steam-test',title:'测试收藏',platform:'steam'})).status,201);
+ assert.equal((await api(writer,steamPath,'POST',steam)).data.added,1);
+ assert.equal((await api(writer,steamPath,'POST',steam)).data.added,0);
+ assert.equal((await api(reader,root+'game-costs')).data.items.find(row=>row.gameID==='steam-test').amount,9.99);
  assert.equal((await api(writer,root+'financial-goal','POST',{id:'current',netWorth:100000})).data.item.netWorth,100000);
  assert.equal((await call(reader,'get_business_record',{resource:'financial-goal',id:'current'})).item.netWorth,100000);
  assert.ok(Array.isArray((await api(reader,root+'monthly-confirmations')).data.items));
@@ -1233,4 +1244,82 @@ test('business grants share capabilities, receipts and lifecycle across HTTP and
  assert.equal((await api(writer,catalog)).status,403);
  assert.equal((await api(reader,catalog)).status,200);
  assert.equal((await c.api('/api/integrations/tokens',{method:'POST',body:{scope:'api-manage',channel:'api'}})).status,403);
+});
+
+test('DingTalk meal transfer, consumption, account button selection, confirmation and callback replay',async t=>{
+ // integrations/ 是私有目录，公开仓库不包含它；缺失时跳过，内部照常跑
+ const dingtalk=await import('../integrations/dingtalk/action-card.mjs').catch(error=>{if(error?.code==='ERR_MODULE_NOT_FOUND')return null;throw error;});
+ if(!dingtalk){t.skip('integrations/ 未包含在当前仓库');return;}
+ const {createActionCards}=dingtalk;
+ const {applyRecord,mealCardSummary}=await import('../Web/model.js');
+ const c=await context(t),store=await c.server.runtime.stateStoreFor(c.user);
+ await store.update(state=>applyRecord({...state,logs:[],accounts:[
+  {id:'cash',kind:'cash',name:'现金',openingBalance:400},
+  {id:'huabei',kind:'creditCard',name:'花呗',openingBalance:0,creditLimit:1000}
+ ]},{recordType:'mealCard',id:'meal',name:'单位饭卡'}));
+ const token=(await c.api('/api/integrations/tokens',{method:'POST',body:{channel:'dingtalk',scope:'income-expense',senderId:'test',accountMode:'auto',captureMode:'auto'}})).data;
+ const path='/api/integrations/messages',actor={channel:'dingtalk',senderId:'test',conversationId:'bot:1',chatType:'private'};
+ const send=async(messageId,text)=> (await c.api(path,{method:'POST',headers:{authorization:'Bearer '+token.token,cookie:''},
+  body:{...actor,action:'chat',messageId,messageAt:'2026-10-14T12:31:50.400Z',text}})).data;
+ const topUp=await send('test-1','充了180块钱饭卡，使用的是支付宝花呗');
+ assert.equal(topUp.status,'recorded',JSON.stringify(topUp));
+ assert.equal(topUp.preview.mealCharge,true);
+ const expense=await send('test-2','刷饭卡午餐 15 元');
+ assert.equal(expense.status,'recorded',JSON.stringify(expense));
+ const state=await store.load(),card=state.accounts.find(a=>a.id==='meal');
+ assert.equal(currentBalance(state,'huabei'),180);
+ assert.equal(mealCardSummary(state,card,'2026-10').spent,15);
+ assert.equal(mealCardSummary(state,card,'2026-10').available,165);
+ const draft=await send('test-3','饭卡充值 80 元');
+ assert.equal(draft.status,'pending_confirmation',JSON.stringify(draft));
+ assert.equal(draft.accountChoices?.length,2,JSON.stringify(draft));
+ const cards=[];
+ const bot=createActionCards({clientId:'robot',corpId:'corp',staffId:'test',erpToken:token.token,erpEndpoint:c.base+path},{
+  sendReply:async()=>assert.fail("unexpected external call"),
+  api:async (path,body)=>{if(path.endsWith('createAndDeliver'))cards.push(body);return {success:true,result:true};}
+ });
+ const pick=await bot.send(draft,'');
+ const press=(id,key)=>bot.handle({data:JSON.stringify({type:'actionCallback',userId:'test',corpId:'corp',outTrackId:id,content:{cardPrivateData:{actionIds:[key]}}})});
+ assert.equal((await press(pick,'confirm_cancel')).status,'selecting');
+ assert.equal((await press(pick,'confirm_ok')).status,'selected');
+ assert.equal((await store.load()).logs.length,2);
+ assert.ok(cards[1].cardData.cardParamMap.markdown.includes(draft.accountChoices[1].label));
+ assert.equal((await press(cards[1].outTrackId,'confirm_ok')).status,'recorded');
+ assert.equal((await press(cards[1].outTrackId,'confirm_ok')).status,'recorded');
+ assert.equal((await store.load()).logs.length,3);
+ assert.equal(mealCardSummary(await store.load(),card).available,245);
+ const cancel=await bot.send(await send('test-4','饭卡充值 70 元'),'');
+ await press(cancel,'confirm_ok');
+ assert.equal((await press(cards.at(-1).outTrackId,'confirm_cancel')).status,'cancelled');
+ assert.equal((await store.load()).logs.length,3);
+});
+
+test('Apple daily summaries merge narrowly and the device credential cannot log an expense',async t=>{
+ const c=await context(t);
+ const token=await c.api('/api/integrations/tokens',{method:'POST',body:{channel:'apple-health',scope:'health-write',days:365}});
+ assert.equal(token.status,201);
+ const write=(body,key=token.data.token)=>c.api('/api/integrations/apple/health',{method:'POST',headers:{cookie:'',authorization:'Bearer '+key},body});
+ const date='2026-09-11';
+ assert.equal((await write({date,steps:1300},c.token.token)).status,403);
+ assert.equal((await write({date,steps:1300,tempHigh:24})).status,422);
+ assert.equal((await write({date,sleepMinutes:1800})).status,422);
+ assert.deepEqual((await write({date,steps:1300})).data,{ok:true,date});
+ assert.equal((await write({date,sleepMinutes:421})).status,200);
+ assert.deepEqual((await c.api('/api/daily-metrics')).data.dailyMetrics[date],{steps:1300,sleepMinutes:421});
+ assert.equal((await c.ingest(c.input,token.data.token)).status,403);
+});
+
+test('Apple reminders never create or choose between ambiguous lists while polling',async t=>{
+ const apple=await import('../integrations/apple/native.mjs').catch(error=>{if(error?.code==='ERR_MODULE_NOT_FOUND')return null;throw error;});
+ if(!apple){t.skip('integrations/ 未包含在当前仓库');return;}
+ const {readReminders}=apple;
+ const list={title:'家底册收件箱'};
+ for(const rows of [[],[list,list]]){
+  const calls=[];
+  await assert.rejects(readReminders(async args=>{calls.push(args);return rows;}),e=>e.inbox);
+  assert.deepEqual(calls,[['list']]);
+ }
+ const calls=[];
+ await readReminders(async args=>{calls.push(args);return [list];});
+ assert.deepEqual(calls,[['list'],['list',list.title]]);
 });

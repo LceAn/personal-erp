@@ -1,6 +1,6 @@
-import {attentionPeriod,attentionEvents,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261212.1';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261212.1';
-import {formatMoney} from './model.js?v=20261212.1';
+import {attentionPeriod,attentionEvents,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261220.6';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261220.6';
+import {formatMoney} from './model.js?v=20261220.6';
 
 export const ATTENTION_FILTERS=[['all','全部事项'],['money','财务事项'],['benefits','权益与出行'],['info','资料提醒']];
 const financial=new Set(['repayment','loanRepayment','payday','statement','membership','recurringIncome','recurringExpense','insurance','annualFee']);

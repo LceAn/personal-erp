@@ -198,8 +198,12 @@
   .workspace-commands .workspace-sync-status { min-width: 16px; padding-inline: 4px; }
   .workspace-commands .workspace-money-style { min-height: 34px; padding-inline: 7px; }
   .workspace-commands .topbar-search { width: 37px; min-height: 37px; flex-basis: 37px; }
-  #workspace-subnav,.workspace-subnav.workspace-subnav-detail { gap: 3px; padding: 3px; }
-  #workspace-subnav button,.workspace-subnav.workspace-subnav-detail button { min-height: 36px; padding-inline: 8px; }
+  #workspace-subnav,.workspace-subnav.workspace-subnav-detail {
+    gap: 3px; padding: 3px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  }
+  #workspace-subnav button,.workspace-subnav.workspace-subnav-detail button {
+    flex: none; min-height: 36px; padding-inline: 10px;
+  }
   .mobile-nav { border-radius: 20px; }
   .mobile-nav > button:not(.mobile-add).active { color: var(--primary); background: var(--primary-soft); box-shadow: none; }
 }
@@ -207,17 +211,6 @@
 @media screen and (max-width: 360px) {
   .page-title-row { gap: 4px; }
   .workspace-commands .topbar-search { width: 34px; flex-basis: 34px; }
-}
-@media screen and (max-width: 500px) {
-  #workspace-subnav[data-navigation="home"]:has(> :nth-child(5)) {
-    display: grid;
-    grid-template-columns: repeat(3,minmax(0,1fr));
-    width: 100%;
-  }
-  #workspace-subnav[data-navigation="home"] > button {
-    width: 100%;
-    justify-content: center;
-  }
 }
 @media screen and (prefers-reduced-transparency: reduce),screen and (prefers-contrast: more) {
   :root body .sidebar { background: #193632; }

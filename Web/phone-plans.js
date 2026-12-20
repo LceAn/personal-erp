@@ -1,4 +1,4 @@
-import {inferCarrier} from './phone-carrier.js?v=20261212.1';
+import {inferCarrier} from './phone-carrier.js?v=20261220.6';
 
 export const PHONE_CYCLES={monthly:'月付',quarterly:'季付',yearly:'年付',once:'一次性'};
 export const PHONE_PERIODS={monthly:'月',quarterly:'季',yearly:'年',once:'次'};

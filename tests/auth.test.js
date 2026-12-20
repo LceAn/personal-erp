@@ -871,3 +871,27 @@ test('profile avatars are private, durable, and scoped to the signed-in member',
   assert.equal((await put(owner.cookie, '')).status, 200);
   assert.deepEqual(await (await get(owner.cookie)).json(), { avatar: '' });
 });
+
+test('authenticated mixed statement import can undo only its own unchanged latest batch',async t=>{
+  const ctx=await runningRuntime();
+  t.after(()=>closeRuntime(ctx));
+  const cookie=sessionCookieOf(await fetch(ctx.baseURL+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username:'batch-user',password:'password-123'})}));
+  const post=async(data,path='/api/import/transactions')=>fetch(ctx.baseURL+path,{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify(data)});
+  const row={importKey:'wechat:WX-1',direction:'支出',accountID:'cmb_debit',amount:23.12,counterparty:'书店',occurredAt:'2025-01-05T12:30:00+08:00'};
+  const payload={batch:true,preserve:true,rows:[row,{...row,accountID:'alipay',importKey:'alipay:A-1'}]};
+  const first=await (await post(payload)).json();
+  assert.equal(first.applied,2);
+  assert.equal(first.state.statementBatches[0].adjustments,2);
+  const undo={action:'undo',batchID:first.state.statementBatches[0].id};
+  assert.equal((await post({...undo,batchID:'outdated'})).status,422);
+  const reverted=await (await post(undo)).json();
+  assert.equal(reverted.state.logs.length,first.state.logs.length-4);
+  assert.ok(reverted.state.statementBatches[0].undoneAt);
+  assert.equal((await post(undo)).status,422);
+  const again=await (await post(payload)).json();
+  assert.equal(again.applied,2);
+  assert.equal((await post({kind:'income',amount:25,accountID:'cmb_debit',title:'新流水'},'/api/log')).status,200);
+  const blocked=await post({...undo,batchID:again.state.statementBatches[0].id});
+  assert.equal(blocked.status,422);
+  assert.match((await blocked.json()).error,/账本已变更/);
+});

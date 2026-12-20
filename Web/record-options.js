@@ -1,4 +1,4 @@
-export const SYSTEM_TAGS={manual:'手动记录','salary-estimate':'工资测算待核对','monthly-review':'月度核对','fixed-asset':'固资购买','credit-card':'信用卡',repayment:'还款',income:'固定收入',fixedCost:'固定支出',debtService:'分期还款',benefit:'权益核销',payroll:'工资测算','balance-adjustment':'余额校准',transfer:'账户转账',salary:'工资',shortcuts:'快捷指令',wechat:'微信账单',alipay:'支付宝账单','AI记账':'AI记账'};
+export const SYSTEM_TAGS={'mandatory-saving':'强制储蓄',family:'家庭',manual:'手动记录','salary-estimate':'工资测算待核对','monthly-review':'月度核对','fixed-asset':'固资购买','credit-card':'信用卡',repayment:'还款',income:'固定收入',fixedCost:'固定支出',debtService:'分期还款',benefit:'权益核销',payroll:'工资测算','balance-adjustment':'余额校准',transfer:'账户转账',salary:'工资',shortcuts:'快捷指令',wechat:'微信账单',alipay:'支付宝账单','AI记账':'AI记账'};
 export const TAG_GROUPS={
   '对象与场景':['家庭','工作','日常','通勤','出差','旅行','聚会','礼物','节日','育儿','宠物','兴趣','运动','学习','教育','医疗','餐饮','交通','个人','朋友','约会'],
   '费用特点':['报销','待报销','已报销','垫付','AA','分期','订阅','续费','一次性','定期','大件','刚需','非必需'],
@@ -55,8 +55,10 @@ export function expenseCategoryGroups(state={}){
 }
 
 export function isRecordTag(tag){
-  return typeof tag==='string'&&Boolean(tag.trim())&&tag.length<=24&&!/[、,，]/u.test(tag)&&!Object.hasOwn(SYSTEM_TAGS,tag)
-    && !/^(?:\d{8,}|[0-9a-f]{16,}|[A-Z]{1,8}[-_]?\d{12,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$|-(?:import|transfer|auto)$/iu.test(tag);
+  if(typeof tag!=='string'||tag.trim()!==tag||!tag||tag.length>24||/[、,，\p{C}]/u.test(tag)||Object.hasOwn(SYSTEM_TAGS,tag))return false;
+  const key=tag.normalize('NFKC').replace(/\s+/gu,'');
+  if(!/[\p{L}\p{Extended_Pictographic}]/u.test(key)||/\d{8,}/u.test(key)||['消息记账','钉钉','微信账单','支付宝账单','账单导入','手动记录','网页对话','飞书','企业微信','Telegram','MCP','快捷导入'].includes(key))return false;
+  return !/^(?:\d{8,}|[0-9a-f]{16,}|[A-Z]{1,8}[-_]?\d{12,}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$|-(?:import|transfer|auto)$/iu.test(tag);
 }
 export function recordTagChoices(logs=[]){
   const usage=new Map();
@@ -64,7 +66,17 @@ export function recordTagChoices(logs=[]){
   return [...new Set([...Array.from(usage).sort((a,b)=>b[1]-a[1]).map(([tag])=>tag),...COMMON_TAGS])];
 }
 export const ASSET_CATEGORIES=['一般物品','数码','家电','家具','摄影器材','运动装备','交通工具','其他'];
+export function isMealCard(account){
+  return account?.kind==='restrictedAsset' && account.paymentType==='meal';
+}
+
+export function mealFundingAccount(account){
+  return account && !account.archived && !isMealCard(account) && ['人民币','CNY'].includes(account.currency||'人民币')
+    && (['cash','creditCard'].includes(account.kind)||isWalletBalanceAccount(account));
+}
+
 export function paymentType(account){
+  if(isMealCard(account))return 'meal';
   if(account.kind==='creditCard')return 'credit';
   if(isWalletBalanceAccount(account))return 'virtual';
   if(account.kind!=='cash')return '';
@@ -113,7 +125,7 @@ export function paymentRegion(account){
 }
 
 export function expensePaymentChoices(state){
-  const accounts=(state.accounts||[]).filter(a=>!a.archived&&(['cash','creditCard'].includes(a.kind)||isWalletBalanceAccount(a)));
+  const accounts=(state.accounts||[]).filter(a=>!a.archived&&(['cash','creditCard'].includes(a.kind)||isWalletBalanceAccount(a)||isMealCard(a)));
   const groups={mainland:[],overseas:[],unknown:[]};
   for(const a of accounts)groups[paymentRegion(a)].push(a);
   const daily=groups.mainland.filter(dailyPayment);

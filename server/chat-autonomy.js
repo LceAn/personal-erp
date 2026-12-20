@@ -1,3 +1,5 @@
+import {createHash} from 'node:crypto';
+import {isMealCard,mealFundingAccount,paymentAccountLabel} from '../Web/record-options.js';
 import { financeDay, recurrencePeriod } from '../Web/recurrence.js';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, matchesQuickAccount, paymentCardMentions, cardFitsReference, quickAccountMentions, quickDate } from '../Web/quick-entry.js';
 import { applyLog, cardInstallmentAmounts, logDisplayAmount } from '../Web/model.js';
@@ -53,7 +55,12 @@ function accountMatches(accounts,hint){
 }
 
 function decideAccount(state,brief,text){
-  const accounts=state.accounts.filter(account=>eligible(account,brief.kind)&&(!brief.commitmentID||account.kind!=='creditCard'));
+  if(brief.mealCardID&&!brief.mealCharge){
+    const account=state.accounts.find(a=>isMealCard(a)&&a.id===brief.mealCardID&&!a.archived);
+    if(!account)fail('饭卡不可用，请重新核对');
+    return {account,reason:'explicit',confident:true};
+  }
+  const accounts=state.accounts.filter(account=>!isMealCard(account)&&eligible(account,brief.kind)&&(!brief.commitmentID||account.kind!=='creditCard'));
   const explicit=brief.accountExplicit;
   const fundedWallet=brief.kind==='expense'?explicitWalletBalance(text):'';
   const cards=paymentCardMentions(text);
@@ -160,7 +167,11 @@ function record(state,row,account,token,operation){
         preview:{...row.preview,account:account.name,accountID:account.id}},
     };
   }
-  const outcome=entry.commitmentID?{
+  const outcome=entry.mealCharge?{
+    state:applyLog(state,{id:entry.externalId,kind:'transfer',fromAccountID:account.id,toAccountID:entry.mealCardID,
+      amount:entry.amount,title:entry.title,occurredAt:entry.occurredAt,tags:['消息记账','饭卡']}),
+    result:{id:entry.externalId},
+  }:entry.commitmentID?{
     state:applyLog(state,{id:entry.externalId,kind:'commitmentTrigger',commitmentID:entry.commitmentID,paymentAccountID:account.id,
       amount:entry.amount,title:entry.title,occurredAt:entry.occurredAt,tags:['消息记账','分期还款',...(row.model?['AI记账']:[])]}),
     result:{id:entry.externalId},
@@ -170,6 +181,30 @@ function record(state,row,account,token,operation){
     row:{...row,status:'recorded',recordId:outcome.result.id,resolvedAt:new Date().toISOString(),operation,
       preview:{...row.preview,account:account.name,accountID:account.id},...(!row.preview.accountID?{accountEvidence:'manual'}:{})},
   };
+}
+
+const sameMealCharge=(log,cardID,accountID,date,amount)=>log.mealCardID===cardID&&log.kind==='transfer'&&
+  financeDay(log.occurredAt)===date&&log.entries.some(line=>line.accountID===cardID&&line.monetaryDelta===amount)&&
+  log.entries.some(line=>line.accountID===accountID);
+const optionKey=(row,a)=>createHash('sha256').update(JSON.stringify([row.id,a.id,a.name,a.lastFour,row.preview.amount,row.preview.date,row.preview.title])).digest('base64url').slice(0,16);
+function eligibleChoices(state,row){
+  const ref=row.preview.cardRef;
+  const accounts=state.accounts.filter(a=>eligible(a,row.entry.kind)&&(!row.entry.commitmentID||a.kind!=='creditCard')&&
+    (row.entry.mealCardID?(row.entry.mealCharge?mealFundingAccount(a):a.id===row.entry.mealCardID):!isMealCard(a))&&
+    (!row.entry.cardInstallmentTerms||a.kind==='creditCard')&&(!ref||cardFitsReference(a,ref)&&(!a.lastFour||a.lastFour===ref.suffix)));
+  if(ref&&accounts.some(a=>a.lastFour===ref.suffix))return accounts.filter(a=>a.lastFour===ref.suffix);
+  return accounts;
+}
+function cardChoices(state,row){
+  const recent=new Map();
+  for(const l of state.logs.slice(0,250))if(l.kind===row.entry.kind&&l.entries.length===1){
+    const id=l.entries[0].accountID;
+    recent.set(id,(recent.get(id)||0)+1);
+  }
+  const weight=a=>(a.id===row.preview.accountID?500:0)+(recent.get(a.id)||0);
+  const choices=eligibleChoices(state,row).filter(a=>!isMealCard(a)||row.entry.mealCardID)
+    .sort((a,b)=>weight(b)-weight(a)).map(a=>({key:optionKey(row,a),label:paymentAccountLabel(a).replace(/(?:\d[ -]?){8,}/gu,'••••').slice(0,44)}));
+  return choices.filter(c=>choices.filter(other=>other.label===c.label).length===1).slice(0,6);
 }
 
 function eventReply(row,state,duplicate){
@@ -187,7 +222,9 @@ function eventReply(row,state,duplicate){
   }
   if(row.status==='cancelled')return {ok:true,status:'cancelled',...workflow};
   const {id,preview,reason}=row;
-  return {ok:true,status:'pending_confirmation',confirmationId:id,preview:omitAccountID(preview),reason,requiresAccount:Boolean(row.entry&&(!preview.accountID||['paymentRail','possible','onlyAccount'].includes(row.accountEvidence))),...workflow};
+  const requiresAccount=Boolean(row.entry&&(!preview.accountID||['paymentRail','possible','onlyAccount'].includes(row.accountEvidence)));
+  return {ok:true,status:'pending_confirmation',confirmationId:id,preview:omitAccountID(preview),reason,requiresAccount,
+    ...(requiresAccount&&row.channel==='dingtalk'?{accountChoices:cardChoices(state,row)}:{}),...workflow};
 }
 
 function omitAccountID(preview){
@@ -252,7 +289,8 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
       (log.recurrencePeriod||recurrencePeriod(plan,log.occurredAt))===recurrencePeriod(plan,date));
     if(previous&&!samePayment(previous))fail('这笔分期在同一周期已有流水，请核对原流水的金额和账户。',409);
     if(plan&&!previous&&(!plan.isActive||Number(plan.totalTerms)>0&&Number(plan.paidTerms)>=Number(plan.totalTerms)))fail('这个分期档案已结清或停用，请先到周期收支核对。',409);
-    const recentDuplicate=!previous&&current.logs.some(log=>financeDay(log.occurredAt)===date&&samePayment(log)&&
+    const recentDuplicate=brief.mealCharge?current.logs.some(log=>sameMealCharge(log,brief.mealCardID,account?.id,date,amount)):
+      !previous&&current.logs.some(log=>financeDay(log.occurredAt)===date&&samePayment(log)&&
       (log.kind===kind&&log.entries.length===1&&(matchesPurchaseTitle(log.title,title)||
         brief.verifiedWalletBill&&[log.title,log.statementMemo,log.counterparty].some(label=>utilityExpenseName(label)===title))||brief.installment&&
         ['expense','fixedAssetPurchase','commitmentTrigger'].includes(log.kind)&&installmentKey(log.title)===installmentKey(title)));
@@ -262,7 +300,7 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
     const installmentSourceID=original&&!original.cardInstallmentTerms?original.id:undefined;
     const rule=kind==='expense'&&!plan&&categorySource!=='explicit'?
       matchingClassificationRule(current.importRules,brief.merchant,title):null;
-    const preview={kind,title,amount,category:plan?.category||(rule?String(rule.category).slice(0,24):category),date,
+    const preview={kind,title,amount,...(brief.mealCharge?{mealCharge:true}:brief.mealCardID?{mealSpend:true}:{}),category:plan?.category||(rule?String(rule.category).slice(0,24):category),date,
       categorySource:rule?'rule':categorySource,currency:'CNY',account:account?.name||'',accountID:account?.id||'',parser,
       ...(rule?{classificationRule:String(rule.match).slice(0,32)}:{}),
       ...(model?{model}:{}),...(brief.workflow?{hobby:brief.workflow.hobby}:{}),...(selected.cardRef?{cardRef:selected.cardRef}:{}),...(brief.merchant?{merchant:brief.merchant}:{}),
@@ -272,7 +310,7 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
     let row={id,owner:token.userID,tokenId:token.id,scope:token.scope,senderId:token.senderId,channel:token.channel,conversationId:input.conversationId,
       fingerprint,status:'pending',reason,accountEvidence:selected.reason,createdAt:new Date().toISOString(),messageAt:input.messageAt,model,preview,originalText:input.text,
       installmentSourceID,...(brief.workflow?{workflow:brief.workflow}:{}),
-      entry:{externalId:id,kind,title,amount,category:preview.category,occurredAt,cardInstallmentTerms:terms,purchaseHint:brief.purchaseHint,
+      entry:{externalId:id,kind,title,amount,...(brief.mealCardID?{mealCardID:brief.mealCardID,mealCharge:brief.mealCharge}:{}),category:preview.category,occurredAt,cardInstallmentTerms:terms,purchaseHint:brief.purchaseHint,
         ...(brief.merchant?{memo:brief.merchant}:{}),...(brief.workflow?{hobbyID:brief.workflow.hobbyID,hobbyCostType:brief.hobbyCostType}:{}),...(plan?{commitmentID:plan.id}:{})}};
     let changed=current;
     if(brief.workflow&&action==='capture'&&token.captureMode==='auto')({state:changed,row}=applyWorkflow(changed,row));
@@ -282,7 +320,7 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
       if(existingPlan&&action==='capture'&&token.captureMode==='auto')changed=linkExpensePurchase({...current},prior.id,
         {description:input.text,hint:brief.purchaseHint,merchant:brief.merchant,rule:rule?.link});
     }
-    else if(action==='capture'&&token.captureMode==='auto'&&(model||plan||brief.workflow||brief.verifiedCardPurchase&&selected.reason==='cardSuffix'||
+    else if(action==='capture'&&token.captureMode==='auto'&&(model||plan||brief.workflow||brief.mealCardID||brief.verifiedCardPurchase&&selected.reason==='cardSuffix'||
       brief.verifiedWalletBill&&selected.reason==='walletBalance'||brief.verifiedCreditSubscription&&selected.reason==='creditWallet')&&
       selected.confident&&!recentDuplicate&&reason!=='installmentUnlinked'){
       ({state:changed,row}=record(changed,row,account,token,'auto'));
@@ -320,7 +358,7 @@ function applyDraftEdits(row,edits){
   if(typeof title!=='string'||!title.trim()||title.trim().length>120||/[\p{C}]/u.test(title))fail('请填写名称，最多 120 字');
   if(!['string','number'].includes(typeof amount)||!/^\d+(\.\d{1,2})?$/.test(String(amount))||Number(amount)<=0||Number(amount)>1e9)fail('金额需大于 0，且最多两位小数');
   if(row.entry.cardInstallmentTerms&&!cardInstallmentAmounts(amount,row.entry.cardInstallmentTerms).length)fail('订单总额需足以分摊到每一期。');
-  if(category!==row.preview.category&&(row.entry.commitmentID||!(row.entry.kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES).includes(category)))fail('请选择有效分类');
+  if(category!==row.preview.category&&(row.entry.mealCardID||row.entry.commitmentID||!(row.entry.kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES).includes(category)))fail('请选择有效分类');
   if(typeof date!=='string'||quickDate(date,new Date())!==date)fail('请选择有效的已发生日期');
   const occurredAt=date===row.preview.date?row.entry.occurredAt:date+'T09:00:00+08:00';
   const fields={title:title.trim(),amount:Number(amount),category};
@@ -329,7 +367,7 @@ function applyDraftEdits(row,edits){
     ...(category!==row.preview.category?{categorySource:'explicit',classificationRule:undefined}:{})},entry:{...row.entry,...fields,occurredAt}};
 }
 
-export async function reviewChat(store,{id,accountID,accountName,edits,rememberCard,action,token,user,conversationId}){
+export async function reviewChat(store,{id,accountID,accountName,accountChoice,edits,rememberCard,action,token,user,conversationId}){
   let reply;
   await store.update(current=>{
     const row=events(current).find(item=>item.id===id);
@@ -346,10 +384,11 @@ export async function reviewChat(store,{id,accountID,accountName,edits,rememberC
     if(action==='confirm'&&!row.entry)({state:changed,row:next}=record(changed,row,null,token,token?'chat-confirm':'web-confirm'));
     else if(action==='confirm'||action==='account'){
       if(!row.entry)fail('这笔仅核销次数，无需选择付款账户。');
-      const accounts=current.accounts.filter(account=>eligible(account,row.entry.kind)&&(!row.entry.commitmentID||account.kind!=='creditCard'));
+      const accounts=eligibleChoices(current,row);
       const needsAccount=!row.preview.accountID||['paymentRail','possible','onlyAccount'].includes(row.accountEvidence);
       const chosen=token?'':accountID;
-      const matches=token&&accountName?accountMatches(accounts,accountName):accounts.filter(account=>account.id===(chosen||(needsAccount?'':row.preview.accountID)));
+      const matches=token?.channel==='dingtalk'&&accountChoice?accounts.filter(a=>optionKey(row,a)===accountChoice):
+        token&&accountName?accountMatches(accounts,accountName):accounts.filter(account=>account.id===(chosen||(needsAccount?'':row.preview.accountID)));
       if(matches.length!==1)fail('请明确选择实际使用的人民币账户',422);
       const card=matches[0],ref=row.preview.cardRef;
       if(ref && (!cardFitsReference(card,ref)||card.lastFour && card.lastFour!==ref.suffix))fail('所选账户与消息中的银行卡不一致，请核对卡片资料。');
@@ -376,7 +415,8 @@ export async function reviewChat(store,{id,accountID,accountName,edits,rememberC
           }
         }else if(matches.length>1)fail('找到多笔相同消费，请先在账本核对原流水。',409);
       }
-      if((ref||row.accountEvidence==='manual'||!row.preview.accountID) && !reviewed.installmentSourceID && row.reason!=='duplicate' && current.logs.some(log=>log.kind===reviewed.entry.kind &&
+      if((ref||row.accountEvidence==='manual'||!row.preview.accountID) && !reviewed.installmentSourceID && row.reason!=='duplicate' && current.logs.some(log=>
+        reviewed.entry.mealCharge?sameMealCharge(log,reviewed.entry.mealCardID,card.id,reviewed.preview.date,reviewed.entry.amount):log.kind===reviewed.entry.kind &&
         financeDay(log.occurredAt)===reviewed.preview.date && log.entries.length===1 && log.entries[0].accountID===card.id &&
         Math.abs(Math.abs(logDisplayAmount(current,log))-reviewed.entry.amount)<0.005 && matchesPurchaseTitle(log.title,reviewed.entry.title))){
         const duplicate={...reviewed,reason:'duplicate',preview:{...reviewed.preview,account:card.name,accountID:card.id}};

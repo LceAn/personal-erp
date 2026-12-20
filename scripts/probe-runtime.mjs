@@ -95,10 +95,10 @@ await page.click("#runtime-manage-sessions");
 await page.waitForTimeout(700);
 const jumped = await page.evaluate(() => ({
   tab: document.querySelector("#settings-nav .settings-nav-item.active")?.dataset.settingsTab || "",
-  page: document.querySelector("[data-account-page]:not([hidden])")?.dataset.accountPage || "",
-  rows: document.querySelectorAll("#session-list .session-row").length,
+  page: document.querySelector("[data-settings-panel=account] [data-settings-subpage-panel]:not([hidden])")?.dataset.settingsSubpagePanel || "",
+  rows: document.querySelectorAll("#session-list .ac-row").length,
 }));
-check("「管理登录设备」落到账户与安全 · 安全", jumped.tab === "account" && jumped.page === "security", `${jumped.tab}/${jumped.page}`);
+check("「管理登录设备」落到账号与安全 · 登录设备", jumped.tab === "account" && jumped.page === "devices", `${jumped.tab}/${jumped.page}`);
 check("该处仍保留完整的会话列表", jumped.rows >= 1, `${jumped.rows} 行`);
 
 // ── 6. 窄屏：导航不被压扁、无横向溢出 ────────────────────────

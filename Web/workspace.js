@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261212.1';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261220.6';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
@@ -11,8 +11,9 @@ export const WORKSPACE_VIEWS = {
   budget: { title: "月度预算", group: "收支与复盘", description: "制定储蓄与支出计划，对照实际记录跟进执行。", navigation: "planning" },
   "budget-annual": { title: "年度预算", group: "收支与复盘", description: "年度储蓄目标与收支节奏，按年对照月度执行。", navigation: "planning" },
   assets: { title: "账户明细", group: "账户与保障", description: "逐户核对余额、流水和折算汇率。" },
-  payments: {title:'支付方式',group:'账户与保障',description:'信用卡、储蓄卡和虚拟账户统一管理。',navigation:'payments'},
+  payments: {title:'支付方式',group:'账户与保障',description:'管理银行卡、虚拟账户与饭卡。',navigation:'payments'},
   'payment-debit': {title:'储蓄卡',group:'账户与保障',description:'管理银行账户与存款，核对每笔收付。',navigation:'payments'},
+  'payment-meal': {title:'饭卡',group:'账户与保障',description:'查看可用餐费、可退押金和每次用餐。',navigation:'payments'},
   'payment-virtual': {title:'虚拟账户',group:'账户与保障',description:'管理支付宝、微信等支付账户余额。',navigation:'payments'},
   cards: { title: "信用卡总览", group: "账户与保障", description: "额度、待还账单和到期提醒，集中查看。", navigation: "payments", subnavigation: "cards" },
   "cards-manage": { title: "卡片管理", group: "账户与保障", description: "维护卡片资料、共享额度与账单还款日。", navigation: "payments", subnavigation: "cards" },
@@ -38,8 +39,8 @@ export const WORKSPACE_VIEWS = {
   review: { title: "回顾", group: "收支与复盘", description: "按周、月、年回看收支、生活成果与自己的记录。" },
   network: { title: "网络拓扑", group: "资产与设备", description: "查看各区域的设备拓扑、设备清单与跨区域连接。" },
   notifications: { title: "待办与提醒", group: "日常财务", description: "查看本周、本月的还款、续费和到期事项，管理提醒计划。", navigation:"home" },
-  progress: { title: "时间与进度", group: "日常财务", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  character: { title: "角色档案", group: "日常财务", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
-  achievements: { title: "成就系统", group: "日常财务", description: "从账本和生活档案获得勋章，查看各系列的解锁条件与进度。", navigation: "home" },
+  progress: { title: "时间与进度", group: "个人空间", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  character: { title: "角色档案", group: "个人空间", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
+  achievements: { title: "成就系统", group: "个人空间", description: "从账本和生活档案获得勋章，查看各系列的解锁条件与进度。", navigation: "home" },
   settings: { title: "设置", group: "工作台", description: "管理账户、外观、提醒和数据备份。" },
   activity: { title: "日志中心", group: "设置与帮助", description: "核对机器人交互、AI 记账、模型调用、通知发送和安全事件。" },
   about: { title: "关于与指南", group: "工作台", description: "平台的设计理念、功能地图与上手节奏。" },
@@ -50,7 +51,7 @@ export const WORKSPACE_GROUPS = {
   home: [["calendar","全景日历"],["dashboard","财务总览"],["notifications","待办与提醒"],["assistant","工作台助手"],["progress","时间与进度"],["character","角色档案"],["achievements","成就系统"]],
   income: [["income", "年度总览"], ["income-monthly", "月度明细"]],
   planning: [["insights", "收支分析"], ["budget", "月度预算"], ["budget-annual", "年度预算"]],
-  payments:[["payments","支付总览"],["cards","信用卡"],["payment-debit","储蓄卡"],["payment-virtual","虚拟账户"]],
+  payments:[["payments","支付总览"],["cards","信用卡"],["payment-debit","储蓄卡"],["payment-virtual","虚拟账户"],["payment-meal","饭卡"]],
   cards: [["cards", "卡片总览"], ["cards-manage", "卡片管理"], ["cards-billing", "账单与还款"], ["cards-strategy", "用卡与权益"]],
 };
 
@@ -75,15 +76,18 @@ const actions={
   pets:lifeAction('新增宠物','pet'),
   donations:lifeAction('新增捐赠','donation'),
   hobbies:{label:'新增兴趣',attribute:'data-create-record',value:'hobby'},
+  payments:{label:'新增支付方式',compact:'新增',attribute:'data-add-payment',value:''},
   cards:cardAction,'cards-manage':cardAction,
   'cards-billing':{label:'记还款',attribute:'data-quick-kind',value:'creditRepayment'},
   'payment-debit':{label:'新增储蓄卡',compact:'储蓄卡',attribute:'data-new-payment',value:'debit'},
+  'payment-meal':{label:'新增饭卡',compact:'饭卡',attribute:'data-meal-action',value:'add'},
   'payment-virtual':{label:'新增虚拟账户',compact:'虚拟账户',attribute:'data-new-payment',value:'virtual'},
   income:{label:'记收入',attribute:'data-quick-kind',value:'income'},
   'income-monthly':{label:'录入工资单',compact:'工资单',attribute:'data-open-payslip',value:''},
   'budget-annual':{label:'编辑预算',attribute:'data-annual-edit',value:''},
 };
 const assetActions={
+  commitments:{label:'新增计划',attribute:'data-new-recurring',value:'auto'},
   accounts:{label:'新增账户',attribute:'data-create-record',value:'account'},
   benefits:{label:'新增权益',attribute:'data-create-record',value:'benefit'},
   possessions:{label:'添加物品',attribute:'data-open-possession-add',value:''},
@@ -99,6 +103,7 @@ export const ACCOUNT_KINDS = ['cash','restrictedAsset','debt','liability','credi
 export const ASSET_TABS = ["accounts", "benefits", "possessions", "commitments", "security"];
 export const SETTINGS_SECTIONS = ["account","appearance","views","notifications","data","integrations"];
 export const SETTINGS_SUBSECTIONS = {
+  account:["profile","security","devices"],
   views:VIEW_SETTING_IDS,
   appearance:["theme","device","navigation","shortcuts"],
   notifications:["browser","rhythm","channels","templates"],
@@ -119,14 +124,15 @@ const ASSET_PAGES={
   commitments:['周期收支','统一管理每周与每月的固定收入、支出和分期。'],
   security:['社保公积金','查看本月应入账、本年累计与历年累计。'],
 };
-export const SETTINGS_LABELS={views:'视图偏好',account:'账户与安全',appearance:'显示与操作',notifications:'提醒与通知',data:'数据与备份',integrations:'连接与自动化'};
+export const SETTINGS_LABELS={views:'视图偏好',account:'账号与安全',appearance:'显示与操作',notifications:'提醒与通知',data:'数据与备份',integrations:'连接与自动化'};
 const SETTINGS_PAGES={
   notifications:{templates:['推送模板','按提醒类型编辑消息，预览钉钉和纯文本效果。']},
   integrations:{
-    access:['账单导入','查看已导入的账期，预览并导入支付账单。'],
+    access:['数据导入','导入账单、补录历史收支和设置自动入账。'],
     rules:['规则整理','查看系统规则，管理账单导入和助手共用的分类规则。'],
     bots:['机器人','配置聊天渠道与机器人的记账权限。'],
     models:['AI 模型','为工作台助手和机器人配置本地或云端模型。'],
+    apple:['账号与日历','连接 Apple、Google、iCloud 云盘和日历，管理 iPhone 健康、提醒事项与备忘录。'],
     tokens:['快捷指令','设置 iPhone 快捷指令的账本访问权限。'],
     api:['API 与 MCP','查看接口、授权应用并管理 MCP 令牌。'],
   },
@@ -207,8 +213,12 @@ export function workspaceRoute(hash = "", defaults = {}) {
   }
   if (["calendar", "dashboard", "logs", "income-monthly", "budget", "assets", "insights"].includes(view) && validMonth(input.get("month"))) context.month = input.get("month");
   if(view==='logs'){
+    for(const field of ['account','plan']) {
+      const id=input.get(field);
+      if(id&&id.length<=160&&!/[\p{C}]/u.test(id))context[field]=id;
+    }
     const source=input.get('source');
-    if(['wechat','alipay'].includes(source))context.source=source;
+    if(['wechat','alipay','table'].includes(source))context.source=source;
     const from=input.get('from'),to=input.get('to');
     if(validDay(from)&&validDay(to)&&from<=to){
       delete context.month;

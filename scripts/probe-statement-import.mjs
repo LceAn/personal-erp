@@ -62,18 +62,8 @@ async function fresh(hash) {
   await page.waitForTimeout(600);
 }
 
-await fresh("dashboard");
-
-// 入口在设置 · 数据与备份
-// [data-view="settings"] 在侧边栏头像、齿轮、顶栏都有，用齿轮上的标记精确定位。
-await page.evaluate(() => { document.querySelector("[data-sidebar-system]")?.click(); });
-await page.waitForTimeout(300);
-// 顶栏的同步状态徽章也带 data-settings-tab="data"，必须收窄到设置页的分区导航。
-await page.click('#settings-nav [data-settings-tab="data"]');
-await page.waitForTimeout(400);
-// 「数据与备份 → 账单导入」是给「找不到导入入口」补的常驻位置。
-await page.click('[data-settings-subpage="statement"]');
-await page.waitForTimeout(400);
+await fresh("settings?tab=integrations&section=access");
+check("设置页有云盘收件入口", await page.locator('[data-cloud=access] .cx-source').count()===2);
 check("设置页有导入账单入口", await page.evaluate(() => Boolean(document.querySelector("[data-import-statement]"))));
 
 // 入口只负责打开弹窗；文件由投放区选（点它触发选择器、或直接把文件拖进来）。
@@ -83,13 +73,13 @@ await page.waitForTimeout(600);
 const shell = await page.evaluate(() => ({
   open: Boolean(document.querySelector("#statement-dialog")?.open),
   drop: Boolean(document.querySelector("#statement-drop")),
-  help: Boolean(document.querySelector(".statement-help")),
-  helpSteps: document.querySelectorAll(".statement-help li").length,
+  help: Boolean(document.querySelector("#statement-guides")),
+  helpSteps: document.querySelectorAll("#statement-guides .statement-guide").length,
   inputInside: Boolean(document.querySelector("#statement-drop")?.nextElementSibling?.matches("#import-statement-file")),
 }));
 check("导入弹窗有拖拽投放区", shell.open && shell.drop === true);
 check("文件输入与投放区绑定在一起", shell.inputInside === true);
-check("弹窗内给出各平台导出步骤", shell.help === true && shell.helpSteps >= 2, `${shell.helpSteps} 步`);
+check("导入页给出各平台导出步骤", shell.help === true && shell.helpSteps >= 2, `${shell.helpSteps} 步`);
 
 // 投放区必须真的能唤起文件选择器（用户点「导入账单」后看到的就是它）。
 const [chooser] = await Promise.all([
@@ -114,6 +104,10 @@ check("识别为微信账单且含 2 行（转账行被跳过）", /微信支付
 check("预览列出明细行", preview.rows === 2, `${preview.rows} 行`);
 check("提供目标账户下拉", preview.accounts > 0, `${preview.accounts} 个账户`);
 
+await page.selectOption("#statement-account",{index:1});
+await page.click("#statement-confirm");
+await page.locator("#im-review").waitFor();
+check("核对前不写入", (await importedCount())===0);
 await page.click("#statement-confirm");
 await page.waitForTimeout(900);
 const afterImport = await importedCount();
@@ -126,10 +120,7 @@ check("导入结果持续可见", /2 笔入账/.test(await page.textContent("#st
 await page.setInputFiles("#import-statement-file", []);
 await page.setInputFiles("#import-statement-file", csvPath);
 await page.waitForTimeout(700);
-if (await page.evaluate(() => Boolean(document.querySelector("#statement-dialog")?.open))) {
-  await page.click("#statement-confirm");
-  await page.waitForTimeout(900);
-}
+check("重复项不可再次提交",await page.locator('#statement-confirm').isDisabled());
 await page.click("#close-statement-dialog");
 await page.evaluate(() => { document.querySelector('[data-view="dashboard"]')?.click(); });
 await page.waitForTimeout(400);

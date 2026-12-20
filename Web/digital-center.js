@@ -1,14 +1,14 @@
-import { softwareReceipts } from './software-receipts.js?v=20261212.1';
-import { digitalSnapshot } from './digital-model.js?v=20261212.1';
-import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261212.1';
-import { formatMoney } from './model.js?v=20261212.1';
-import { purchasePanel } from './purchase-views.js?v=20261212.1';
-import { uiIcon } from './icons.js?v=20261212.1';
-import { esc } from './life.js?v=20261212.1';
-import { phoneFee } from './phones.js?v=20261212.1';
-import { phonePlanRows, phoneIsUsable, phoneMonthly } from './phone-plans.js?v=20261212.1';
-import { workspaceHash } from './workspace.js?v=20261212.1';
-import { financeDay } from './recurrence.js?v=20261212.1';
+import { softwareReceipts } from './software-receipts.js?v=20261220.6';
+import { digitalSnapshot } from './digital-model.js?v=20261220.6';
+import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261220.6';
+import { formatMoney } from './model.js?v=20261220.6';
+import { purchasePanel } from './purchase-views.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261220.6';
+import { esc } from './life.js?v=20261220.6';
+import { phoneFee } from './phones.js?v=20261220.6';
+import { phonePlanRows, phoneIsUsable, phoneMonthly } from './phone-plans.js?v=20261220.6';
+import { workspaceHash } from './workspace.js?v=20261220.6';
+import { financeDay } from './recurrence.js?v=20261220.6';
 
 const tabs = [
   ['all','资产概览','grid'], ['subscriptions','订阅会员','ticket'],

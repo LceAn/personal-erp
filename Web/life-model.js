@@ -1,9 +1,10 @@
-import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261212.1';
-import {normalizeTripContext} from './attention-rules.js?v=20261212.1';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261212.1';
-import {normalizeTravelStops} from './travel-route.js?v=20261212.1';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261212.1';
+import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261220.6';
+import {normalizeTripContext} from './attention-rules.js?v=20261220.6';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261220.6';
+import {normalizeTravelStops} from './travel-route.js?v=20261220.6';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261220.6';
 // Additive personal-life records. These mutations never create financial entries.
+import {loanTerms,loanPlan} from './loan-plan.js?v=20261220.6';
 export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };
 // 电影以「看过」为主：想看的进候选，看完的留评分与观后感。
@@ -173,7 +174,10 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     const rate=number('rate',36),termMonths=Math.floor(number('termMonths',600)),monthlyPayment=number('monthlyPayment');
     if(termMonths<=0)fail('贷款期限（月）必须大于 0');
     if(next.loans.some(r=>r.id!==id&&r.accountID===accountID))fail('该负债账户已关联其他贷款档案');
-    save({id,title:title(),loanType,accountID,principal,rate,termMonths,monthlyPayment,startDate:day('startDate'),notes:text('notes',6000)});
+    const loan={id,title:title(),loanType,accountID,principal,rate,termMonths,monthlyPayment,startDate:day('startDate'),notes:text('notes',6000)};
+    Object.assign(loan,loanTerms(input,current,loan,fail));
+    if(loan.pricing!=='fixed'&&!loanPlan(loan))fail('银行余额与期限或利率不匹配，请核对首期日期或直接填写初始年利率');
+    save(loan);
   } else if(type==='phone') {
     const phoneNumber=text('number',40);
     if(!phoneNumber)fail('请填写手机号');

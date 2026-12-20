@@ -1,4 +1,4 @@
-import { uiIcon } from './icons.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261220.6';
 
 const flows=[
   ['server','账本存储','登录后，账本由你访问的服务实例保存。JSON 文件或 MySQL 取决于部署设置，同一服务上的同一账户可在多设备访问。','数据与备份','#settings?tab=data'],

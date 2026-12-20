@@ -153,3 +153,14 @@ test('backpack displays only owned items, combines category, status and search, 
   assert.match(html({}),/data-character-scene="model"/);
   assert.match(html({}),/class="ch-object-art"/);
 });
+
+test('全景日历显示设置继承旧天气与健康偏好，恢复默认值后重新显示',async()=>{
+ const {viewSettingsHTML,readViewSettings,viewSetting,VIEW_SETTING_GROUPS,resetViewSettings}=await import('../Web/view-settings.js');
+ const prefs={viewSettings:readViewSettings({showWeather:false,showVitals:false,viewSettings:{calendar:{showChinaHolidays:true}}})};
+ for(const key of ['showWeather','showVitals'])assert.equal(viewSetting(prefs,'calendar',key),false);
+ assert.equal(viewSetting(prefs,'calendar','showChinaHolidays'),true);
+ assert.match(viewSettingsHTML(prefs),/data-vitals-open/);
+ resetViewSettings(prefs,VIEW_SETTING_GROUPS.find(row=>row.id==='calendar'));
+ for(const key of ['showWeather','showVitals'])assert.equal(viewSetting(prefs,'calendar',key),true);
+ assert.equal(viewSetting(prefs,'calendar','showChinaHolidays'),false);
+});

@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {splitPlaces,resolvePlace,travelCoverage,provinceStatusOf,tripPlaceNames,GEO_PROVINCES,GEO_CITIES,travelPoints} from '../Web/geo-places.js';
-import {seededState,applyRecord} from '../Web/model.js';
-import {lifeFormHTML,travelMapDestinationsHTML,tripDetailHTML,tripsHTML,visibleTrips} from '../Web/life.js';
-import {groupTravelStops,normalizeTravelStops,travelRoute} from '../Web/travel-route.js';
+import {seededState,applyRecord,applyLog} from '../Web/model.js';
+import {lifeFormHTML,travelMapDestinationsHTML,tripDetailHTML,tripSpending,tripsHTML,visibleTrips} from '../Web/life.js';
+import {groupTravelStops,normalizeTravelStops,travelRoute,travelBadgeOffsets} from '../Web/travel-route.js';
 import {workspaceRoute} from '../Web/workspace.js';
 import {travelArrowPositions} from '../Web/travel-arrows.js';
 
@@ -188,4 +188,52 @@ test('route arrows face both directions on a return leg and stay in the visible 
   assert.ok(arrows.every(arrow=>arrow.x>30&&arrow.x<250&&arrow.y===60));
   const clipped=travelArrowPositions([[[-500,90],[700,90]]],point=>point,200,150);
   assert.ok(clipped.length>0&&clipped.every(arrow=>arrow.x>=10&&arrow.x<=190));
+});
+
+test('a country-only plan is available in world view and stays out of visited counts',()=>{
+  const state={trips:[trip({destination:'马来西亚',status:'planned'})],logs:[]};
+  const {points,coverage}=travelPoints(state);
+  assert.equal(points.length,1);
+  assert.equal(points[0].province,'马来西亚');
+  assert.equal(points[0].visited,false);
+  assert.equal(points[0].abroad,true);
+  assert.equal(coverage.countries.size,0);
+  assert.match(tripsHTML(state),/data-map-world/);
+  assert.match(travelMapDestinationsHTML(state,coverage),/data-map-region="马来西亚"/);
+  assert.doesNotMatch(tripsHTML({trips:[trip({destination:'杭州'})]}),/data-map-world/);
+});
+
+test('badge separation affects screen positions only and stops when zoomed in',()=>{
+  const pixels=[[48,70],[63,76],[196,150]];
+  const deltas=travelBadgeOffsets(pixels,[23,23,30]);
+  const shifted=pixels.map((p,i)=>p.map((n,j)=>n+deltas[i][j]));
+  assert.ok(Math.hypot(shifted[1][0]-shifted[0][0],shifted[1][1]-shifted[0][1])>=25);
+  assert.deepEqual(deltas[2],[0,0]);
+  assert.deepEqual(pixels[0],[48,70]);
+  assert.deepEqual(travelBadgeOffsets([[90,20],[180,45]],[32,23]),[[0,0],[0,0]]);
+});
+
+test('the trip card and day groups include cross-day refunds and exclude unrelated spending',()=>{
+  const t=trip({title:'上海 <出行>',destination:'上海',departureLocation:'南京南站',itinerary:'逛展\n<散步>'});
+  let state={...seededState(),accounts:[{id:'cash',name:'现金',kind:'cash',openingBalance:500}],trips:[t],logs:[]};
+  const when=day=>'2026-11-'+day+'T12:00:00+08:00';
+  const spend={kind:'expense',title:'高铁',accountID:'cash',amount:80,occurredAt:when(21)};
+  state=applyLog(state,{...spend,id:'ride',tripID:t.id});
+  state=applyLog(state,{...spend,id:'meal',amount:20,tripID:t.id,title:'<晚餐>'});
+  state=applyLog(state,{...spend,id:'other'});
+  state=applyLog(state,{id:'partial',kind:'purchaseRefund',refundOfID:'ride',amount:10,occurredAt:when(22)});
+  assert.equal(tripSpending(state,t.id).expense,90);
+  assert.equal(visibleTrips(state,'all','南京南站').length,1);
+  assert.equal(visibleTrips(state,'all','逛展').length,1);
+  const info=tripDetailHTML(state,t,'info');
+  assert.match(info,/南京南站 出发/);
+  assert.match(info,/&lt;散步&gt;/);
+  const html=tripsHTML(state,'all','',{tripID:t.id});
+  assert.match(html,/data-trip-costs[^>]*>.*开销 .*90.00/);
+  assert.doesNotMatch(html,/<出行>/);
+  const expenses=tripDetailHTML(state,t,'expenses');
+  assert.equal(expenses.match(/class="trip-day-group"/g).length,2);
+  assert.match(expenses,/2026-11-22.*净退款 .*10.00.*2026-11-21.*小计 .*100.00/s);
+  assert.match(expenses,/&lt;晚餐&gt;/);
+  assert.doesNotMatch(expenses,/data-log-id="other"|data-trip-unlink="partial"/);
 });

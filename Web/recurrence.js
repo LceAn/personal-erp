@@ -23,7 +23,7 @@ export function recurrenceDates(row,from,to){
    if(day>=from&&day<=to)dates.push(day);const d=new Date(Date.UTC(y,m,1));month=d.toISOString().slice(0,7);
   }
  }
- return dates;
+ return row.skippedPeriods?.length ? dates.filter(day=>!row.skippedPeriods.includes(recurrencePeriod(row,day))) : dates;
 }
 export function recurrenceRecord(state,row,day,{through}={}){
  const period=recurrencePeriod(row,day);
@@ -36,18 +36,25 @@ export function recurrenceRecord(state,row,day,{through}={}){
 export const recurrenceRecorded=(state,row,day)=>Boolean(recurrenceRecord(state,row,day));
 export function pendingOccurrences(state,row,from,to){const remaining=row.totalTerms>0?Math.max(0,Number(row.totalTerms)-Number(row.paidTerms||0)):Infinity;return recurrenceDates(row,from,to).filter(day=>!recurrenceRecorded(state,row,day)).slice(0,remaining);}
 export function recurrenceLabel(row){return recurrenceFrequency(row)==='weekly'?`每周${['','一','二','三','四','五','六','日'][Number(row.weekday)||1]}`:`每月 ${Number(row.dueDay)||1} 日`;}
+// Use one period boundary for the quick-entry sheet, plan cards and skip/restore.
+export function periodOccurrence(row, day) {
+  const weekly = recurrenceFrequency(row) === 'weekly';
+  const period = recurrencePeriod(row, day);
+  const from = period.split(':')[1] + (weekly ? '' : '-01');
+  const [year, month] = day.split('-').map(Number);
+  const to = weekly ? addFinanceDays(from,6) : new Date(Date.UTC(year,month,0)).toISOString().slice(0,10);
+  const [due] = recurrenceDates({...row,skippedPeriods:[]},from,to);
+  return {period,due,skipped:row.skippedPeriods?.includes(period) || false};
+}
 export function upcomingPeriodEntries(state,day){
   if(!day)return [];
   const result=[];
   for(const row of state.commitments||[]){
     if(row.isActive===false||row.startDate&&day<financeDay(row.startDate)||row.endDate&&day>financeDay(row.endDate))continue;
     if(row.deferredUntil&&day<(row.deferredUntil.length===7?row.deferredUntil+'-01':row.deferredUntil))continue;
-    const weekly=recurrenceFrequency(row)==='weekly';
-    const from=recurrencePeriod(row,day).split(':')[1]+(weekly?'':'-01');
-    const [year,month]=day.split('-').map(Number);
-    const to=weekly?addFinanceDays(from,6):day.slice(0,7)+'-'+String(new Date(Date.UTC(year,month,0)).getUTCDate());
-    const [due]=pendingOccurrences(state,row,from,to);
-    if(due)result.push({row,due});
+    if(row.totalTerms>0&&row.paidTerms>=row.totalTerms)continue;
+    const {due,skipped}=periodOccurrence(row,day);
+    if(due&&!skipped&&!recurrenceRecorded(state,row,day))result.push({row,due});
   }
   return result.sort((a,b)=>a.due.localeCompare(b.due)||a.row.name.localeCompare(b.row.name,'zh-CN'));
 }

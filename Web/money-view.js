@@ -1,6 +1,6 @@
 // The dashboard and the account directory consume the same dated asset snapshot.
-import {formatMoney,rateFor,roundMoney} from './model.js?v=20261212.1';
-import {workspaceHash} from './workspace.js?v=20261212.1';
+import {creditPoolKey,formatMoney,rateFor,roundMoney} from './model.js?v=20261220.6';
+import {workspaceHash} from './workspace.js?v=20261220.6';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function cashPosition(state,report){
@@ -11,7 +11,7 @@ export function cashPosition(state,report){
   const pools=new Map();
   for(const {item,cny} of report.accounts){
     if(item.kind!=='creditCard')continue;
-    const key=item.sharedLimitGroup||'card-'+item.id;
+    const key=creditPoolKey(state,item);
     const pool=pools.get(key)||{limit:0,used:0};
     pool.limit=Math.max(pool.limit,Number(item.creditLimit||0)*rateFor(state,item.currency));
     pool.used+=Math.max(0,cny);

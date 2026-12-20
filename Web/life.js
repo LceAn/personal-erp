@@ -1,17 +1,18 @@
-import {LIFE_FIELDS} from './life-fields.js?v=20261212.1';
+import {loanCardHTML} from './loan-view.js?v=20261220.6';
+import {travelArt} from './travel-art.js?v=20261220.6';
+import {LIFE_FIELDS} from './life-fields.js?v=20261220.6';
 export {LIFE_FIELDS};
-import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261212.1';
-import { recurrenceLabel } from './recurrence.js?v=20261212.1';
-import { investmentSnapshot } from "./investment-view.js?v=20261212.1";
-import { nativeAmount } from "./record-options.js?v=20261212.1";
-import {tripAdviceHTML} from './attention.js?v=20261212.1';
-import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, possessionSavingsSnapshot, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261212.1';
-import { calendarDate } from './calendar.js?v=20261212.1';
-import {BOOK_STATES, MOVIE_STATES, MOVIE_KINDS, MOVIE_FORMATS, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, DOCUMENT_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, medicationSnapshot, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261212.1';
-import { uiIcon } from './icons.js?v=20261212.1';
-import { travelCoverage } from './geo-places.js?v=20261212.1';
-import { formatTravelStops, travelRoute } from './travel-route.js?v=20261212.1';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261212.1';
+import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261220.6';
+import { investmentSnapshot } from "./investment-view.js?v=20261220.6";
+import { nativeAmount } from "./record-options.js?v=20261220.6";
+import {tripAdviceHTML} from './attention.js?v=20261220.6';
+import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, possessionSavingsSnapshot, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261220.6';
+import { calendarDate } from './calendar.js?v=20261220.6';
+import {BOOK_STATES, MOVIE_STATES, MOVIE_KINDS, MOVIE_FORMATS, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, DOCUMENT_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, medicationSnapshot, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261220.6';
+import { travelCoverage } from './geo-places.js?v=20261220.6';
+import { formatTravelStops, travelRoute } from './travel-route.js?v=20261220.6';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261220.6';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={book:'书籍',movie:'电影',trip:'旅行',vision:'愿景'};
 const states={book:BOOK_STATES,movie:MOVIE_STATES,trip:TRIP_STATES,vision:VISION_STATES};
@@ -66,7 +67,11 @@ export function lifeFormHTML(type,item={},state={}) {
    :`<input ${attrs} type="${['money','rating','number'].includes(kind)?'number':kind}" value="${esc(value)}" ${key==='title'?(type==='phone'?'maxlength="200"':'required maxlength="200"'):''} ${['money','rating','number'].includes(kind)?`min="0" max="${kind==='rating'?5:kind==='money'?1e9:key==='year'?9999:key==='mileageKm'?1e7:100000}" step="${kind==='number'?(key==='year'||key.endsWith('Km')||key.endsWith('Months')?1:.01):kind==='rating'?.5:.01}"`:''} ${kind==='date'?'min="1900-01-01"':''} ${kind==='text'?'maxlength="200"':''} />`;
   return `<label class="${kind==='textarea'||kind==='routeStops'||type==='trip'&&['title','places','travelConditionsConfirmed'].includes(key)||['vehicle','vehicleCost','networkDevice','networkSite'].includes(type)&&key==='title'?'span-two':''}">${label}${field}</label>`;
  };
- const sections={trip:[
+ const sections={loan:[
+  ['wallet','贷款合同',['title','accountID','loanType','location','principal','termMonths','startDate','firstDue']],
+  ['calendar','等额本息测算',['pricing','resetDay','rate','monthlyPayment']],
+  ['file','余额核对',['checkpointDate','checkpointBalance','notes']],
+ ],trip:[
   ['calendar','基本信息',['title','destination','status','startDate','endDate','places','budget','routeStops']],
   ['travel','出行与权益',['travelMode','travelers','departureLocation','departureTime','travelConditionsConfirmed']],
   ['file','安排与笔记',['itinerary','notes']],
@@ -92,6 +97,12 @@ export function lifeFormHTML(type,item={},state={}) {
  ]}[type];
  if(!sections)return LIFE_FIELDS[type].map(renderField).join('');
  const fields=Object.fromEntries(LIFE_FIELDS[type].map(field=>[field[0],renderField(field)]));
+ if(type==='loan'){
+   fields.rate=fields.rate.replace('type="number"', 'type="number" placeholder="浮动利率可留空反推"');
+   fields.firstDue+='<small class="span-two">首期留空时按放款满一个月计算。首次扣款日决定此后每月的还款日。</small>';
+   fields.monthlyPayment+='<small class="span-two">首套方案按全国下限，假设符合两次批量调息。初始利率留空或填 0 时，按银行余额反推，需填写下方两项。固定利率需填写合同利率才能测算。</small>';
+   fields.checkpointBalance+='<small class="span-two">请填写当期还款后的银行余额。这里只校准测算，不改负债账户和还款流水。</small>';
+ }
  if(type==='phone')fields.planID+='<p class="ph-shared-billing" aria-live="polite" hidden></p>';
  if(type==='networkDevice'){
    const available=siteNames.length>1 || crossArea;
@@ -206,24 +217,51 @@ function tripLedger(state,id){
  return state.logs.filter(r=>originals.has(r.id)||(r.kind==='purchaseRefund'&&originals.has(r.refundOfID)));
 }
 export function tripSpending(state,id){return summarizeLogs(state,tripLedger(state,id));}
+function tripExpenseDays(state,logs){
+ const days=new Map();
+ for(const log of [...logs].sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt))){
+  const day=calendarDate(log.occurredAt);
+  if(!days.has(day))days.set(day,[]);
+  days.get(day).push(log);
+ }
+ return [...days].map(([day,rows])=>{
+  const total=summarizeLogs(state,rows).expense;
+  return `<section class="trip-day-group">
+   <h4><time>${esc(day)}</time><span>${rows.length} 笔</span><b>${total<0?'净退款':'小计'} ${formatMoney(Math.abs(total))}</b></h4>
+   ${rows.map(log=>`<div class="travel-detail-log">
+    <button class="link-button" data-log-id="${esc(log.id)}">
+     <span><strong>${esc(log.title)}</strong>${log.category?`<small>${esc(log.category)}</small>`:''}</span>
+     <b class="${log.kind==='purchaseRefund'?'is-refund':''}">${log.kind==='purchaseRefund'?'已退 ':''}${formatMoney(Math.abs(logDisplayAmount(state,log)))}</b>${uiIcon('chevron')}
+    </button>
+    ${log.kind==='expense'?`<button class="link-button" data-trip-unlink="${esc(log.id)}" aria-label="取消关联 ${esc(log.title)}">取消关联</button>`:''}
+   </div>`).join('')}
+  </section>`;
+ }).join('');
+}
 export function tripDetailHTML(state,trip,panel){
  const id=esc(trip.id);
- if(panel==='info')return `<section class="travel-detail-facts" aria-label="基本资料">
+ if(panel==='info'){
+ const departure=[trip.departureLocation,trip.departureTime].filter(Boolean).join(' ');
+ const plan=String(trip.itinerary||'').split(/\r?\n/).map(text=>text.trim()).filter(Boolean);
+ return `<section class="travel-detail-facts" aria-label="基本资料">
   <div><small>目的地</small><strong>${esc(trip.destination||'待补充')}</strong></div>
   <div><small>旅行日期</small><strong>${esc(tripDateLabel(trip))}</strong></div>
   <div><small>状态</small><strong>${esc(TRIP_STATES[trip.status]||'待补充')}</strong></div></section>
-  ${trip.itinerary?`<section class="travel-detail-note"><h3>行程安排</h3><p>${esc(trip.itinerary)}</p></section>`:''}
+  <div class="trip-journey-meta">${[departure&&departure+' 出发',tripTransport[trip.travelMode],trip.travelers&&trip.travelers+' 人出行'].filter(Boolean).map(label=>`<span>${esc(label)}</span>`).join('')}</div>
+  ${plan.length?`<section class="travel-detail-note"><h3>行程安排</h3><ol class="trip-day-plan">${plan.map(text=>`<li>${esc(text)}</li>`).join('')}</ol></section>`:''}
   ${trip.notes?`<section class="travel-detail-note"><h3>准备事项与游记</h3><p>${esc(trip.notes)}</p></section>`:''}
   ${tripAdviceHTML(state,trip)}
   <div class="travel-detail-actions"><button class="primary-button" data-life-edit="trip" data-life-id="${id}">编辑行程资料</button><button class="link-button" data-life-archive="trip" data-life-id="${id}">${trip.status==='archived'?'恢复行程':'归档行程'}</button></div>`;
+ }
  const logs=tripLedger(state,trip.id);
  const spent=summarizeLogs(state,logs);
  const remaining=trip.budget-spent.expense;
  return `<section class="travel-expense-summary" aria-label="开销汇总">
   <div class="travel-detail-facts"><div><small>已记账开销</small><strong>${formatMoney(spent.expense)}</strong></div><div><small>计划预算</small><strong>${trip.budget?formatMoney(trip.budget):'未设置'}</strong></div><div><small>${trip.budget&&remaining<0?'超出预算':'预算剩余'}</small><strong>${trip.budget?formatMoney(Math.abs(remaining)):'—'}</strong></div></div>
   ${trip.budget?`<div class="life-progress ${remaining<0?'is-over':''}"><i style="width:${Math.max(0,Math.min(100,spent.expense/trip.budget*100))}%"></i></div>`:''}</section>
-  <div class="travel-detail-actions"><button class="primary-button" data-trip-expense="${id}">记旅行开销</button><button class="secondary-button" data-trip-link="${id}">关联已有支出</button></div>
-  <section class="travel-detail-loglist"><h3>关联流水 <small>${spent.logCount} 笔</small></h3>${logs.length?logs.map(log=>`<div class="travel-detail-log"><button class="link-button" data-log-id="${esc(log.id)}"><span><strong>${esc(log.title)}</strong><small>${esc(calendarDate(log.occurredAt))}</small></span><b>${log.kind==='purchaseRefund'?'已退 ':''}${formatMoney(Math.abs(logDisplayAmount(state,log)))}</b>${uiIcon('chevron')}</button>${log.kind==='expense'?`<button class="link-button" data-trip-unlink="${esc(log.id)}" aria-label="取消关联 ${esc(log.title)}">取消关联</button>`:''}</div>`).join(''):'<p class="life-meta">这趟行程还没有关联的支出。</p>'}</section>`;
+  <section class="travel-detail-loglist"><h3>关联流水 <small>${spent.logCount} 笔${spent.refunded?' · 已扣除退款 '+formatMoney(spent.refunded):''}</small></h3>
+  ${logs.length?tripExpenseDays(state,logs):'<p class="life-meta">这趟行程还没有关联的支出。</p>'}</section>
+  <div class="travel-detail-actions"><button class="primary-button" data-trip-expense="${id}">记旅行开销</button><button class="secondary-button" data-trip-link="${id}">关联已有支出</button></div>`;
 }
 // 按出发年份分组：旅行天然是时间轴，混在一起看不出节奏。
 function tripYearGroups(rows){
@@ -242,53 +280,80 @@ function tripDateLabel(trip){
 export function visibleTrips(state,filter='all',query=''){
  const term=query.trim().toLowerCase();
  return (state.trips||[]).filter(trip=>(filter==='all'?trip.status!=='archived':trip.status===filter)&&
-   (match(trip,query)||[trip.places,...(trip.routeStops||[]).map(stop=>stop.name)].some(name=>String(name||'').toLowerCase().includes(term))));
+   (match(trip,term)||[trip.places,trip.departureLocation,trip.itinerary,...(trip.routeStops||[]).map(stop=>stop.name)].some(name=>String(name||'').toLowerCase().includes(term))));
 }
 
 function tripPickerHTML(trips,selectedId){
  const options=trips.map(trip=>`<option value="${esc(trip.id)}" ${trip.id===selectedId?'selected':''}>${esc(trip.title)}</option>`);
- return `<label class="travel-mobile-picker"><span class="sr-only">选择旅行</span><select id="travel-trip-picker"><option value="">查看全部足迹</option>${options.join('')}</select></label>`;
+ return `<label class="travel-mobile-picker">${uiIcon('list')}<span>切换行程</span><select aria-label="选择旅行" id="travel-trip-picker"><option value="">全部足迹</option>${options.join('')}</select>${uiIcon('expand')}</label>`;
 }
-
-function tripListHTML(state,groups,filter,query,options,coverage){
+function shortTripDate(t){
+ const label=d=>d?.slice(5).replace('-','.');
+ const start=label(t.startDate),end=label(t.endDate);
+ if(t.startDate&&t.endDate&&t.startDate.slice(0,4)!==t.endDate.slice(0,4))return [start,t.endDate.replaceAll('-','.')].join(' – ');
+ return [start,end!==start&&end].filter(Boolean).join(' – ')||'日期待定';
+}
+const tripDays=t=>t.startDate&&t.endDate?1+(Date.parse(t.endDate)-Date.parse(t.startDate))/86400000:0;
+const tripTransport={flight:'飞机',rail:'高铁'};
+export function travelListContent(state,filter,query,selected=''){
+ const rows=visibleTrips(state,filter,query);
+ return tripYearGroups(rows).map(([year,trips])=>`<section aria-label="${esc(year)}"><h3>${esc(year==='日期待定'?year:year+' 年')}<span>${trips.length}</span></h3>${trips.map(t=>{
+   const planned=t.status==='planned'||t.status==='booked';
+   return `<button class="travel-trip-button" type="button" data-map-trip="${esc(t.id)}" aria-pressed="${selected===t.id}" title="${esc(t.title)}">
+     ${travelArt(t,true)}
+     <span class="trip-row-text"><strong>${esc(t.title)}</strong><small><span class="trip-state is-${esc(t.status)}">${esc(TRIP_STATES[t.status])}</span>${esc(!t.startDate&&planned&&t.destination!==t.title?t.destination:shortTripDate(t))}</small></span>
+     ${uiIcon('chevron')}</button>`;
+ }).join('')}</section>`).join('')||`<div class="travel-no-results">${uiIcon('compass')}<strong>${filter==='all'&&!query?'还没有行程':'没有匹配的行程'}</strong>${filter==='all'&&!query?'<button class="secondary-button" data-life-add="trip">创建第一趟行程</button>':'<button class="link-button" data-travel-reset>清除筛选</button>'}</div>`;
+}
+function tripListHTML(state,filter,query,options,coverage){
  const selected=options.tripID||'';
+ const count=(state.trips||[]).filter(t=>!['cancelled','archived'].includes(t.status)).length;
  return `<aside class="card travel-rail" aria-label="旅行档案">
-  <div class="travel-rail-head"><h2>我的行程</h2><button class="primary-button travel-add" aria-label="新增行程" data-life-add="trip" data-primary-inline>${uiIcon('plus')}新增</button></div>
-  <div class="travel-rail-controls"><label class="life-search">${uiIcon('search')}<input type="search" data-life-search="travel" aria-label="搜索行程" placeholder="搜索行程" value="${esc(query)}" /></label>
-   <label class="travel-state-filter"><span class="sr-only">行程状态</span><select data-travel-status><option value="all">全部状态</option>${Object.entries(TRIP_STATES).map(([value,label])=>`<option value="${value}" ${value===filter?'selected':''}>${label}</option>`).join('')}</select></label></div>
-  <button class="travel-trip-button is-overview" type="button" data-map-trip="" aria-pressed="${!selected}">${uiIcon('globe')}<span><strong>全部足迹</strong><small>查看所有到访与计划地点</small></span>${uiIcon('chevron')}</button>
-  <div class="travel-trip-list">${[...groups].map(([year,trips])=>`<section aria-label="${esc(year)}"><h3>${esc(year==='日期待定'?year:year+' 年')}</h3>${trips.map(trip=>
-    `<button class="travel-trip-button" type="button" data-map-trip="${esc(trip.id)}" aria-pressed="${selected===trip.id}">
-      <span class="travel-trip-icon is-${esc(trip.status)}">${uiIcon(trip.status==='completed'?'travel':'calendar')}</span>
-      <span><strong>${esc(trip.title)}</strong><small>${esc(tripDateLabel(trip))} · ${esc(TRIP_STATES[trip.status]||'')}</small></span>${uiIcon('chevron')}
-    </button>`).join('')}</section>`).join('')||'<p class="travel-map-empty">当前筛选下没有行程。</p>'}</div>
-  <details class="travel-place-index" ${options.mapRegion?'open':''}><summary>${uiIcon('target')}按地点查看</summary><div id="travel-destinations">${travelMapDestinationsHTML(state,coverage,options)}</div></details>
+  <div class="travel-rail-head"><h2>我的行程</h2><label class="travel-state-filter"><select aria-label="行程状态" data-travel-status><option value="all">全部状态</option>${Object.entries(TRIP_STATES).map(([value,label])=>`<option value="${value}" ${value===filter?'selected':''}>${label}</option>`).join('')}</select>${uiIcon('expand')}</label></div>
+  <label class="trip-search">${uiIcon('search')}<input type="search" data-life-search="travel" aria-label="搜索行程" placeholder="搜索行程、城市或站点" value="${esc(query)}" /></label>
+  <button class="travel-trip-button is-overview" type="button" data-map-trip="" aria-pressed="${!selected}">${uiIcon('globe')}<strong>全部足迹</strong><span>${count} 趟</span></button>
+  <div class="travel-trip-list">${travelListContent(state,filter,query,selected)}</div>
+  <details class="travel-place-index" ${options.mapRegion?'open':''}><summary>${uiIcon('target')}按地点查看${uiIcon('expand')}</summary><div id="travel-destinations">${travelMapDestinationsHTML(state,coverage,options)}</div></details>
  </aside>`;
 }
 
-export function tripMapHeadingHTML(trip,route,coverage){
- if(!trip)return `<h2>旅行足迹</h2><p>到访 ${coverage.provinces.size} 个省级区 · ${coverage.cities.size} 座城市 · ${[...coverage.countries].filter(name=>name!=='中国').length} 个境外国家</p>`;
- return `<h2>${esc(trip.title)}</h2><p>${esc(tripDateLabel(trip))} · ${esc(TRIP_STATES[trip.status]||'')}${route.stops.length?` · ${route.stops.length} 站`:''}</p>`;
+export function tripMapHeadingHTML(trip,route,coverage,state){
+ if(!trip){
+   const visited=state?state.trips.filter(t=>t.status==='completed'||t.status==='travelling').length:new Set(coverage.visited.map(h=>h.tripID)).size;
+   const countries=[...coverage.countries].filter(n=>n!=='中国').length;
+   const stats=[[visited,'次出行'],[coverage.cities.size,'座城市'],[coverage.provinces.size,'省级地区'],...(countries?[[countries,'境外国家']]:[])];
+   return `${travelArt(null)}<div class="trip-intro"><h2>旅行足迹</h2><div class="trip-map-numbers">${stats.map(([n,label])=>`<span><b>${n}</b>${label}</span>`).join('')}</div></div>`;
+ }
+ const days=tripDays(trip),spent=state?.logs?tripSpending(state,trip.id):null;
+ const date=trip.startDate&&trip.endDate&&trip.startDate.slice(0,4)===trip.endDate.slice(0,4)?trip.startDate.slice(0,4)+'.'+shortTripDate(trip):tripDateLabel(trip);
+ const meta=[date,days>0&&days+' 天',tripTransport[trip.travelMode],Number(trip.travelers)>1&&trip.travelers+' 人'].filter(Boolean);
+ return `${travelArt(trip)}<div class="trip-intro">
+  <div class="trip-meta"><span class="trip-state is-${esc(trip.status)}">${esc(TRIP_STATES[trip.status])}</span>${esc(meta.join(' · '))}</div>
+  <h2>${esc(trip.title)}</h2>
+  <div class="trip-head-actions"><button type="button" data-travel-detail="${esc(trip.id)}" aria-haspopup="dialog">${uiIcon('file')}行程资料</button>
+  <button type="button" data-travel-detail="${esc(trip.id)}" data-trip-costs aria-haspopup="dialog">${uiIcon('wallet')}${spent?.logCount?'开销 '+formatMoney(spent.expense):trip.budget?'预算 '+formatMoney(trip.budget):'旅行开销'}${uiIcon('chevron')}</button></div>
+ </div>`;
 }
 
 export function tripRoutePanelHTML(trip,route,selectedStop){
  if(!trip)return '';
- const source={edited:'已录入顺序',itinerary:'来自行程安排',places:'来自档案地名'}[route.source];
- const unlocated=route.stops.filter(stop=>stop.precision==='unlocated').length;
+ const unlocated=route.stops.filter(stop=>!stop.point).length;
+ const status=[route.stops.length+' 站',route.loop?'往返':'',unlocated?unlocated+' 站待定位':''].filter(Boolean).join(' · ');
  return `<section class="travel-route-panel" aria-label="选中行程的站点">
-  <header><div><h3>路线站点</h3><small>${esc(source)}${route.loop?' · 返回起点':''}${unlocated?` · ${unlocated} 站待定位`:''}</small></div><button class="secondary-button" type="button" data-edit-route="${esc(trip.id)}">编辑路线</button></header>
-  ${route.stops.length?`<ol class="travel-route-stops">${route.stops.map(stop=>`<li>${stop.point?
-    `<button type="button" data-route-stop="${stop.number}" aria-pressed="${stop.number===selectedStop}"><i>${stop.number}</i><span><strong>${esc(stop.name)}</strong><small>${route.loop&&stop.number===route.stops.length?'返抵起点':stop.precision==='region'?'区域落点':stop.precision==='pin'?'手动坐标':'地点中心'}</small></span></button>`:
-    `<span class="travel-stop-unlocated"><i>${stop.number}</i><span><strong>${esc(stop.name)}</strong><small>待定位</small></span></span>`}</li>`).join('')}</ol>`:
-    '<p class="travel-map-empty">还没有路线站点。添加目的地或点「编辑路线」录入站点。</p>'}
- </section>
- <button type="button" class="travel-detail-open" data-travel-detail="${esc(trip.id)}" aria-haspopup="dialog"><span>${uiIcon('file')}行程资料与开销</span>${uiIcon('chevron')}</button>`;
+  <header><h3>行程路线 <small>${esc(status)}</small></h3><button class="link-button" type="button" data-edit-route="${esc(trip.id)}">${uiIcon('edit')}编辑路线</button></header>
+  ${route.stops.length?`<ol class="travel-route-stops">${route.stops.map(stop=>{
+    const last=stop.number===route.stops.length;
+    const detail=!stop.point?'待定位':last&&route.loop?'返抵':stop.number===1?'出发':last?'抵达':stop.precision==='region'?'区域中心':stop.precision==='pin'?'手动定位':'';
+    const content=`<i>${stop.number}</i><span>${esc(stop.name)}${detail?`<small>${detail}</small>`:''}</span>`;
+    return `<li>${stop.point?`<button type="button" data-route-stop="${stop.number}" aria-pressed="${stop.number===selectedStop}">${content}</button>`:`<span class="travel-stop-unlocated">${content}</span>`}</li>`;
+   }).join('')}</ol>`:'<p class="travel-map-empty">点击「编辑路线」添加站点。</p>'}
+ </section>`;
 }
 
-export function tripMapLegendHTML(route,street){
- if(!route)return `<div class="calendar-legend"><span><i class="geo-dot is-visited"></i>已到访</span><span><i class="geo-dot is-planned"></i>计划中</span></div><small>${street?'可放大看道路和地标':'按站点查看旅行路线'}</small>`;
- if(route.paths.length)return '<span class="travel-line-key"><i></i>站点示意路线</span><small>箭头表示行进方向</small>';
- return `<span>${route.located.length?'已定位站点':'路线站点待补充'}</span><small>${route.located.length?'点选下方站点可在地图定位':'补充地点后自动更新地图'}</small>`;
+export function tripMapLegendHTML(route){
+ if(!route)return '<span class="atlas-key"><i></i>已到访<i></i>计划中</span>';
+ if(route.paths.length)return '<span class="travel-line-key"><i></i>站点连线示意</span>';
+ return `<span>${route.located.length?'已定位站点':'路线站点待补充'}</span>`;
 }
 
 export function tripsHTML(state,filter='all',query='',options={}) {
@@ -299,13 +364,11 @@ export function tripsHTML(state,filter='all',query='',options={}) {
  const coverage=options.coverage||travelCoverage(all);
  const pickerRows=rows.some(row=>row.id===trip?.id)||!trip?rows:[trip,...rows];
  return `<div class="travel-workspace">
-  ${tripListHTML(state,tripYearGroups(rows),filter,query,options,coverage)}
+  ${tripListHTML(state,filter,query,options,coverage)}
   <article class="card travel-map">
-   <div class="travel-map-head"><div class="travel-map-title"><span class="view-icon">${uiIcon('travel')}</span><div id="travel-map-heading">${tripMapHeadingHTML(trip,route,coverage)}</div></div>
-    <div class="travel-map-actions"><button class="primary-button travel-mobile-add" type="button" data-life-add="trip" data-primary-inline aria-label="新增行程">${uiIcon('plus')}</button>${tripPickerHTML(pickerRows,trip?.id||'')}</div>
-    ${travelMapToolbarHTML(options,route)}</div>
-   ${travelMapHTML(options)}
-   <div class="travel-map-footer" id="travel-map-legend">${tripMapLegendHTML(route,options.mapSource==='street')}</div>
+   <div id="travel-map-heading" aria-live="polite">${tripMapHeadingHTML(trip,route,coverage,state)}</div>
+   ${tripPickerHTML(pickerRows,trip?.id||'')}
+   ${travelMapHTML(options,route,coverage)}
    <div id="travel-route-content">${tripRoutePanelHTML(trip,route,options.stop||0)}</div>
   </article></div>`;
 }
@@ -336,20 +399,26 @@ export function travelMapDestinationsHTML(state, coverage, {mapMode='all', mapRe
  return `<div class="travel-destination-head"><h3 tabindex="-1">地点索引</h3><span>${regions.size} 个地区</span></div><div class="travel-destination-list">${ordered.map(([name,row])=>`<button type="button" class="travel-destination-row" data-map-region="${esc(name)}"><span class="geo-dot is-${row.visited.size?'visited':'planned'}"></span><span><strong>${esc(name)}</strong><small>${esc([...row.cities].slice(0,3).join(' · ')||'按地区记录')}</small></span><small class="travel-destination-count">${[row.visited.size?`到访 ${row.visited.size}`:'',row.planned.size?`计划 ${row.planned.size}`:''].filter(Boolean).join(' · ')}</small></button>`).join('')||'<p class="travel-map-empty">添加含目的地的行程后，这里会列出可查看的地点。</p>'}</div>`;
 }
 
-function travelMapToolbarHTML(options,route) {
+function travelMapHTML(options,route,coverage) {
  const street=options.mapSource==='street';
- return `<div class="travel-map-toolbar">
-  <div class="view-controls travel-map-layers" id="travel-map-layers" role="group" aria-label="地图图层" ${route?'hidden':''}>${[['all','全部地点'],['visited','已到访'],['planned','计划中']].map(([key,label])=>`<button type="button" data-map-mode="${key}" aria-pressed="${(options.mapMode||'all')===key}">${label}</button>`).join('')}</div>
-  <div class="view-controls travel-map-source" role="group" aria-label="地图底图"><button type="button" data-map-source="overview" aria-pressed="${!street}">离线地图</button><button type="button" data-map-source="street" aria-pressed="${street}">街道地图</button></div>
+ const abroad=coverage.visited.concat(coverage.planned).some(p=>p.country&&p.country!=='中国');
+ return `<div class="travel-map-frame">
+  <div id="travel-map-canvas" class="travel-map-canvas${street?' is-street':''}" aria-label="旅行路线地图"><p class="travel-map-loading">正在加载地图…</p></div>
+  <div class="atlas-toolbar">
+   <div class="view-controls travel-map-layers" id="travel-map-layers" role="group" aria-label="地图图层" ${route?'hidden':''}>${[['all','全部'],['visited','到访'],['planned','计划']].map(([key,label])=>`<button type="button" data-map-mode="${key}" aria-pressed="${(options.mapMode||'all')===key}">${label}</button>`).join('')}</div>
+   <button class="atlas-back" type="button" data-map-trip="" ${route?'':'hidden'}>${uiIcon('chevron')}全部足迹</button>
+   <div class="view-controls travel-map-source" role="group" aria-label="地图底图"><button type="button" data-map-source="overview" aria-pressed="${!street}" title="离线地图">离线</button><button type="button" data-map-source="street" aria-pressed="${street}" title="街道地图">街道</button></div>
+  </div>
+  <div class="atlas-tools">
+   ${abroad&&!street?`<button type="button" data-map-world class="atlas-world" ${route?'hidden':''} aria-label="世界地图" aria-pressed="${!!options.world}">${uiIcon('globe')}</button>`:''}
+   <button type="button" data-map-maximize aria-label="展开地图" aria-pressed="false"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+   <div class="view-controls travel-map-zoom" role="group" aria-label="地图缩放"><button type="button" data-map-zoom="in" aria-label="放大地图">＋</button><button type="button" data-map-zoom="out" aria-label="缩小地图">−</button><button type="button" data-map-zoom="reset" aria-label="定位当前路线">${uiIcon('target')}</button></div>
+  </div>
+  <div class="travel-map-footer" id="travel-map-legend">${tripMapLegendHTML(route)}</div>
+  ${options.mapMessage?`<p class="travel-map-message" role="status">${esc(options.mapMessage)}</p>`:''}
  </div>`;
 }
 
-function travelMapHTML(options) {
- const street=options.mapSource==='street';
- return `${options.mapMessage?`<p class="travel-map-message" role="status">${esc(options.mapMessage)}</p>`:''}
- <div class="travel-map-frame"><div id="travel-map-canvas" class="travel-map-canvas${street?' is-street':''}" aria-label="旅行路线地图"><p class="travel-map-loading">正在加载地图…</p></div>
- <div class="view-controls travel-map-zoom" role="group" aria-label="地图缩放"><button type="button" data-map-zoom="in" aria-label="放大地图">＋</button><button type="button" data-map-zoom="out" aria-label="缩小地图">−</button><button type="button" data-map-zoom="reset" aria-label="定位当前路线">${uiIcon('target')}</button></div></div>`;
-}
 
 export function visionsHTML(state,filter='all',query='') {
  const today=calendarDate(new Date());
@@ -630,30 +699,18 @@ export function loansHTML(state,filter='all',focus='') {
  const setup=balanceAccounts.size===0?'data-setup-liability':unlinked.length?'data-life-add="loan"':'';
  const addLabel=balanceAccounts.size===0?'建立负债账户':'新增贷款档案';
  const loanCard=loan=>{
-  const account=balanceAccounts.get(loan.accountID),balance=balances.get(loan.accountID);
-  const paid=account&&loan.principal>0?Math.max(0,loan.principal-balance):null;
-  const pct=paid===null?null:Math.min(100,paid/loan.principal*100);
+  const account=balanceAccounts.get(loan.accountID);
   const schedules=account?(state.commitments||[]).filter(row=>row.kind==='debtService'&&row.liabilityAccountID===account.id&&row.isActive!==false):[];
-  const schedule=schedules.length===1?schedules[0]:null;
-  const estimate=account&&['人民币','CNY',undefined,''].includes(account.currency)&&loan.monthlyPayment>0&&balance>0;
-  return `<article class="card life-record-card loan-record${current?' is-focused':''}">
-   <div class="life-card-heading">${uiIcon('wallet')}<span class="status-tag ${!account?'expired':balance>0?'is-muted':''}">${!account?'待核对关联':balance<=0?'已结清':esc(LOAN_TYPES[loan.loanType]||'贷款')}</span></div>
-   <h3>${esc(loan.title)}</h3><p class="life-meta">${loan.rate?`年利率 ${loan.rate}% · `:''}${loan.termMonths?`${loan.termMonths} 个月`:''}${loan.startDate?` · ${esc(loan.startDate)} 放款`:''}</p>
-   <div class="life-finance-row"><div><small>剩余本金</small><strong>${account?formatMoney(balance):'待核实'}</strong></div><div><small>原始本金</small><strong>${formatMoney(loan.principal)}</strong></div><div><small>月供</small><strong>${loan.monthlyPayment?formatMoney(loan.monthlyPayment):'未填'}</strong></div></div>
-   ${schedule?`<div class="loan-linked-account"><div><small>还款计划</small><strong>${schedule.frequency==='weekly'?esc(recurrenceLabel(schedule)):`每月 ${Number(schedule.dueDay)||1} 日`}</strong></div><button type="button" class="link-button" data-related-target="commitments" data-related-record="${esc(schedule.id)}">编辑周期还款 →</button></div>`:''}
-   ${pct===null?'':`<div class="life-progress" role="progressbar" aria-label="本金进度" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><p class="life-meta">本金已减少 ${formatMoney(paid)} · ${pct.toFixed(0)}%</p>`}
-   <div class="loan-linked-account"><div><small>余额来源</small><strong>${esc(account?.name||'负债账户未关联或已移除')}</strong></div>${account?`<button type="button" class="link-button" data-account-ledger="${esc(account.id)}">查看账户流水 →</button>`:''}</div>
-   ${estimate?`<details class="life-notes loan-sim" data-loan-id="${esc(loan.id)}"><summary>提前还款模拟（等额本息）</summary><label class="loan-sim-input">每月多还 ¥<input type="number" min="0" step="100" value="1000" data-loan-extra /></label><div class="loan-sim-result" data-loan-sim-result>调整金额查看对比</div></details>`:''}
-   ${loan.notes?`<details class="life-notes"><summary>还款方式与备注</summary><p>${esc(loan.notes)}</p></details>`:''}${editAction('loan','编辑贷款档案')(loan)}</article>`;
+  return loanCardHTML(loan,account,balances.get(loan.accountID),schedules.length===1?schedules[0]:null,current,esc);
  };
- return metrics([
+ return (loans.length>1&&!current?metrics([
   ['剩余本金',linked.length?formatMoney(remaining):'—','已关联贷款的负债余额 · 折合人民币'],
   ['原始本金',formatMoney(principal),`${loans.length} 份贷款档案 · 折合人民币`],
   ['本金已减少',linked.length?formatMoney(reduced):'—','原始本金与账面余额的差额'],
- ])+`<div class="life-toolbar" data-topbar><div>${current?`<a class="link-button" href="#loans">← 全部贷款档案</a>`:chips([['all','全部'],...Object.entries(LOAN_TYPES).filter(([kind])=>loans.some(loan=>loan.loanType===kind))],filter,'data-life-filter')}</div>
+ ]):'')+`<div class="life-toolbar" data-topbar><div>${current?`<a class="link-button" href="#loans">← 全部贷款档案</a>`:loans.length===1&&filter==='all'?'':chips([['all','全部'],...Object.entries(LOAN_TYPES).filter(([kind])=>loans.some(loan=>loan.loanType===kind))],filter,'data-life-filter')}</div>
  <div class="loan-toolbar-actions"><button class="secondary-button" data-asset-jump="accounts" data-asset-kind="liability">核对负债账户</button>${setup?`<button class="primary-button" ${setup}>＋ ${addLabel}</button>`:''}</div></div>
+ <div class="lp-list">${rows.map(loanCard).join('')}</div>
  ${!current&&unlinked.length?`<details class="card loan-unlinked"><summary>${unlinked.length} 个负债账户可补充贷款档案</summary>${unlinked.map(account=>`<div class="loan-linked-account"><strong>${esc(account.name)}</strong><button class="link-button" data-life-add="loan" data-loan-account="${esc(account.id)}">关联此账户 →</button></div>`).join('')}</details>`:''}
- <div class="life-grid">${rows.map(loanCard).join('')}</div>
  ${rows.length?'':lifeEmpty('wallet','贷款档案','先建立负债账户，再补充贷款本金、利率和还款期限。',setup||'data-asset-jump="accounts"',setup?addLabel:'核对账户余额')}
  <p class="life-footnote">贷款档案使用账户账面余额。房贷等按月偿还时，可在 <button class="link-button" data-asset-jump="commitments">周期收支</button> 登记月供和本期偿还本金。</p>`;
 }
@@ -719,4 +776,4 @@ export function pensionCardHTML(state) {
 }
 
 
-export { networkHTML, networkDetailHTML } from './network-view.js?v=20261212.1';
+export { networkHTML, networkDetailHTML } from './network-view.js?v=20261220.6';

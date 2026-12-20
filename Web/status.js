@@ -1,5 +1,5 @@
-import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261212.1';
-import { uiIcon } from './icons.js?v=20261212.1';
+import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261220.6';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -85,10 +85,10 @@ function notificationCard(settings, available) {
 
 function template() {
   return `<article class="card runtime-hero" data-tone="neutral">
-    <span class="runtime-hero-icon">${uiIcon('pulse')}</span>
-    <div class="runtime-hero-copy"><h2 id="runtime-headline">正在读取运行状态</h2><p id="runtime-check-time" role="status">${esc(VERSION_LABEL)}</p></div>
+    <div class="runtime-hero-copy"><div class="runtime-kicker"><i></i>运行状态</div><h2 id="runtime-headline">正在读取运行状态</h2><p id="runtime-check-time" role="status">${esc(VERSION_LABEL)}</p></div>
     <button class="secondary-button" id="runtime-refresh" type="button">${uiIcon('repeat')}<span>刷新状态</span></button>
   </article>
+  <div class="card runtime-route" id="runtime-route"></div>
   <div class="runtime-card-grid" id="runtime-summary" aria-live="polite"></div>
   <div class="runtime-details-grid">
     <article class="card runtime-panel"><header><h2>当前连接</h2></header><div id="runtime-connection"></div></article>
@@ -105,7 +105,7 @@ function template() {
   </details>`;
 }
 
-export function createRuntimeStatus({ root, getUser, getState, isOnline, manageSessions }) {
+export function createRuntimeStatus({ root, getUser, getState, isOnline, getPending=()=>0, manageSessions }) {
   root.innerHTML = template();
   const $ = selector => root.querySelector(selector);
   let controller, owner, renderedAt = 0;
@@ -134,20 +134,44 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, manageS
       : `<p class="runtime-empty">${data?.sessions ? '当前没有有效会话。' : '暂时无法读取登录设备。'}</p>`;
   }
 
-  function paint(health, details, model) {
+  function paintRoute(storage, info, healthy) {
+    const pending=getPending(),sync=info?.sync;
+    const step=(icon,title,value,note,tone='neutral')=>
+      `<div class="runtime-hop" data-tone="${tone}"><span class="runtime-icon">${uiIcon(icon)}</span><div><small>${esc(title)}</small><strong>${esc(value)}</strong><p>${esc(note)}</p></div></div>`;
+    const deviceOK=healthy&&isOnline();
+    const items=[
+      step('device','当前设备',pending?pending+' 条待上传':deviceOK?'已连接':'等待连接',pending?'请先上传本机操作':'本机队列为空',pending||!deviceOK?'warn':'good'),
+      step('database','主存储',storage==='mysql'?'MySQL':storage==='json'?'JSON 文件':'状态未知',
+        deviceOK?numberOfLogs()+' 笔流水':'等待账本连接',deviceOK?'good':'neutral')
+    ];
+    if(storage==='json'&&getUser()?.role==='admin'){
+      const status=!sync?'读取失败':!sync.configured?'尚未设置':sync.running?'正在同步':!sync.enabled?'定时已暂停':sync.lastError?'等待补同步':sync.pending?'等待首次同步':'每日 '+sync.time;
+      const note=sync?.lastSuccessAt?'上次成功 · '+moment(sync.lastSuccessAt):sync?.configured?'暂无成功记录':'可在存储设置中配置';
+      items.push(step('server','MySQL 副本',status,note,sync?.lastError||!sync?'warn':sync?.enabled&&!sync.pending?'good':'neutral'));
+    }
+    const footer=sync?.nextAt?'下次'+(sync.lastError?'重试':'同步')+' · '+moment(sync.nextAt)+'（北京时间）':'';
+    $('#runtime-route').innerHTML=`<div class="runtime-path">${items.join('<span class="runtime-arrow" aria-hidden="true">→</span>')}</div>
+      <footer><span>${esc([sync?.lastError,footer].filter(Boolean).join(' · '))}</span>${storageLink}</footer>`;
+  }
+
+  function numberOfLogs(){return (getState()?.logs?.length||0).toLocaleString('zh-CN');}
+  function paint(health, details, model, replica) {
     const service = health.data || {};
     const runtime = details.ok ? details.data : null;
     const good = health.ok && service.ok === true;
     const healthy = good || Boolean(runtime);
     const storage = runtime?.storage || (good ? service.storage : '');
-    const backend = storage === 'mysql' ? 'MySQL' : storage === 'json' ? 'JSON 文件' : '';
+    const info=replica.ok?replica.data:null;
+    paintRoute(storage,info,healthy);
     const hero = $('.runtime-hero');
-    hero.dataset.tone = healthy ? 'good' : 'warn';
-    $('#runtime-headline').textContent = service.migrating ? '正在切换存储后端' : healthy ? '应用服务可访问' : '暂时连不上服务';
+    const warning=service.migrating?'正在切换存储后端':!healthy?'暂时连不上服务':!runtime?'运行详情暂不可用':
+      getPending()?'有本机操作待上传':info?.sync?.lastError?'MySQL 副本同步异常':'';
+    hero.dataset.tone = warning ? 'warn' : 'good';
+    $('#runtime-headline').textContent = warning || '应用服务在线';
     $('#runtime-check-time').textContent = `${PRODUCT.name} v${PRODUCT.version} · ${moment(Date.now())} 检查`;
     $('#runtime-summary').innerHTML = [
       statusCard('应用服务', 'pulse', healthy ? '在线' : '连接失败', healthy ? '已运行 ' + uptime(runtime?.uptimeSeconds ?? service.uptimeSeconds) : '可刷新状态重新检查', healthy ? 'good' : 'warn'),
-      statusCard('数据后端', 'server', backend || '状态未知', backend && isOnline() ? '当前账本 ' + (getState()?.logs?.length || 0) + ' 笔记录' : '恢复连接后读取存储状态', backend ? 'good' : 'neutral', storageLink),
+
       modelCard(model),
       notificationCard(getState()?.notificationSettings, isOnline()),
     ].join('');
@@ -167,6 +191,7 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, manageS
       cancel();
       owner = userID;
       renderedAt = 0;
+      $('#runtime-route').replaceChildren();
       $('#runtime-summary').replaceChildren();
       drawDetails(null);
     }
@@ -178,15 +203,16 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, manageS
     $('#runtime-refresh').disabled = true;
     $('#runtime-check-time').textContent = '正在检查本机服务…';
     const timer = setTimeout(() => current.abort(), 8000);
-    const [health, details, model] = await Promise.all([
+    const [health, details, model, replica] = await Promise.all([
       request('/api/health', current.signal),
       request('/api/runtime', current.signal),
       userID ? request('/api/integrations/ai-models', current.signal) : { ok: false },
+      getUser()?.role==='admin' ? request('/api/admin/storage',current.signal) : {ok:false},
     ]);
     clearTimeout(timer);
     if (controller !== current) return;
     renderedAt = Date.now();
-    paint(health, details, model);
+    paint(health, details, model, replica);
     cancel();
   }
 
@@ -212,7 +238,8 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, manageS
     cancel();
     owner = undefined;
     renderedAt = 0;
-    $('#runtime-summary').replaceChildren();
+    $('#runtime-route').replaceChildren();
+      $('#runtime-summary').replaceChildren();
     drawDetails(null);
   } };
 }

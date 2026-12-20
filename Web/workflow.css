@@ -67,9 +67,6 @@
 .workspace-money-style.secondary-button { flex: none; min-height: 34px; padding: 6px 8px; font-size: 11px; white-space: nowrap; }
 .money-style-symbol { display: none; }
 @media (max-width: 768px) {
-  .workspace-money-style.secondary-button { min-height: 36px; font-size: 10px; padding-inline: 5px; }
-}
-@media (max-width: 420px) {
   .workspace-money-style.secondary-button { min-width: 34px; font-size: 14px; font-weight: 650; }
   .money-style-label { display: none; }
   .money-style-symbol { display: inline; }

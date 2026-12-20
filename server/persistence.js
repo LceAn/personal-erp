@@ -186,7 +186,7 @@ export class MySQLStore {
       return next;
     } catch (error) {
       try { await connection.rollback(); } catch (_) { /* best effort */ }
-      if (error instanceof PersistenceError) throw error;
+      if (error instanceof PersistenceError || error?.name === "ValidationError") throw error;
       throw new PersistenceError("无法原子更新 MySQL ERP 数据", error);
     } finally {
       connection.release();
@@ -1353,14 +1353,43 @@ export function storageConfigPath(env = process.env) {
   return join(dirname(resolve(env.ERP_DATA_FILE || "data/state.json")), "storage-config.json");
 }
 
+// Deployment secrets can be mounted read-only outside the ledger and its backups.
+// The connection tuple is pinned so editing the host cannot redirect a managed secret.
+async function mountedMySQL(env){
+  if(!env.ERP_MYSQL_CREDENTIAL_FILE)return null;
+  const value=JSON.parse(await readFile(env.ERP_MYSQL_CREDENTIAL_FILE,'utf8'));
+  return normalizeMySQLConfig(value);
+}
+const sameDatabase=(a,b)=>a&&b&&['host','port','database','user'].every(key=>a[key]===b[key]);
+
 export async function readStorageConfig(env = process.env) {
-  try { return JSON.parse(await readFile(storageConfigPath(env), "utf8")) || null; } catch (_) { return null; }
+  try {
+    const config=JSON.parse(await readFile(storageConfigPath(env), "utf8"));
+    if(!config||!["json","mysql"].includes(config.backend))throw new PersistenceError("存储配置无效");
+    if(config.mysql?.mounted){
+      const mounted=await mountedMySQL(env).catch(()=>null);
+      if(sameDatabase(config.mysql,mounted))config.mysql=mounted;
+      else if(config.backend==='mysql')throw new PersistenceError('数据库连接凭据不可用');
+    }
+    return config;
+  }catch(error){
+    if(error.code==="ENOENT")return null;
+    throw new PersistenceError("无法读取存储配置，已停止自动切换。",error);
+  }
 }
 
 export async function writeStorageConfig(config, env = process.env) {
   const file = storageConfigPath(env);
   await mkdir(dirname(file), { recursive: true });
-  await writePrivateStorageJSON(file,{...config,updatedAt:new Date().toISOString()});
+  const saved={...config,updatedAt:new Date().toISOString()};
+  if(config.mysql&&env.ERP_MYSQL_CREDENTIAL_FILE){
+    const mounted=await mountedMySQL(env).catch(()=>null);
+    if(sameDatabase(config.mysql,mounted)&&config.mysql.password===mounted.password){
+      const {password,...address}=mounted;
+      saved.mysql={...address,mounted:true};
+    }
+  }
+  await writePrivateStorageJSON(file,saved);
   return file;
 }
 
@@ -1371,17 +1400,20 @@ export async function readStorageSettings(env = process.env) {
     host: file?.mysql?.host || env.MYSQL_HOST || "127.0.0.1",
     port: Number(file?.mysql?.port || env.MYSQL_PORT || 3306),
     user: file?.mysql?.user || env.MYSQL_USER || "root",
-    password: file?.mysql?.password ?? (env.MYSQL_PASSWORD || ""),
+    password: file?.mysql?.mounted?"":file?.mysql?.password ?? (env.MYSQL_PASSWORD || ""),
     database: file?.mysql?.database || env.MYSQL_DATABASE || "personal_erp",
   };
   return { backend, url: file?.mysql ? file.mysql.url : env.DATABASE_URL, mysql, source: file ? "file" : "env" };
 }
 
 export function normalizeMySQLConfig(input = {}) {
-  const host = String(input.host || "").trim();
+  // Accept a pasted machine URL without accepting paths, credentials or query strings.
+  const address=String(input.host||'').trim();
+  const pasted=address.match(/^https?:\/\/([^\s@/?#:]+)(?::(\d+))?\/?$/i);
+  const host=pasted?pasted[1]:address;
   const user = String(input.user || "").trim();
   const database = String(input.database || "").trim();
-  const port = Number(input.port ?? 3306);
+  const port = Number(pasted?.[2] ?? input.port ?? 3306);
   if (!host || host.length>253 || /[\s/\\@?#]/u.test(host)) throw Object.assign(new Error("请填写有效的数据库主机名或 IP"), { statusCode: 422 });
   if (!user || user.length>64 || /[\p{C}]/u.test(user)) throw Object.assign(new Error("请填写有效的数据库用户名"), { statusCode: 422 });
   if (!database || [...database].length>64 || /[./\\\p{C}]/u.test(database) || ['mysql','information_schema','performance_schema','sys'].includes(database.toLowerCase()))

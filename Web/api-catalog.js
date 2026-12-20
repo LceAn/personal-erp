@@ -1,4 +1,4 @@
-import {LIFE_FIELDS} from './life-fields.js?v=20261212.1';
+import {LIFE_FIELDS} from './life-fields.js?v=20261220.6';
 
 export const API_GRANTS = {
   read: {label:'只读', note:'查询档案、流水和汇总'},
@@ -18,7 +18,7 @@ function resourceActions(id,type) {
 }
 const coreFields={
   goal:'netWorth',rates:'rates',character:'equipmentChange skillChange',importRules:'rules expectedRules',
-  log:'kind title occurredAt accountID amount memo fromAccountID toAccountID commitmentID benefitID',
+  log:'kind title occurredAt accountID amount memo tags transactionCategory fromAccountID toAccountID mealDeposit commitmentID benefitID',
   account:'name kind openingBalance currency paymentType lastFour institution bankName creditLimit statementDay dueDay',
   commitment:'name kind amount dueDay cashAccountID liabilityAccountID frequency weekday startDate endDate',
   budget:'month income essential lifestyle savings categoryBudgets',annualBudget:'year expenseBudget savingsGoal notes',
@@ -29,7 +29,7 @@ const coreFields={
   benefit:'name category openingQuantity unitValue expiresAt linkedAccountID',
   membership:'name provider plan level memberAccount benefits acquisitionPrice entitlements price billingCycle nextBillingDate renewalDate autoRenew renewUnknown paymentAccountID',
   hobby:'name category goal status startedAt monthlyBudget notes',game:'title platform status ownership externalID purchasePrice',
-  gameCost:'gameID costKind source amount date logID',review:'period year month week wins lessons nextYear',
+  steamHistory:'orders licenses',gameCost:'gameID costKind source amount date logID',review:'period year month week wins lessons nextYear',
 };
 function fieldsFor(type){
   if(LIFE_FIELDS[type])return LIFE_FIELDS[type].map(([key,label,kind])=>({key,label,...(typeof kind==='object'?{options:Object.keys(kind).filter(v=>v!=='archived')}:{} )}));
@@ -74,7 +74,7 @@ export const API_COMMANDS = [
   ['asset-valuation','登记资产估值','assetValuation'],['possession-check','实物盘点','possessionCheck'],
   ['purchase-link','设置消费与资产的关联','purchaseLink'],['sync-purchase-profile','同步购买档案','syncPurchaseProfile'],
   ['trip-route','更新旅行路线','tripRoute'],['trip-expense','关联旅行流水','tripLogLink'],
-  ['trip-benefit','安排旅行权益','tripBenefitPlan'],['game-import','导入游戏库','gameImport'],
+  ['trip-benefit','安排旅行权益','tripBenefitPlan'],['game-import','导入游戏库','gameImport'],['steam-history','同步 Steam 购买记录','steamHistory'],
   ['statement-import','导入已解析的微信、支付宝账单行','statementImport'],['monthly-confirm','确认月度工资或社保缴费','monthlyConfirm'],
 ].map(([id,label,type])=>({id,label,type,permission:'write'}));
 export const API_OPERATIONS=[
@@ -98,6 +98,7 @@ export const API_ACTIONS = {
   archive:['POST','/{id}/archive','归档'],restore:['POST','/{id}/restore','恢复'],delete:['DELETE','/{id}','删除'],
 };
 export const API_EXAMPLES={
+  'steam-history':{id:'orders-sample',orders:[['2026-01-01','示例游戏','购买\n支付宝','¥ 28.00']]},
   'financial-goal':{id:'current',netWorth:100000},'exchange-rates':{id:'current',rates:{USD:7}},
   'monthly-confirm':{id:'salary-review-001',month:'YYYY-MM',kind:'salary',revisionKey:'从待确认项读取'},
   books:{id:'book-001',title:'设计心理学',status:'planned'},

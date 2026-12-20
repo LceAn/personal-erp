@@ -1,5 +1,5 @@
-import {paymentAccountLabel} from './record-options.js?v=20261212.1';
-import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261212.1';
+import {paymentAccountLabel,isMealCard,mealFundingAccount} from './record-options.js?v=20261220.6';
+import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261220.6';
 
 const reasons={
   explicit:'消息明确指定了账户',
@@ -35,7 +35,7 @@ export function cardReferenceLabel(ref){
 
 export function captureReviewFields(preview,accounts,{requiresAccount=false,reason}={}){
   if(preview.kind==='hobbyPassUse')return {hasAccounts:true,html:''};
-  const eligible=accounts.filter(account=>isQuickAccount(account,preview.kind)&&(!preview.commitment||account.kind!=='creditCard')&&account.archived!==true&&account.status!=='archived'&&account.isActive!==false);
+  const eligible=accounts.filter(account=>(preview.mealCharge?mealFundingAccount(account):preview.mealSpend?isMealCard(account)&&account.name===preview.account:!isMealCard(account))&&isQuickAccount(account,preview.kind)&&(!preview.commitment||account.kind!=='creditCard')&&account.archived!==true&&account.status!=='archived'&&account.isActive!==false);
   const ref=preview.cardRef;
   const relevant=ref?eligible.filter(a=>cardFitsReference(a,ref)):eligible;
   const exact=ref?relevant.filter(a=>a.lastFour===ref.suffix):[];
@@ -52,7 +52,7 @@ export function captureReviewFields(preview,accounts,{requiresAccount=false,reas
     ? `<label class="chat-remember-card"><input type="checkbox" name="rememberCard"> 将尾号 ${esc(ref.suffix)} 保存到所选信用卡，供下次自动匹配</label>`:'';
   const help=ref && !available.length ? `<a class="link-button" href="${ref.kind==='cash'?'#payment-debit':'#cards-manage'}">打开卡片管理核对资料 ↗</a>` : '';
   const choices=available.map(account=>`<option value="${esc(account.id)}"${selected?.id===account.id?' selected':''}>${esc(optionLabel(account))}</option>`).join('');
-  const categories=preview.commitment?[preview.category]:[...new Set([...(preview.kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES),preview.category])];
+  const categories=preview.commitment||preview.mealCharge||preview.mealSpend?[preview.category]:[...new Set([...(preview.kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES),preview.category])];
   const categoryChoices=categories.map(label=>`<option${label===preview.category?' selected':''}>${esc(label)}</option>`).join('');
   const account=`<label>实际账户<select name="accountID" required><option value="">选择账户</option>${choices}</select></label>`;
   return {hasAccounts:available.length>0,html:`${selected?'':account}${remember}${help}<details class="capture-edit"><summary>修改草稿</summary><div class="capture-edit-fields">${selected?account:''}<label>名称<input name="title" maxlength="120" value="${esc(preview.title)}" required></label><label>金额<input name="amount" type="number" inputmode="decimal" min="0.01" max="1000000000" step="0.01" value="${esc(preview.amount)}" required></label><label>分类<select name="category">${categoryChoices}</select></label><label>发生日期<input name="date" type="date" min="1900-01-01" value="${esc(preview.date)}" required></label></div></details>`};
@@ -81,7 +81,7 @@ function activityHTML(row,accounts,readOnly){
   const actions=review?`<form class="chat-review-form" data-chat-review="${esc(row.id)}">${review.html}<button class="primary-button" type="submit"${review.hasAccounts?'':' disabled'}>${passOnly?'确认核销':'确认入账'}</button><button class="link-button" type="button" data-chat-cancel>取消记录</button></form>`
     : row.recordId&&!row.removed?`<button class="link-button" type="button" data-chat-open-log="${esc(row.recordId)}">查看流水</button>`:'';
   const trace=row.originalText?`<details class="capture-trace"><summary>原始消息${row.initialPreview?'与修订':''}</summary><p>${esc(row.originalText)}</p>${row.initialPreview?`<p>原草稿 ${esc([row.initialPreview.title,money.format(row.initialPreview.amount),row.initialPreview.category,row.initialPreview.date].join(' · '))}</p>`:''}</details>`:'';
-  return `<article class="chat-activity-row"><div class="chat-activity-heading"><div><strong>${esc(p.title)}</strong><small>${esc(row.channel==='web'?'网页对话':row.channel==='mcp'?'MCP':CHAT_CHANNELS[row.channel])} · ${esc(status)}</small></div><b>${passOnly?esc(pass?.count||1)+' 次':(p.kind==='income'?'+':'−')+money.format(p.amount)}</b></div>
+  return `<article class="chat-activity-row"><div class="chat-activity-heading"><div><strong>${esc(p.title)}</strong><small>${esc(row.channel==='web'?'网页对话':row.channel==='mcp'?'MCP':CHAT_CHANNELS[row.channel])} · ${esc(status)}</small></div><b>${passOnly?esc(pass?.count||1)+' 次':(p.mealCharge?'转入 ':p.kind==='income'?'+':'−')+money.format(p.amount)}</b></div>
     <p>${esc(detail)}</p>${outcome?`<p>${esc(outcome)}</p>`:''}<p>${esc(explanation||'')} · ${esc(history)}</p>${trace}${actions}</article>`;
 }
 

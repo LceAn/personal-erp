@@ -1,6 +1,6 @@
-import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261212.1';
-import { BANK_REGISTRY } from './model.js?v=20261212.1';
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261212.1';
+import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261220.6';
+import { BANK_REGISTRY } from './model.js?v=20261220.6';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261220.6';
 
 export const CHAT_CHANNELS = Object.freeze({dingtalk:'钉钉', wecom:'企业微信', feishu:'飞书', telegram:'Telegram'});
 export { EXPENSE_CATEGORIES, INCOME_CATEGORIES };
@@ -160,7 +160,7 @@ export function parseQuickEntry(value, {now=new Date(), defaultDate,expenseCateg
 }
 
 export function isQuickAccount(account,kind) {
-  return account && account.archived!==true && (account.kind==='cash'||kind==='expense'&&(account.kind==='creditCard'||isWalletBalanceAccount(account)))
+  return account && account.archived!==true && (account.kind==='cash'||kind==='expense'&&(account.kind==='creditCard'||isWalletBalanceAccount(account)||isMealCard(account)))
     && [undefined,'','人民币','CNY'].includes(account.currency);
 }
 

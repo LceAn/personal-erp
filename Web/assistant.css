@@ -573,7 +573,15 @@
 .assistant-result-row:where(a):hover, .assistant-result-row:where(a):focus-visible { background: var(--assistant-lens); }
 .assistant-row-copy small { overflow-wrap: anywhere; }
 @media screen and (max-width: 768px) {
-  .assistant-launcher { right: max(13px, env(safe-area-inset-right)); bottom: calc(73px + env(safe-area-inset-bottom)); padding: 4px; }
+  /* Keep the bubble beside the mobile bar, clear of amounts and calendar links. */
+  .assistant-launcher {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px);
+    width: 54px; height: 54px; padding: 0; justify-content: center;
+  }
+  #assistant-launcher:not([hidden])[aria-expanded="false"] ~ .mobile-nav {
+    right: calc(max(10px, env(safe-area-inset-right)) + 62px);
+  }
   .assistant-launcher-label, .assistant-launcher[aria-expanded="true"] { display: none; }
   #assistant-dock {
     --dock-bottom: max(calc(73px + env(safe-area-inset-bottom)), calc(var(--assistant-keyboard, 0px) + 7px));

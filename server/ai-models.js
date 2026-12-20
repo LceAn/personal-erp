@@ -167,7 +167,7 @@ export class AIModels {
     const model=typeof input?.model==='string'?input.model.trim():'';
     const visionModel=typeof input?.visionModel==='string'?input.visionModel.trim():'';
     const enabled=input?.enabled===true,vision=input?.vision===true;
-    if((model||enabled||vision)&&!modelPattern.test(model))throw error('请填写 Ollama 中的备用模型标识。');
+    if((model||enabled||vision&&!visionModel)&&!modelPattern.test(model))throw error('请填写 Ollama 中的备用模型标识。');
     if(visionModel&&!modelPattern.test(visionModel))throw error('请填写 Ollama 中的视觉备用模型标识。');
     const task=this.queue.then(async()=>{
       const config=await this.read(id);

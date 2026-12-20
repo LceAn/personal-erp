@@ -1,7 +1,7 @@
-import { uiIcon } from './icons.js?v=20261212.1';
-import { PRODUCT } from './product-config.js?v=20261212.1';
-import { CHANGELOG, ROADMAP } from './changelog.js?v=20261212.1';
-import { WIKI } from './wiki-content.js?v=20261212.1';
+import { uiIcon } from './icons.js?v=20261220.6';
+import { PRODUCT } from './product-config.js?v=20261220.6';
+import { CHANGELOG, ROADMAP } from './changelog.js?v=20261220.6';
+import { WIKI } from './wiki-content.js?v=20261220.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalized=value=>String(value??'').normalize('NFKC').trim().toLocaleLowerCase();

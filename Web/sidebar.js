@@ -43,7 +43,7 @@ export function createSidebar() {
     if(!openButton)return;
     const trigger=openButton;
     openButton=null;
-    trigger.parentElement.append(groupMenu(trigger));
+    trigger.parentElement.querySelector('.rail-drawer').append(groupMenu(trigger));
     panel.hidden=true;
     trigger.setAttribute('aria-expanded','false');
     if(restoreFocus)trigger.focus({preventScroll:true});
@@ -60,17 +60,21 @@ export function createSidebar() {
     position(panel,button);
     (menu.querySelector('[aria-current]')||menu.querySelector('button'))?.focus({preventScroll:true});
   }
-  function reveal(element) {
+  const reduced=()=>document.body.classList.contains('reduce-motion')||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function reveal(element,smooth=false) {
     if(!element || !list.clientHeight)return;
     const frame=list.getBoundingClientRect(),target=element.getBoundingClientRect();
-    if(target.top<frame.top+4)list.scrollTop+=target.top-frame.top-4;
-    else if(target.bottom>frame.bottom-4)list.scrollTop+=Math.min(target.bottom-frame.bottom+4,target.top-frame.top-4);
+    const offset=target.top<frame.top+4?target.top-frame.top-4:target.bottom>frame.bottom-4?Math.min(target.bottom-frame.bottom+4,target.top-frame.top-4):0;
+    if(!offset)return;
+    if(smooth&&!reduced()&&list.scrollBy)list.scrollBy({top:offset,behavior:'smooth'});
+    else list.scrollTop+=offset;
   }
   function accordion() {
     for(const group of list.querySelectorAll('[data-sidebar-group]')){
       const button=group.querySelector('[data-nav-toggle]');
       const inline=!collapsed() && group.dataset.sidebarGroup===expanded;
       group.classList.toggle('expanded',inline);
+      group.querySelector('.rail-drawer').inert=!inline;
       button.setAttribute('aria-expanded',String(inline||openButton===button));
     }
   }
@@ -92,13 +96,14 @@ export function createSidebar() {
       button.classList.toggle('active',active);
       if(active)destination=button;
       for(const item of groupMenu(button).querySelectorAll('[data-nav-item]')){
-        const on=item.dataset.navItem===selected.item;
+        const on=item.dataset.navItem===selected.item||Boolean(item.dataset.railAliases?.split(' ').includes(selected.item));
         toggleCurrent(item,on);
         if(on&&!collapsed())destination=item;
       }
     }
     accordion();
-    account.classList.toggle('is-system',selected.group==='system');
+    const personal=document.querySelector('[data-personal-view].active');
+    account.classList.toggle('is-system',selected.group==='system'||Boolean(personal));
     if(changed){
       if(!selected.group)list.scrollTop=0;
       reveal(destination);
@@ -114,8 +119,16 @@ export function createSidebar() {
     } else {
       expanded=expanded===button.dataset.navToggle?'':button.dataset.navToggle;
       accordion();
-      reveal(button.parentElement);
+      if(reduced())reveal(button.parentElement);
     }
+  });
+  // Measure only once the accordion has reached its final height. Mid-transition
+  // bounds otherwise scroll the old category and leave the new entry off screen.
+  list.addEventListener('transitionend',event=>{
+    const drawer=event.target;
+    if(!drawer.matches('.rail-drawer')||event.propertyName!=='grid-template-rows'||collapsed())return;
+    const group=list.querySelector('.nav-group.expanded');
+    if(group)reveal(group.offsetHeight>list.clientHeight?group.querySelector('[aria-current]')||group.firstElementChild:group,true);
   });
   function onKey(event){
     const trigger=event.target.closest('[data-nav-toggle]');

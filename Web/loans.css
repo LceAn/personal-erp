@@ -1,0 +1,89 @@
+.lp-list{display:grid;gap:18px;min-width:0}
+.lp-card{--lp-p:#12877b;--lp-i:#b97425;padding:clamp(14px,2vw,26px);font-variant-numeric:tabular-nums;min-width:0;container-type:inline-size}
+[data-theme=dark] .lp-card{--lp-p:#51d4bb;--lp-i:#efb563}
+.lp-card :is(header,footer,h4),.lp-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.lp-card :is(small,footer,.lp-fold p,.lp-hint){font-size:12px;color:var(--text-soft);line-height:1.65;font-weight:450}
+.lp-card h3{margin:4px 0 0;font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.lp-card h3 span,.lp-strip span{display:inline-block;background:color-mix(in srgb,var(--lp-p) 10%,transparent);color:var(--lp-p);border-radius:6px;font-size:11px;padding:3px 7px;margin-left:6px;vertical-align:middle;font-weight:600}
+.lp-core{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:24px 0 15px}
+.lp-core strong{display:block;font-size:clamp(18px,2.5cqi,30px);letter-spacing:-.045em;line-height:1.55;overflow-wrap:anywhere}
+.lp-core>div:nth-child(2) strong,.lp-key span:nth-child(3){color:var(--lp-p)}
+.lp-core>div:nth-child(3) strong,.lp-key span:nth-child(4){color:var(--lp-i)}
+.lp-progress,.lp-phase i,.lp-year summary i{display:block;height:6px;overflow:hidden;background:var(--line);border-radius:8px}
+.lp-progress i,.lp-phase i:before,.lp-year summary i:before{content:"";display:block;height:100%;width:var(--ratio);border-radius:inherit;background:var(--lp-p)}
+.lp-strip{margin:18px 0 24px;padding:13px 18px;gap:12px 24px;border-radius:14px;background:linear-gradient(105deg,color-mix(in srgb,var(--lp-p) 9%,transparent),var(--surface-soft))}
+.lp-strip small,.lp-phase small{display:block}
+.lp-strip strong{font-size:20px;letter-spacing:-.025em}
+.lp-strip b{font-size:15px}
+.lp-detail{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:28px;margin:0 0 20px}
+.lp-detail section{min-width:0}
+.lp-card h4{margin:0 0 12px;font-size:15px}
+.lp-year summary,.lp-key{display:grid;grid-template-columns:1fr .84fr 1fr 1fr 1.15fr;gap:8px;text-align:right;font-size:clamp(11px,1.25cqi,14px);align-items:center}
+.lp-year summary{padding:15px 0;cursor:pointer;border-top:1px solid var(--line)}
+.lp-year summary:hover,.lp-fold summary:hover{color:var(--primary)}
+.lp-key{font-size:11px;padding:6px 0 10px;color:var(--text-soft)}
+.lp-year summary span,.lp-key span:first-child{text-align:left}
+.lp-key span:nth-child(2){text-align:center}
+.lp-year summary span:before{content:'›';display:inline-block;margin-right:6px;color:var(--primary);font-weight:650;transition:transform .15s}
+.lp-year[open] summary span:before{transform:rotate(90deg)}
+.lp-year summary i{background:var(--lp-i);height:7px}
+.lp-year summary b,.lp-phase b{font-weight:600}
+.lp-year summary::-webkit-details-marker{display:none}
+.lp-table{overflow:auto;max-width:100%;background:var(--surface-soft);border-radius:10px;margin-bottom:10px}
+.lp-table table{border-collapse:collapse;width:100%;font-size:11px}
+.lp-table :is(th,td){text-align:right;white-space:nowrap;padding:9px 6px;border-bottom:1px solid var(--line);font-size:inherit}
+.lp-table th:first-child{text-align:left}
+.lp-rates{padding-left:24px;border-left:1px solid var(--line)}
+.lp-phase{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:12px;font-size:13px;padding:6px 0}
+.lp-phase small{font-size:11px}
+.lp-phase i{height:3px;margin-top:2px}
+.lp-card .lp-caption,.lp-rates>small{display:block;margin-top:10px;font-size:11px}
+.lp-fold,.lp-card footer{border-top:1px solid var(--line);padding:13px 0}
+.lp-fold summary{font-size:13px;font-weight:600;cursor:pointer}
+.lp-fold summary small{margin-left:8px}
+.lp-fold p{overflow-wrap:anywhere;max-width:90ch;margin:9px 0}
+.lp-fold a{color:var(--primary)}
+.lp-card footer{padding-bottom:0}
+#life-dialog[data-life-type=loan]{width:min(670px,calc(100% - 24px))}
+#life-dialog[data-life-type=loan] #life-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#life-dialog[data-life-type=loan] .form-grid>*{min-width:0}
+#life-dialog[data-life-type=loan] small{color:var(--text-soft);font-size:12px;line-height:1.55}
+@container(max-width:850px){
+ .lp-detail{grid-template-columns:minmax(0,1fr)}
+ .lp-rates{padding:0;border:none}
+ .lp-phase{grid-template-columns:1fr 1.8fr 1fr}
+ .lp-phase>b{text-align:right}
+ .lp-strip{gap:12px}
+}
+@container(max-width:660px){
+ .lp-core{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .lp-core strong{font-size:clamp(17px,5cqi,22px)}
+ .lp-card small{font-size:11px}
+ .lp-year summary,.lp-key{grid-template-columns:.84fr 1fr 1fr 1.1fr;gap:2px}
+ .lp-year summary i,.lp-key span:nth-child(2),.lp-year summary small{display:none}
+ .lp-strip{display:grid;grid-template-columns:auto auto;padding:12px}
+ .lp-strip>div:first-child,.lp-strip button{grid-column:1/-1;justify-self:start}
+ .lp-strip>div:nth-child(4){grid-column:1/-1}
+ .lp-strip>div:nth-child(4) small{display:inline;margin-right:10px}
+ .lp-fold summary small{display:block;margin:4px 0 0 13px}
+}
+@container(max-width:370px){
+ .lp-year summary b,.lp-key span{font-size:10px;letter-spacing:-.04em}
+ .lp-key,.lp-year summary{grid-template-columns:.8fr 1fr 1fr 1fr}
+ .lp-year summary span:before{margin-right:2px}
+}
+@media(max-width:540px){
+ #life-dialog[data-life-type=loan] .form-grid{grid-template-columns:minmax(0,1fr)}
+}
+.lp-card .lp-variance{margin:-14px 0 20px;color:var(--text-soft);font-size:12px}
+.lp-variance button{font-size:inherit}
+#loans-content .lp-list+.loan-unlinked{margin-top:16px}
+@container(max-width:600px){
+ .lp-table thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .lp-table :is(table,tbody){display:block}
+ .lp-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);padding:5px 8px;gap:4px 8px}
+ .lp-table tbody :is(th,td){display:block;border:0;padding:4px 1px;text-align:left;font-size:12px}
+ .lp-table tbody td:before{content:attr(data-caption);display:block;color:var(--text-soft);font-size:10px}
+ .lp-table tbody th,.lp-table td:first-of-type{color:var(--primary);font-weight:650}
+ .lp-table tbody td:first-of-type:before{display:inline;margin-right:6px}
+}

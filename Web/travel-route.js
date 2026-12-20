@@ -1,4 +1,4 @@
-import { coordsOf, resolvePlace, splitPlaces } from './geo-places.js?v=20261212.1';
+import { coordsOf, resolvePlace, splitPlaces } from './geo-places.js?v=20261220.6';
 
 export const MAX_TRAVEL_STOPS=30;
 const arrows=/\s*(?:→|➜|⇒|->|➡\ufe0f?)\s*/u;
@@ -69,6 +69,29 @@ export function groupTravelStops(stops){
     else groups.set(key,{...stop,numbers:[stop.number]});
   }
   return [...groups.values()];
+}
+
+// Spread only the numbered badges, never the route coordinates. Recompute on zoom.
+export function travelBadgeOffsets(positions,sizes){
+  const offsets=positions.map(()=>[0,0]);
+  for(let pass=0;pass<5;pass++){
+    let changed=false;
+    for(let i=0;i<positions.length;i++){
+      for(let j=i+1;j<positions.length;j++){
+        const dx=positions[j][0]+offsets[j][0]-positions[i][0]-offsets[i][0];
+        const dy=positions[j][1]+offsets[j][1]-positions[i][1]-offsets[i][1];
+        const distance=Math.hypot(dx,dy);
+        const overlap=(sizes[i]+sizes[j])/2+4-distance;
+        if(!(overlap>0))continue;
+        changed=true;
+        const x=(distance?dx/distance:1)*overlap/2,y=(distance?dy/distance:0)*overlap/2;
+        offsets[i][0]-=x;offsets[j][0]+=x;
+        offsets[i][1]-=y;offsets[j][1]+=y;
+      }
+    }
+    if(!changed)break;
+  }
+  return offsets.map(delta=>delta.map(n=>Math.round(Math.max(-22,Math.min(22,n)))));
 }
 
 export function travelRoute(trip){

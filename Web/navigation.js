@@ -1,5 +1,5 @@
-import {uiIcon} from './icons.js?v=20261212.1';
-import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261212.1';
+import {uiIcon} from './icons.js?v=20261220.6';
+import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261220.6';
 
 // Tasks share a home in the sidebar; page-local tabs retain detailed controls.
 export const NAVIGATION_GROUPS = [
@@ -14,7 +14,7 @@ export const NAVIGATION_GROUPS = [
   ]},
   {id:'wealth',label:'账户与保障',icon:'shield',description:'资金、负债、保险与权益',items:[
     {id:'accounts',label:'账户明细',view:'assets',tab:'accounts'},
-    {id:'payments',label:'支付方式',view:'payments',views:['payments','payment-debit','payment-virtual','cards','cards-manage','cards-billing','cards-strategy']},
+    {id:'payments',label:'支付方式',view:'payments',views:['payments','payment-debit','payment-virtual','payment-meal','cards','cards-manage','cards-billing','cards-strategy']},
     {id:'investments',label:'投资理财',view:'investments'},
     {id:'loans',label:'贷款档案',view:'loans'},
     {id:'insurance',label:'保险中心',view:'insurance'},
@@ -54,7 +54,8 @@ export function navigationSelection(view,context={}){
   }
   return {group:['settings','about','activity','admin'].includes(view)?'system':'',item:view};
 }
-const dailyIcons={calendar:'calendar',dashboard:'chart',notifications:'bell',assistant:'sparkles',progress:'clock',character:'person'};
+export const personalViews=['character','achievements','progress'];
+const dailyIcons={calendar:'calendar',dashboard:'chart',notifications:'bell',assistant:'sparkles',progress:'clock',character:'person',achievements:'medal'};
 export const PRIMARY_NAVIGATION=WORKSPACE_GROUPS.home.map(([view,label])=>({
   id:view,label,view,icon:dailyIcons[view],description:WORKSPACE_VIEWS[view].description,
 }));
@@ -109,7 +110,8 @@ export function presetHidden(preset){
 // 设置页需要「全部分组 + 条目 + 描述」，与侧边栏同源，避免两处各维护一份清单。
 export function navigationCatalog(){
   return [
-    {id:'primary',label:'日常财务',description:'日历、财务总览、待办与助手',items:PRIMARY_NAVIGATION.map(item=>({...item}))},
+    {id:'primary',label:'日常财务',description:'日历、财务总览、待办与助手',items:PRIMARY_NAVIGATION.filter(item=>!personalViews.includes(item.id))},
+    {id:'personal',label:'头像菜单',description:'角色档案、成就和时间进度',items:PRIMARY_NAVIGATION.filter(item=>personalViews.includes(item.id))},
     ...NAVIGATION_GROUPS.map(group=>({
       id:group.id,label:group.label,description:group.description,
       items:group.items.map(item=>({id:item.id,label:item.label,description:enrich(item,group.label).description})),
@@ -118,7 +120,7 @@ export function navigationCatalog(){
 }
 
 export function navigationDestinations({admin=false,hidden=[]}={}){
-  const items=[...visiblePrimaryNavigation(hidden).map(item=>enrich(item,'日常财务')),...visibleNavigationGroups(hidden).flatMap(group=>group.items.map(item=>enrich(item,group.label))),enrich({id:'settings',view:'settings',label:'设置',icon:'sliders'},'设置与帮助'),enrich({id:'activity',view:'activity',label:'日志中心',icon:'file'},'设置与帮助'),enrich({id:'about',view:'about',label:'关于与指南',icon:'book'},'设置与帮助')];
+  const items=[...visiblePrimaryNavigation(hidden).map(item=>enrich(item,personalViews.includes(item.id)?'个人空间':'日常财务')),...visibleNavigationGroups(hidden).flatMap(group=>group.items.map(item=>enrich(item,group.label))),enrich({id:'settings',view:'settings',label:'设置',icon:'sliders'},'设置与帮助'),enrich({id:'activity',view:'activity',label:'日志中心',icon:'file'},'设置与帮助'),enrich({id:'about',view:'about',label:'关于与指南',icon:'book'},'设置与帮助')];
   const registered=new Set([...PRIMARY_NAVIGATION,...NAVIGATION_GROUPS.flatMap(group=>group.items)].map(item=>item.view));
   for(const group of NAVIGATION_GROUPS)for(const item of group.items)if(hidden.includes(item.id))for(const view of item.views||[])registered.add(view);
   for(const item of items)registered.add(item.view);
@@ -137,9 +139,21 @@ export function navigationSearchScore(item,query=''){
 }
 const attrs=item=>`data-view="${item.view}"${item.tab?` data-asset-target="${item.tab}"`:''}`;
 
+// The directory keeps individual deep links. The rail groups pages that already
+// have their own workspace tabs, jumping to the first visible page in that group.
+export const planningIDs=['budget','annual','analysis'];
+export function railGroups(hidden=[]){
+  return visibleNavigationGroups(hidden).map(group=>{
+    const merged=group.items.filter(item=>planningIDs.includes(item.id));
+    if(merged.length<2)return group;
+    const first=merged[0];
+    const entry={...first,label:merged.some(item=>item.id==='analysis')?'预算与分析':'预算管理',aliases:merged.map(i=>i.id)};
+    return {...group,items:group.items.flatMap(item=>item===first?[entry]:merged.includes(item)?[]:[item])};
+  });
+}
 export function sidebarNavigationHTML({hidden=[]}={}){
-  const primary=visiblePrimaryNavigation(hidden);
-  const groups=visibleNavigationGroups(hidden);
+  const primary=visiblePrimaryNavigation(hidden).filter(item=>!personalViews.includes(item.id));
+  const groups=railGroups(hidden);
   const daily=primary.length ? `<div class="rail-section rail-daily" aria-label="工作台" role="group">
     <p class="nav-label">工作台</p>
     ${primary.map(item=>`<button type="button" class="nav-item" data-rail-page="${item.id}" ${attrs(item)} aria-label="${item.label}">
@@ -153,12 +167,12 @@ export function sidebarNavigationHTML({hidden=[]}={}){
       <button type="button" class="nav-item" data-nav-toggle="${group.id}" aria-label="${group.label}" aria-expanded="false" aria-controls="nav-${group.id}">
         ${uiIcon(group.icon)}<span>${group.label}</span><span class="rail-disclosure">${uiIcon('chevron')}</span>
       </button>
-      <div class="nav-sub" id="nav-${group.id}" role="group" aria-label="${group.label}">
-        ${group.items.map(item=>`<button type="button" class="nav-sub-item" data-nav-item="${item.id}" ${attrs(item)}>
+      <div class="rail-drawer"><div class="nav-sub" id="nav-${group.id}" role="group" aria-label="${group.label}">
+        ${group.items.map(item=>`<button type="button" class="nav-sub-item" data-nav-item="${item.id}" ${item.aliases?`data-rail-aliases="${item.aliases.join(' ')}"`:''} ${attrs(item)}>
           ${uiIcon(details[item.id]?.[0]||group.icon)}<span>${item.label}</span>
           ${item.badge?'<span class="nav-badge" id="nav-log-count" hidden></span>':''}
         </button>`).join('')}
-      </div>
+      </div></div>
     </div>`).join('')}
   </div>`:'';
   return daily+modules;
@@ -168,10 +182,10 @@ export function mobileNavigationHTML({hidden=[]}={}){
   const primary=visiblePrimaryNavigation(hidden);
   const groups=visibleNavigationGroups(hidden);
   const button=(raw,group)=>{const item=enrich(raw,group);return `<button ${attrs(item)} data-feature-item="${item.id}"${item.id?` data-mobile-nav-item="${item.id}"`:''}${item.admin?' class="admin-only"':''}>${uiIcon(item.icon)}<span><strong>${item.label}</strong><small>${item.description}</small></span></button>`;};
-  const primarySection=primary.length
-    ? `<section class="mobile-more-section" data-feature-section><h2>日常财务</h2><div class="mobile-more-grid">${primary.map(item=>button(item,'日常财务')).join('')}</div></section>`
-    : '';
-  return `<div class="mobile-more-title"><div><h2 id="feature-directory-title">全部功能</h2><p>按你要做的事，找到合适的入口。</p></div><button type="button" class="close-button" data-close-mobile-more aria-label="关闭全部功能">×</button></div><label class="feature-search">${uiIcon('search')}<input id="feature-search" type="search" autocomplete="off" maxlength="100" placeholder="搜索功能，如公积金、固定收入、旅行" aria-label="搜索全部功能" /></label><p id="feature-search-status" class="feature-search-status" role="status" aria-live="polite"></p><div class="feature-directory-groups">`+primarySection+groups.map(group=>`<details class="mobile-nav-category" data-mobile-category="${group.id}" data-feature-section open><summary>${uiIcon(group.icon)}<span><strong>${group.label}</strong><small>${group.description}</small></span><i aria-hidden="true">⌄</i></summary><div class="mobile-more-grid">${group.items.map(item=>button(item,group.label)).join('')}</div></details>`).join('')+`<section class="mobile-more-section" data-feature-section><h2>设置与帮助</h2><div class="mobile-more-grid">${button({id:'settings',view:'settings',label:'设置',icon:'sliders'},'设置与帮助')}${button({id:'activity',view:'activity',label:'日志中心',icon:'file'},'设置与帮助')}${button({id:'about',view:'about',label:'关于与指南',icon:'book'},'设置与帮助')}${button({id:'admin',view:'admin',label:'管理控制台',admin:true,icon:'shield'},'设置与帮助')}</div></section></div><div class="feature-search-empty" id="feature-search-empty" hidden><strong>没有找到相关功能</strong><p>试试“信用卡”“会员”或“公积金”。</p><button class="secondary-button" data-clear-feature-search>查看全部功能</button></div>`;
+  const section=(items,title)=>items.length?`<section class="mobile-more-section" data-feature-section><h2>${title}</h2><div class="mobile-more-grid">${items.map(item=>button(item,title)).join('')}</div></section>`:'';
+  const personalSection=section(primary.filter(item=>personalViews.includes(item.id)),'个人空间');
+  const primarySection=section(primary.filter(item=>!personalViews.includes(item.id)),'日常财务');
+  return `<div class="mobile-more-title"><div><h2 id="feature-directory-title">全部功能</h2><p>按你要做的事，找到合适的入口。</p></div><button type="button" class="close-button" data-close-mobile-more aria-label="关闭全部功能">×</button></div><label class="feature-search">${uiIcon('search')}<input id="feature-search" type="search" autocomplete="off" maxlength="100" placeholder="搜索功能，如公积金、固定收入、旅行" aria-label="搜索全部功能" /></label><p id="feature-search-status" class="feature-search-status" role="status" aria-live="polite"></p><div class="feature-directory-groups">`+primarySection+groups.map(group=>`<details class="mobile-nav-category" data-mobile-category="${group.id}" data-feature-section open><summary>${uiIcon(group.icon)}<span><strong>${group.label}</strong><small>${group.description}</small></span><i aria-hidden="true">⌄</i></summary><div class="mobile-more-grid">${group.items.map(item=>button(item,group.label)).join('')}</div></details>`).join('')+personalSection+`<section class="mobile-more-section" data-feature-section><h2>设置与帮助</h2><div class="mobile-more-grid">${button({id:'settings',view:'settings',label:'设置',icon:'sliders'},'设置与帮助')}${button({id:'activity',view:'activity',label:'日志中心',icon:'file'},'设置与帮助')}${button({id:'about',view:'about',label:'关于与指南',icon:'book'},'设置与帮助')}${button({id:'admin',view:'admin',label:'管理控制台',admin:true,icon:'shield'},'设置与帮助')}</div></section></div><div class="feature-search-empty" id="feature-search-empty" hidden><strong>没有找到相关功能</strong><p>试试“信用卡”“会员”或“公积金”。</p><button class="secondary-button" data-clear-feature-search>查看全部功能</button></div>`;
 }
 
 // ── 首次定位：职业 / 角色 → 推荐的使用场景 ──────────────────

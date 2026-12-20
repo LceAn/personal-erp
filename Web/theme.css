@@ -116,7 +116,6 @@
   .settings-nav-item { border-radius: 10px; }
   .settings-nav-item.active { color: var(--primary); background: var(--primary-soft); }
   .credit-section-title h3 { font-weight: 680; }
-  .credit-card-face { box-shadow: 0 9px 20px rgb(24 41 32 / .09); }
   dialog { color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius-overlay); box-shadow: var(--shadow-md); }
   dialog::backdrop { background: rgb(13 26 18 / .42); backdrop-filter: blur(3px); }
   .close-button { border: 1px solid var(--line); border-radius: 50%; background: var(--surface-soft); color: var(--muted); }
@@ -209,7 +208,6 @@
   .metric-value, .insight-kpi strong, .period-kpi strong, .budget-kpi strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .metric-change { font-size: 11px; }
   .data-caption { margin: 12px 0 0; font-size: 12px; line-height: 1.8; color: var(--muted); }
-  #log-summary-scope { margin: 0 0 14px; }
   .period-overview { margin: 28px 0; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
   .period-overview .section-heading { margin-bottom: 20px; }
   .period-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
@@ -973,7 +971,6 @@
   .credit-kpi p { margin-top: 7px; }
   .credit-layout { margin-top: 20px; gap: 20px; }
   .credit-card-grid { gap: 18px; }
-  .credit-card-face { aspect-ratio: auto; min-height: 184px; padding: 20px; box-shadow: none; }
   .credit-card-data { padding: 8px 16px 16px; }
   .card-statement-line { gap: 12px; padding: 14px 10px; }
   .card-statement-line small, .card-limit-meta, .card-fee-line > small { font-size: 12px; line-height: 1.7; }
@@ -1256,7 +1253,6 @@
   .credit-kpi .metric-icon { display: none; }
   .credit-overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .credit-overview .credit-kpi:last-child { grid-column: 1/-1; }
-  .credit-card-face { min-height: 180px; }
   .portfolio-health-badge { align-items: flex-start; gap: 12px; padding: 18px; }
   .card-portfolio { padding: 16px; }
   .portfolio-toolbar { gap: 12px; }
@@ -1871,21 +1867,8 @@
 
 /* ── 总览 · 生活全景磁贴 ──────────────────────────────────── */
 @media screen {
-  .life-panorama { margin: 15px 0; }
-  .panorama-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 10px; }
-  .panorama-tile { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface-soft); cursor: pointer; text-align: left; transition: border-color .15s ease, background .15s ease; }
-  .panorama-tile:hover { border-color: var(--primary); background: var(--primary-soft); }
-  .panorama-tile.is-urgent { border-color: var(--amber); background: var(--amber-soft); }
-  .panorama-tile-icon { flex: 0 0 auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
-  .panorama-tile-icon svg { width: 17px; height: 17px; }
-  .panorama-tile-copy { min-width: 0; display: grid; gap: 1px; }
-  .panorama-tile-copy small { font-size: 10.5px; color: var(--muted); letter-spacing: .04em; }
-  .panorama-tile-copy strong { font-size: 13.5px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .panorama-tile-copy em { font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 640px) {
-  .panorama-grid { grid-template-columns: 1fr 1fr; }
-  .panorama-tile { flex-direction: column; align-items: flex-start; gap: 8px; }
 }
 
 /* ── 账户与安全子页 + 活动翻页 ─────────────────────────────── */

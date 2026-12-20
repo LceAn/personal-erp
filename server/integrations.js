@@ -59,12 +59,14 @@ export class IntegrationTokens {
   }
   async create(user,input,state){
     if(!input||typeof input!=='object'||Array.isArray(input))fail('请求体必须是 JSON 对象');
-    const scope=input.scope||'expense';if(![...Object.keys(API_GRANTS),'chat-read','expense','income-expense','mcp-capture'].includes(scope))fail('令牌类型无效');
+    const scope=input.scope||'expense';if(![...Object.keys(API_GRANTS),'chat-read','expense','income-expense','mcp-capture','health-write'].includes(scope))fail('令牌类型无效');
     const channel=input.channel||'shortcuts';
+    const health=channel==='apple-health';
+    if(health!==(scope==='health-write'))fail('健康令牌只能提交每日健康汇总');
     const chat=typeof channel==='string'&&Object.hasOwn(CHAT_CHANNELS,channel);
     const mcp=channel==='mcp', api=channel==='api';
     if(api && !Object.hasOwn(API_GRANTS,scope) || !api && ['api-write','api-manage'].includes(scope))fail('此权限需要业务 API 渠道');
-    if(mcp!==(scope==='mcp-capture')||!chat&&!mcp&&!api&&channel!=='shortcuts')fail('请选择有效的接入渠道及权限');
+    if(mcp!==(scope==='mcp-capture')||!chat&&!mcp&&!api&&!health&&channel!=='shortcuts')fail('请选择有效的接入渠道及权限');
     if(chat&&scope==='read'||!chat&&scope==='chat-read')fail('请选择此渠道支持的权限');
     if(user.sharedRole==='read'&&!['read','chat-read'].includes(scope))fail('共享账本只读权限',403);
     const assistantRead=chat&&(scope==='chat-read'||input.assistantRead===true);
@@ -74,14 +76,14 @@ export class IntegrationTokens {
     const captureMode=autonomous?(input.captureMode||(mcp?'confirm':'auto')):undefined;
     if(autonomous&&!['auto','confirm'].includes(captureMode))fail('请选择有效的入账方式');
     // 只读令牌供 API 查询与 MCP 使用：不绑定账户，仅可读取自己的账本。
-    const account=api||scope==='read'?null:state.accounts.find(r=>r.id===input.accountID);
-    if(!api&&!autonomous&&scope!=='read'&&!eligible(account))fail('请选择人民币现金或信用卡账户');
+    const account=api||health||scope==='read'?null:state.accounts.find(r=>r.id===input.accountID);
+    if(!api&&!health&&!autonomous&&scope!=='read'&&!eligible(account))fail('请选择人民币现金或信用卡账户');
     if(!autonomous&&scope==='income-expense'&&account.kind!=='cash')fail('收入请绑定现金账户');
     const additional=chat&&!autonomous?(input.accountIDs??[]):[];
     if(!Array.isArray(additional)||additional.length>20||additional.some(id=>typeof id!=='string'||!eligible(state.accounts.find(r=>r.id===id))))fail('请选择有效的人民币备选账户，最多 20 个');
     const accountIDs=chat&&!autonomous?[...new Set([account.id,...additional])]:undefined;
     const days=Number(input.days??90);if(!Number.isInteger(days)||days<1||days>365)fail('有效期需为 1 至 365 天');
-    const name=String(input.name||(api?'业务 API 与 MCP':mcp?'MCP 记账':chat?CHAT_CHANNELS[channel]:'iPhone 快捷记账')).trim();if(!name||name.length>64)fail('令牌名称需为 1 至 64 字');
+    const name=String(input.name||(health?'Apple 健康':api?'业务 API 与 MCP':mcp?'MCP 记账':chat?CHAT_CHANNELS[channel]:'iPhone 快捷记账')).trim();if(!name||name.length>64)fail('令牌名称需为 1 至 64 字');
     const secret='erp_ingest_'+randomBytes(32).toString('base64url');
     const row={id:randomUUID(),userID:user.id,hash:digest(secret),authVersion:digest(user.passwordHash),name,accountID:autonomous?'':account?.id||'',accountIDs,accountMode:autonomous?'auto':undefined,captureMode,assistantRead,ledger:ledgerID(user),scope,channel,senderId,createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+days*86400000).toISOString()};
     await this.init();

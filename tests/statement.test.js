@@ -169,3 +169,105 @@ test('editing either side of a legacy pair keeps the membership linked after ren
   }
   assert.equal(asset.membershipID,undefined);
 });
+
+import {currentBalance,applyLog,applyRecord,importStatementRows,seededState,dueCommitmentTriggers,statementCommitment} from '../Web/model.js';
+import {monthlyCandidates,statementArchive,statementMonthsHTML,suggestedAccount,planStatement,statementSelection} from '../Web/statement-import.js';
+import {readStatementFile,importTemplate} from '../Web/statement-files.js';
+const bare=()=>({...seededState(),logs:[],commitments:[]});
+const purchase=(key='A',data={})=>({importKey:'wechat:'+key,direction:'支出',counterparty:'书店',amount:24.99,occurredAt:'2026-06-05T04:30:00.000Z',payMethod:'零钱',accountID:'cmb_debit',...data});
+
+test('template and raw bills validate physical lines, dates, identifiers, precision and parked rows', async()=>{
+  const f=new Blob([importTemplate,
+    '2026-02-10,支出,12.34,午餐,卡,餐饮,便当,P1\n',
+    '2026-02-30,支出,12.34,午餐,卡,餐饮,便当,P2\n',
+    '2026-02-12,支出,1.021,店,卡,购物,,P3\n',
+    '2026-02-12,支出,1,店,卡,购物,,1.26E+07\n',
+    '2026-02-12,支出,1,店,卡,购物,,\n',
+    '2026-02-12,收入,1,店,卡,退款,,P4']);
+  f.name='test.csv';
+  const parsed=await readStatementFile(f);
+  assert.equal(parsed.kind,'table');
+  assert.deepEqual(parsed.rows.map(r=>r.importKey),['table:P1']);
+  assert.deepEqual(parsed.errors.map(r=>r.row),[3,4,5,6]);
+  assert.equal(parsed.ignored[0].review,true);
+  assert.equal(parsed.rows[0].occurredAt,'2026-02-09T16:00:00.000Z');
+  const zero=parseStatementCSV(WECHAT_OFFICIAL.replace('¥35.00','¥0.00'));
+  assert.equal(zero.errors.length,0);
+  assert.equal(zero.rows.length,1);
+  assert.match(zero.ignored[0].reason,/零元/);
+  assert.throws(()=>parseStatementCSV(WECHAT_OFFICIAL.replace('交易类型,','金额,交易类型,')),/重复列/);
+});
+
+test('two different order numbers count twice, earlier captures require review, conflicts block both copies',()=>{
+  const s=applyLog(bare(),{kind:'expense',accountID:'cmb_debit',amount:17,title:'手工记录',occurredAt:'2026-06-05'});
+  const plan=planStatement(s,[purchase(),purchase('B'),purchase(),purchase('C',{amount:17}),purchase('D'),purchase('D',{amount:5}),purchase('E',{occurredAt:'2026-06-30T16:00:00Z'})]);
+  assert.deepEqual(plan.entries.map(r=>r.status),['ready','ready','duplicate','suspect','conflict','conflict','ready']);
+  const month=statementSelection(plan,{source:'wechat',start:'2026-06-01',end:'2026-06-30'});
+  assert.equal(month.selected.length,2);
+  assert.equal(month.expense,49.98);
+  assert.equal(month.suspect,1);
+  assert.equal(month.conflict,2);
+  assert.equal(statementSelection(plan,{source:'alipay'}).selected.length,0);
+  plan.entries[3].selected=true;
+  assert.equal(statementSelection(plan).selected.length,4);
+});
+
+test('payment suggestions require an unambiguous source, bank, suffix and account type',()=>{
+  const accounts=[{id:'c',kind:'creditCard',name:'白金卡',bankName:'农业银行',lastFour:'1234'},
+    {id:'d',kind:'cash',name:'农业银行',lastFour:'1234'},{id:'w',kind:'cash',name:'微信零钱'},
+    {id:'a',kind:'cash',name:'支付宝余额'},{id:'a2',kind:'cash',name:'支付宝余额',archived:true}];
+  assert.equal(suggestedAccount(accounts,'wechat','农业银行信用卡（1234）'),'c');
+  assert.equal(suggestedAccount(accounts,'wechat','农业银行储蓄卡(1234)'),'d');
+  assert.equal(suggestedAccount(accounts,'wechat','农业银行(1234)'),'');
+  assert.equal(suggestedAccount(accounts,'wechat','中国银行信用卡(1234)'),'');
+  assert.equal(suggestedAccount(accounts,'wechat','零钱'),'w');
+  assert.equal(suggestedAccount(accounts,'alipay','余额'),'a');
+  assert.equal(suggestedAccount(accounts,'alipay','余额+花呗'),'');
+});
+
+test('batch preserves opening entries and current cash and debt, retries never produce offsets',()=>{
+  const state=bare(),card='cmb_credit_main';
+  const rows=[purchase(),purchase('B',{accountID:card}),purchase('C',{direction:'收入',amount:50,importKey:'table:C'})];
+  const result=importStatementRows(state,rows,null,{batch:true,preserve:true});
+  const s=result.state;
+  assert.equal(result.applied,3);
+  assert.equal(s.statementBatches[0].adjustments,2);
+  assert.equal(s.statementBatches[0].income,50);
+  assert.equal(s.statementBatches[0].expense,49.98);
+  assert.equal(s.logs.length,5);
+  assert.equal(state.logs.length,0);
+  assert.deepEqual(s.accounts,state.accounts);
+  for(const id of ['cmb_debit',card])assert.equal(currentBalance(s,id),currentBalance(state,id));
+  const again=importStatementRows(s,rows,null,{batch:true,preserve:true});
+  assert.equal(again.state,s);
+  assert.equal(again.skipped,3);
+  const bad=importStatementRows(s,[purchase('A',{amount:30}),purchase('n',{direction:'收入',accountID:card}),purchase('m',{direction:'xxx'})],null,{batch:true});
+  assert.equal(bad.failed.length,3);
+  const html=statementMonthsHTML('2026',statementArchive(s.logs).get('2026'));
+  assert.match(html,/source=table/);
+  assert.match(html,/data-fill-month="2026-01"/);
+});
+
+test('statement acknowledgement and scheduler share one recurrence period, toggles preserve skipped periods',()=>{
+  const fixed={id:'c1',kind:'fixedCost',isActive:true,name:'上网费',cashAccountID:'cmb_debit',amount:24.99,dueDay:5,skippedPeriods:['month:2026-05']};
+  const state=applyRecord({...bare(),commitments:[fixed]},{recordType:'commitmentAutomation',commitmentID:'c1',enabled:true});
+  assert.deepEqual(state.commitments[0].skippedPeriods,fixed.skippedPeriods);
+  const item=purchase('A',{linkPlan:'c1'});
+  assert.equal(statementCommitment(state,item).id,'c1');
+  assert.equal(dueCommitmentTriggers(state,'2026-06-06').length,1);
+  const result=importStatementRows(state,[item],null,{batch:true});
+  assert.equal(result.applied,1);
+  assert.equal(dueCommitmentTriggers(result.state,'2026-06-06').length,0);
+  assert.equal(statementCommitment(result.state,item),null);
+  assert.equal(importStatementRows(result.state,[purchase('other',{linkPlan:'c1'})],null,{batch:true}).failed.length,1);
+  for(const overrides of [{totalTerms:3},{kind:'debtService'},{isActive:false},{amount:5}])
+    assert.equal(statementCommitment({...state,commitments:[{...fixed,...overrides}]},item),null);
+});
+test('only consistent recent monthly bills can suggest a new plan',()=>{
+  const rows=['04','05','06'].map(m=>purchase(m,{occurredAt:'2026-'+m+'-05T12:00:00Z'}));
+  const s=importStatementRows(bare(),rows,'cmb_debit').state;
+  const [draft]=monthlyCandidates(s,'2026-06-12');
+  assert.equal(draft.start,'2026-07-01');assert.equal(draft.day,5);
+  assert.equal(monthlyCandidates(s,'2026-09-12').length,0);
+  assert.equal(monthlyCandidates({...s,commitments:[{name:draft.name}]},'2026-06-12').length,0);
+});

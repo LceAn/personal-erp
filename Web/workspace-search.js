@@ -1,8 +1,8 @@
-import { LOG_KINDS, internalMovement, logDisplayAmount, formatMoney } from './model.js?v=20261231.6';
-import { nativeAmount, paymentAccountLabel, SYSTEM_TAGS, isRecordTag } from './record-options.js?v=20261231.6';
-import { financeDay } from './recurrence.js?v=20261231.6';
-import { navigationMatches, navigationSearchScore } from './navigation.js?v=20261231.6';
-import { phonePlanRows } from './phone-plans.js?v=20261231.6';
+import { LOG_KINDS, internalMovement, logDisplayAmount, formatMoney } from './model.js?v=20261231.7';
+import { nativeAmount, paymentAccountLabel, SYSTEM_TAGS, isRecordTag } from './record-options.js?v=20261231.7';
+import { financeDay } from './recurrence.js?v=20261231.7';
+import { navigationMatches, navigationSearchScore } from './navigation.js?v=20261231.7';
+import { phonePlanRows } from './phone-plans.js?v=20261231.7';
 
 const normalize = value => String(value ?? '').normalize('NFKC').trim().toLowerCase();
 const joined = parts => parts.filter(Boolean).join(' · ');

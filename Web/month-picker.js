@@ -1,5 +1,5 @@
-import { financeDay } from './recurrence.js?v=20261231.6';
-import { uiIcon } from './icons.js?v=20261231.6';
+import { financeDay } from './recurrence.js?v=20261231.7';
+import { uiIcon } from './icons.js?v=20261231.7';
 
 // Browsers without a native month field expose it as a plain text input.
 // The calendar and ledger draw their own title over that input, so text entry

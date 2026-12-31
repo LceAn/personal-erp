@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261231.6';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261231.7';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },

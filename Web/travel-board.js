@@ -1,7 +1,7 @@
-import {travelRoute,scopedRoute,dayOptions,LEG_MODES,validVisitDate} from './travel-route.js?v=20261231.6';
-import {summarizeLogs,formatMoney} from './model.js?v=20261231.6';
-import {financeDay} from './recurrence.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
+import {travelRoute,scopedRoute,dayOptions,LEG_MODES,validVisitDate} from './travel-route.js?v=20261231.7';
+import {summarizeLogs,formatMoney} from './model.js?v=20261231.7';
+import {financeDay} from './recurrence.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 export const quote=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=day=>day?.slice(5).replace('-','/')||'待安排';

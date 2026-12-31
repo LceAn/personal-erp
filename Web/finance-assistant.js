@@ -1,9 +1,9 @@
-import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261231.6';
-import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261231.6';
-import { uiIcon } from './icons.js?v=20261231.6';
-import { mountCube } from './assistant-cube.js?v=20261231.6';
-import { createCompanion } from './companion.js?v=20261231.6';
-import { calm, rollText } from './motion.js?v=20261231.6';
+import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261231.7';
+import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261231.7';
+import { uiIcon } from './icons.js?v=20261231.7';
+import { mountCube } from './assistant-cube.js?v=20261231.7';
+import { createCompanion } from './companion.js?v=20261231.7';
+import { calm, rollText } from './motion.js?v=20261231.7';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');
@@ -144,7 +144,7 @@ const COMMANDS=[
 ];
 export const matchCommands=text=>{if(!text.startsWith('/'))return [];const key=text.slice(1).trim();return COMMANDS.filter(item=>!key||item.label.includes(key)||item.hint.includes(key));};
 // 开源的 AutoAnimate（MIT）：消息增减时其余内容自动让位。取不到时照常使用，只是少了这段动画。
-const smooth=node=>{if(!calm())import('./vendor/auto-animate.js?v=20261231.6').then(module=>module.default(node,{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})).catch(()=>{});};
+const smooth=node=>{if(!calm())import('./vendor/auto-animate.js?v=20261231.7').then(module=>module.default(node,{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})).catch(()=>{});};
 
 export function createFinanceAssistantUI({getState,getUser,getContext,isReady,onExpired,onOpen,onRecorded,onActivity,commit,notify}){
   const $=selector=>document.querySelector(selector);

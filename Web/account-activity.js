@@ -1,10 +1,10 @@
-import {LOG_KINDS,currentBalance,ledgerCurrency,rateFor,formatMoney} from './model.js?v=20261231.6';
-import {financeDay} from './recurrence.js?v=20261231.6';
-import {nativeAmount,paymentAccountLabel} from './record-options.js?v=20261231.6';
-import {monthOffset} from './record-scenes.js?v=20261231.6';
-import {workspaceHash} from './workspace.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
-import {recordCSV} from './record-tools.js?v=20261231.6';
+import {LOG_KINDS,currentBalance,ledgerCurrency,rateFor,formatMoney} from './model.js?v=20261231.7';
+import {financeDay} from './recurrence.js?v=20261231.7';
+import {nativeAmount,paymentAccountLabel} from './record-options.js?v=20261231.7';
+import {monthOffset} from './record-scenes.js?v=20261231.7';
+import {workspaceHash} from './workspace.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
+import {recordCSV} from './record-tools.js?v=20261231.7';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kinds=new Map(LOG_KINDS.map(k=>[k.id,k.title]));

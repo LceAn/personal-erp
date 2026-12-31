@@ -1,7 +1,7 @@
-import {purchaseSnapshot,linkedProfile,purchaseKinds} from './purchase-links.js?v=20261231.6';
-import { describePurchase } from './purchase-automation.js?v=20261231.6';
-import {formatMoney,spendingAmount} from './model.js?v=20261231.6';
-import {esc} from './life.js?v=20261231.6';
+import {purchaseSnapshot,linkedProfile,purchaseKinds} from './purchase-links.js?v=20261231.7';
+import { describePurchase } from './purchase-automation.js?v=20261231.7';
+import {formatMoney,spendingAmount} from './model.js?v=20261231.7';
+import {esc} from './life.js?v=20261231.7';
 
 const labels={digital:'账单中的数字购买',membership:'账单中的会员购买',game:'游戏平台付款',movie:'购票记录'};
 

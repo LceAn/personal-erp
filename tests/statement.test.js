@@ -340,3 +340,45 @@ test('虚拟资产总览和订阅会员提供 AI 卡片，只读共享隐藏新�
   assert.doesNotMatch(html,/data-ai-add|<script>/);
   assert.doesNotMatch(digitalCenterHTML(state,'rights'),/data-ai-toggle/);
 });
+
+test('conflicting order groups never post a partial purchase, regardless of row order',()=>{
+  const state=bare();
+  for(const variant of [{amount:5},{direction:'收入'}]){
+    const rows=[purchase('A',{sourceRow:8}),purchase('A',{sourceRow:11}),purchase('A',{sourceRow:33,...variant})];
+    for(const order of [rows,[...rows].reverse(),[rows[1],rows[2],rows[0]]]){
+      const plan=planStatement(state,order);
+      assert.deepEqual(plan.entries.map(item=>item.status),['conflict','conflict','conflict']);
+      assert.equal(statementSelection(plan).selected.length,0);
+      const result=importStatementRows(state,order,null,{batch:true,preserve:true});
+      assert.equal(result.state,state);
+      assert.equal(result.applied,0);
+      assert.equal(result.skipped,0);
+      assert.deepEqual(result.failed.map(f=>f.row),order.map(r=>r.sourceRow));
+      assert.deepEqual(result.failed.map(f=>f.position),[1,2,3]);
+    }
+  }
+});
+
+test('conflicts isolate only their own source and ID in batch and legacy imports',()=>{
+  const state=bare();
+  const rows=[purchase('A'),purchase('A',{amount:12}),purchase('A',{importKey:'alipay:A'}),purchase('B'),purchase('B')];
+  for(const batch of [false,true]){
+    const r=importStatementRows(state,rows,'cmb_debit',{batch});
+    assert.deepEqual([r.applied,r.failed.length,r.skipped],[2,2,1]);
+    assert.deepEqual(r.state.logs.map(l=>l.importKey).sort(),['alipay:A','wechat:B']);
+    assert.equal(currentBalance(r.state,'cmb_debit'),Math.round((currentBalance(state,'cmb_debit')-49.98)*100)/100);
+    const retry=importStatementRows(r.state,rows,'cmb_debit',{batch});
+    assert.equal(retry.state,r.state);
+    assert.equal(retry.applied,0);
+  }
+});
+
+test('same-day same-merchant cross-source candidates go to review without changing same-platform orders',()=>{
+  const rows=[purchase('A'),purchase('B'),purchase('C',{importKey:'alipay:C',counterparty:' 书 店 '}),purchase('D',{importKey:'table:D',counterparty:'水果店'})];
+  const plan=planStatement(bare(),rows);
+  assert.deepEqual(plan.entries.map(e=>e.status),['suspect','suspect','suspect','ready']);
+  assert.equal(statementSelection(plan).suspect,3);
+  assert.deepEqual(statementSelection(plan).selected.map(r=>r.importKey),['table:D']);
+  plan.entries[0].selected=true;
+  assert.equal(statementSelection(plan).selected.length,2);
+});

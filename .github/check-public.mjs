@@ -1,7 +1,9 @@
 // Run from the repository root, after staging new files.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, normalize, join } from 'node:path';
+import { posix } from 'node:path';
+// Git paths and Markdown links use forward slashes on every host.
+const { dirname, normalize, join } = posix;
 import assert from 'node:assert/strict';
 import { PRODUCT } from '../Web/product-config.js';
 import { CHANGELOG } from '../Web/changelog.js';

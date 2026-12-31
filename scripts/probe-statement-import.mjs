@@ -29,7 +29,7 @@ const csvPath = path.join(tmpDir, "wechat.csv");
 fs.writeFileSync(csvPath, `\uFEFF${CSV}`);
 
 const browser = await chromium.launch({ executablePath: EXECUTABLE });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+const page = await browser.newPage({ locale: "zh-CN", viewport: { width: 1440, height: 1000 } });
 
 const results = [];
 const check = (name, pass, detail = "") => {
@@ -60,77 +60,100 @@ const importedCount = () => page.evaluate(async () => {
 async function fresh(hash) {
   await page.goto("about:blank");
   await page.goto(`${BASE}/index.html#${hash}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
+  await page.locator("[data-import-statement]:visible").first().waitFor();
 }
 
-await fresh("settings?tab=integrations&section=access");
-check("设置页有云盘收件入口", await page.locator('[data-cloud=access] .cx-source').count()===2);
-check("设置页有导入账单入口", await page.evaluate(() => Boolean(document.querySelector("[data-import-statement]"))));
+try {
+  await exercise();
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  await browser.close();
+}
 
-// 入口只负责打开弹窗；文件由投放区选（点它触发选择器、或直接把文件拖进来）。
-// 入口在页头/设置/引导各有一份，只有当前视图里的那个可见。
-await page.click("[data-import-statement]:visible");
-await page.waitForTimeout(600);
-const shell = await page.evaluate(() => ({
-  open: Boolean(document.querySelector("#statement-dialog")?.open),
-  drop: Boolean(document.querySelector("#statement-drop")),
-  help: Boolean(document.querySelector("#statement-guides")),
-  helpSteps: document.querySelectorAll("#statement-guides .statement-guide").length,
-  inputInside: Boolean(document.querySelector("#statement-drop")?.nextElementSibling?.matches("#import-statement-file")),
-}));
-check("导入弹窗有拖拽投放区", shell.open && shell.drop === true);
-check("文件输入与投放区绑定在一起", shell.inputInside === true);
-check("导入页给出各平台导出步骤", shell.help === true && shell.helpSteps >= 2, `${shell.helpSteps} 步`);
+async function exercise() {
+  await fresh("settings?tab=integrations&section=access");
+  check("设置页有云盘收件入口", await page.locator('[data-cloud=access] .cx-source').count()===2);
+  check("设置页有导入账单入口", await page.evaluate(() => Boolean(document.querySelector("[data-import-statement]"))));
 
-// 投放区必须真的能唤起文件选择器（用户点「导入账单」后看到的就是它）。
-const [chooser] = await Promise.all([
-  page.waitForEvent("filechooser", { timeout: 8000 }),
-  page.click("#statement-drop"),
-]);
-await chooser.setFiles(csvPath);
-await page.waitForTimeout(900);
+  // 入口只负责打开弹窗；文件由投放区选（点它触发选择器、或直接把文件拖进来）。
+  // 入口在页头/设置/引导各有一份，只有当前视图里的那个可见。
+  await page.click("[data-import-statement]:visible");
+  await page.locator("#statement-drop").waitFor();
+  const shell = await page.evaluate(() => ({
+    open: Boolean(document.querySelector("#statement-dialog")?.open),
+    drop: Boolean(document.querySelector("#statement-drop")),
+    help: Boolean(document.querySelector("#statement-guides")),
+    helpSteps: document.querySelectorAll("#statement-guides .statement-guide").length,
+    inputInside: Boolean(document.querySelector("#statement-drop")?.nextElementSibling?.matches("#import-statement-file")),
+  }));
+  check("导入弹窗有拖拽投放区", shell.open && shell.drop === true);
+  check("文件输入与投放区绑定在一起", shell.inputInside === true);
+  check("导入页给出各平台导出步骤", shell.help === true && shell.helpSteps >= 2, `${shell.helpSteps} 步`);
 
-await page.setInputFiles("#import-statement-file", csvPath);
-await page.waitForTimeout(800);
+  // 投放区必须真的能唤起文件选择器（用户点「导入账单」后看到的就是它）。
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser", { timeout: 8000 }),
+    page.click("#statement-drop"),
+  ]);
+  await chooser.setFiles(csvPath);
+  await page.locator("#statement-preview .im-ready").nth(1).waitFor({state:"attached"});
 
-const preview = await page.evaluate(() => ({
-  open: Boolean(document.querySelector("#statement-dialog")?.open),
-  summary: document.querySelector("#statement-summary")?.textContent.trim() || "",
-  rows: document.querySelectorAll("#statement-preview .statement-tr").length - 1,
-  confirmText: document.querySelector("#statement-confirm")?.textContent.trim() || "",
-  accounts: document.querySelectorAll("#statement-account option").length,
-}));
-check("导入后弹出预览弹窗", preview.open);
-check("识别为微信账单且含 2 行（转账行被跳过）", /微信支付/.test(preview.summary) && preview.rows === 2, `${preview.rows} 行 · ${preview.summary.slice(0, 40)}`);
-check("预览列出明细行", preview.rows === 2, `${preview.rows} 行`);
-check("提供目标账户下拉", preview.accounts > 0, `${preview.accounts} 个账户`);
+  const preview = await page.evaluate(() => ({
+    open: Boolean(document.querySelector("#statement-dialog")?.open),
+    summary: document.querySelector("#statement-summary")?.textContent.trim() || "",
+    rows: document.querySelectorAll("#statement-preview .statement-tr").length - 1,
+    confirmText: document.querySelector("#statement-confirm")?.textContent.trim() || "",
+    accounts: document.querySelectorAll("#statement-account option").length,
+  }));
+  check("导入后弹出预览弹窗", preview.open);
+  check("识别为微信账单且含 2 行（转账行被跳过）", /微信支付/.test(preview.summary) && preview.rows === 2, `${preview.rows} 行 · ${preview.summary.slice(0, 40)}`);
+  check("预览列出明细行", preview.rows === 2, `${preview.rows} 行`);
+  check("提供目标账户下拉", preview.accounts > 0, `${preview.accounts} 个账户`);
 
-await page.selectOption("#statement-account",{index:1});
-await page.click("#statement-confirm");
-await page.locator("#im-review").waitFor();
-check("核对前不写入", (await importedCount())===0);
-await page.click("#statement-confirm");
-await page.waitForTimeout(900);
-const afterImport = await importedCount();
-check("确认后账单两笔写入账本", afterImport === 2, `账本里匹配到 ${afterImport} 笔`);
+  await page.selectOption("#statement-account",{index:1});
+  await page.click("#statement-confirm");
+  await page.locator("#im-review").waitFor();
+  check("核对前不写入", (await importedCount())===0);
+  await page.click("#statement-confirm");
+  await page.waitForFunction(()=>document.querySelector("#statement-result")?.textContent.trim().length>0);
+  const afterImport = await importedCount();
+  check("确认后账单两笔写入账本", afterImport === 2, `账本里匹配到 ${afterImport} 笔`);
 
-// 导入完成后保留结果，便于核对。
-check("导入结果持续可见", /2 笔入账/.test(await page.textContent("#statement-result")));
+  // 导入完成后保留结果，便于核对。
+  check("导入结果持续可见", /2 笔入账/.test(await page.textContent("#statement-result")));
 
-// 与「重新选择 CSV」按钮一致，先清空文件框，再选择同一个文件。
-await page.setInputFiles("#import-statement-file", []);
-await page.setInputFiles("#import-statement-file", csvPath);
-await page.waitForTimeout(700);
-check("重复项不可再次提交",await page.locator('#statement-confirm').isDisabled());
-await page.click("#close-statement-dialog");
-await page.evaluate(() => { document.querySelector('[data-view="dashboard"]')?.click(); });
-await page.waitForTimeout(400);
-const afterSecond = await importedCount();
-check("重复导入按交易单号去重", afterSecond === afterImport, `${afterImport} → ${afterSecond}`);
-check("全程无 pageerror", pageErrors.length === 0, pageErrors.join(" | ").slice(0, 160));
-
-fs.rmSync(tmpDir, { recursive: true, force: true });
-await browser.close();
+  // 与「重新选择 CSV」按钮一致，先清空文件框，再选择同一个文件。
+  await page.setInputFiles("#import-statement-file", []);
+  await page.setInputFiles("#import-statement-file", csvPath);
+  await page.locator("#statement-preview .im-duplicate input:disabled").nth(1).waitFor({state:"attached"});
+  check("重复项不可再次提交",await page.locator('#statement-confirm').isDisabled());
+  // Place an inconsistent amount on the second page. Every copy must be held.
+  const conflicts = [
+    "交易时间,收/支,金额,交易对方,支付方式,分类,备注,流水编号",
+    ...Array.from({length: 36}, (_, i) =>
+      `2026-08-18 10:00:00,支出,${i===35 ? 9 : 8},=示例书店,零钱,图书,示例,ORDER-001`),
+  ].join("\n");
+  await page.setInputFiles("#import-statement-file", {
+    name:"conflicts.csv", mimeType:"text/csv", buffer:Buffer.from("\uFEFF"+conflicts),
+  });
+  await page.locator("#statement-preview .im-conflict input:disabled").first().waitFor({state:"attached",timeout:8000});
+  check("同号异额整组拦截", await page.locator("#statement-confirm").isDisabled()
+    && await page.locator("#statement-preview .im-conflict input:disabled").count() === 35);
+  const [download] = await Promise.all([
+    page.waitForEvent("download", {timeout:8000}),
+    page.locator("[data-im-review-export]").click({timeout:7000}),
+  ]);
+  const content = fs.readFileSync(await download.path(),"utf8");
+  check("待核对清单包含跨页原行与文本商户", content.trim().split(/\r?\n/).length===37
+    && content.includes("table:ORDER-001") && content.includes('"37"') && content.includes('"\u0027=示例书店"'));
+  await page.fill("#im-search", "没有这个商户");
+  check("核对清单随预览筛选", await page.locator("[data-im-review-export]").count()===0);
+  await page.click("#close-statement-dialog");
+  await page.evaluate(() => { document.querySelector('[data-view="dashboard"]')?.click(); });
+  const afterSecond = await importedCount();
+  check("重复导入按交易单号去重", afterSecond === afterImport, `${afterImport} → ${afterSecond}`);
+  check("全程无 pageerror", pageErrors.length === 0, pageErrors.join(" | ").slice(0, 160));
+}
 const failed = results.filter((item) => !item.pass).length;
 console.log(`\n${results.length - failed}/${results.length} 通过`);
 process.exit(failed ? 1 : 0);

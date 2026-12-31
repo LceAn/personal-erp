@@ -1,8 +1,8 @@
-import {resolvePlace,tripPlaceNames,coordsOf} from './geo-places.js?v=20261231.6';
-import {travelRoute} from './travel-route.js?v=20261231.6';
-import {WORLD_COUNTRIES} from './geo-cities.js?v=20261231.6';
-import {tripMoves,distanceKm} from './tickets.js?v=20261231.6';
-import {summarizeLogs} from './model.js?v=20261231.6';
+import {resolvePlace,tripPlaceNames,coordsOf} from './geo-places.js?v=20261231.7';
+import {travelRoute} from './travel-route.js?v=20261231.7';
+import {WORLD_COUNTRIES} from './geo-cities.js?v=20261231.7';
+import {tripMoves,distanceKm} from './tickets.js?v=20261231.7';
+import {summarizeLogs} from './model.js?v=20261231.7';
 
 // 足迹大屏的只读汇总：每趟旅行去了哪些地方、几天、花了多少。只看旅行档案和已关联的流水，不写任何数据。
 const VISITED=new Set(['travelling','completed']),SKIPPED=new Set(['archived','cancelled']);

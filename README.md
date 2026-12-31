@@ -127,6 +127,8 @@ Cash starts at zero. Set opening balances under **账户与保障 → 账户明�
 
 > **Already entered today’s balances?** Choose **补录历史 → 保留余额** to add past transactions while preserving those balances. Use **追加流水** to change balances when starting from the amount held before the imported period. [Import rules](docs/statement-import-rules.md#选择操作)
 
+If one source reports different amounts or directions for the same order ID, all copies are held for review. Same-day matches across sources with the same merchant, direction and amount start unchecked. Download the filtered review CSV to see source row numbers and reasons across all pages.
+
 ## Other installation methods
 
 <details>

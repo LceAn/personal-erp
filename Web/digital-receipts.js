@@ -1,14 +1,14 @@
-import { aiSpending } from './ai-spending.js?v=20261231.6';
-import { softwareReceipts } from './software-receipts.js?v=20261231.6';
-import { purchaseSnapshot, linkedProfile } from './purchase-links.js?v=20261231.6';
-import { paymentReview } from './game-payments.js?v=20261231.6';
-import { financeDay } from './recurrence.js?v=20261231.6';
-import { formatMoney, refundAmount, spendingAmount } from './model.js?v=20261231.6';
-import { paymentAccountLabel } from './record-options.js?v=20261231.6';
-import { recordIntro } from './record-start.js?v=20261231.6';
-import { recordCSV } from './record-tools.js?v=20261231.6';
-import { uiIcon } from './icons.js?v=20261231.6';
-import { esc } from './life.js?v=20261231.6';
+import { aiSpending } from './ai-spending.js?v=20261231.7';
+import { softwareReceipts } from './software-receipts.js?v=20261231.7';
+import { purchaseSnapshot, linkedProfile } from './purchase-links.js?v=20261231.7';
+import { paymentReview } from './game-payments.js?v=20261231.7';
+import { financeDay } from './recurrence.js?v=20261231.7';
+import { formatMoney, refundAmount, spendingAmount } from './model.js?v=20261231.7';
+import { paymentAccountLabel } from './record-options.js?v=20261231.7';
+import { recordIntro } from './record-start.js?v=20261231.7';
+import { recordCSV } from './record-tools.js?v=20261231.7';
+import { uiIcon } from './icons.js?v=20261231.7';
+import { esc } from './life.js?v=20261231.7';
 
 const kinds={membership:'会员与订阅',digital:'软件与授权',ai:'AI 服务',game:'游戏与内购'};
 const symbols={membership:'ticket',digital:'chip',ai:'sparkles',game:'game',review:'info',other:'file'};

@@ -1,10 +1,10 @@
-import {companionBrief,EVENT_ROUTES} from './companion-model.js?v=20261231.6';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.6';
-import {formatMoney} from './model.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
-import {objectImg,taskObject} from './objects.js?v=20261231.6';
-import {calm} from './motion.js?v=20261231.6';
-import {workspaceHash} from './workspace.js?v=20261231.6';
+import {companionBrief,EVENT_ROUTES} from './companion-model.js?v=20261231.7';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.7';
+import {formatMoney} from './model.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
+import {objectImg,taskObject} from './objects.js?v=20261231.7';
+import {calm} from './motion.js?v=20261231.7';
+import {workspaceHash} from './workspace.js?v=20261231.7';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const href=route=>esc(workspaceHash(route.view,{tab:route.tab,from:route.from,to:route.to}));

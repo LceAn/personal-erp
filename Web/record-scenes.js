@@ -1,7 +1,7 @@
-import {hasPremiumDue} from './life-model.js?v=20261231.6';
-import {recordIntro} from './record-start.js?v=20261231.6';
-import { uiIcon } from './icons.js?v=20261231.6';
-import { formatMoney, formatCompact } from './model.js?v=20261231.6';
+import {hasPremiumDue} from './life-model.js?v=20261231.7';
+import {recordIntro} from './record-start.js?v=20261231.7';
+import { uiIcon } from './icons.js?v=20261231.7';
+import { formatMoney, formatCompact } from './model.js?v=20261231.7';
 
 // 档案类页面的主视觉。每一页对应一件真实的东西：证件、药板、就诊年历、宠物牌、
 // 捐赠票据、保障格、持仓色块、还款格子墙、书脊、愿景时间线。

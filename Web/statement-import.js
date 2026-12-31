@@ -1,5 +1,5 @@
-import { financeDay } from './recurrence.js?v=20261231.6';
-import { workspaceHash } from './workspace.js?v=20261231.6';
+import { financeDay } from './recurrence.js?v=20261231.7';
+import { workspaceHash } from './workspace.js?v=20261231.7';
 
 export const STATEMENT_SOURCES = Object.freeze({ wechat: '微信支付', alipay: '支付宝', table:'通用表格' });
 
@@ -56,8 +56,8 @@ export function statementMonthsHTML(year, sources) {
   }).join('');
 }
 
-import {mealFundingAccount,bankCardSuffix,paymentType} from './record-options.js?v=20261231.6';
-import {logDisplayAmount} from './model.js?v=20261231.6';
+import {mealFundingAccount,bankCardSuffix,paymentType} from './record-options.js?v=20261231.7';
+import {logDisplayAmount,statementConflicts} from './model.js?v=20261231.7';
 
 const clean=value=>String(value||'').normalize('NFKC').replace(/\s/g,'').toLowerCase();
 export const fundingKey=(source,method)=>source+'|'+clean(method);
@@ -95,35 +95,70 @@ export function planStatement(state,rows){
     const n=logDisplayAmount(state,log);
     if(!n)continue;
     const key=amountKey(financeDay(log.occurredAt),n>0?'收入':'支出',Math.abs(n));
-    if(!amounts.has(key))amounts.set(key,[]);
-    amounts.get(key).push({source,log});
+    // One representative per merchant and platform suffices for a warning.
+    // Avoid rescanning every same-day payment on each row of a large import.
+    if(!amounts.has(key))amounts.set(key,{merchants:new Map()});
+    const bucket=amounts.get(key);
+    if(!source)bucket.manual??=log;
+    else{
+      const merchant=clean(log.counterparty||log.title);
+      if(merchant){
+        if(!bucket.merchants.has(merchant))bucket.merchants.set(merchant,new Map());
+        const platforms=bucket.merchants.get(merchant);
+        if(!platforms.has(source))platforms.set(source,log);
+      }
+    }
     const method=log.statementMethod||log.memo?.match(/支付方式 ([^·]+)$/)?.[1];
     if(!source||!method||log.entries?.length!==1)continue;
     const k=fundingKey(source,method);
     if(!history.has(k))history.set(k,new Set());
     history.get(k).add(log.entries[0].accountID);
   }
-  const seen=new Map(),entries=[];
+  const seen=new Set(),entries=[],candidates=new Map(),conflicts=statementConflicts(rows);
   for(const [index,row] of rows.entries()){
     const source=statementSource(row),day=financeDay(row.occurredAt),group=fundingKey(source,row.payMethod);
     const item={row,index,day,source,group,selected:false};
     entries.push(item);
-    const old=keys.get(row.importKey),dup=seen.get(row.importKey);
-    if(old||dup){
-      const n=old?logDisplayAmount(state,old):dup.row.amount*(dup.row.direction==='收入'?1:-1);
-      if(n!==row.amount*(row.direction==='收入'?1:-1)){
-        item.status='conflict';item.note='同单号金额或方向冲突';
-        if(dup){dup.status='conflict';dup.note=item.note;dup.selected=false;}
+    if(conflicts.has(row.importKey)){
+      item.status='conflict';item.note='本批同单号金额或方向冲突';
+      continue;
+    }
+    const old=keys.get(row.importKey);
+    if(old||seen.has(row.importKey)){
+      if(old&&Math.round(logDisplayAmount(state,old)*100)!==Math.round(row.amount*100)*(row.direction==='收入'?1:-1)){
+        item.status='conflict';item.note='与已入账的同单号金额或方向冲突';
       }else{item.status='duplicate';item.note=old?'已在账本':'文件中重复';}
       continue;
     }
-    seen.set(row.importKey,item);
+    seen.add(row.importKey);
     if(!groups.has(group))groups.set(group,{source,method:row.payMethod||'未注明',id:suggestedAccount(state.accounts,source,row.payMethod,history)});
-    const matches=amounts.get(amountKey(day,row.direction,row.amount))||[];
-    const maybe=matches.find(m=>!m.source||m.source!==source&&clean(row.counterparty)&&clean(m.log.counterparty||m.log.title)===clean(row.counterparty));
+    const key=amountKey(day,row.direction,row.amount),merchant=clean(row.counterparty);
+    const bucket=amounts.get(key);
+    let maybe=bucket?.manual;
+    if(!maybe&&merchant){
+      for(const [platform,log] of bucket?.merchants.get(merchant)||[]){
+        if(platform!==source){maybe=log;break;}
+      }
+    }
     item.status=maybe?'suspect':'ready';
-    item.note=maybe?'同日同额 · '+maybe.log.title:'';
+    item.note=maybe?'同日同额 · '+maybe.title:'';
     item.selected=!maybe;
+    if(source&&merchant){
+      const match=key+'|'+merchant;
+      if(!candidates.has(match))candidates.set(match,{sources:new Set(),items:[]});
+      const possible=candidates.get(match);
+      possible.sources.add(source);
+      possible.items.push(item);
+    }
+  }
+  // A match between two new files is ambiguous. Never pick a winner by file order.
+  for(const {sources,items} of candidates.values()){
+    if(sources.size<2)continue;
+    for(const item of items){
+      item.status='suspect';
+      item.note='本批跨平台同日同额同商户，请核对';
+      item.selected=false;
+    }
   }
   return {entries,groups};
 }

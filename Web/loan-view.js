@@ -1,7 +1,7 @@
-import {loanPlan,repricingDays,lprThrough,lprSource} from './loan-plan.js?v=20261231.6';
-import {formatMoney as money} from './model.js?v=20261231.6';
-import {financeDay,recurrenceLabel} from './recurrence.js?v=20261231.6';
-import {LOAN_TYPES} from './life-model.js?v=20261231.6';
+import {loanPlan,repricingDays,lprThrough,lprSource} from './loan-plan.js?v=20261231.7';
+import {formatMoney as money} from './model.js?v=20261231.7';
+import {financeDay,recurrenceLabel} from './recurrence.js?v=20261231.7';
+import {LOAN_TYPES} from './life-model.js?v=20261231.7';
 
 const pct=bp=>(bp/100).toFixed(2)+'%';
 const stat=(title,value,hint)=>`<div><small>${title}</small><strong>${value}</strong><small>${hint}</small></div>`;

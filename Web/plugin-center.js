@@ -1,6 +1,6 @@
-import {createPackageUI} from './plugin-packages.js?v=20261231.6';
-import {reportHTML} from './plugin-report.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
+import {createPackageUI} from './plugin-packages.js?v=20261231.7';
+import {reportHTML} from './plugin-report.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 const icons = {globe:'网页',server:'服务器',home:'家庭',chart:'统计',box:'物品',calendar:'日历',chip:'芯片',cloud:'云端',book:'阅读',device:'设备'};
 const types = {web:'网页应用',dashboard:'数据看板','bot-list':'原生插件'};

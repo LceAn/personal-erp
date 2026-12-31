@@ -1,4 +1,4 @@
-import {editableVisits,formatTravelStops,MAX_TRAVEL_STOPS,normalizeTravelStops,travelRoute} from './travel-route.js?v=20261231.6';
+import {editableVisits,formatTravelStops,MAX_TRAVEL_STOPS,normalizeTravelStops,travelRoute} from './travel-route.js?v=20261231.7';
 
 export function createTravelRouteEditor({dialog,save,onSaved}){
   const form=dialog.querySelector('form');

@@ -904,6 +904,14 @@ test('authenticated mixed statement import can undo only its own unchanged lates
   const post=async(data,path='/api/import/transactions')=>fetch(ctx.baseURL+path,{method:'POST',headers:{'content-type':'application/json',cookie},body:JSON.stringify(data)});
   const row={importKey:'wechat:WX-1',direction:'支出',accountID:'cmb_debit',amount:23.12,counterparty:'书店',occurredAt:'2025-01-05T12:30:00+08:00'};
   const payload={batch:true,preserve:true,rows:[row,{...row,accountID:'alipay',importKey:'alipay:A-1'}]};
+  const getLedger=async()=> (await fetch(ctx.baseURL+'/api/state',{headers:{cookie}})).json();
+  const before=await getLedger();
+  const rejected=await (await post({...payload,rows:[row,{...row,amount:20},row]})).json();
+  assert.equal(rejected.applied,0);
+  assert.deepEqual(rejected.failed.map(f=>f.position),[1,2,3]);
+  const unchanged=await getLedger();
+  assert.deepEqual(unchanged.logs,before.logs);
+  assert.deepEqual(unchanged.statementBatches,before.statementBatches);
   const first=await (await post(payload)).json();
   assert.equal(first.applied,2);
   assert.equal(first.state.statementBatches[0].adjustments,2);

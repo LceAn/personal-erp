@@ -1,8 +1,8 @@
-import {comparePayday} from './payday.js?v=20261231.6';
+import {comparePayday} from './payday.js?v=20261231.7';
 // Structured message content is shared by the settings preview and dispatchers.
 // Template values are plain text. No evaluation or recursive interpolation.
-import {financeDay} from './recurrence.js?v=20261231.6';
-import {REMINDER_TYPES} from './reminder-options.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.7';
+import {REMINDER_TYPES} from './reminder-options.js?v=20261231.7';
 
 export const templateGroups=[
   ['工资与收支',['payday','income','recurringIncome','recurringExpense','budget']],

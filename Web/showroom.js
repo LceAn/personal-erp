@@ -1,9 +1,9 @@
 // 物品陈列台：每件东西站在自己的台子上，台子高低是它的价值；想买的站在透明台上。
-import { createRelief, hex } from './relief.js?v=20261231.6';
-import { tones } from './scene-tones.js?v=20261231.6';
-import { objectURL } from './objects.js?v=20261231.6';
-import { tick } from './motion.js?v=20261231.6';
-import { showroomLayout } from './scene-models.js?v=20261231.6';
+import { createRelief, hex } from './relief.js?v=20261231.7';
+import { tones } from './scene-tones.js?v=20261231.7';
+import { objectURL } from './objects.js?v=20261231.7';
+import { tick } from './motion.js?v=20261231.7';
+import { showroomLayout } from './scene-models.js?v=20261231.7';
 
 const SHEET=2048,CW=SHEET/4,CH=186,FACE='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei UI",sans-serif';
 export function mountShowroom(host,{format,onOpen,onLost}){

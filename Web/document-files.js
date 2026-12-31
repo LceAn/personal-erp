@@ -1,5 +1,5 @@
-import {esc} from './life.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
+import {esc} from './life.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 const endpoint='/api/document-files';
 const types='.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf';

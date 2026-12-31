@@ -1,6 +1,6 @@
-import { summarizeLogs,formatMoney,formatCompact } from './model.js?v=20261231.6';
-import { workspaceHash } from './workspace.js?v=20261231.6';
-import { uiIcon } from './icons.js?v=20261231.6';
+import { summarizeLogs,formatMoney,formatCompact } from './model.js?v=20261231.7';
+import { workspaceHash } from './workspace.js?v=20261231.7';
+import { uiIcon } from './icons.js?v=20261231.7';
 
 export const cashFlowLabels={income:'入账收入',expense:'入账支出',net:'收支结余',cashChange:'现金净变动'};
 

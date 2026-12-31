@@ -1,8 +1,8 @@
 // 时间地形：花得越多的日子隆得越高。全年、月份、某一天是同一块地形，只是离得远近不同。
-import { createRelief, hex, blend } from './relief.js?v=20261231.6';
-import { tones, tileInks } from './scene-tones.js?v=20261231.6';
-import { calm, tick } from './motion.js?v=20261231.6';
-import { dayCell, plateOf, yearDays, monthDays, rise } from './terrain-model.js?v=20261231.6';
+import { createRelief, hex, blend } from './relief.js?v=20261231.7';
+import { tones, tileInks } from './scene-tones.js?v=20261231.7';
+import { calm, tick } from './motion.js?v=20261231.7';
+import { dayCell, plateOf, yearDays, monthDays, rise } from './terrain-model.js?v=20261231.7';
 
 const SHEET=2048,CELL=SHEET/7;
 

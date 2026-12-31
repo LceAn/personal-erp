@@ -21,3 +21,13 @@
 - **存储层**：`MultiUserJsonStore`（每用户独立 JSON + 用户/会话/快照/附件文件）与 `MultiUserMySQLStore`（erp_user/erp_session/erp_state/erp_snapshot/erp_push/erp_audit 表），共享账本用户共同读写 `state-shared`。
 - **备份**：账本导出不能替代整机备份。文件、数据库和连接密钥的恢复范围见 [部署指南](SELF-HOSTING.md)。
 - **安全**：scrypt 密码、HttpOnly Cookie 会话（滑动续期、设备管理）、按 IP 限流、CSP/安全头、fsync 原子写、审计日志。
+
+## 账单预览与写入
+
+`Web/model.js` 的 `statementConflicts` 在第一笔写入前按来源与单号比较带方向的分值。浏览器预览、旧版单账户接口和批次导入共用这一检查。整组冲突逐行返回原位置，只有成功的流水进入批次合计、余额校准与撤销范围。
+
+`Web/statement-import.js` 先按财务日、方向与分值建立历史索引，再按归一化商户查找不同来源。跨来源相似记录只提示核对，用户可以确认入账。来源、日期、关键词和状态筛选只影响预览和清单范围，翻页不改变冲突判定。
+
+## 静态文件响应
+
+`server/asset-cache.js` 按文件路径、版本和压缩格式复用读取任务。原文和 gzip 共用 24 MiB、768 项的最近使用缓存，超限文件可直接返回。读取失败可重试，过期任务不会替换新版本。只有静态资源走这个缓存，账本 API 与会话响应单独处理。

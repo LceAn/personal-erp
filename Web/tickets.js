@@ -1,4 +1,4 @@
-import {resolvePlace,coordsOf} from './geo-places.js?v=20261231.6';
+import {resolvePlace,coordsOf} from './geo-places.js?v=20261231.7';
 
 // 行程里的机票、车票。时间是票面上的当地时间；花费只关联已有流水，不另记一笔。
 export const TICKET_MODES={flight:'飞机',rail:'火车',bus:'汽车',ship:'轮船',car:'自驾'};

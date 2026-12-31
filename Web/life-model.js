@@ -1,13 +1,13 @@
-import {financeDay} from './recurrence.js?v=20261231.6';
-import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261231.6';
-import {normalizeTripContext} from './attention-rules.js?v=20261231.6';
-import {normalizeTicket,MAX_TICKETS} from './tickets.js?v=20261231.6';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261231.6';
-import {normalizeTravelStops,validateVisitDates} from './travel-route.js?v=20261231.6';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.7';
+import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261231.7';
+import {normalizeTripContext} from './attention-rules.js?v=20261231.7';
+import {normalizeTicket,MAX_TICKETS} from './tickets.js?v=20261231.7';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261231.7';
+import {normalizeTravelStops,validateVisitDates} from './travel-route.js?v=20261231.7';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.7';
 // Additive personal-life records. These mutations never create financial entries.
-import {applyTask} from './tasks.js?v=20261231.6';
-import {loanTerms,loanPlan} from './loan-plan.js?v=20261231.6';
+import {applyTask} from './tasks.js?v=20261231.7';
+import {loanTerms,loanPlan} from './loan-plan.js?v=20261231.7';
 export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans','tasks'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };
 // 电影以「看过」为主：想看的进候选，看完的留评分与观后感。

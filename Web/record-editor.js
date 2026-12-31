@@ -1,6 +1,6 @@
-import {financeDay} from './recurrence.js?v=20261231.6';
-import {formatMoney} from './model.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.7';
+import {formatMoney} from './model.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 // 第四项为 true 的字段组保留在表单里。新增时可按需打开，有历史信息时默认展开。
 export const EDIT_SECTIONS = {

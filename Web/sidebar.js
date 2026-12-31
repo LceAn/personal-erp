@@ -1,4 +1,4 @@
-import { calm } from './motion.js?v=20261231.6';
+import { calm } from './motion.js?v=20261231.7';
 // The same buttons serve both the inline accordion and the compact rail.
 // Move the open group outside the scrolling, blurred rail so it cannot be clipped.
 export function createSidebar() {

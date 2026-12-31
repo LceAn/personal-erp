@@ -1,4 +1,4 @@
-import {uiIcon} from './icons.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 const BOT='bot-list', FORMAT='jiadice.plugin/v1';
 const permissions = pkg => pkg.kind===BOT?'通过原有库存接口读写，受只读开关限制':pkg.source===BOT?'只读当前 BOT_list 库存、项目和出入库记录':

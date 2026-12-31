@@ -1,4 +1,4 @@
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.6';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.7';
 // 一句话写待办：认出日期、时间和重复，剩下的就是要做的事。认不出的部分原样留在标题里。
 const CN={一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,日:7,天:7,末:6};
 export function cnNumber(text){

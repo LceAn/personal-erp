@@ -36,11 +36,21 @@ const check = (name, pass, detail = "") => {
 
 let pageErrors = [];
 let consoleErrors = [];
+let failedResources = [];
+page.on("requestfailed", request => {
+  const url = new URL(request.url());
+  if (url.origin !== new URL(BASE).origin) return;
+  failedResources.push(url.pathname+" "+request.failure()?.errorText);
+});
 let apiNotFound = 0;
 let promptRequests = [];
 page.on("pageerror", (error) => pageErrors.push(error.message));
 page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
 page.on("response", (response) => {
+  const url = new URL(response.url());
+  if (response.status() >= 400 && url.origin === new URL(BASE).origin) {
+    failedResources.push(url.pathname+" "+response.status());
+  }
   if (response.status() === 404 && /\/api\//.test(response.url())) apiNotFound += 1;
 });
 page.on("request", (request) => {
@@ -56,9 +66,18 @@ async function fresh(hash) {
   consoleErrors = [];
   apiNotFound = 0;
   await page.goto("about:blank");
-  await page.goto(`${BASE}/index.html#${hash}`, { waitUntil: "networkidle" });
-  await page.waitForSelector('#workspace[data-ledger-status="ready"]',{timeout:8000});
-  await page.waitForSelector('#view-'+hash.split('?')[0]+'.active',{timeout:5000});
+  failedResources = [];
+  try {
+    await page.goto(`${BASE}/index.html#${hash}`, { waitUntil: "networkidle" });
+    await page.waitForSelector('#workspace[data-ledger-status="ready"]',{timeout:8000});
+    await page.waitForSelector('#view-'+hash.split('?')[0]+'.active',{timeout:5000});
+  } catch (error) {
+    const status = await page.evaluate(() => document.querySelector("#workspace")?.dataset.ledgerStatus).catch(() => "");
+    console.error("Boot failed", hash, { status, failedResources: failedResources.slice(-8),
+      pageErrors: pageErrors.length, consoleErrors: consoleErrors.length });
+    await browser.close();
+    throw error;
+  }
 }
 
 for (const route of routes) {

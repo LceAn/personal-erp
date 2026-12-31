@@ -1,4 +1,4 @@
-import {calm,tick} from './motion.js?v=20261231.6';
+import {calm,tick} from './motion.js?v=20261231.7';
 
 // 卡包：平时叠着，只露出卡名和金额；点一张就把它抽出来，其余的收到后面。
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

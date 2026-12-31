@@ -1,4 +1,4 @@
-import {uiIcon} from './icons.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 // 只有操作和可记录的内容，不向空账本填入示范数值。
 const symbols = {

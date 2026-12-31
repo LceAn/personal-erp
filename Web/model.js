@@ -1,21 +1,21 @@
-import { logSnapshot } from './ledger-activity.js?v=20261231.6';
-import {validFace} from './card-art.js?v=20261231.6';
-import {validatedTerms} from './member-terms.js?v=20261231.6';
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.6';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.6';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.6';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.6';
-import {hobbyAttribution} from './hobby-links.js?v=20261231.6';
-import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.6';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.6';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.6';
-import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.6';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.6';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261231.6';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.6';
-import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.6';
-import { usePass } from './hobby-pass.js?v=20261231.6';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261231.6';
+import { logSnapshot } from './ledger-activity.js?v=20261231.7';
+import {validFace} from './card-art.js?v=20261231.7';
+import {validatedTerms} from './member-terms.js?v=20261231.7';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.7';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.7';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.7';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.7';
+import {hobbyAttribution} from './hobby-links.js?v=20261231.7';
+import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.7';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.7';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.7';
+import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.7';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.7';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261231.7';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.7';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.7';
+import { usePass } from './hobby-pass.js?v=20261231.7';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261231.7';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -4349,11 +4349,6 @@ export function parseStatementTable(table) {
   return { kind, rows, errors, excluded, needsReview, ignored };
 }
 
-/**
- * Applies normalized statement rows to the ledger. Rows already imported
- * (matched by importKey) are skipped; per-row validation errors are reported
- * without blocking the rest of the batch.
- */
 /** 导入分类规则：按「对方关键词 → 分类」自动归类，导入与预览共用。 */
 export function applyImportRules(state, row) {
   if (row.direction !== "支出") return row.category || "其他";
@@ -4371,9 +4366,27 @@ export function statementCommitment(state,row){
   return matches.length===1&&!recurrenceRecorded(state,matches[0],day)?matches[0]:null;
 }
 
+// Validate the whole group before posting its first row. Preview, the legacy
+// endpoint and batch import must agree even when files arrive in reverse order.
+export function statementConflicts(rows){
+  const first=new Map(),conflicts=new Set();
+  for(const row of rows){
+    const key=row?.importKey;
+    if(typeof key!=='string'||!key.trim()||key.length>128||!['收入','支出'].includes(row.direction))continue;
+    const amount=Number(row.amount);
+    if(!Number.isFinite(amount)||amount<=0||amount>1e9||roundMoney(amount)!==amount)continue;
+    const cents=Math.round(amount*100)*(row.direction==='收入'?1:-1);
+    if(!first.has(key))first.set(key,cents);
+    else if(first.get(key)!==cents)conflicts.add(key);
+  }
+  return conflicts;
+}
+
+// Invalid groups are reported per source row. Independent orders still post.
 export function importStatementRows(state, rows, accountID, options={}) {
   const batch=options.batch===true, preserve=batch&&options.preserve===true;
   if(accountID&&!mealFundingAccount(account(state,accountID)))throw new ValidationError("请选择在用的人民币收付账户");
+  const conflicts=statementConflicts(rows);
   const known=new Map(state.logs.filter(log=>log.importKey).map(log=>[log.importKey,log]));
   const recovered=new Map(),addedKeys=new Map(),totals=new Map(),sources=new Set();
   const failed=[];
@@ -4388,6 +4401,7 @@ export function importStatementRows(state, rows, accountID, options={}) {
       const at=Date.parse(row.occurredAt),day=financeDay(row.occurredAt);
       if(!Number.isFinite(at)||day<'1900-01-01'||!Number.isFinite(amount)||amount<=0||amount>1e9||roundMoney(amount)!==amount)
         throw new ValidationError('请检查交易日期或金额');
+      if(conflicts.has(row.importKey))throw new ValidationError('本批同单号金额或方向冲突，请核对该单号的全部原始行');
       const original=known.get(row.importKey);
       const seen=addedKeys.get(row.importKey);
       if(original||seen){

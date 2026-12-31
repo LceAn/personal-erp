@@ -1,7 +1,7 @@
-import {annualBudgetSummary,formatMoney,formatCompact,roundMoney} from './model.js?v=20261231.6';
-import {recordCSV} from './record-tools.js?v=20261231.6';
-import {workspaceHash} from './workspace.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
+import {annualBudgetSummary,formatMoney,formatCompact,roundMoney} from './model.js?v=20261231.7';
+import {recordCSV} from './record-tools.js?v=20261231.7';
+import {workspaceHash} from './workspace.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const total=(rows,key)=>roundMoney(rows.reduce((n,r)=>n+(Number(r[key])||0),0));

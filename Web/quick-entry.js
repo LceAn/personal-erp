@@ -1,6 +1,6 @@
-import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261231.6';
-import { BANK_REGISTRY } from './model.js?v=20261231.6';
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261231.6';
+import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261231.7';
+import { BANK_REGISTRY } from './model.js?v=20261231.7';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261231.7';
 
 export const CHAT_CHANNELS = Object.freeze({dingtalk:'钉钉', wecom:'企业微信', feishu:'飞书', telegram:'Telegram'});
 export { EXPENSE_CATEGORIES, INCOME_CATEGORIES };

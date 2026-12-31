@@ -1,10 +1,10 @@
-import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261231.6';
-import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261231.6';
-import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261231.6';
-import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261231.6';
-import {readStatementFile,importTemplate} from './statement-files.js?v=20261231.6';
-import {categoryOptions} from './log-editor.js?v=20261231.6';
-import {uiIcon} from './icons.js?v=20261231.6';
+import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261231.7';
+import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261231.7';
+import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261231.7';
+import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261231.7';
+import {readStatementFile,importTemplate} from './statement-files.js?v=20261231.7';
+import {categoryOptions} from './log-editor.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.7';
 
 const $=id=>document.getElementById(id);
 const txt=(id,value)=>{$(id).textContent=value;};
@@ -324,10 +324,12 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     const pages=Math.max(1,Math.ceil(rows.length/pageSize));
     page=Math.min(page,pages-1);
     const shown=rows.slice(page*pageSize,(page+1)*pageSize);
+    const flagged=rows.filter(e=>e.status==='conflict'||e.status==='suspect');
     const eligible=shown.filter(e=>e.status==='ready');
     const all=eligible.length&&eligible.every(e=>e.selected);
     const state=context().state;
     $('statement-preview').innerHTML=`<div class="im-heading"><strong>交易明细 · ${rows.length} 笔</strong>
+      ${flagged.length?`<button type="button" class="link-button" data-im-review-export>下载筛选内待核对 ${flagged.length} 笔</button>`:''}
       ${eligible.length?`<button type="button" class="link-button" data-im-page-check>${all?'取消勾选':'勾选'}本页常规流水</button>`:''}</div>
       <div class="statement-table"><div class="statement-tr statement-th"><span>选择</span><span>交易时间</span><span>交易对方 / 商品</span><span>分类</span><span>金额</span></div>
       ${shown.map(({row:r,day,index,status,selected,note,source})=>{
@@ -341,6 +343,15 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       }).join('')}${!shown.length?'<p class="im-hint">所选范围没有对应流水。</p>':''}</div>
       <div class="im-pages" ${pages===1?'hidden':''}><button type="button" class="link-button" data-im-page="-1" ${page?'':'disabled'}>上一页</button>
       ${page+1} / ${pages}<button type="button" class="link-button" data-im-page="1" ${page===pages-1?'disabled':''}>下一页</button></div>`;
+    const report=$('statement-preview').querySelector('[data-im-review-export]');
+    if(report)report.onclick=()=>{
+      const lines=[['文件','原始行号','来源','交易日期','流水编号（含来源）','交易对方','收支','金额','核对状态','勾选状态','原因']];
+      for(const {row:r,source,day,status,selected,note} of flagged){
+        lines.push([r.file,r.sourceRow,names[source],day,r.importKey,r.counterparty,r.direction,Number(r.amount).toFixed(2),
+          status==='conflict'?'单号冲突':'疑似重复',selected?'已勾选':'未勾选',note]);
+      }
+      download('账单待核对.csv',lines.map(line=>line.map(csvField).join(',')).join('\r\n'));
+    };
     const toggle=$('statement-preview').querySelector('[data-im-page-check]');
     if(toggle)toggle.onclick=()=>{for(const e of eligible)e.selected=!all;update();};
   }

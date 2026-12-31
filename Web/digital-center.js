@@ -1,17 +1,17 @@
-import { aiSpending } from './ai-spending.js?v=20261231.6';
-import { softwareReceipts } from './software-receipts.js?v=20261231.6';
-import { digitalSnapshot } from './digital-model.js?v=20261231.6';
-import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261231.6';
-import { formatMoney } from './model.js?v=20261231.6';
-import { receiptCenterHTML } from './digital-receipts.js?v=20261231.6';
-import { uiIcon } from './icons.js?v=20261231.6';
-import { esc } from './life.js?v=20261231.6';
-import { nudgeHTML } from './record-scenes.js?v=20261231.6';
-import { nativeAmount } from './record-options.js?v=20261231.6';
-import { phoneSnapshot, phonesHTML } from './phones.js?v=20261231.6';
-import { phonePlanRows } from './phone-plans.js?v=20261231.6';
-import { workspaceHash } from './workspace.js?v=20261231.6';
-import { financeDay } from './recurrence.js?v=20261231.6';
+import { aiSpending } from './ai-spending.js?v=20261231.7';
+import { softwareReceipts } from './software-receipts.js?v=20261231.7';
+import { digitalSnapshot } from './digital-model.js?v=20261231.7';
+import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261231.7';
+import { formatMoney } from './model.js?v=20261231.7';
+import { receiptCenterHTML } from './digital-receipts.js?v=20261231.7';
+import { uiIcon } from './icons.js?v=20261231.7';
+import { esc } from './life.js?v=20261231.7';
+import { nudgeHTML } from './record-scenes.js?v=20261231.7';
+import { nativeAmount } from './record-options.js?v=20261231.7';
+import { phoneSnapshot, phonesHTML } from './phones.js?v=20261231.7';
+import { phonePlanRows } from './phone-plans.js?v=20261231.7';
+import { workspaceHash } from './workspace.js?v=20261231.7';
+import { financeDay } from './recurrence.js?v=20261231.7';
 
 const tabs = [
   ['all','资产概览','grid'], ['subscriptions','订阅会员','ticket'],

@@ -463,3 +463,59 @@ test("recycle restores stored journal lines atomically with original IDs and ref
     assert.equal((await send(row)).status,422);
   }
 });
+
+test("static response honors gzip exclusions and conditional GET lists",async t=>{
+  const c=await runningServer();
+  t.after(async()=>{
+    await c.store.close();
+    await new Promise(resolve=>c.server.close(resolve));
+    await rm(c.directory,{recursive:true,force:true});
+  });
+  const get=(path,headers={},method='GET')=>fetch(c.baseURL+path,{headers,method});
+  const r=await get('/app.js?v=1',{'accept-encoding':'gzip;q=0, *;q=1'});
+  assert.equal(r.status,200);
+  assert.equal(r.headers.get('content-encoding'),null);
+  const body=await r.arrayBuffer(), tag=r.headers.get('etag');
+  const cached=await get('/app.js',{'if-none-match':'"older", '+tag.replace(/^W\//,'')});
+  assert.equal(cached.status,304);
+  assert.equal((await cached.arrayBuffer()).byteLength,0);
+  assert.equal((await get('/app.js',{'if-none-match':'*'})).status,304);
+  const head=await get('/app.js',{'accept-encoding':'identity'},'HEAD');
+  assert.equal(Number(head.headers.get('content-length')),body.byteLength);
+  assert.equal((await head.text()).length,0);
+  assert.equal((await get('/unavailable-name.css')).status,404);
+  assert.equal((await get('/bad%xx')).status,400);
+  const home=await get('/');
+  assert.equal(home.status,200);
+  assert.match(home.headers.get('content-security-policy'),/worker-src/);
+});
+
+test('static cache coalesces misses, bounds bytes and never revives stale reads',async()=>{
+  const {AssetCache}=await import('../server/asset-cache.js');
+  const cache=new AssetCache({maxBytes:8,maxEntries:3});
+  let calls=0;
+  const load=async()=>{calls++;return Buffer.from('abc')};
+  const requests=await Promise.all(Array.from({length:16},()=>cache.get('one','v1',load)));
+  assert.equal(calls,1);
+  assert(requests.every(r=>r.toString()==='abc'));
+  await cache.get('two','v1',load);
+  await cache.get('one','v1',load);
+  await cache.get('three','v1',load);
+  assert.equal(cache.bytes,6);
+  await cache.get('one','v1',load);
+  assert.equal(calls,3);
+  await cache.get('two','v1',load);
+  assert.equal(calls,4);
+  await cache.get('big','v1',async()=>Buffer.alloc(20));
+  assert.equal(cache.bytes,6);
+  await assert.rejects(cache.get('retry','v1',async()=>{throw Error('missing')}),/missing/);
+  assert.equal((await cache.get('retry','v1',load)).toString(),'abc');
+  let release;
+  const wait=new Promise(resolve=>{release=resolve});
+  const old=cache.get('file','v1',()=>wait);
+  await cache.get('file','v2',async()=>Buffer.from('new'));
+  release(Buffer.from('old'));
+  await old;
+  assert.equal((await cache.get('file','v2',load)).toString(),'new');
+  assert(cache.bytes<=8);
+});

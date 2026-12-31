@@ -1,8 +1,8 @@
 // 助手的样子：二十七块小方块拼成的一个大方块，和日历地形是同一种材料。
 // 打字时一块块亮起来，思考时散开重组，答完收拢跳一下。
-import { createRelief, hex } from './relief.js?v=20261231.6';
-import { tones } from './scene-tones.js?v=20261231.6';
-import { calm } from './motion.js?v=20261231.6';
+import { createRelief, hex } from './relief.js?v=20261231.7';
+import { tones } from './scene-tones.js?v=20261231.7';
+import { calm } from './motion.js?v=20261231.7';
 
 const CELLS=[];for(let y=0;y<3;y++)for(let z=-1;z<2;z++)for(let x=-1;x<2;x++)CELLS.push([x,y,z]);
 // 亮起的顺序从中间往外扩，看着像充电。

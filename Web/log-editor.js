@@ -1,8 +1,8 @@
-import {termPicker,updateTerms,bindTerms} from './credit-entry.js?v=20261231.6';
-import {entryParties,suggestedLogName} from './quick-entry.js?v=20261231.6';
-import {logSnapshot} from './ledger-activity.js?v=20261231.6';
-import {paymentType,paymentAccountLabel,nativeAmount,isMealCard,recordTagChoices,isRecordTag,expenseCategoryGroups,EXPENSE_CATEGORIES,INCOME_CATEGORIES,ASSET_CATEGORIES} from './record-options.js?v=20261231.6';
-import {HOBBY_COST_TYPES,LOG_KINDS,logAmountPolicy,logAccountFields,sameAccountRefunds,updateLogMeta,account,currentBalance,mealCardSummary,roundMoney} from './model.js?v=20261231.6';
+import {termPicker,updateTerms,bindTerms} from './credit-entry.js?v=20261231.7';
+import {entryParties,suggestedLogName} from './quick-entry.js?v=20261231.7';
+import {logSnapshot} from './ledger-activity.js?v=20261231.7';
+import {paymentType,paymentAccountLabel,nativeAmount,isMealCard,recordTagChoices,isRecordTag,expenseCategoryGroups,EXPENSE_CATEGORIES,INCOME_CATEGORIES,ASSET_CATEGORIES} from './record-options.js?v=20261231.7';
+import {HOBBY_COST_TYPES,LOG_KINDS,logAmountPolicy,logAccountFields,sameAccountRefunds,updateLogMeta,account,currentBalance,mealCardSummary,roundMoney} from './model.js?v=20261231.7';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function categoryOptions(type,current='',state){
  const rows=type==='fixedAssetPurchase'?ASSET_CATEGORIES:type==='income'?INCOME_CATEGORIES:state&&type==='expense'?Object.values(expenseCategoryGroups(state)).flat():EXPENSE_CATEGORIES;

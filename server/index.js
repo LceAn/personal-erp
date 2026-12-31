@@ -23,8 +23,10 @@ import {ledgerSignal, logSnapshot} from '../Web/ledger-activity.js';
 import { createServer } from "node:http";
 import { mkdir, readdir, readFile, stat, writeFile, unlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { gzipSync } from "node:zlib";
-import { dirname, extname, join, normalize, resolve } from "node:path";
+import { gzip, gzipSync } from "node:zlib";
+import { promisify } from "node:util";
+import { AssetCache, gzipAccepted, matchesValidator } from "./asset-cache.js";
+import { dirname, extname, join, relative, resolve, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {routeLeg} from './travel-directions.js';
 import { applyAccount, applyLog, applyRecord, advanceOverdueMemberships, dataPrompts, dueCommitmentTriggers, importStatementRows, upgradeState, isValidState, ledgerAuditReport, seededState, totals, updateLogMeta, ValidationError } from "../Web/model.js";
@@ -83,7 +85,8 @@ const VERSION = PRODUCT.version;
 const WEB_ROOT = join(ROOT, "Web");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".webmanifest": "application/manifest+json; charset=utf-8", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
 const COMPRESSIBLE = /^(text\/|application\/(json|javascript|manifest\+json)|image\/svg)/;
-const STATIC_CACHE = new Map();
+const STATIC_CACHE = new AssetCache();
+const gzipAsset = promisify(gzip);
 
 const SECURITY_HEADERS = {
   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
@@ -99,8 +102,7 @@ const WEB_DOCUMENT_HEADERS = {
 };
 
 function acceptsGzip(request) {
-  const encoding = request?.headers?.["accept-encoding"];
-  return typeof encoding === "string" && encoding.toLowerCase().includes("gzip");
+  return gzipAccepted(request?.headers?.["accept-encoding"]);
 }
 
 function json(response, status, payload, request, extraHeaders = {}) {
@@ -1416,43 +1418,51 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
 }
 
 async function serveStatic(request, response) {
-  const urlPath = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-  const relative = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const filePath = normalize(join(WEB_ROOT, relative));
-  const securityHeaders = filePath === join(WEB_ROOT,"index.html") ? WEB_DOCUMENT_HEADERS : SECURITY_HEADERS;
-  if (!filePath.startsWith(`${WEB_ROOT}/`) && filePath !== WEB_ROOT) return json(response, 403, { error: "禁止访问" }, request);
+  let path;
+  try {
+    path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+  } catch {
+    return json(response, 400, {error: "资源地址格式无效"}, request);
+  }
+  if (path.includes("\0") || path.includes("\\") || path.includes(":")) {
+    return json(response, 400, {error: "资源地址格式无效"}, request);
+  }
+  const filePath = join(WEB_ROOT, path === "/" ? "index.html" : path);
+  const local = relative(WEB_ROOT, filePath);
+  if (local === ".." || local.startsWith(".." + sep) || isAbsolute(local)) {
+    return json(response, 403, {error: "禁止访问"}, request);
+  }
   try {
     const stats = await stat(filePath);
-    if (!stats.isFile()) return json(response, 404, { error: "文件不存在" }, request);
+    if (!stats.isFile()) return json(response, 404, {error: "文件不存在"}, request);
     const etag = `W/"${stats.size}-${stats.mtimeMs}"`;
-    if (request.headers["if-none-match"] === etag) {
-      response.writeHead(304, { ...securityHeaders, etag, "cache-control": "no-cache", vary: "accept-encoding" });
+    const contentType = MIME[extname(filePath)] || "application/octet-stream";
+    const compressed = COMPRESSIBLE.test(contentType) && stats.size > 1024 && acceptsGzip(request);
+    const headers = {
+      ...(local === "index.html" ? WEB_DOCUMENT_HEADERS : SECURITY_HEADERS),
+      "cache-control": /^(?:icon-|app-icon)/.test(local) ? "public, max-age=604800, immutable" : "no-cache",
+      "content-type": contentType,
+      ...(compressed ? {"content-encoding": "gzip"} : {}),
+      vary: "accept-encoding",
+      etag,
+    };
+    if (matchesValidator(request.headers["if-none-match"], etag)) {
+      response.writeHead(304, headers);
       return response.end();
     }
-    let entry = STATIC_CACHE.get(filePath);
-    if (!entry || entry.etag !== etag) {
-      const content = await readFile(filePath);
-      const contentType = MIME[extname(filePath)] || "application/octet-stream";
-      entry = { etag, contentType, content, gzip: COMPRESSIBLE.test(contentType) && content.length > 1024 ? gzipSync(content) : null };
-      if (STATIC_CACHE.size > 60) STATIC_CACHE.clear(); // safety valve for unbounded paths
-      STATIC_CACHE.set(filePath, entry);
+    if (request.method === "HEAD" && !compressed) {
+      response.writeHead(200, {...headers, "content-length": stats.size});
+      return response.end();
     }
-    const compressed = entry.gzip && acceptsGzip(request);
-    const body = compressed ? entry.gzip : entry.content;
-    const immutable = /icon-|app-icon/.test(filePath);
-    response.writeHead(200, {
-      ...securityHeaders,
-      "content-type": entry.contentType,
-      "cache-control": immutable ? "public, max-age=604800, immutable" : "no-cache",
-      etag,
-      vary: "accept-encoding",
-      "content-length": body.length,
-      ...(compressed ? { "content-encoding": "gzip" } : {}),
-    });
+    const plain = () => STATIC_CACHE.get(filePath, etag, () => readFile(filePath));
+    const body = compressed
+      ? await STATIC_CACHE.get("gzip:" + filePath, etag, async () => gzipAsset(await plain()))
+      : await plain();
+    response.writeHead(200, {...headers, "content-length": body.length});
     response.end(request.method === "HEAD" ? undefined : body);
   } catch (error) {
-    if (error.code === "ENOENT") return json(response, 404, { error: "文件不存在" }, request);
-    json(response, 500, { error: "无法读取文件" }, request);
+    if (error.code === "ENOENT" || error.code === "ENOTDIR") return json(response, 404, {error: "文件不存在"}, request);
+    json(response, 500, {error: "无法读取文件"}, request);
   }
 }
 

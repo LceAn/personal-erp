@@ -1,4 +1,4 @@
-import {LIFE_FIELDS} from './life-fields.js?v=20261231.6';
+import {LIFE_FIELDS} from './life-fields.js?v=20261231.7';
 
 export const API_GRANTS = {
   read: {label:'只读', note:'查询档案、流水和汇总'},

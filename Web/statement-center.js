@@ -1,10 +1,13 @@
-import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261231.7';
-import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261231.7';
-import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261231.7';
-import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261231.7';
-import {readStatementFile,importTemplate} from './statement-files.js?v=20261231.7';
-import {categoryOptions} from './log-editor.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
+import {t} from './ui-copy.js?v=20261231.8';
+import {language,localText as say} from './locale.js?v=20261231.8';
+import {tableTemplate} from './statement-template.js?v=20261231.8';
+import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261231.8';
+import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261231.8';
+import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261231.8';
+import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261231.8';
+import {readStatementFile} from './statement-files.js?v=20261231.8';
+import {categoryOptions} from './log-editor.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
 
 const $=id=>document.getElementById(id);
 const txt=(id,value)=>{$(id).textContent=value;};
@@ -165,7 +168,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
   };
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-import-statement]'))open();
-    if(e.target.closest('[data-im-template]'))download('通用收支导入模板.csv',importTemplate);
+    if(e.target.closest('[data-im-template]'))download(t('通用收支导入模板.csv'),tableTemplate(language()));
   });
 
   function reset(){
@@ -211,9 +214,9 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     $('statement-issues').innerHTML=rows.length?`<details class="statement-issue-list" ${!draft.entries.length?'open':''}>
       <summary>未参与入账 · ${rows.length} 行　异常 ${draft.errors} / 待核对 ${reviewCount} / 其他 ${rows.length-draft.errors-reviewCount}</summary>
       <div class="im-heading"><small>按原文件统计，含日期范围外的行。</small><button type="button" class="link-button" id="im-export">下载全部明细</button></div>
-      <ul>${rows.slice(0,60).map(r=>`<li>${esc(r.file)} ${r.row?'第 '+r.row+' 行':''} · ${esc([r.date,r.party,r.amount,r.reason].filter(Boolean).join(' · '))}</li>`).join('')}</ul>
+      <ul>${rows.slice(0,60).map(r=>`<li translate="no">${esc(r.file)} ${r.row?t('第 '+r.row+' 行'):''} · ${esc([r.date,r.party,r.amount,t(r.reason)].filter(Boolean).join(' · '))}</li>`).join('')}</ul>
       ${rows.length>60?'仅预览前 60 行，下载可查看全部。':''}</details>`:'';
-    if($('im-export'))$('im-export').onclick=()=>download('账单核对清单.csv',[['文件','行','日期','交易对方','金额','类型','未导入原因'],...rows.map(r=>[r.file,r.row,r.date,r.party,r.amount,r.type,r.reason])].map(r=>r.map(csvField).join(',')).join('\r\n'));
+    if($('im-export'))$('im-export').onclick=()=>download(t('账单核对清单.csv'),[['文件','行','日期','交易对方','金额','类型','未导入原因'].map(t),...rows.map(r=>[r.file,r.row,r.date,r.party,r.amount,t(r.type),t(r.reason)])].map(r=>r.map(csvField).join(',')).join('\r\n'));
   }
   async function read(files){
     if(!files.length||!dialog.open||busy)return;
@@ -222,7 +225,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     try{
       if(files.length>20||files.reduce((n,f)=>n+f.size,0)>40*1024*1024)throw Error('每批最多 20 个文件，合计不超过 40 MB。');
       for(const [i,f] of files.entries()){
-        txt('statement-summary','正在读取 '+(i+1)+' / '+files.length+' · '+f.name);
+        txt('statement-summary',say('正在读取 ','Reading ')+(i+1)+' / '+files.length+' · '+f.name);
         let parsed;
         try{parsed=await readStatementFile(f);}
         catch(e){if(ticket!==version)return;errors.push({file:f.name,reason:e.message});continue;}
@@ -237,7 +240,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       const plan=planStatement(context().state,rows);
       const dates=plan.entries.map(e=>e.day).sort();
       draft={...plan,issues:[...errors,...ignored.sort((a,b)=>Number(b.review)-Number(a.review))],errors:errors.length,
-        summary:[[...sources].map(s=>names[s]).join('、'),files.length+' 份文件',rows.length+' 行可核对',dates.length?dates[0]+' 至 '+dates.at(-1):''].filter(Boolean).join(' · ')};
+        summary:[[...sources].map(s=>t(names[s])).join(say('、',', ')),t(files.length+' 份文件'),t(rows.length+' 行可核对'),dates.length?dates[0]+say(' 至 ',' – ')+dates.at(-1):''].filter(Boolean).join(' · ')};
       issues();
       txt('statement-summary','2 / 3　'+draft.summary);
       if(!rows.length)throw Error(errors[0]?.reason||'未找到可入账的收支，请查看跳过原因。');
@@ -257,16 +260,16 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     $('im-mapping').innerHTML=groups.map((g,i)=>{
       const valid=accounts.filter(a=>!g.income||a.kind==='cash');
       const choices=valid.map(a=>`<option value="${esc(a.id)}" ${a.id===g.id?'selected':''}>${esc(paymentAccountLabel(a))}</option>`).join('');
-      const label=names[g.source]+' · '+g.method;
-      return `<div class="im-row im-funding"><div><strong>${esc(label)}</strong>
-        <small>${g.count} 笔　${g.income?'收入 '+money(g.income/100)+'　':''}${g.expense?'支出 '+money(g.expense/100):''}</small></div>
-        <select ${i===0?'id="statement-account"':''} data-im-match="${i}" aria-label="${esc(label)}入账账户">
+      const label=t(names[g.source])+' · '+g.method;
+      return `<div class="im-row im-funding"><div><strong translate="no">${esc(label)}</strong>
+        <small>${[t(g.count+' 笔'),g.income?t('收入')+' '+money(g.income/100):'',g.expense?t('支出')+' '+money(g.expense/100):''].filter(Boolean).join('　')}</small></div>
+        <select ${i===0?'id="statement-account"':''} data-im-match="${i}" aria-label="${esc(say(label+'入账账户','Account for '+label))}">
           <option value="">${valid.length?(g.income?'选择收款账户':'选择付款账户'):'请先添加可用账户'}</option>${choices}
           <optgroup label="保留导入进度并新建">
             <option value="@new:virtual">＋ 余额账户</option><option value="@new:debit">＋ 储蓄卡</option>
             ${g.income?'':'<option value="@new:credit">＋ 信用卡</option>'}
           </optgroup></select>
-        <button type="button" class="link-button" data-im-omit="${i}" aria-label="跳过${esc(label)}">跳过</button></div>`;
+        <button type="button" class="link-button" data-im-omit="${i}" aria-label="${esc(say('跳过','Skip ')+label)}">跳过</button></div>`;
     }).join('');
     if(groups.length>1)$('im-mapping').insertAdjacentHTML('afterbegin','<p class="im-hint">按支付方式分别匹配，可修改建议账户。收入需选择现金类账户，跳过后可在下方重新勾选。</p>');
     if(groups.length<5)return;
@@ -329,7 +332,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     const all=eligible.length&&eligible.every(e=>e.selected);
     const state=context().state;
     $('statement-preview').innerHTML=`<div class="im-heading"><strong>交易明细 · ${rows.length} 笔</strong>
-      ${flagged.length?`<button type="button" class="link-button" data-im-review-export>下载筛选内待核对 ${flagged.length} 笔</button>`:''}
+      ${flagged.length?`<button type="button" class="link-button" data-im-review-export>${t('下载筛选内待核对 '+flagged.length+' 笔')}</button>`:''}
       ${eligible.length?`<button type="button" class="link-button" data-im-page-check>${all?'取消勾选':'勾选'}本页常规流水</button>`:''}</div>
       <div class="statement-table"><div class="statement-tr statement-th"><span>选择</span><span>交易时间</span><span>交易对方 / 商品</span><span>分类</span><span>金额</span></div>
       ${shown.map(({row:r,day,index,status,selected,note,source})=>{
@@ -337,20 +340,22 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
         const category=r.direction==='收入'?(source==='table'&&r.category||'收入'):applyImportRules(state,{...r,category:r.category||$('statement-category').value});
         return `<label class="statement-tr im-${status}"><input type="checkbox" data-im-row="${index}" ${selected?'checked':''} ${['duplicate','conflict'].includes(status)?'disabled':''}>
         <span>${day}<small>${date.slice(11,19)} · 第 ${Number(r.sourceRow)} 行</small></span>
-        <span title="${esc(r.file)}"><strong>${esc(r.counterparty||r.direction)}</strong>
-        <small>${esc([names[source],r.payMethod,r.memo].filter(Boolean).join(' · '))}</small>${note?`<em>${esc(note)}</em>`:''}</span>
+        <span title="${esc(r.file)}" data-user-title><strong translate="no">${esc(r.counterparty||t(r.direction))}</strong>
+        <small translate="no">${esc([t(names[source]),r.payMethod,r.memo].filter(Boolean).join(' · '))}</small>${note?`<em translate="no">${esc(t(note))}</em>`:''}</span>
         <span>${esc(category)}</span><b>${r.direction==='收入'?'+':'−'}${money(r.amount)}</b></label>`;
       }).join('')}${!shown.length?'<p class="im-hint">所选范围没有对应流水。</p>':''}</div>
       <div class="im-pages" ${pages===1?'hidden':''}><button type="button" class="link-button" data-im-page="-1" ${page?'':'disabled'}>上一页</button>
       ${page+1} / ${pages}<button type="button" class="link-button" data-im-page="1" ${page===pages-1?'disabled':''}>下一页</button></div>`;
     const report=$('statement-preview').querySelector('[data-im-review-export]');
     if(report)report.onclick=()=>{
-      const lines=[['文件','原始行号','来源','交易日期','流水编号（含来源）','交易对方','收支','金额','核对状态','勾选状态','原因']];
+      const lines=[say(
+        ['文件','原始行号','来源','交易日期','流水编号（含来源）','交易对方','收支','金额','核对状态','勾选状态','原因'],
+        ['File','Source row','Source','Transaction date','Source and order ID','Counterparty','Direction','Amount (CNY)','Status','Selection','Reason'])];
       for(const {row:r,source,day,status,selected,note} of flagged){
-        lines.push([r.file,r.sourceRow,names[source],day,r.importKey,r.counterparty,r.direction,Number(r.amount).toFixed(2),
-          status==='conflict'?'单号冲突':'疑似重复',selected?'已勾选':'未勾选',note]);
+        lines.push([r.file,r.sourceRow,t(names[source]),day,r.importKey,r.counterparty,t(r.direction),Number(r.amount).toFixed(2),
+          t(status==='conflict'?'单号冲突':'疑似重复'),selected?say('已勾选','Selected'):say('未勾选','Unchecked'),t(note)]);
       }
-      download('账单待核对.csv',lines.map(line=>line.map(csvField).join(',')).join('\r\n'));
+      download(say('账单待核对.csv','statement-review.csv'),lines.map(line=>line.map(csvField).join(',')).join('\r\n'));
     };
     const toggle=$('statement-preview').querySelector('[data-im-page-check]');
     if(toggle)toggle.onclick=()=>{for(const e of eligible)e.selected=!all;update();};
@@ -393,7 +398,9 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       <span>${esc(financeDay(r.occurredAt))} · ${esc(r.counterparty||r.direction)} · ${money(r.amount)} → ${esc(plan.name)}${plan.autoTrigger?'（已开启自动入账）':''}</span></label>`).join('')}</div>`;
     $('im-review').innerHTML=`<h3>${preserve?'历史补录 · 保留余额':'追加流水 · 更新余额'}</h3>
       <p class="im-hint">${esc($('im-effect').textContent)}</p>${entries.join('')}${links}
-      <p class="im-hint">只写入勾选的 ${selected.length} 笔。其余 ${draft.entries.length-selected.length} 笔及清单内 ${draft.issues.length} 行不会写入。原始文件保留在本机。</p>`;
+      <p class="im-hint">${say(
+        `只写入勾选的 ${selected.length} 笔。其余 ${draft.entries.length-selected.length} 笔及清单内 ${draft.issues.length} 行不会写入。原始文件保留在本机。`,
+        `Only ${t(selected.length+' 笔')} will be posted. Unselected: ${draft.entries.length-selected.length}. Excluded: ${draft.issues.length}. Original files stay on this device.`)}</p>`;
     txt('statement-confirm','确认入账 · '+selected.length+' 笔');
   }
 
@@ -418,7 +425,8 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       }
       issues();
       txt('statement-summary','导入完成 · '+(selection.preserve?'保留当前余额':'更新账户余额'));
-      txt('statement-result',result.applied+' 笔入账，'+(selection.duplicate+result.skipped)+' 笔重复跳过。其余 '+(draft.entries.length-rows.length-selection.duplicate)+' 笔未选中或不在范围，'+draft.issues.length+' 行见核对清单。');
+      txt('statement-result',say(result.applied+' 笔入账，'+(selection.duplicate+result.skipped)+' 笔重复跳过。其余 '+(draft.entries.length-rows.length-selection.duplicate)+' 笔未选中或不在范围，'+draft.issues.length+' 行见核对清单。',
+        `Posted ${t(result.applied+' 笔')} · Duplicates skipped ${selection.duplicate+result.skipped} · Unselected or out of range ${draft.entries.length-rows.length-selection.duplicate} · Review ${t(draft.issues.length+' 行')}`));
       for(const id of ['statement-confirm','im-back','im-review','statement-counts'])hide(id);
       hide('statement-reselect',false);txt('statement-reselect','继续导入');
       const area=$('im-review');

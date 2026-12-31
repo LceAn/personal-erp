@@ -1,6 +1,6 @@
-import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261231.7';
-import { BANK_REGISTRY } from './model.js?v=20261231.7';
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261231.7';
+import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261231.8';
+import { BANK_REGISTRY } from './model.js?v=20261231.8';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261231.8';
 
 export const CHAT_CHANNELS = Object.freeze({dingtalk:'钉钉', wecom:'企业微信', feishu:'飞书', telegram:'Telegram'});
 export { EXPENSE_CATEGORIES, INCOME_CATEGORIES };
@@ -279,7 +279,7 @@ export function titleCategory(title,kind='expense'){
 const suggestedUses={餐饮:['早餐','午餐','晚餐','咖啡'],交通:['地铁','打车','公交','高铁票'],服饰:['鞋垫','运动鞋','短袖'],日用:['纸巾','洗衣液','清洁用品'],
   生鲜买菜:['买菜','水果','蔬菜'],购物:['超市购物','网购'],居住:['房租','物业费','电费'],通讯网络:['话费','宽带费'],数码:['软件授权','云存储','API 充值'],
   订阅会员:['视频会员','音乐会员'],运动健身:['游泳','健身房'],其他收入:['工资','奖金','报销','兼职']};
-export function recentEntryTitles(logs,{kind,category='',query=''}){
+export function recentEntryTitles(logs,{kind,category='',query='',presetLabel=name=>name}){
   const list=new Map(),key=normalize(query).toLowerCase();
   const add=(title,group)=>{
     if(!title||title.length>24||vagueTitle.test(title)||title===group&&kind==='expense'||
@@ -293,7 +293,7 @@ export function recentEntryTitles(logs,{kind,category='',query=''}){
     if(list.size>=4)break;
   }
   const preset=category|| (kind==='income'?'其他收入':'餐饮');
-  for(const name of suggestedUses[preset]||[])add(name,category||titleCategory(name,kind));
+  for(const name of suggestedUses[preset]||[])add(presetLabel(name),category||titleCategory(name,kind));
   return [...list.values()].slice(0,4);
 }
 

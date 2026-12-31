@@ -3,6 +3,7 @@
 (() => {
   let mode = 'system', contrast = 'system';
   try {
+    if(localStorage.getItem('jiadice.language')==='en')document.documentElement.lang='en';
     const saved = JSON.parse(localStorage.getItem('personal-erp.preferences.v1') || '{}');
     const value = saved?.theme;
     if (saved?.contrast === 'more' || saved?.contrast === 'standard') contrast = saved.contrast;

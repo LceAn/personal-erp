@@ -3,6 +3,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {crc32} from 'node:zlib';
 import {mkdirSync,openSync,closeSync,fchmodSync,fstatSync} from 'node:fs';
 import {join} from 'node:path';
+import {toEnglish} from '../Web/ui-copy.js';
 import {DOCUMENT_TYPES} from '../Web/life-model.js';
 
 const MiB=1024*1024;
@@ -117,22 +118,25 @@ export class DocumentFiles {
     const {bytes}=db.prepare('SELECT '+field+' AS bytes FROM files WHERE owner=? AND id=?').get(owner,id);
     return {file,bytes,type:field==='original'?formats[file.ext]:formats.jpg};
   }
-  bundle(owner,docs,ids){
+  bundle(owner,docs,ids,language='zh-CN'){
     if(!Array.isArray(ids)||!ids.length||ids.length>500||ids.some(k=>!docs.has(k)))reject('请重新选择需要导出的档案，单次最多 500 份');
     const selected=new Set(ids),files=this.list(owner,docs).filter(f=>selected.has(f.documentID));
     if(files.reduce((sum,f)=>sum+f.size,0)>160*MiB)reject('文件总量超过 160 MB，请分批导出',413);
     const read=this.database().prepare('SELECT original FROM files WHERE owner=? AND id=?');
-    const csv=[['证书名称','类型','年份','奖项或级别','签发机构','签发日期','到期日期','凭证数量','文件夹']];
+    const en=language==='en';
+    const csv=[en?['Title','Type','Year','Award / grade / role','Issuer','Issue date','Expiry date','File count','Folder']:['证书名称','类型','年份','奖项或级别','签发机构','签发日期','到期日期','凭证数量','文件夹']];
     const entries=[];
     for(const [index,id] of [...selected].entries()){
       const d=docs.get(id),list=files.filter(f=>f.documentID===id);
       const folder=String(index+1).padStart(2,'0')+' '+safe(d.title,48);
-      csv.push([d.title,DOCUMENT_TYPES[d.docType]||'其他',d.eventYear||d.issuedAt?.slice(0,4),d.result,d.issuer,d.issuedAt,d.expiresAt,list.length,list.length?folder:'']);
+      const type=Object.hasOwn(DOCUMENT_TYPES,d.docType)?DOCUMENT_TYPES[d.docType]:'其他';
+      const expiry=d.expiresAt||(d.longTerm?(en?'No expiry':'长期有效'):'');
+      csv.push([d.title,en?toEnglish(type):type,d.eventYear||d.issuedAt?.slice(0,4),d.result,d.issuer,d.issuedAt,expiry,list.length,list.length?folder:'']);
       for(const [i,file] of list.entries()){
         entries.push({path:folder+'/'+String(i+1).padStart(2,'0')+' '+file.name,body:read.get(owner,file.id).original});
       }
     }
-    entries.unshift({path:'证书清单.csv',body:Buffer.from('\uFEFF'+csv.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n')});
+    entries.unshift({path:en?'Documents.csv':'证书清单.csv',body:Buffer.from('\uFEFF'+csv.map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n')});
     return zip(entries);
   }
 }
@@ -162,10 +166,10 @@ export async function serveDocumentFiles({request,response,user,runtime,store,ur
     return send(response,result.duplicate?200:201,result,request);
   }
   if(exporting){
-    const parts=store.bundle(owner,docs,input?.ids);
+    const parts=store.bundle(owner,docs,input?.ids,input?.language);
     await audit(runtime,'document_files_exported',{username:user.username});
     response.writeHead(200,{...fileHeaders,'content-type':'application/zip',
-      'content-length':parts.reduce((n,b)=>n+b.length,0),'content-disposition':downloadHeader('证书与凭证.zip','zip')});
+      'content-length':parts.reduce((n,b)=>n+b.length,0),'content-disposition':downloadHeader(input?.language==='en'?'Documents.zip':'证书与凭证.zip','zip')});
     for(const part of parts)response.write(part);
     return response.end();
   }

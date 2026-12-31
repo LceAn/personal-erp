@@ -1,6 +1,6 @@
 // 浮雕引擎：把一组方块画成有光有影的实体。日历、流水、账户、预算和陈列台共用。
 // 只负责画和动，不认识账目；每个方块的含义由调用方决定。
-import { calm } from './motion.js?v=20261231.7';
+import { calm } from './motion.js?v=20261231.8';
 
 const STRIDE=20,SHADOW=2048;
 const VS=`#version 300 es

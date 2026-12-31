@@ -1,8 +1,10 @@
+import {localText} from './locale.js?v=20261231.8';
+import {t} from './ui-copy.js?v=20261231.8';
 // 时间地形：花得越多的日子隆得越高。全年、月份、某一天是同一块地形，只是离得远近不同。
-import { createRelief, hex, blend } from './relief.js?v=20261231.7';
-import { tones, tileInks } from './scene-tones.js?v=20261231.7';
-import { calm, tick } from './motion.js?v=20261231.7';
-import { dayCell, plateOf, yearDays, monthDays, rise } from './terrain-model.js?v=20261231.7';
+import { createRelief, hex, blend } from './relief.js?v=20261231.8';
+import { tones, tileInks } from './scene-tones.js?v=20261231.8';
+import { calm, tick } from './motion.js?v=20261231.8';
+import { dayCell, plateOf, yearDays, monthDays, rise } from './terrain-model.js?v=20261231.8';
 
 const SHEET=2048,CELL=SHEET/7;
 
@@ -19,7 +21,7 @@ export function mountTerrain(host,{onDay,onMonth,format,onLost}){
   // 把日期、金额、待办直接印在方块顶面上，跟着地形一起倾斜和遮挡。
   function print(monthIndex){
     const month=`${data.year}-${String(monthIndex+1).padStart(2,'0')}`,layer=monthIndex%3,small=narrow();
-    const key=JSON.stringify([month,small,tone.key,data.weekStart,data.today,Array.from({length:monthDays(month)},(_,i)=>data.days[`${month}-${String(i+1).padStart(2,'0')}`])]);
+    const key=JSON.stringify([localText('zh','en'),month,small,tone.key,data.weekStart,data.today,Array.from({length:monthDays(month)},(_,i)=>data.days[`${month}-${String(i+1).padStart(2,'0')}`])]);
     if(drawn[layer]===key)return;drawn[layer]=key;
     const pickInk=tileInks(tone.pick,tone.contrast).text,tripInk=tileInks(tone.trip,tone.contrast).text;
     const face='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei UI",sans-serif';
@@ -32,14 +34,14 @@ export function mountTerrain(host,{onDay,onMonth,format,onLost}){
       const size=small?104:58,top=small?112:78;
       if(day===data.today){pen.fillStyle=tone.pick;pen.beginPath();const r=size*.66,cx=pad+r-6;pen.arc(x+cx,y+top-size*.36,r,0,7);pen.fill();pen.fillStyle=pickInk;pen.textAlign='center';pen.font=`700 ${size}px ${face}`;pen.fillText(String(n),x+cx,y+top);pen.textAlign='left';}
       else{pen.fillStyle=text;pen.textAlign='left';pen.font=`650 ${size}px ${face}`;pen.fillText(String(n),x+pad,y+top);}
-      if(!small&&(row.holiday||row.lunar)){pen.font=`600 32px ${face}`;pen.fillStyle=row.holiday?accent:soft;pen.fillText(clip(row.holiday||row.lunar,CELL-150),x+(day===data.today?122:108),y+74);}
+      if(!small&&(row.holiday||row.lunar)){pen.font=`600 32px ${face}`;pen.fillStyle=row.holiday?accent:soft;pen.fillText(clip(t(row.holiday)||row.lunar,CELL-150),x+(day===data.today?122:108),y+74);}
       let line=top+(small?88:52);pen.font=`620 ${small?66:42}px ${face}`;
       const print=(value,color)=>{pen.fillStyle=color;let s=(small?value.replace(/[¥, ]/g,''):value),px=small?66:42;while(px>30&&pen.measureText(s).width>CELL-pad*1.6){px-=3;pen.font=`620 ${px}px ${face}`;}pen.fillText(s,x+pad,y+line);line+=small?66:46;pen.font=`620 ${small?66:42}px ${face}`;};
       if(row.expense>0)print('−'+format(row.expense),text);
       if(row.income>0&&!(small&&row.expense>0))print('+'+format(row.income),accent);
       const marks=[...(row.plans||[]).map(p=>({...p,color:p.late?tone.late:tone.plan})),...(row.infos||[]).map(p=>({...p,color:tone.trip}))],floor=y+CELL-(row.trip?76:26);
       if(small)marks.slice(0,3).forEach((mark,i)=>{pen.fillStyle=mark.color;pen.beginPath();pen.arc(x+pad+14+i*40,floor-10,14,0,7);pen.fill();});
-      else marks.slice(0,row.expense>0&&row.income>0?1:2).reverse().forEach((mark,i)=>{const yy=floor-i*40;pen.fillStyle=mark.color;pen.beginPath();pen.roundRect(x+pad,yy-23,19,19,5);pen.fill();pen.fillStyle=text;pen.font=`600 32px ${face}`;pen.fillText(mark.short,x+pad+30,yy);const w=pen.measureText(mark.short).width;pen.fillStyle=soft;pen.font=`570 34px ${face}`;pen.fillText(clip(mark.title,CELL-pad*2-w-36),x+pad+40+w,yy);});
+      else marks.slice(0,row.expense>0&&row.income>0?1:2).reverse().forEach((mark,i)=>{const yy=floor-i*40;pen.fillStyle=mark.color;pen.beginPath();pen.roundRect(x+pad,yy-23,19,19,5);pen.fill();pen.fillStyle=text;pen.font=`600 32px ${face}`;pen.fillText(t(mark.short),x+pad+30,yy);const w=pen.measureText(t(mark.short)).width;pen.fillStyle=soft;pen.font=`570 34px ${face}`;pen.fillText(clip(mark.title,CELL-pad*2-w-36),x+pad+40+w,yy);});
       if(row.trip){pen.fillStyle=tone.trip;pen.fillRect(x,y+CELL-60,CELL,40);if(row.trip.name&&!small){pen.fillStyle=tripInk;pen.font=`600 30px ${face}`;pen.fillText(clip(row.trip.name,CELL-pad*1.4),x+pad,y+CELL-29);}}
     }
     relief.sheet(layer,ink);
@@ -71,7 +73,7 @@ export function mountTerrain(host,{onDay,onMonth,format,onLost}){
   function captions(){
     const cols=columns();anchors=[];
     if(data.view==='year')labels.innerHTML=Array.from({length:12},(_,i)=>{const month=`${data.year}-${String(i+1).padStart(2,'0')}`,sum=data.months[month]||0,plate=plateOf(i,cols);anchors.push([plate.x-.5,0,plate.z+5.95]);return `<button type="button" class="terrain-month" data-terrain-month="${month}" aria-label="打开 ${i+1} 月，支出 ${format(sum)}"><b>${i+1}月</b>${sum?`<span>${format(sum)}</span>`:''}</button>`;}).join('');
-    else{const plate=plateOf(Number(data.month.slice(5,7))-1,cols),names='日一二三四五六';labels.innerHTML=Array.from({length:7},(_,i)=>{const top=Array.from({length:7},(_,n)=>`${data.month}-0${n+1}`).find(day=>{const cell=dayCell(day,data.weekStart);return cell.row===0&&cell.col===i;});anchors.push([plate.x+i,top?heightOf(top):0,plate.z-.74]);return `<span class="terrain-weekday" aria-hidden="true">${names[(i+data.weekStart)%7]}</span>`;}).join('');}
+    else{const plate=plateOf(Number(data.month.slice(5,7))-1,cols),names=localText('日一二三四五六',['Sun','Mon','Tue','Wed','Thu','Fri','Sat']);labels.innerHTML=Array.from({length:7},(_,i)=>{const top=Array.from({length:7},(_,n)=>`${data.month}-0${n+1}`).find(day=>{const cell=dayCell(day,data.weekStart);return cell.row===0&&cell.col===i;});anchors.push([plate.x+i,top?heightOf(top):0,plate.z-.74]);return `<span class="terrain-weekday" aria-hidden="true">${names[(i+data.weekStart)%7]}</span>`;}).join('');}
     where='';
   }
   function follow(){

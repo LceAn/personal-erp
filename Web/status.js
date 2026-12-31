@@ -1,5 +1,5 @@
-import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261231.7';
-import { uiIcon } from './icons.js?v=20261231.7';
+import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261231.8';
+import { uiIcon } from './icons.js?v=20261231.8';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

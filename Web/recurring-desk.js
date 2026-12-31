@@ -1,11 +1,11 @@
-import {financeDay,recurrenceDates,recurrenceLabel,recurrencePeriod} from './recurrence.js?v=20261231.7';
-import {formatCompact,incomeMonthSummary,roundMoney} from './model.js?v=20261231.7';
-import {nativeAmount,paymentAccountLabel} from './record-options.js?v=20261231.7';
-import {knownPaymentRate} from './account-activity.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
-import {starterHTML} from './record-scenes.js?v=20261231.7';
-import {recordCSV} from './record-tools.js?v=20261231.7';
-import {workspaceHash} from './workspace.js?v=20261231.7';
+import {financeDay,recurrenceDates,recurrenceLabel,recurrencePeriod} from './recurrence.js?v=20261231.8';
+import {formatCompact,incomeMonthSummary,roundMoney} from './model.js?v=20261231.8';
+import {nativeAmount,paymentAccountLabel} from './record-options.js?v=20261231.8';
+import {knownPaymentRate} from './account-activity.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
+import {starterHTML} from './record-scenes.js?v=20261231.8';
+import {recordCSV} from './record-tools.js?v=20261231.8';
+import {workspaceHash} from './workspace.js?v=20261231.8';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=row=>row.kind==='income'?'固定收入':row.kind==='debtService'?'分期还款':'固定支出';

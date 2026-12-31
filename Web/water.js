@@ -1,4 +1,5 @@
-import {calm,tick} from './motion.js?v=20261231.7';
+import {t} from './ui-copy.js?v=20261231.8';
+import {calm,tick} from './motion.js?v=20261231.8';
 
 // 水面：横轴是日子，水位就是那天的数额。手指划过会推起波纹，水位本身始终等于真实数据，
 // 波纹只有几个像素，停手后几秒内平静下来，也不再占用电量。
@@ -64,9 +65,9 @@ export function mountWater(host,{points,format,describe,onPick}){
     const steps=Math.min(last,points.length>100?Math.round(last/3):last)||1;
     for(let i=0;i<=steps;i++){const p=i/steps*last,x=xOf(p),near=Math.max(0,1-Math.abs(p-buoy)/2.6),mark=points[Math.round(p)].mark;ctx.fillStyle=`rgba(${pen},${.2+near*.7})`;const tall=(mark?9:5)+near*8;ctx.fillRect(x-.7,h-axis+13-tall/2,1.4,tall);}
     ctx.font='500 12px -apple-system,"PingFang SC",sans-serif';ctx.fillStyle=`rgba(${pen},.64)`;ctx.textBaseline='alphabetic';
-    ctx.textAlign='left';ctx.fillText(points[0].label,pad-2,h-5);ctx.textAlign='right';ctx.fillText(points[last].label,w-pad+2,h-5);
-    if(points.length>12){ctx.textAlign='center';ctx.fillText(points[Math.round(last/2)].label,xOf(Math.round(last/2)),h-5);}
-    if(rise>.98&&max!==min&&!holding)for(const [i,text,dy] of [[top,'最高 '+format(max),-13],[low,'最低 '+format(min),20]]){const x=xOf(i),tw=ctx.measureText(text).width/2;ctx.textAlign='center';ctx.fillStyle=`rgba(${pen},.72)`;ctx.fillText(text,clamp(x,tw+pad-4,w-tw-pad+4),levelY(points[i].value)+dy);}
+    ctx.textAlign='left';ctx.fillText(t(points[0].label),pad-2,h-5);ctx.textAlign='right';ctx.fillText(t(points[last].label),w-pad+2,h-5);
+    if(points.length>12){ctx.textAlign='center';ctx.fillText(t(points[Math.round(last/2)].label),xOf(Math.round(last/2)),h-5);}
+    if(rise>.98&&max!==min&&!holding)for(const [i,text,dy] of [[top,t('最高')+' '+format(max),-13],[low,t('最低')+' '+format(min),20]]){const x=xOf(i),tw=ctx.measureText(text).width/2;ctx.textAlign='center';ctx.fillStyle=`rgba(${pen},.72)`;ctx.fillText(text,clamp(x,tw+pad-4,w-tw-pad+4),levelY(points[i].value)+dy);}
     // 浮标
     const bx=xOf(buoy),bi=clamp(bx/w*n,0,n),by=surface(Math.round(bi)),slope=(surface(Math.min(n,Math.round(bi)+2))-surface(Math.max(0,Math.round(bi)-2)))/(4/n*w);
     ctx.strokeStyle=`rgba(${pen},.3)`;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx,h-axis+4);ctx.stroke();

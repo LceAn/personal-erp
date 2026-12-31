@@ -1,7 +1,7 @@
 // 内环为资产，外环为负债。环图折叠小份额，列表展开时仍保留每项的真实明细。
-import {uiIcon} from './icons.js?v=20261231.7';
-import { calm, tick } from './motion.js?v=20261231.7';
-import { ringLayout, foldRows, groupTitle } from './section-model.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.8';
+import { calm, tick } from './motion.js?v=20261231.8';
+import { ringLayout, foldRows, groupTitle } from './section-model.js?v=20261231.8';
 
 const INNER=156,OUTER=208,CENTER=240,esc=value=>String(value??'').replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
 const symbols={cash:'wallet',card:'card',loan:'bank',overdrawn:'outgoing',thing:'box',restricted:'shield',rest:'list'};

@@ -1,7 +1,7 @@
-import {hasPremiumDue} from './life-model.js?v=20261231.7';
-import {nativeAmount} from './record-options.js?v=20261231.7';
-import {dataPrompts,creditCardSnapshots,logDisplayAmount,formatMoney} from './model.js?v=20261231.7';
-import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261231.7';
+import {hasPremiumDue} from './life-model.js?v=20261231.8';
+import {nativeAmount} from './record-options.js?v=20261231.8';
+import {dataPrompts,creditCardSnapshots,logDisplayAmount,formatMoney} from './model.js?v=20261231.8';
+import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261231.8';
 export function reminderEvents(state,reference=new Date()){
  const today=financeDay(reference),days=Math.min(30,Math.max(1,Number(state.notificationSettings?.reminderDays)||7)),end=addFinanceDays(today,days);
  const classify=id=>id.startsWith('credit-due')?'repayment':id.startsWith('credit-statement')?'statement':id.startsWith('membership-renew')?'membership':id.startsWith('benefit-')?'benefit':id.startsWith('budget-')?'budget':'profile';
@@ -20,7 +20,7 @@ export function reminderEvents(state,reference=new Date()){
  for(const row of state.documents||[])if(row.status!=='archived'&&row.expiresAt){
   const on=financeDay(row.expiresAt+'T12:00:00+08:00'),warn=addFinanceDays(on,-Math.min(180,Math.max(1,Number(row.remindBefore)||30)));
   if(warn>today||on<today&&on<addFinanceDays(today,-30))continue;
-  rows.push({id:`document-expire:${row.id}:${on}`,eventType:'document',tone:on<today?'red':'amber',title:row.title+' · '+(on<today?'证件已过期':'证件即将到期'),note:`到期日 ${on}`,target:'documents'});
+  rows.push({id:`document-expire:${row.id}:${on}`,sourceID:row.id,eventType:'document',tone:on<today?'red':'amber',title:row.title+' · '+(on<today?'证件已过期':'证件即将到期'),note:`到期日 ${on}`,target:'documents'});
  }
  const incomeIDs=new Set(state.commitments.filter(r=>r.kind==='income').map(r=>r.id));
  for(const log of state.logs)if(financeDay(log.occurredAt)===today&&(['income','payroll'].includes(log.kind)||log.kind==='commitmentTrigger'&&incomeIDs.has(log.commitmentID)))rows.push({id:'income-recorded:'+log.id,eventType:'income',tone:'blue',title:log.title+' · 已记账收入',note:`${today} · ${formatMoney(Math.abs(logDisplayAmount(state,log)||0))} · 以实际到账凭证核对`,target:'logs'});

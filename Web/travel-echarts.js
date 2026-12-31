@@ -1,13 +1,13 @@
-import {CITY_COORDS} from './geo-places.js?v=20261231.7';
+import {CITY_COORDS} from './geo-places.js?v=20261231.8';
 // ECharts and the geographic data are local assets, loaded only on the travel page.
-import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261231.7';
-import {createTravelArrows} from './travel-arrows.js?v=20261231.7';
+import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261231.8';
+import {createTravelArrows} from './travel-arrows.js?v=20261231.8';
 
-const ECHARTS_SRC = 'vendor/echarts.min.js?v=20261231.7';
-const GEO_SRC = './data/china-geo.js?v=20261231.7';
+const ECHARTS_SRC = 'vendor/echarts.min.js?v=20261231.8';
+const GEO_SRC = './data/china-geo.js?v=20261231.8';
 const MAIN_MAP = 'erp-china';
 const WORLD_MAP = 'erp-world-land';
-const WORLD_SRC = './data/world-land.js?v=20261231.7';
+const WORLD_SRC = './data/world-land.js?v=20261231.8';
 const INSET_MAP = 'erp-south-sea';
 const INSET_NAME = '南海诸岛';
 const INITIAL_ZOOM = 1.22;

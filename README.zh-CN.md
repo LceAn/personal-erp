@@ -1,14 +1,17 @@
 # 家底册 · Personal ERP
 
-[English](README.md)　·　**简体中文**　　[开始使用](#开始使用) · [记第一笔](#记下第一笔再查回来) · [升级与备份](docs/SELF-HOSTING.md#升级与回退) · [让 AI 帮忙](#和-ai-一起用) · [开发指南](AGENTS.md) · [llms.txt](llms.txt)
+[English](README.md)　·　**简体中文**　　[开始使用](#开始使用) · [部署指南](docs/SELF-HOSTING.md) · [备份与升级](docs/SELF-HOSTING.md#升级与回退) · [记第一笔](#记下第一笔再查回来) · [让 AI 帮忙](#和-ai-一起用) · [开发指南](AGENTS.md) · [llms.txt](llms.txt)
 
-**把家里的收支记在日历上。** 家底册是一个可以自己部署的家庭账本，手机和电脑都能用。你可以从一整年的开销查到某天的车票和午餐，也能沿着旅行路线算清全程花费。
+**把家里的收支记在日历上。** 家底册是一个可以自己部署的家庭账本。出门时在手机上记下车票和午餐，回家用电脑打开日历，既能查清当天花了多少钱，也能沿着路线算出整趟旅行的花费。
+
+**现在可用**　中英文网页版，电脑和手机都能访问。支持的浏览器还可以把站点添加到主屏幕。<br>
+**后续计划**　我们将陆续推出 **桌面客户端、手机 App 和微信小程序**。这三个客户端尚未发布，具体平台与时间请看[发布公告](https://github.com/LceAn/personal-erp/releases)。
 
 [![最新版本](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases/latest) [![测试](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml) [![Docker](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml) [![许可 AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
 ## 全景日历
 
-[手机查账](#手机上查一天的账) · [旅行路线](#一趟旅行花了多少) · [资金流向](#这个月的钱去了哪里) · [年度回顾](#年度回顾)
+[手机查账](#手机上查一天的账) · [旅行路线](#一趟旅行花了多少) · [资金流向](#这个月的钱去了哪里) · [年度回顾](#年度回顾) · [证件档案](#证件档案)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/calendar-dark.webp">
@@ -74,23 +77,47 @@
   <img src="docs/screenshots/year.png" alt="年度回顾显示 12 个月的收入、净支出及分类排行。已选中净支出最高的 2 月，下方提供查看月度回顾的入口。">
 </picture>
 
+### 证件档案
+
+**下个月有哪些证件到期？** 在 **家庭事务 → 证件档案 → 到期关注** 里，可以查到示例家庭的图书馆读者证还剩 18 天。新建档案时先填名称和日期，原件可以以后再传。左边按年份查找，右边预览原件、核对有效期和提醒日期。
+
+![在证件档案列表里选中秋季英语课程，右侧预览课程记录。到期关注有两项，图书馆读者证还剩 18 天。](docs/screenshots/documents.webp)
+
+切到卡片视图可按缩略图查找。**归档**会保留原件并暂停提醒。只想整理履历时，**复制履历**只带出年份、名称、结果和颁发单位。要带走原件，请用**批量导出**，分享前先核对所选文件。
+
 ## 开始使用
 
-装好 Docker 后，在准备存放账本的电脑上运行下面的命令。支持 Intel、AMD 和 ARM64 设备。**无需云账号、API 密钥或额外数据库。**
+**家里已经有人装好了？** 向管理员要站点地址，在浏览器里登录就能用。第一次自己部署，选下面一条路径即可。
+
+| 你的情况 | 从这里开始 |
+| --- | --- |
+| 电脑已装 Docker，想先试试 | 在这台电脑上运行下方命令 |
+| 准备用 NAS 或长期运行 | [Docker Compose](docs/SELF-HOSTING.md#docker-compose) · [在服务器上首次注册](docs/SELF-HOSTING.md#在服务器上首次注册) |
+| 直接跑源码 | [Node.js 22.13 及以上](docs/SELF-HOSTING.md#nodejs-源码) |
+| 已有旧版本 | [先找到原数据卷](docs/SELF-HOSTING.md#先找到原来的数据) → [备份](docs/SELF-HOSTING.md#备份与恢复) → [升级与回退](docs/SELF-HOSTING.md#升级与回退) |
+
+下面仅用于**全新安装**。这条命令将数据保存在 `erp-data` 卷里，支持 `linux/amd64` 和 `linux/arm64`。无需云账号、AI 密钥或独立数据库。
 
 ```bash
 docker run -d --name personal-erp \
   -p 127.0.0.1:4173:4173 \
   -v erp-data:/app/data \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:1.4.0
+  ghcr.io/lcean/personal-erp:1.5.0
 ```
 
-1. 在**同一台电脑**打开 <http://127.0.0.1:4173>。点 **创建账本**，填用户名和密码，点 **创建账户**。首位注册者是管理员。
-2. 想先试一笔，点 **稍后设置**。已有历史账单，可以直接选 **导入已有账单**。
-3. 建好所需账号后[关闭自助注册](docs/SELF-HOSTING.md#首次登录与关闭注册)。要用手机或从别处访问，请先配置 [HTTPS 反向代理](docs/SELF-HOSTING.md#配置与远程访问)。
+1. 在**运行 Docker 的电脑**上打开 <http://127.0.0.1:4173>。点 **看看怎么用**，可以先试日历、财务总览和助手。示例不会写进你的账本。
+2. 点 **创建账本**，填用户名和密码，点 **创建账户**。**首位注册者是管理员**，请先由本人完成注册。
+3. 选择语言、外观和金额格式。喜欢按日期查账，可以选 **全景日历** 作首页，最后选 **记一笔**。也可以点 **稍后设置**。切换语言会保留原币种、金额和记录。
+4. 建好所需账号，按指南[关闭自助注册并验收](docs/SELF-HOSTING.md#首次登录与关闭注册)。手机上的 `127.0.0.1` 指向手机自己。跨设备访问请配置 [HTTPS](docs/SELF-HOSTING.md#配置与远程访问)，再用手机打开你的站点。
 
-用 [Docker Compose](docs/SELF-HOSTING.md#docker-compose) 或 [Node.js](docs/SELF-HOSTING.md#nodejs-源码) 也可以启动，选一种即可。已有实例请先[备份并升级](docs/SELF-HOSTING.md#升级与回退)。上面的命令使用 `erp-data` 卷，Compose 通常会在卷名上加项目前缀。
+<p align="center">
+  <img src="docs/screenshots/welcome.webp" width="31%" alt="在欢迎页切换语言、查看演示或创建账本。">
+  <img src="docs/screenshots/home.webp" width="31%" alt="选择全景日历、财务总览或工作台助手作为首页。">
+  <img src="docs/screenshots/ready.webp" width="31%" alt="进入工作台，或选择添加账户、导入已有账单、记一笔。">
+</p>
+
+*从左到右是欢迎页、首页选择和起步操作。想重新设置，可在「设置 → 关于家底册」打开欢迎页。*
 
 ## 记下第一笔，再查回来
 
@@ -118,20 +145,21 @@ docker run -d --name personal-erp \
 
 | 想做的事 | 在哪里操作 | 第一步 |
 | --- | --- | --- |
-| 搬入微信、支付宝或表格账单 | 设置 → 连接与自动化 → 数据导入 | 先导入小段明细，预览账户、重复项和余额变化。[查看文件格式](docs/statement-import-rules.md) |
+| 搬入微信、支付宝或表格账单 | 设置 → 连接与自动化 → 数据导入 | 先预览小段明细，预览账户、重复项和余额变化。[查看文件格式](docs/statement-import-rules.md) |
 | 看这个月还能花多少 | 收支与复盘 → 预算与分析 | 设月度预算，点开支出查看明细 |
 | 记信用卡还款、管理续费 | 账户与保障 → 支付方式，或资产与设备 → 虚拟资产 | 登记账单日、还款日或续费时间，在待办与提醒中核对 |
 | 看一趟旅行花了多少 | 兴趣与计划 → 旅行 | 新增行程和站点，关联已有支出，避免重复记账 |
 | 回看过去一年 | 收支与复盘 → 回顾 | 选年度回顾，点某月的柱形查看当月收支，可导出 Markdown |
+| 查原件、核对证件有效期 | 家庭事务 → 证件档案 | 用「到期关注」筛选，在详情里核对提醒日期和原件 |
 | 和家人一起用 | 管理控制台 | 默认每个账号独立，按需设置共享账本和只读或读写权限 |
 
 > **已经填好今天的余额？** 补以前的账单时选「补录历史 → 保留余额」。如果手里是这批交易发生前的余额，选「追加流水」。两种方式对余额的影响见[导入规则](docs/statement-import-rules.md#选择操作)。
 
-同一平台的同一单号出现不同金额或收支方向时，整组暂停入账。跨平台同日同额、商户相同的收支默认不勾选。点「下载筛选内待核对」可一次核对所有页的原始行号和原因。
+中英文通用模板都按人民币记账。英文表格请保留 `Amount (CNY)` 列名，先看[两行示例](docs/statement-import-rules.md#英文表格)。同一平台的同一单号出现不同金额或收支方向时，整组暂停入账。跨平台同日同额、商户相同的收支默认不勾选。点「下载筛选内待核对」可一次核对所有页的原始行号和原因。
 
 ## 数据在哪里？
 
-- 这套 Web 应用由你自己运行。上面的 Docker 命令把数据留在 `erp-data` 卷里。**不要删除数据卷**。换机或升级前按[备份与恢复](docs/SELF-HOSTING.md#备份与恢复)保存整个服务，使用 MySQL 时还要备份数据库。
+- 要备份自己的账本和附件，打开 **设置 → 数据与备份 → 备份与恢复 → 导出完整备份**。「仅导出账本」不含原件。**不要删除服务的数据卷**。换机或升级前按[备份与恢复](docs/SELF-HOSTING.md#备份与恢复)保存整个服务，使用 MySQL 时还要备份数据库。
 - 网页手动导入账单时，浏览器读取原文件，确认后的结构化记录交给你的服务器。地图、天气、汇率、封面、云盘、通知和云端模型等功能可能访问外部服务。可在 **关于与指南 → 离线与外连** 核对。
 - 打不开页面，先看 [健康检查](http://127.0.0.1:4173/api/health) 是否有 `"ok":true`。升级后出现空账本，先停止录入，核对账号和原数据卷。[排障指南](docs/SELF-HOSTING.md#排障)
 
@@ -152,7 +180,7 @@ docker run -d --name personal-erp \
 
 ## 参与项目
 
-公开版包含浏览器端、Node.js 服务、Docker 配置和测试。界面为简体中文，桌面和手机均可用浏览器访问。此仓库不提供原生客户端、小程序或独立的第三方连接器。
+本仓库发布 Web 应用、Node.js 服务、Docker 配置、文档和测试。桌面客户端、手机 App 和微信小程序的进展可以在应用内的「关于家底册」查看。各端安装包与支持平台以[正式发布公告](https://github.com/LceAn/personal-erp/releases)为准。
 
 [贡献指南](CONTRIBUTING.md) · [反馈问题](https://github.com/LceAn/personal-erp/issues) · [私下报告安全问题](SECURITY.md)
 

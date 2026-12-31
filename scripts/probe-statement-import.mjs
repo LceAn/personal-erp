@@ -149,6 +149,22 @@ async function exercise() {
   await page.fill("#im-search", "没有这个商户");
   check("核对清单随预览筛选", await page.locator("[data-im-review-export]").count()===0);
   await page.click("#close-statement-dialog");
+  // Verify the localized file without translating the original merchant.
+  await page.evaluate(()=>localStorage.setItem("jiadice.language","en"));
+  await fresh("settings?tab=integrations&section=access");
+  await page.click("[data-import-statement]:visible");
+  await page.setInputFiles("#import-statement-file", {
+    name:"order.csv", mimeType:"text/csv", buffer:Buffer.from("\uFEFF"+conflicts),
+  });
+  const [english] = await Promise.all([
+    page.waitForEvent("download", {timeout:8000}),
+    page.locator("[data-im-review-export]").click({timeout:7000}),
+  ]);
+  const report=fs.readFileSync(await english.path(),"utf8");
+  check("英文清单保留原商户",english.suggestedFilename()==="statement-review.csv"
+    && report.includes("Source row") && report.includes("different amounts or directions") && report.includes("示例书店"));
+  await page.click("#close-statement-dialog");
+  await page.evaluate(()=>localStorage.setItem("jiadice.language","zh-CN"));
   await page.evaluate(() => { document.querySelector('[data-view="dashboard"]')?.click(); });
   const afterSecond = await importedCount();
   check("重复导入按交易单号去重", afterSecond === afterImport, `${afterImport} → ${afterSecond}`);

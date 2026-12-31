@@ -1,5 +1,5 @@
-import {activityEmpty} from './activity-tools.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
+import {activityEmpty} from './activity-tools.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
 
 const esc=text=>String(text??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const base='/api/v1/possession-screenshots';

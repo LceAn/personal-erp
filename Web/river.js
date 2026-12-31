@@ -1,4 +1,4 @@
-import {calm} from './motion.js?v=20261231.7';
+import {calm} from './motion.js?v=20261231.8';
 
 // 钱的河流：左边是钱从哪来，右边是流去了哪。河道宽度严格按金额成比例。
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

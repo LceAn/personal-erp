@@ -1,4 +1,4 @@
-import {API_DOMAINS,API_COMMANDS,API_OPERATIONS,API_ACTIONS,API_GRANTS,API_EXAMPLES,apiPermission} from './api-catalog.js?v=20261231.7';
+import {API_DOMAINS,API_COMMANDS,API_OPERATIONS,API_ACTIONS,API_GRANTS,API_EXAMPLES,apiPermission} from './api-catalog.js?v=20261231.8';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const levels={read:'只读',write:'读写',manage:'完整管理'};

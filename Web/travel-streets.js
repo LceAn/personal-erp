@@ -1,5 +1,5 @@
-import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261231.7';
-import {createTravelArrows} from './travel-arrows.js?v=20261231.7';
+import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261231.8';
+import {createTravelArrows} from './travel-arrows.js?v=20261231.8';
 
 const BASEMAP_ORIGIN = 'https://tiles.openfreemap.org';
 const CENTER = [104.5, 35];
@@ -11,9 +11,9 @@ function loadRenderer() {
   if (!renderer) {
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = './vendor/maplibre-gl.css?v=20261231.7';
+    stylesheet.href = './vendor/maplibre-gl.css?v=20261231.8';
     const script = document.createElement('script');
-    script.src = './vendor/maplibre-gl.js?v=20261231.7';
+    script.src = './vendor/maplibre-gl.js?v=20261231.8';
     const loaded = element => new Promise((resolve,reject) => {
       element.onload=resolve;
       element.onerror=() => reject(new Error('街道地图组件加载失败'));

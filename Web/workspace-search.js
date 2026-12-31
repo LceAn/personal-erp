@@ -1,8 +1,9 @@
-import { LOG_KINDS, internalMovement, logDisplayAmount, formatMoney } from './model.js?v=20261231.7';
-import { nativeAmount, paymentAccountLabel, SYSTEM_TAGS, isRecordTag } from './record-options.js?v=20261231.7';
-import { financeDay } from './recurrence.js?v=20261231.7';
-import { navigationMatches, navigationSearchScore } from './navigation.js?v=20261231.7';
-import { phonePlanRows } from './phone-plans.js?v=20261231.7';
+import {toEnglish} from './ui-copy.js?v=20261231.8';
+import { LOG_KINDS, internalMovement, logDisplayAmount, formatMoney } from './model.js?v=20261231.8';
+import { nativeAmount, paymentAccountLabel, SYSTEM_TAGS, isRecordTag } from './record-options.js?v=20261231.8';
+import { financeDay } from './recurrence.js?v=20261231.8';
+import { navigationMatches, navigationSearchScore } from './navigation.js?v=20261231.8';
+import { phonePlanRows } from './phone-plans.js?v=20261231.8';
 
 const normalize = value => String(value ?? '').normalize('NFKC').trim().toLowerCase();
 const joined = parts => parts.filter(Boolean).join(' · ');
@@ -26,7 +27,8 @@ export function ledgerSearchRows(state) {
     const amount = value == null ? movement?.amount.toFixed(2)||'' : Math.abs(value).toFixed(2);
     const installment=log.cardInstallmentTerms?`${Number(log.cardInstallmentTerms)}期 分期`:'';
     const text = normalize([day, type, log.title, log.category, log.counterparty, log.memo, log.statementMemo,
-      hobbies.get(log.hobbyID), trips.get(log.tripID), ...names, ...tags, ...(log.tags || []), amount, installment].join(' '));
+      hobbies.get(log.hobbyID), trips.get(log.tripID), ...names, ...tags, ...(log.tags || []), amount, installment,
+      toEnglish(type),toEnglish(log.category),...names.map(toEnglish),...tags.map(toEnglish)].join(' '));
     rows.set(log.id, {day, value, movement, text, names, type, name:normalize(log.title)});
   }
   indexes.set(state,rows);

@@ -1,8 +1,8 @@
-import {sortTickets,ticketTime,TICKET_MODES} from './tickets.js?v=20261231.7';
-import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.7';
-import {financeDay} from './recurrence.js?v=20261231.7';
-import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261231.7';
-import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix, policyPhase, hasPremiumDue } from './life-model.js?v=20261231.7';
+import {sortTickets,ticketTime,TICKET_MODES} from './tickets.js?v=20261231.8';
+import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.8';
+import {financeDay} from './recurrence.js?v=20261231.8';
+import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261231.8';
+import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix, policyPhase, hasPremiumDue } from './life-model.js?v=20261231.8';
 
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 export function calendarDate(value = new Date()) {

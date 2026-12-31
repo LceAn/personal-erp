@@ -1,10 +1,11 @@
-import { recordedStatus } from './life-model.js?v=20261231.7';
-import { chinaHoliday } from './china-holidays.js?v=20261231.7';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.7';
-import { attentionEvents } from './attention-model.js?v=20261231.7';
-import { doneOn, eventPhrase } from './companion-model.js?v=20261231.7';
-import { objectImg } from './objects.js?v=20261231.7';
-import { currentBalanceAt, formatMoney, rateFor } from './model.js?v=20261231.7';
+import {localText} from './locale.js?v=20261231.8';
+import { recordedStatus } from './life-model.js?v=20261231.8';
+import { chinaHoliday } from './china-holidays.js?v=20261231.8';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.8';
+import { attentionEvents } from './attention-model.js?v=20261231.8';
+import { doneOn, eventPhrase } from './companion-model.js?v=20261231.8';
+import { objectImg } from './objects.js?v=20261231.8';
+import { currentBalanceAt, formatMoney, rateFor } from './model.js?v=20261231.8';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
@@ -178,7 +179,7 @@ export function progressHTML(state, reference = new Date(), { year: shown = 0, s
   const initial=displayed.find(slot=>slot.day===selected)||displayed.find(slot=>slot.day===field.today)||displayed[0];
   const weekOffset=Number(weekStart)===0?1:0;
   const labels=month
-    ?Array.from({length:7},(_,i)=>`<span>${weekdays[(i+7-weekOffset)%7]}</span>`).join('')
+    ?Array.from({length:7},(_,i)=>`<span>${localText(weekdays,'MTWTFSS')[(i+7-weekOffset)%7]}</span>`).join('')
     :Array.from({length:12},(_,i)=>`<span style="--m:${i+1}"${current&&i+1===date.month?' aria-current="date"':''}>${i+1} 月</span>`).join('');
   const cells=displayed.map((slot,index)=>{
     const m=Number(slot.day.slice(5,7)),d=Number(slot.day.slice(8)),future=slot.day>field.today;

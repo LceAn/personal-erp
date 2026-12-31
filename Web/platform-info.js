@@ -1,8 +1,9 @@
-import { PRODUCT } from './product-config.js?v=20261231.7';
-import { uiIcon } from './icons.js?v=20261231.7';
+import { PRODUCT } from './product-config.js?v=20261231.8';
+import { uiIcon } from './icons.js?v=20261231.8';
 
 const clients=[
   ['desktop','浏览器与网页应用','可用','通过浏览器访问。HTTPS 地址可在支持的浏览器中安装到桌面或主屏幕。'],
+  ['phone','后续客户端','计划中','桌面客户端、手机 App 和微信小程序均在计划中，目前尚未发布。'],
 ];
 
 export function platformHTML(){

@@ -1,6 +1,6 @@
-import {creditLine, roundMoney} from './model.js?v=20261231.7';
-import {financeDay} from './recurrence.js?v=20261231.7';
-import {nativeAmount, paymentAccountLabel} from './record-options.js?v=20261231.7';
+import {creditLine, roundMoney} from './model.js?v=20261231.8';
+import {financeDay} from './recurrence.js?v=20261231.8';
+import {nativeAmount, paymentAccountLabel} from './record-options.js?v=20261231.8';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 const money = (amount, currency) => esc(nativeAmount(amount, currency));

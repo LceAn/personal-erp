@@ -1,6 +1,6 @@
-import {createPluginCenter} from './plugin-center.js?v=20261231.7';
+import {createPluginCenter} from './plugin-center.js?v=20261231.8';
 
-import {recordIntro} from './record-start.js?v=20261231.7';
+import {recordIntro} from './record-start.js?v=20261231.8';
 
 export function createBotListPlugin({root, settings, ready, onChange, confirmAction, ...services}) {
   let admin = false, enabled = false, readOnly = false, session = null, connection = '';
@@ -43,13 +43,13 @@ export function createBotListPlugin({root, settings, ready, onChange, confirmAct
     const {signal} = session = new AbortController();
     root.textContent = '正在载入元器件库存…';
     try {
-      const {mountBotList} = await import('./bot-list.js?v=20261231.7');
+      const {mountBotList} = await import('./bot-list.js?v=20261231.8');
       if (signal.aborted || !ready()) return;
       if (!document.getElementById('bot-list-style')) {
         const link = document.createElement('link');
         link.id = 'bot-list-style';
         link.rel = 'stylesheet';
-        link.href = new URL('./bot-list.css?v=20261231.7', import.meta.url).href;
+        link.href = new URL('./bot-list.css?v=20261231.8', import.meta.url).href;
         document.head.append(link);
       }
       mountBotList({root, signal, readOnly, ...services});

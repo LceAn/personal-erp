@@ -1,4 +1,4 @@
-import { uiIcon } from "./icons.js?v=20261231.7";
+import { uiIcon } from "./icons.js?v=20261231.8";
 
 const PAGE_SIZE = 12;
 const pad = n => String(n).padStart(2, "0");
@@ -100,7 +100,7 @@ export function createAdminConsole({root, request, getUser, getState, hasPending
   const status = u => `<span class="adm-state ${u.disabled?"off":""}">${u.disabled?"已禁用":"已启用"}</span>`;
   function memberRow(u) {
     return `<button type="button" class="adm-row" data-admin-user-open="${esc(u.id)}">
-      <span class="adm-identity">${avatar(u)}<span><b>${esc(u.displayName || u.username)}${u.id===owner?'<em>我</em>':""}</b><small>@${esc(u.username)}</small></span></span>
+      <span class="adm-identity">${avatar(u)}<span><b><span translate="no">${esc(u.displayName || u.username)}</span>${u.id===owner?'<em>我</em>':""}</b><small>@${esc(u.username)}</small></span></span>
       <span class="adm-role">${roleName(u)}<small>${ledgerName(u)}</small></span>
       ${status(u)}<span class="adm-sessions">${esc(u.sessionCount)}</span>
       <span class="adm-time" title="${adminTime(u.lastLoginAt, true)}">${u.lastLoginAt ? adminTime(u.lastLoginAt) : "未登录"}</span>

@@ -1,8 +1,9 @@
-import { RECORD_ORDERS } from './record-orders.js?v=20261231.7';
-import { uiIcon } from './icons.js?v=20261231.7';
-import { chinaHolidayYears } from './china-holidays.js?v=20261231.7';
-import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261231.7';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.7';
+import {toEnglish} from './ui-copy.js?v=20261231.8';
+import { RECORD_ORDERS } from './record-orders.js?v=20261231.8';
+import { uiIcon } from './icons.js?v=20261231.8';
+import { chinaHolidayYears } from './china-holidays.js?v=20261231.8';
+import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261231.8';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.8';
 
 const select = (key,label,options,initial='all') => ({key,label,options,default:initial});
 const toggle = (key,label,initial=true) => ({key,label,type:'check',default:initial});
@@ -76,7 +77,12 @@ export const VIEW_CATEGORIES = [
     group('status','运行状态','signal',[summary('显示服务探测摘要')]),
   ]},
   {label:'家庭事务',groups:[
-    group('documents','证件档案','file',[select('order','档案排序',{newest:'年份从新到旧',expiry:'到期日优先'},'newest'),filter({all:'全部在册',identity:'个人证件',qualification:'资格与等级',competition:'赛事获奖',honor:'荣誉表彰',appointment:'聘书',due:'已到期及 90 天内',archived:'已归档'})]),
+    group('documents','证件档案','file',[
+      select('layout','浏览方式',{list:'列表与详情',grid:'卡片浏览'},'list'),
+      select('order','档案排序',{newest:'年份从新到旧',oldest:'年份从旧到新',expiry:'临近到期优先',name:'按名称排序'},'newest'),
+      filter({all:'全部在册',identity:'个人证件',qualification:'资格与等级',competition:'赛事获奖',honor:'荣誉表彰',appointment:'聘书',due:'到期关注',archived:'已归档'}),
+      toggle('preview','自动预览证书和奖项原件',true)
+    ]),
     group('medications','药物管理','pill',[filter({all:'全部药物',active:'服用中',low:'该补药了',soon:'临近过期',expired:'已过期',finished:'暂停或停用'})]),
     group('health','健康医疗','health',[summary('显示就诊与报销摘要')]),
     group('pets','宠物','heart',[select('period','费用统计周期',{all:'全部时间',month:'本月',year:'本年'}),summary('显示宠物与开销摘要')]),
@@ -134,13 +140,14 @@ const valueLabel=(field,value)=>field.type==='check'?(value?'开启':'关闭'):f
 const changedFields=(prefs,group)=>group.fields.filter(f=>viewSetting(prefs,group.id,f.key)!==f.default);
 const normalize=text=>String(text??'').normalize('NFKC').toLocaleLowerCase().trim();
 
+const searchTerms=names=>normalize(names.flatMap(name=>[name,toEnglish(name)]).join(' '));
 export function preferenceResults(prefs,query='',changedOnly=false){
   const words=normalize(query).split(/\s+/).filter(Boolean);
   return VIEW_CATEGORIES.flatMap(({label,groups})=>groups.flatMap(group=>{
     const fields=changedOnly?changedFields(prefs,group):group.fields;
-    const index=normalize([group.label,label,...fields.flatMap(f=>[f.label,...Object.values(f.options||{})])].join(' '));
+    const index=searchTerms([group.label,label,...fields.flatMap(f=>[f.label,...Object.values(f.options||{})])]);
     if(!fields.length||!words.every(word=>index.includes(word)))return [];
-    const matching=fields.filter(field=>words.some(word=>normalize([field.label,...Object.values(field.options||{})].join(' ')).includes(word)));
+    const matching=fields.filter(field=>words.some(word=>searchTerms([field.label,...Object.values(field.options||{})]).includes(word)));
     return [{label,group,fields:matching.length?matching:fields}];
   }));
 }

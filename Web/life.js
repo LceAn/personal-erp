@@ -1,25 +1,25 @@
-import {boardHTML} from './travel-board.js?v=20261231.7';
-import {loanCardHTML} from './loan-view.js?v=20261231.7';
-import {travelArt} from './travel-art.js?v=20261231.7';
-import {sortTickets,ticketHTML} from './tickets.js?v=20261231.7';
-import {LIFE_FIELDS} from './life-fields.js?v=20261231.7';
-import {editorGroups,EDIT_SECTIONS} from './record-editor.js?v=20261231.7';
+import {boardHTML} from './travel-board.js?v=20261231.8';
+import {loanCardHTML} from './loan-view.js?v=20261231.8';
+import {travelArt} from './travel-art.js?v=20261231.8';
+import {sortTickets,ticketHTML} from './tickets.js?v=20261231.8';
+import {LIFE_FIELDS} from './life-fields.js?v=20261231.8';
+import {editorGroups,EDIT_SECTIONS} from './record-editor.js?v=20261231.8';
 export {LIFE_FIELDS};
-import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261231.7';
-import {recordSelection,recordToolbar,VISION_KINDS,VISION_PRIORITY} from './record-tools.js?v=20261231.7';
-import { nativeAmount } from "./record-options.js?v=20261231.7";
-import {tripAdviceHTML} from './attention.js?v=20261231.7';
-import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261231.7';
-import { calendarDate } from './calendar.js?v=20261231.7';
-import {BOOK_STATES, MOVIE_STATES, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, DOCUMENT_TYPES, ARCHIVE_CREDENTIALS, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, hasPremiumDue, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261231.7';
-import { uiIcon } from './icons.js?v=20261231.7';
-import {posterVersion} from './movie-library.js?v=20261231.7';
-export {moviesHTML,movieMetricsHTML,bumpPosterVersion} from './movie-library.js?v=20261231.7';
-import { bookshelfHTML } from './bookshelf.js?v=20261231.7';
-import { addDays, ageLabel, allocationBlocksHTML, blisterHTML, coverGridHTML, docCardHTML, elapsedMonths, gainBarHTML, heroHTML, horizonHTML, monthOffset, monthWallHTML, nudgeHTML, petLifelineHTML, petTagHTML, premiumStripHTML, presetAttrs, receiptHTML, shareBarHTML, spanLabel, sproutsHTML, starterHTML, tagHTML, validityRailHTML, wallColumns, yearBarsHTML } from './record-scenes.js?v=20261231.7';
-import { travelCoverage } from './geo-places.js?v=20261231.7';
-import { formatTravelStops, travelRoute } from './travel-route.js?v=20261231.7';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.7';
+import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261231.8';
+import {recordSelection,recordToolbar,VISION_KINDS,VISION_PRIORITY} from './record-tools.js?v=20261231.8';
+import { nativeAmount } from "./record-options.js?v=20261231.8";
+import {tripAdviceHTML} from './attention.js?v=20261231.8';
+import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261231.8';
+import { calendarDate } from './calendar.js?v=20261231.8';
+import {BOOK_STATES, MOVIE_STATES, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, hasPremiumDue, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261231.8';
+import { uiIcon } from './icons.js?v=20261231.8';
+import {posterVersion} from './movie-library.js?v=20261231.8';
+export {moviesHTML,movieMetricsHTML,bumpPosterVersion} from './movie-library.js?v=20261231.8';
+import { bookshelfHTML } from './bookshelf.js?v=20261231.8';
+import { addDays, ageLabel, allocationBlocksHTML, blisterHTML, coverGridHTML, docCardHTML, elapsedMonths, gainBarHTML, heroHTML, horizonHTML, monthOffset, monthWallHTML, nudgeHTML, petLifelineHTML, petTagHTML, premiumStripHTML, presetAttrs, receiptHTML, shareBarHTML, spanLabel, sproutsHTML, starterHTML, tagHTML, validityRailHTML, wallColumns, yearBarsHTML } from './record-scenes.js?v=20261231.8';
+import { travelCoverage } from './geo-places.js?v=20261231.8';
+import { formatTravelStops, travelRoute } from './travel-route.js?v=20261231.8';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.8';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={book:'书籍',movie:'电影',trip:'旅行',vision:'愿景'};
 const states={book:BOOK_STATES,movie:MOVIE_STATES,trip:TRIP_STATES,vision:VISION_STATES};
@@ -39,7 +39,9 @@ export function networkParentOptions(state, id, location, parentID, includeOther
   return '<option value="">无上级（顶层设备）</option>'+legacy+[...groups.keys()].sort((a,b)=>a===b?0:a===location?-1:b===location?1:a.localeCompare(b,'zh')).map(group).join('');
 }
 
+import {documentFormHTML} from './document-editor.js?v=20261231.8';
 export function lifeFormHTML(type,item={},state={}) {
+ if(type==='document')return documentFormHTML(item);
  // 动态选项：贷款账户、车辆与宠物选择器需要当前账本；旧调用不传 state 时退化为文本输入。
  const dynamic={account:(state.accounts||[]).filter(a=>a.kind==='liability'&&!(state.loans||[]).some(loan=>loan.id!==item.id&&loan.accountID===a.id))
    .map(a=>[a.id,`${a.name}（余额 ${nativeAmount(Math.max(0,currentBalance(state,a.id)),a.currency)}）`]),vehicle:(state.vehicles||[]).map(v=>[v.id,v.title]),pet:(state.pets||[]).map(v=>[v.id,v.title])};
@@ -75,12 +77,9 @@ export function lifeFormHTML(type,item={},state={}) {
    :kind==='plate'?`<input ${attrs} type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(value)}" />`
    :kind==='textarea'?`<textarea ${attrs} rows="${type==='phone'?3:4}" maxlength="${type==='phone'?1000:6000}">${esc(value)}</textarea>`
    :`<input ${attrs} type="${['money','rating','number'].includes(kind)?'number':kind}" value="${esc(value)}" ${key==='title'?(type==='phone'?'maxlength="200"':'required maxlength="200"'):''} ${['money','rating','number'].includes(kind)?`min="0" max="${kind==='rating'?5:kind==='money'?1e9:key==='year'?9999:key==='mileageKm'?1e7:100000}" step="${kind==='number'?(key==='year'||key.endsWith('Km')||key.endsWith('Months')?1:.01):kind==='rating'?.5:.01}"`:''} ${kind==='date'?'min="1900-01-01"':''} ${kind==='text'?'maxlength="200"':''} />`;
-  return `<label class="${kind==='textarea'||kind==='routeStops'||type==='trip'&&['title','places','travelConditionsConfirmed'].includes(key)||(['vehicle','vehicleCost','networkDevice','networkSite','document'].includes(type)||Object.hasOwn(EDIT_SECTIONS,type))&&key==='title'?'span-two':''}">${label}${field}</label>`;
+  return `<label class="${kind==='textarea'||kind==='routeStops'||type==='trip'&&['title','places','travelConditionsConfirmed'].includes(key)||(['vehicle','vehicleCost','networkDevice','networkSite'].includes(type)||Object.hasOwn(EDIT_SECTIONS,type))&&key==='title'?'span-two':''}">${label}${field}</label>`;
  };
- const sections={document:[
-  ['badge','档案信息',['title','docType','issuer','result','eventYear','evidence','number']],
-  ['calendar','日期与提醒',['issuedAt','expiresAt','remindBefore','notes']],
- ],loan:[
+ const sections={loan:[
   ['wallet','贷款合同',['title','accountID','loanType','location','principal','termMonths','startDate','firstDue']],
   ['calendar','等额本息测算',['pricing','resetDay','rate','monthlyPayment']],
   ['file','余额核对',['checkpointDate','checkpointBalance','notes']],
@@ -111,10 +110,6 @@ export function lifeFormHTML(type,item={},state={}) {
  if(!sections&& !Object.hasOwn(EDIT_SECTIONS,type))return LIFE_FIELDS[type].map(renderField).join('');
  const fields=Object.fromEntries(LIFE_FIELDS[type].map(field=>[field[0],renderField(field)]));
  if(Object.hasOwn(EDIT_SECTIONS,type))return editorGroups(type,item,fields);
- if(type==='document'){
-   fields.eventYear=fields.eventYear.replace('min="0" max="100000" step="0.01"', 'min="1900" max="2199" step="1" placeholder="如 2021"');
-   fields.expiresAt+='<small class="span-two" data-document-hint></small>';
- }
  if(type==='loan'){
    fields.rate=fields.rate.replace('type="number"', 'type="number" placeholder="浮动利率可留空反推"');
    fields.firstDue+='<small class="span-two">首期留空时按放款满一个月计算。首次扣款日决定此后每月的还款日。</small>';
@@ -553,63 +548,7 @@ export function investmentsHTML(state,filter='all',opts={}) {
  </div></article>${footnote}`;
 }
 
-const archiveCategories=[['identity','个人证件'],...ARCHIVE_CREDENTIALS.map(key=>[key,DOCUMENT_TYPES[key]])];
-const archiveType=row=>ARCHIVE_CREDENTIALS.includes(row.docType)?row.docType:'identity';
-const archiveYear=row=>row.eventYear||row.issuedAt?.slice(0,4)||'';
-const ribbon=`<svg class="archive-medal" viewBox="0 0 112 120" fill="none" aria-hidden="true">
- <path d="M33 60 17 109l18-9 9 17 13-51 11 51 10-17 18 9-16-49" fill="#e5ab53" stroke="#ffdf8b" stroke-width="2"/>
- <g stroke="#ffeab0" stroke-width="2"><circle cx="56" cy="48" r="41" fill="#b97f39"/><circle cx="56" cy="48" r="35" stroke-dasharray="1 3" stroke-width="5"/><circle cx="56" cy="48" r="29" fill="#1a5550"/>
- <path d="M56 26 62 40 77 42 66 53 69 68 56 60 43 68 46 53 35 42 50 40Z" fill="#ffdc8d" stroke-linejoin="round"/></g></svg>`;
-function archiveCard(r,vault){
- const d=daysUntil(r.expiresAt), archived=r.status==='archived';
- const label=archived?'已归档':d===null?'':d<0?'已过期':d===0?'今天到期':d<=90?`剩 ${d} 天`:'有效期内';
- const category=archiveType(r);
- const source=vault.has?.(r.id)?'':({original:'原件待上传',timeline:'文字记录',check:'待核实'})[r.evidence]||'';
- const number=r.number?'•••• '+(r.number.length>4?r.number.slice(-4):''):'';
- return `<article class="archive-card" data-category="${category}" data-document-id="${esc(r.id)}">
-   ${vault.card?.(r)||''}
-   <div class="archive-line"><span>${esc(DOCUMENT_TYPES[r.docType]||'其他')}</span><time>${esc(archiveYear(r))}</time></div>
-   <h3>${esc(r.title)}</h3>
-   ${r.result?`<strong>${esc(r.result)}</strong>`:''}
-   ${r.issuer?`<p>${esc(r.issuer)}</p>`:''}
-   <div class="archive-meta">${r.expiresAt?`<span class="${d<=90&&!archived?'archive-warn':''}">${esc(r.expiresAt)} 到期 · ${label}</span>`:''}
-   ${source?`<span>${esc(source)}</span>`:''}${number?`<span>${esc(number)}</span>`:''}</div>
-   <footer>${r.notes||r.issuedAt?`<details><summary>详情</summary><p>${r.issuedAt?'签发日期 '+esc(r.issuedAt)+'\n':''}${esc(r.notes)}</p></details>`:''}
-   ${vault.actions?.(r)||''}
-   <button type="button" data-life-archive="document" data-life-id="${esc(r.id)}">${archived?'恢复':'归档'}</button>
-   <button type="button" data-life-edit="document" data-life-id="${esc(r.id)}">编辑</button></footer>
- </article>`;
-}
-export function documentsHTML(state,filter='all',query='',order='newest',vault={}) {
- const all=state.documents||[],active=all.filter(r=>r.status!=='archived');
- if(!all.length)return starterHTML({tone:'docs',title:'证件快到期时，提前知道',note:'登记到期日和提前天数，可在日历和待办中提前核对，也可以上传凭证。',
-  options:[['idcard','身份证','badge','核对有效期与到期提醒',90],['passport','护照','globe','旅行前核对有效期',180],['license','驾照','car','记录签发和换证日期',90],['visa','签证','travel','出发前核对停留期',30],['contract','合同','file','租房、劳动、服务合同',30],['vehicle','行驶证','car','配合年检日期',60],['qualification','资格与等级','medal','证书编号和电子凭证',30],['competition','赛事获奖','target','比赛年份与获奖名次',30],['honor','荣誉表彰','badge','荣誉证书与颁发单位',30]]
-   .map(([type,name,icon,hint,remindBefore])=>({icon,label:name,hint,attrs:presetAttrs('document',{docType:type,title:name,remindBefore})})),fallback:addButton('document','新增证件')});
- const count=key=>active.filter(r=>archiveType(r)===key).length;
- const due=r=>!!r.expiresAt&&daysUntil(r.expiresAt)<=90;
- const keyword=query.trim().toLocaleLowerCase();
- const rows=(filter==='archived'?all.filter(r=>r.status==='archived'):active)
-  .filter(r=>filter==='all'||filter==='archived'||filter===archiveType(r)||filter==='due'&&due(r))
-  .filter(r=>!vault.missingOnly||!vault.has(r.id))
-  .filter(r=>!keyword||[r.title,r.issuer,r.result,r.number,r.notes,archiveYear(r)].some(x=>String(x||'').toLocaleLowerCase().includes(keyword)))
-  .sort((a,b)=>((order==='expiry'||filter==='due')?String(a.expiresAt||'9999').localeCompare(b.expiresAt||'9999'):0)
-    ||archiveYear(b).localeCompare(archiveYear(a))||String(b.issuedAt||'').localeCompare(a.issuedAt||'')||a.title.localeCompare(b.title,'zh-CN'));
- const categories=[['all','在册',active.length],...archiveCategories.map(([key,name])=>[key,name,count(key)])];
- const n=active.filter(due).length;
- const selected=archiveCategories.some(([key])=>key===filter)&&filter!=='identity'?filter:'qualification';
- return `<div class="archive">
- <section class="archive-cover"><div><h2>我的证书与档案</h2><p>${active.length?'在册 '+active.length+' 份 · 其中 '+(count('competition')+count('honor'))+' 项获奖与表彰':'收好每张证件，留住每次获奖的记录。'}</p>
- <div class="df-commands"><button data-life-add="document" data-doc-type="${selected}">＋ 登记证书</button>${vault.command||''}</div></div>${ribbon}</section>
- <div class="archive-types" role="group" aria-label="档案类型">${categories.map(([key,name,total])=>`<button data-life-filter="${key}" aria-pressed="${filter===key}">${name}<b>${total}</b></button>`).join('')}</div>
- <div class="archive-toolbar"><input type="search" aria-label="搜索档案" placeholder="名称、机构、年份或编号" value="${esc(query)}" data-archive-search>
- <select data-archive-order aria-label="档案排序" ${filter==='due'?'disabled':''}><option value="newest">年份从新到旧</option><option value="expiry" ${order==='expiry'||filter==='due'?'selected':''}>到期日优先</option></select>
- ${chips([['due','已到期及 90 天内 '+n],['archived','已归档 '+(all.length-active.length)]],filter,'data-life-filter')}</div>
- <div data-archive-results>${vault.controls?.(rows)||'<div class="archive-count" role="status">共 '+rows.length+' 份</div>'}
- ${rows.length?`<div class="archive-grid">${rows.map(r=>archiveCard(r,vault)).join('')}</div>`:keyword||filter!=='all'||all.length?
- `<div class="life-empty"><h3>${filter==='due'&&!keyword?'近期没有需要续期的档案':vault.missingOnly?'当前条件下没有待补件的档案':'当前条件下没有档案'}</h3><button class="secondary-button" data-archive-reset>查看全部在册档案</button></div>`:
- lifeEmpty('file','先添加一份档案','证件会按到期日提醒，荣誉和证书可以只填年份。','data-life-add="document"','新增证件')}</div></div>`;
-}
-
+export {documentsHTML} from './document-archive.js?v=20261231.8';
 
 export function healthHTML(state,filter='all',reference=new Date(),opts={}) {
  const now=calendarDate(reference),thisYear=now.slice(0,4);
@@ -820,4 +759,4 @@ export function pensionCardHTML(state,year=Number(calendarDate(new Date()).slice
    '<p class="security-panel-caption">按年记录自愿缴存和年末市值，独立于五险一金汇总。</p>'}</article>`;
 }
 
-export { networkHTML, networkDetailHTML } from './network-view.js?v=20261231.7';
+export { networkHTML, networkDetailHTML } from './network-view.js?v=20261231.8';

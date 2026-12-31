@@ -85,7 +85,7 @@ export function paymentType(account){
   if(account.kind!=='cash')return '';
   if(['debit','virtual','cash'].includes(account.paymentType))return account.paymentType;
   const label=[account.name,account.institution].join(' ');
-  if(/支付宝|微信|余额宝|paypal|云闪付|alipay|wechat/iu.test(label))return 'virtual';
+  if(account.name==="零钱账户"||/支付宝|微信|余额宝|paypal|云闪付|alipay|wechat/iu.test(label))return 'virtual';
   if(/现金|\bcash\b/iu.test(label))return 'cash';
   return 'debit';
 }

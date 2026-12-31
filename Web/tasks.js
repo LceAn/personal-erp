@@ -1,4 +1,4 @@
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.7';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
 // 个人待办：自己写的事，不生成流水。重复待办只记录「做过哪几天」，下一次由规则推算。
 export const TASK_REPEATS={none:'不重复',daily:'每天',weekdays:'工作日',weekly:'每周',monthly:'每月',yearly:'每年'};
 export const TASK_LIMIT=2000;

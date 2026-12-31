@@ -1,5 +1,5 @@
-import {fileSize} from './backup.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
+import {fileSize} from './backup.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
 
 const labels={json:'服务器 JSON',mysql:'MySQL'};
 const statusNames={

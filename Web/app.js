@@ -1,114 +1,120 @@
-import {installMonthPicker} from './month-picker.js?v=20261231.7';
-import {createBotListPlugin} from './bot-list-plugin.js?v=20261231.7';
-import {movieDetailHTML} from './movie-library.js?v=20261231.7';
-import {showAccountMovements,knownPaymentRate} from './account-activity.js?v=20261231.7';
-import {bindRecordEditor} from './record-editor.js?v=20261231.7';
-import {DESK_VIEWS,recordSelection,recordCSV,csvCell} from './record-tools.js?v=20261231.7';
-import { createAdminConsole, adminTime } from "./admin.js?v=20261231.7";
-import {createAccountCenter} from './account-center.js?v=20261231.7';
-import {termRow} from './member-terms.js?v=20261231.7';
-import {journey,boardHTML,boardDetails} from './travel-board.js?v=20261231.7';
-import {createTravelActions} from './travel-actions.js?v=20261231.7';
-import {createCloudPanel} from './cloud.js?v=20261231.7';
-import {createDocumentFiles} from './document-files.js?v=20261231.7';
-import {createAppleInbox} from './apple-inbox.js?v=20261231.7';
-import {paydayBreakdown} from './payday.js?v=20261231.7';
-import { mealCardUI,mealCardsHTML } from './meal-cards.js?v=20261231.7';
-import { mealCardSummary,paymentAccountRemoval } from './model.js?v=20261231.7';
-import { bindReceiptCenter, receiptLocation } from './digital-receipts.js?v=20261231.7';
-import { digitalCenterHTML, filterDigitalCards, bindAISpending } from './digital-center.js?v=20261231.7';
-import { aiSpending } from './ai-spending.js?v=20261231.7';
-import {PRODUCT,VERSION_LABEL} from './product-config.js?v=20261231.7';
-import {SHORTCUTS,SHORTCUT_IDS,normalizeShortcut,formatShortcut,effectiveShortcut,shortcutMatches,conflictingShortcut} from './shortcuts.js?v=20261231.7';
-import {createWebPlatform,installationState} from './platform.js?v=20261231.7';
-import {createSidebar} from './sidebar.js?v=20261231.7';
-import {createFeatureDirectory} from './app-shell.js?v=20261231.7';
-import {createAttentionUI,benefitRuleFormHTML} from './attention.js?v=20261231.7';
-import {createSecuritySettingsUI} from './security-settings.js?v=20261231.7';
-import {createMonthlyUI} from './monthly-review-ui.js?v=20261231.7';
-import {reviewFor,monthlySecurityDraft,salaryCandidates} from './monthly-review.js?v=20261231.7';
-import {securityHTML,securityCSV,securityReport} from './security.js?v=20261231.7';
-import {reviewHTML,refreshReviewInvitations,bindReviewChart} from './review.js?v=20261231.7';
-import {createReviewExport} from './review-card.js?v=20261231.7';
-import {reviewPeriod,suggestedReviewPeriod,shiftReviewPeriod,reviewMatches} from './review-period.js?v=20261231.7';
-import {personalViews,navigationSelection,sidebarNavigationHTML,mobileNavigationHTML,navigationDestinations,navigationCatalog,dailyHomeView,NAVIGATION_ITEM_IDS,NAVIGATION_PRESETS,presetHidden,PROFILE_ROLES,recommendedPreset} from './navigation.js?v=20261231.7';
-import {attentionSnapshot} from './attention-model.js?v=20261231.7';
-import {steamMatches} from './steam-receipts.js?v=20261231.7';
-import {createGamesUI} from './games.js?v=20261231.7';
-import {GAME_COST_KINDS} from './game-model.js?v=20261231.7';
-import {reminderEvents} from './alerts.js?v=20261231.7';
-import {createMessageEditor} from './message-editor.js?v=20261231.7';
-import {createReminderSettings} from './reminder-settings.js?v=20261231.7';
-import {createFacePicker,faceHTML,isPrintedFace} from './card-faces.js?v=20261231.7';
-import {createCreditLimitDialog,cardJournalHTML} from './credit-limit.js?v=20261231.7';
-import {recurringReport,recurringCSV} from './recurring-desk.js?v=20261231.7';
-import {filterPaymentRows,paymentOverviewHTML,stackCards,paymentAccountsHTML,recurringView,cardInstallmentListHTML} from './payment-views.js?v=20261231.7';
-import {termPicker,bindTerms,updateTerms,repaymentOptions} from './credit-entry.js?v=20261231.7';
-import {logEditorHTML,categoryOptions,bindPaymentEditor,paymentPatch} from './log-editor.js?v=20261231.7';
-import {AI_SPEND_TAG,AI_SKIP_TAG,INCOME_CATEGORIES,isMealCard,expenseCategoryGroups,expensePaymentChoices,frequentExpenseCategories,matchesExpenseCategory,dailyPayment,paymentRegion,ACCOUNT_REGIONS,isRecordTag,recordTagChoices,TAG_GROUPS,paymentType,nativeAmount,isWalletBalanceAccount,paymentAccountLabel,isBankCard,bankCardSuffix} from './record-options.js?v=20261231.7';
-import {isQuickAccount,matchesQuickAccount,parseEntrySentence,entryTitle,titleCategory,recentEntryTitles,entryParties} from './quick-entry.js?v=20261231.7';
-import {financeDay,addFinanceDays,recurrenceLabel,recurrenceFrequency,pendingOccurrences,recurringMonthAmount,upcomingPeriodEntries} from './recurrence.js?v=20261231.7';
-import { createConnectionsUI } from './connections.js?v=20261231.7';
-import { createChatActivityUI } from './chat-activity.js?v=20261231.7';
-import { createFinanceAssistantUI } from './finance-assistant.js?v=20261231.7';
-import { createRuleSettings } from './rule-settings.js?v=20261231.7';
-import {createBackupCenter,clearBackupCache} from './backup.js?v=20261231.7';
-import { createStorageSettings } from './storage-settings.js?v=20261231.7';
-import {createStatementCenter} from "./statement-center.js?v=20261231.7";
-import { STATEMENT_SOURCES, statementSource } from './statement-import.js?v=20261231.7';
-import { createModelHistory } from './model-history.js?v=20261231.7';
-import { createScreenshotArchive } from './screenshot-archive.js?v=20261231.7';
-import { createApiSettings } from './api-settings.js?v=20261231.7';
-import { createBotHistory, renderDelivery } from './activity-log.js?v=20261231.7';
-import { createCardNumberDialog } from './card-number.js?v=20261231.7';
-import { createAIModelSettings } from './ai-model-settings.js?v=20261231.7';
-import { travelPoints } from './geo-places.js?v=20261231.7';
-import { travelRoute } from './travel-route.js?v=20261231.7';
-import { renderTravelChart } from './travel-echarts.js?v=20261231.7';
-import {purchaseSnapshot,linkedProfile} from './purchase-links.js?v=20261231.7';
-import {purchaseLogControls,purchasePanel} from './purchase-views.js?v=20261231.7';
-import {chinaHoliday,hasChinaHolidaySchedule,chinaHolidayYears} from './china-holidays.js?v=20261231.7';
-import { calendarScene } from "./calendar-scene.js?v=20261231.7";
-import { calendarDateLabel } from "./calendar-labels.js?v=20261231.7";
-import { INVENTORY_SORTS, VIEW_SETTING_GROUPS, VIEW_SETTING_IDS, settingsForView, bindViewPreferences, viewSettingsHTML, viewSetting, readViewSettings, setViewSetting, resetViewSettings } from './view-settings.js?v=20261231.7';
-import { HOBBY_STARTS, hobbyStartHTML, hobbyFocusHTML, hobbyCardHTML, hobbyOverviewHTML, hobbyWalletHTML, hobbyActivitiesHTML } from './hobby-card.js?v=20261231.7';
-import { createBookshelfUI } from './bookshelf.js?v=20261231.7';
-import { plannedBooks,booksHTML,moviesHTML,movieMetricsHTML,tripsHTML,travelListContent,tripMapHeadingHTML,tripMapLegendHTML,tripDetailHTML,travelMapDestinationsHTML,visionsHTML,lifeFormHTML,networkParentOptions,insuranceHTML,investmentsHTML,documentsHTML,healthHTML,medicationsHTML,loansHTML,petsHTML,donationsHTML,pensionCardHTML,bumpPosterVersion } from './life.js?v=20261231.7';
-import { createNetworkUI } from './network-ui.js?v=20261231.7';
-import {vehiclesHTML} from './vehicles.js?v=20261231.7';
-import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, suggestedHobbyCardEnd } from './hobby-profile.js?v=20261231.7';
-import {createProgressUI} from './progress.js?v=20261231.7';
-import {createAchievementUI} from './achievement-ui.js?v=20261231.7';
-import {platformHTML} from './platform-info.js?v=20261231.7';
-import { createRuntimeStatus } from './status.js?v=20261231.7';
-import { createAccountAvatar } from './account-avatar.js?v=20261231.7';
-import {connectivityHTML} from './connectivity.js?v=20261231.7';
-import {createCharacterUI,SLOTS,characterOf,LEVEL_LABELS} from './character.js?v=20261231.7';
-import { ledgerSearchRows, recordMatches, searchWords, searchProfiles, searchWorkspace, visibleTag } from './workspace-search.js?v=20261231.7';
-import { logSnapshot } from './ledger-activity.js?v=20261231.7';
-import { createLedgerUpdates } from './ledger-updates.js?v=20261231.7';
-import {bindPhoneDeck,phoneFee,phoneRegionName} from './phones.js?v=20261231.7';
-import {phoneCity,phonePlanFormModel,phoneSubscriptionPrice} from './phone-plans.js?v=20261231.7';
-import {createTicketEditor} from './tickets.js?v=20261231.7';
-import {createTravelRouteEditor} from './travel-route-editor.js?v=20261231.7';
-import { calendarTrips, calendarHeat, calendarDate, calendarMonth, calendarCells, calendarDayLedger, calendarSelection, shiftCalendarDay, shiftCalendarMonth } from './calendar.js?v=20261231.7';
-import { weatherLabel, healthExportStream, hasHealthMetrics, dailyMetricsOf, hasWeather, vitalItems, vitalDetails, formatTemperature, HealthExportParser, mergeDailyMetrics, monthDayKeys } from './daily-metrics.js?v=20261231.7';
-import { uiIcon, logIcon } from './icons.js?v=20261231.7';
-import { nudgeHTML,starterHTML } from './record-scenes.js?v=20261231.7';
-import { calm, settle, installSegments, flyObject, tossCoin, installDepth, turnLeaf, glideTo, moveNavPill, installScrubbing, installSheets, installSwipe, slideIn, rollText, tick } from './motion.js?v=20261231.7';
-import { mountCardStack } from './card-stack.js?v=20261231.7';
-import { mountShowroom } from './showroom.js?v=20261231.7';
-import { objectImg, objectFor, objectURL } from './objects.js?v=20261231.7';
-import { mountCargoRiver, mountDrawers, mountTanks } from './scenes.js?v=20261231.7';
-import { daysGone } from './scene-models.js?v=20261231.7';
-import { cashFlowLabels, inCashFlow, dashboardMonth, dashboardFigures } from './dashboard.js?v=20261231.7';
-import { mountRings } from './worth-rings.js?v=20261231.7';
-import { sectionRows } from './section-model.js?v=20261231.7';
-import { mountTerrain } from './terrain.js?v=20261231.7';
-import { yearDays } from './terrain-model.js?v=20261231.7';
-import { mountWater } from './water.js?v=20261231.7';
-import { riverModel, mountRiver, categorySlot } from './river.js?v=20261231.7';
-import { rulerDays, rulerHTML, mountRuler } from './day-ruler.js?v=20261231.7';
+import {parseFormEntry} from './entry-language.js?v=20261231.8';
+import {t,toEnglish} from './ui-copy.js?v=20261231.8';
+import {initLanguage,setLanguage} from './i18n.js?v=20261231.8';
+import {localText,savedLanguage,preferredLanguage,LANGUAGE_KEY} from './locale.js?v=20261231.8';
+import {createEntryGuide} from './entry-guide.js?v=20261231.8';
+import {installMonthPicker} from './month-picker.js?v=20261231.8';
+import {createBotListPlugin} from './bot-list-plugin.js?v=20261231.8';
+import {movieDetailHTML} from './movie-library.js?v=20261231.8';
+import {showAccountMovements,knownPaymentRate} from './account-activity.js?v=20261231.8';
+import {bindRecordEditor} from './record-editor.js?v=20261231.8';
+import {DESK_VIEWS,recordSelection,recordCSV,csvCell} from './record-tools.js?v=20261231.8';
+import { createAdminConsole, adminTime } from "./admin.js?v=20261231.8";
+import {createAccountCenter} from './account-center.js?v=20261231.8';
+import {termRow} from './member-terms.js?v=20261231.8';
+import {journey,boardHTML,boardDetails} from './travel-board.js?v=20261231.8';
+import {createTravelActions} from './travel-actions.js?v=20261231.8';
+import {createCloudPanel} from './cloud.js?v=20261231.8';
+import {bindDocumentEditor,pendingOriginals} from './document-editor.js?v=20261231.8';
+import {createDocumentFiles} from './document-files.js?v=20261231.8';
+import {createAppleInbox} from './apple-inbox.js?v=20261231.8';
+import {paydayBreakdown} from './payday.js?v=20261231.8';
+import { mealCardUI,mealCardsHTML } from './meal-cards.js?v=20261231.8';
+import { mealCardSummary,paymentAccountRemoval } from './model.js?v=20261231.8';
+import { bindReceiptCenter, receiptLocation } from './digital-receipts.js?v=20261231.8';
+import { digitalCenterHTML, filterDigitalCards, bindAISpending } from './digital-center.js?v=20261231.8';
+import { aiSpending } from './ai-spending.js?v=20261231.8';
+import {PRODUCT,VERSION_LABEL} from './product-config.js?v=20261231.8';
+import {SHORTCUTS,SHORTCUT_IDS,normalizeShortcut,formatShortcut,effectiveShortcut,shortcutMatches,conflictingShortcut} from './shortcuts.js?v=20261231.8';
+import {createWebPlatform,installationState} from './platform.js?v=20261231.8';
+import {createSidebar} from './sidebar.js?v=20261231.8';
+import {createFeatureDirectory} from './app-shell.js?v=20261231.8';
+import {createAttentionUI,benefitRuleFormHTML} from './attention.js?v=20261231.8';
+import {createSecuritySettingsUI} from './security-settings.js?v=20261231.8';
+import {createMonthlyUI} from './monthly-review-ui.js?v=20261231.8';
+import {reviewFor,monthlySecurityDraft,salaryCandidates} from './monthly-review.js?v=20261231.8';
+import {securityHTML,securityCSV,securityReport} from './security.js?v=20261231.8';
+import {reviewHTML,refreshReviewInvitations,bindReviewChart} from './review.js?v=20261231.8';
+import {createReviewExport} from './review-card.js?v=20261231.8';
+import {reviewPeriod,suggestedReviewPeriod,shiftReviewPeriod,reviewMatches} from './review-period.js?v=20261231.8';
+import {personalViews,navigationSelection,sidebarNavigationHTML,mobileNavigationHTML,navigationDestinations,navigationCatalog,dailyHomeView,NAVIGATION_ITEM_IDS,NAVIGATION_PRESETS,presetHidden,PROFILE_ROLES,recommendedPreset} from './navigation.js?v=20261231.8';
+import {attentionSnapshot} from './attention-model.js?v=20261231.8';
+import {steamMatches} from './steam-receipts.js?v=20261231.8';
+import {createGamesUI} from './games.js?v=20261231.8';
+import {GAME_COST_KINDS} from './game-model.js?v=20261231.8';
+import {reminderEvents} from './alerts.js?v=20261231.8';
+import {createMessageEditor} from './message-editor.js?v=20261231.8';
+import {createReminderSettings} from './reminder-settings.js?v=20261231.8';
+import {createFacePicker,faceHTML,isPrintedFace} from './card-faces.js?v=20261231.8';
+import {createCreditLimitDialog,cardJournalHTML} from './credit-limit.js?v=20261231.8';
+import {recurringReport,recurringCSV} from './recurring-desk.js?v=20261231.8';
+import {filterPaymentRows,paymentOverviewHTML,stackCards,paymentAccountsHTML,recurringView,cardInstallmentListHTML} from './payment-views.js?v=20261231.8';
+import {termPicker,bindTerms,updateTerms,repaymentOptions} from './credit-entry.js?v=20261231.8';
+import {logEditorHTML,categoryOptions,bindPaymentEditor,paymentPatch} from './log-editor.js?v=20261231.8';
+import {AI_SPEND_TAG,AI_SKIP_TAG,SYSTEM_TAGS,COMMON_TAGS,INCOME_CATEGORIES,isMealCard,expenseCategoryGroups,expensePaymentChoices,frequentExpenseCategories,matchesExpenseCategory,dailyPayment,paymentRegion,ACCOUNT_REGIONS,isRecordTag,recordTagChoices,TAG_GROUPS,paymentType,nativeAmount,isWalletBalanceAccount,paymentAccountLabel,isBankCard,bankCardSuffix} from './record-options.js?v=20261231.8';
+import {isQuickAccount,matchesQuickAccount,entryTitle,titleCategory,recentEntryTitles,entryParties} from './quick-entry.js?v=20261231.8';
+import {financeDay,addFinanceDays,recurrenceLabel,recurrenceFrequency,pendingOccurrences,recurringMonthAmount,upcomingPeriodEntries} from './recurrence.js?v=20261231.8';
+import { createConnectionsUI } from './connections.js?v=20261231.8';
+import { createChatActivityUI } from './chat-activity.js?v=20261231.8';
+import { createFinanceAssistantUI } from './finance-assistant.js?v=20261231.8';
+import { createRuleSettings } from './rule-settings.js?v=20261231.8';
+import {createBackupCenter,clearBackupCache} from './backup.js?v=20261231.8';
+import { createStorageSettings } from './storage-settings.js?v=20261231.8';
+import {createStatementCenter} from "./statement-center.js?v=20261231.8";
+import { STATEMENT_SOURCES, statementSource } from './statement-import.js?v=20261231.8';
+import { createModelHistory } from './model-history.js?v=20261231.8';
+import { createScreenshotArchive } from './screenshot-archive.js?v=20261231.8';
+import { createApiSettings } from './api-settings.js?v=20261231.8';
+import { createBotHistory, renderDelivery } from './activity-log.js?v=20261231.8';
+import { createCardNumberDialog } from './card-number.js?v=20261231.8';
+import { createAIModelSettings } from './ai-model-settings.js?v=20261231.8';
+import { travelPoints } from './geo-places.js?v=20261231.8';
+import { travelRoute } from './travel-route.js?v=20261231.8';
+import { renderTravelChart } from './travel-echarts.js?v=20261231.8';
+import {purchaseSnapshot,linkedProfile} from './purchase-links.js?v=20261231.8';
+import {purchaseLogControls,purchasePanel} from './purchase-views.js?v=20261231.8';
+import {chinaHoliday,hasChinaHolidaySchedule,chinaHolidayYears} from './china-holidays.js?v=20261231.8';
+import { calendarScene } from "./calendar-scene.js?v=20261231.8";
+import { calendarDateLabel } from "./calendar-labels.js?v=20261231.8";
+import { INVENTORY_SORTS, VIEW_SETTING_GROUPS, VIEW_SETTING_IDS, settingsForView, bindViewPreferences, viewSettingsHTML, viewSetting, readViewSettings, setViewSetting, resetViewSettings } from './view-settings.js?v=20261231.8';
+import { HOBBY_STARTS, hobbyStartHTML, hobbyFocusHTML, hobbyCardHTML, hobbyOverviewHTML, hobbyWalletHTML, hobbyActivitiesHTML } from './hobby-card.js?v=20261231.8';
+import { createBookshelfUI } from './bookshelf.js?v=20261231.8';
+import { plannedBooks,booksHTML,moviesHTML,movieMetricsHTML,tripsHTML,travelListContent,tripMapHeadingHTML,tripMapLegendHTML,tripDetailHTML,travelMapDestinationsHTML,visionsHTML,lifeFormHTML,networkParentOptions,insuranceHTML,investmentsHTML,healthHTML,medicationsHTML,loansHTML,petsHTML,donationsHTML,pensionCardHTML,bumpPosterVersion } from './life.js?v=20261231.8';
+import { createNetworkUI } from './network-ui.js?v=20261231.8';
+import {vehiclesHTML} from './vehicles.js?v=20261231.8';
+import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, suggestedHobbyCardEnd } from './hobby-profile.js?v=20261231.8';
+import {createProgressUI} from './progress.js?v=20261231.8';
+import {createAchievementUI} from './achievement-ui.js?v=20261231.8';
+import {platformHTML} from './platform-info.js?v=20261231.8';
+import { createRuntimeStatus } from './status.js?v=20261231.8';
+import { createAccountAvatar } from './account-avatar.js?v=20261231.8';
+import {connectivityHTML} from './connectivity.js?v=20261231.8';
+import {createCharacterUI,SLOTS,characterOf,LEVEL_LABELS} from './character.js?v=20261231.8';
+import { ledgerSearchRows, recordMatches, searchWords, searchProfiles, searchWorkspace, visibleTag } from './workspace-search.js?v=20261231.8';
+import { logSnapshot } from './ledger-activity.js?v=20261231.8';
+import { createLedgerUpdates } from './ledger-updates.js?v=20261231.8';
+import {bindPhoneDeck,phoneFee,phoneRegionName} from './phones.js?v=20261231.8';
+import {phoneCity,phonePlanFormModel,phoneSubscriptionPrice} from './phone-plans.js?v=20261231.8';
+import {createTicketEditor} from './tickets.js?v=20261231.8';
+import {createTravelRouteEditor} from './travel-route-editor.js?v=20261231.8';
+import { calendarTrips, calendarHeat, calendarDate, calendarMonth, calendarCells, calendarDayLedger, calendarSelection, shiftCalendarDay, shiftCalendarMonth } from './calendar.js?v=20261231.8';
+import { weatherLabel, healthExportStream, hasHealthMetrics, dailyMetricsOf, hasWeather, vitalItems, vitalDetails, formatTemperature, HealthExportParser, mergeDailyMetrics, monthDayKeys } from './daily-metrics.js?v=20261231.8';
+import { uiIcon, logIcon } from './icons.js?v=20261231.8';
+import { nudgeHTML,starterHTML } from './record-scenes.js?v=20261231.8';
+import { calm, settle, installSegments, flyObject, tossCoin, installDepth, turnLeaf, glideTo, moveNavPill, installScrubbing, installSheets, installSwipe, slideIn, rollText, tick } from './motion.js?v=20261231.8';
+import { mountCardStack } from './card-stack.js?v=20261231.8';
+import { mountShowroom } from './showroom.js?v=20261231.8';
+import { objectImg, objectFor, objectURL } from './objects.js?v=20261231.8';
+import { mountCargoRiver, mountDrawers, mountTanks } from './scenes.js?v=20261231.8';
+import { daysGone } from './scene-models.js?v=20261231.8';
+import { cashFlowLabels, inCashFlow, dashboardMonth, dashboardFigures } from './dashboard.js?v=20261231.8';
+import { mountRings } from './worth-rings.js?v=20261231.8';
+import { sectionRows } from './section-model.js?v=20261231.8';
+import { mountTerrain } from './terrain.js?v=20261231.8';
+import { yearDays } from './terrain-model.js?v=20261231.8';
+import { mountWater } from './water.js?v=20261231.8';
+import { riverModel, mountRiver, categorySlot } from './river.js?v=20261231.8';
+import { rulerDays, rulerHTML, mountRuler } from './day-ruler.js?v=20261231.8';
 import {
   LOG_KINDS,
   SCHEMA_VERSION,
@@ -188,21 +194,21 @@ import {
   setCompactMoneyEnabled,
   totals,
   upgradeState,
-} from "./model.js?v=20261231.7";
-import { SETTINGS_SECTIONS, SETTINGS_SUBSECTIONS, WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspacePrimaryAction, workspacePage, workspaceSectionKey, ABOUT_LABELS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "./workspace.js?v=20261231.7";
-import {benefitDesk,benefitReport,benefitCSV} from './benefit-desk.js?v=20261231.7';
-import { incomePreset,incomeYearCSV,incomeYearHTML } from './income-desk.js?v=20261231.7';
-import { annualPlanHTML,annualPlanCSV,setupAnnualEditor } from './annual-plan.js?v=20261231.7';
-import { annualBudgetSummary } from "./model.js?v=20261231.7";
-import { prepaymentSimulation } from "./life-model.js?v=20261231.7";
-import {aboutGroup,aboutOverview,featureMapHTML,manualPage,manualDefault,manualDirectoryHTML,manualNavigationHTML,releaseListHTML,roadmapHTML} from './about.js?v=20261231.7';
+} from "./model.js?v=20261231.8";
+import { SETTINGS_SECTIONS, SETTINGS_SUBSECTIONS, WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspacePrimaryAction, workspacePage, workspaceSectionKey, ABOUT_LABELS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "./workspace.js?v=20261231.8";
+import {benefitDesk,benefitReport,benefitCSV} from './benefit-desk.js?v=20261231.8';
+import { incomePreset,incomeYearCSV,incomeYearHTML } from './income-desk.js?v=20261231.8';
+import { annualPlanHTML,annualPlanCSV,setupAnnualEditor } from './annual-plan.js?v=20261231.8';
+import { annualBudgetSummary } from "./model.js?v=20261231.8";
+import { prepaymentSimulation } from "./life-model.js?v=20261231.8";
+import {aboutGroup,aboutOverview,featureMapHTML,manualPage,manualDefault,manualDirectoryHTML,manualNavigationHTML,releaseListHTML,roadmapHTML} from './about.js?v=20261231.8';
 
-import { accountChecksHTML, assetDirectoryCSV, conversionFields, assetAccountsHTML, assetPossessionsHTML, assetPossessionDetailHTML } from "./assets.js?v=20261231.7";
-import { moneyViewHTML } from "./money-view.js?v=20261231.7";
-import { INVENTORY_ICON_GROUPS, inventoryIcon, inventoryIconLabel } from "./inventory-icons.js?v=20261231.7";
-import { inventoryArt } from "./inventory-art.js?v=20261231.7";
+import { accountChecksHTML, assetDirectoryCSV, conversionFields, assetAccountsHTML, assetPossessionsHTML, assetPossessionDetailHTML } from "./assets.js?v=20261231.8";
+import { moneyViewHTML } from "./money-view.js?v=20261231.8";
+import { INVENTORY_ICON_GROUPS, inventoryIcon, inventoryIconLabel } from "./inventory-icons.js?v=20261231.8";
+import { inventoryArt } from "./inventory-art.js?v=20261231.8";
 
-import { blankLedger, readCachedLedger, LocalLedgerCache } from "./session.js?v=20261231.7";
+import { blankLedger, readCachedLedger, LocalLedgerCache } from "./session.js?v=20261231.8";
 
 const APP_BUILD = PRODUCT.build;
 const clientPlatform = createWebPlatform({window,document});
@@ -727,6 +733,15 @@ const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character
 const kind = (id) => LOG_KINDS.find((item) => item.id === id) || LOG_KINDS[0];
 const localDateValue = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const monthValue = (date = new Date()) => localDateValue(date).slice(0, 7);
+// System-created names have localized labels. A custom name stays verbatim
+// even if it happens to be a word such as “设置”.
+const starterAccounts={cmb_debit:'现金账户',alipay:'零钱账户',provident:'公积金',medical:'医保个人账户'};
+function defaultAccountName(row){
+  return Boolean(row&&!row.institution&&Object.hasOwn(starterAccounts,row.id)&&starterAccounts[row.id]===row.name);
+}
+const accountDisplay=row=>defaultAccountName(row)?t(paymentAccountLabel(row)):paymentAccountLabel(row);
+const tagPresets=new Set([...Object.values(SYSTEM_TAGS),...COMMON_TAGS,'表格导入']);
+const displayTag=tag=>tagPresets.has(tag)?(tag==='日常'?localText('日常','Everyday'):t(tag)):tag;
 const accountName = (id) => { const row=account(state,id);return row?paymentAccountLabel(row):"非现金分录"; };
 const newID = () => globalThis.crypto?.randomUUID?.() || `operation-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
@@ -745,9 +760,8 @@ let calendarDay = calendarDate();
 let calendarFilter = viewSetting(preferences,"calendar","defaultFilter");
 let movieYearFilter='all';
 let movieKindFilter='all',movieOrder='latest',moviePage=1,movieTab='library';
-let documentQuery='',documentOrder='newest';
 let healthYear='';// 健康医疗正在查看的年份，空值代表今年
-let lifeFilters={books:"all",movies:"all",travel:"all",visions:"all",insurance:"all",investments:"all",documents:"all",health:"all",medications:"all",loans:"all",vehicles:"all",phones:"all",pets:"all",donations:"all",digital:"all"};
+let lifeFilters={books:"all",movies:"all",travel:"all",visions:"all",insurance:"all",investments:"all",health:"all",medications:"all",loans:"all",vehicles:"all",phones:"all",pets:"all",donations:"all",digital:"all"};
 let focusedLoanID="";
 let billingSection="", billingCardID="", billingInstallmentID="", billingAnchorActive="";
 // 视图设置里的默认筛选要等 lifeFilters 声明后再应用，否则会踩 TDZ。
@@ -1235,6 +1249,7 @@ function remindAboutBackup() {
 }
 
 function showAuthScreen({directLogin=false}={}) {
+  entryGuide.cancel();
   if(botList.syncUser(null))applyNavigationVisibility();
   ledgerUpdates.clear();
   resetLogFilters();
@@ -1250,7 +1265,6 @@ function showAuthScreen({directLogin=false}={}) {
   travelActions.close();travelMapSelection.routes.clear();
   Object.assign(travelMapSelection,{day:'',tripID:'',stop:0,undo:null});
   documentFiles.clear();
-  documentQuery='';documentOrder='newest';lifeFilters.documents='all';
   accountAvatar.clear();
   runtimeView.clear();
   bootGeneration += 1;
@@ -1281,15 +1295,23 @@ function displayEntryScreen(id){
   document.body.classList.toggle("auth-active",Boolean(id));
   for(const screen of ["welcome-screen","auth-overlay","first-setup"])$("#"+screen).hidden=screen!==id;
 }
-function showWelcome({unavailable=false}={}){
+function showWelcome({unavailable=false,review=false}={}){
+  if(!review&&!localStorage.getItem(LANGUAGE_KEY)&&!localStorage.getItem(ENTRY_SEEN_KEY)&&!localStorage.getItem(LAST_USER_KEY)){
+    const suggested=preferredLanguage(navigator.languages?.length?navigator.languages:[navigator.language]);
+    if(suggested==="en")setLanguage(suggested,{save:true});
+  }
+  entryGuide.reset();
   displayEntryScreen("welcome-screen");
+  $("#welcome-screen").toggleAttribute("data-entry-review",review);
+  $("#entry-return").hidden=$("#entry-configure").hidden=!review;
   for(const button of $$("#welcome-screen [data-entry-auth]")){
+    if(review){button.hidden=true;continue;}
     if(button.dataset.entryAuth==="register")button.hidden=unavailable||!registrationOpen;
     else if(button.id==="entry-invite-login")button.hidden=unavailable||registrationOpen;
     else button.hidden=unavailable||!registrationOpen;
   }
   $("#entry-retry").hidden=!unavailable;
-  $("#entry-connection-message").textContent=unavailable?"暂时无法连接到账本服务。":registrationOpen?"":"此服务由管理员开通账户。";
+  $("#entry-connection-message").textContent=review?"":unavailable?"暂时无法连接到账本服务。":registrationOpen?"":"此服务由管理员开通账户。";
   $("#welcome-heading").focus({preventScroll:true});
 }
 function openEntryAuth(mode){
@@ -1309,26 +1331,38 @@ const initialSetupKey=()=>scopedKeys().state+":first-setup-pending";
 function firstSetupPending(){
   return Boolean(authUser?.id&&(authUser.id===firstSetupOwner||localStorage.getItem(initialSetupKey())==="1"));
 }
+const entryGuide=createEntryGuide({
+  onFinish:finishFirstSetup,applyTheme,
+  refreshLanguage(){
+    if(appReady&&!document.body.classList.contains('auth-active')){
+      renderViewState();
+      renderActiveView();
+    }
+  }
+});
 function openFirstSetup(){
   if(!appReady)return toast("账本尚未载入，请先重试连接","error");
   displayEntryScreen("first-setup");
-  const preferred=FIRST_HOME_VIEWS.includes(preferences.defaultHome)?preferences.defaultHome:"calendar";
-  $$('#first-setup [name="first-home"]').forEach(input=>{input.checked=input.value===preferred;});
   const first=firstSetupPending();
   firstSetupReturn=first?null:locationRoute();
-  const name=authUser?.displayName||authUser?.username;
-  $("#first-setup-title").textContent=first&&name?"欢迎，"+name:"设置你的工作台";
-  $("#first-setup-next").hidden=authUser?.sharedRole==="read";
-  $("#first-setup-title").focus({preventScroll:true});
+  entryGuide.open({preferences,initial:first,canEdit:authUser?.sharedRole!=="read",
+    accounts:Object.values(expensePaymentChoices(state).groups).some(group=>group.length>0)});
 }
-function finishFirstSetup(action){
+function finishFirstSetup(action,selection){
   if(!appReady||$("#first-setup").hidden)return;
-  const selected=$('#first-setup [name="first-home"]:checked')?.value;
-  if(action!=="skip"&&FIRST_HOME_VIEWS.includes(selected)){
-    preferences.defaultHome=selected;
+  if(action!=="skip"){
+    const selected=selection.defaultHome;
+    if(FIRST_HOME_VIEWS.includes(selected)){
+      if(selected!==preferences.defaultHome&&navItemHidden(selected)){
+        preferences.hiddenNav=preferences.hiddenNav.filter(id=>id!==selected);
+      }
+      preferences.defaultHome=selected;
+    }
+    preferences.theme=selection.theme;
+    preferences.moneyStyle=selection.moneyStyle;
     savePreferences();
-    updateDailyEntryDestination();
-    syncPreferencesFields();
+    applyTheme();setCompactMoneyEnabled(preferences.moneyStyle==="compact");
+    applyNavigationVisibility();updateDailyEntryDestination();syncPreferencesFields();
   }
   if(firstSetupPending()){
     firstSetupOwner="";
@@ -1337,17 +1371,33 @@ function finishFirstSetup(action){
   }
   hideAuthScreen();
   const home=workspaceRoute(workspaceHash(dailyHomeView(preferences.hiddenNav,preferences.defaultHome)||"calendar"));
-  const next=action==="account"?workspaceRoute("#assets?tab=accounts"):action==="skip"&&firstSetupReturn?firstSetupReturn:home;
+  const returning=(action==="skip"||action==="enter")&&firstSetupReturn;
+  const next=action==="account"?workspaceRoute("#assets?tab=accounts"):returning||home;
   firstSetupReturn=null;
   applyWorkspaceRoute(next);
   render();
+  if(returning)$("#view-"+activeView+" [data-reopen-setup]")?.focus({preventScroll:true});
   if(action==="account")openRecordDialog("account");
   else if(action==="import")statementCenter.open();
+  else if(action==="log")openLogDialog('expense');
   else $("#page-title").focus?.({preventScroll:true});
 }
 $("#welcome-screen").addEventListener("click",event=>{
   const action=event.target.closest("[data-entry-auth]");
   if(action&&!action.hidden)openEntryAuth(action.dataset.entryAuth);
+});
+function closeWelcomeReview(){
+  if(!appReady||$("#welcome-screen").hidden||!$("#welcome-screen").hasAttribute("data-entry-review"))return;
+  setLanguage(savedLanguage());
+  hideAuthScreen();
+  $("#about-intro [data-reopen-setup]")?.focus({preventScroll:true});
+}
+$("#entry-return").addEventListener("click",closeWelcomeReview);
+$("#entry-configure").addEventListener("click",openFirstSetup);
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape"||event.defaultPrevented||event.isComposing||$("#welcome-screen").hidden||!$("#welcome-screen").hasAttribute("data-entry-review"))return;
+  event.preventDefault();
+  closeWelcomeReview();
 });
 $("#entry-back").addEventListener("click",()=>{
   if($("#auth-submit").disabled)return;
@@ -1360,13 +1410,6 @@ $("#entry-retry").addEventListener("click",async event=>{
   button.disabled=true;
   try{await boot();}finally{button.disabled=false;}
 });
-$("#first-setup-finish").addEventListener("click",()=>finishFirstSetup("enter"));
-$("#first-setup-skip").addEventListener("click",()=>finishFirstSetup("skip"));
-$("#first-setup-next").addEventListener("click",event=>{
-  const action=event.target.closest("[data-first-setup-action]");
-  if(action&&authUser?.sharedRole!=="read")finishFirstSetup(action.dataset.firstSetupAction);
-});
-
 function passwordScore(value) {
   if (!value || value.length < 8) return 0;
   if (value.length >= 12 && /[a-z]/.test(value) && /[A-Z]/.test(value) && /\d/.test(value)) return 3;
@@ -1527,7 +1570,8 @@ async function submitAuth(event) {
       rememberLastUser();
       updateUserChip();
       await boot();
-      toast(`欢迎回来，${authUser?.displayName || authUser?.username || ""}（两步验证通过）`);
+      const name=authUser?.displayName||authUser?.username||"";
+      toast(localText(`欢迎回来，${name}（两步验证通过）`,`Welcome back, ${name}. Two-step verification passed.`));
       return;
     }
     const isRegistration = authMode === "register";
@@ -1546,7 +1590,8 @@ async function submitAuth(event) {
     authUser = result.user || null;
     rememberLastUser();
     updateUserChip();
-    if(isRegistration&&authUser?.id){
+    if(authUser?.id&&(isRegistration||(!result.previousLoginAt&&result.state?.logs?.length===0&&!authUser.sharedLedger&&
+        localStorage.getItem(scopedKeys().state+":setup-dismissed")!=="true"))){
       firstSetupOwner=authUser.id;
       localStorage.setItem(initialSetupKey(),"1");
     }
@@ -1555,7 +1600,7 @@ async function submitAuth(event) {
     const lastLoginText = result.previousLoginAt
       ? `，上次登录 ${new Date(result.previousLoginAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
       : "";
-    toast(isRegistration ? `账本已创建，欢迎${authUser?.displayName || ""}` : `欢迎回来，${authUser?.displayName || authUser?.username || ""}${lastLoginText}`);
+    if(!firstSetupPending())toast(localText(`欢迎回来，${authUser?.displayName || authUser?.username || ""}${lastLoginText}`,`Welcome back, ${authUser?.displayName || authUser?.username || ""}`));
   } catch (error) {
     errorEl.textContent = error.message;
   } finally {
@@ -1633,7 +1678,7 @@ async function boot() {
     if (!isCurrent()) return;
     state = loaded;
     appReady = true;
-    if(firstSetupPending()&&authUser?.sharedRole!=="read")openFirstSetup();
+    if(firstSetupPending())openFirstSetup();
     else hideAuthScreen();
     updateUserChip();
     notifyNewPrompts(serverPrompts);
@@ -1900,7 +1945,11 @@ settingsCategory.replaceChildren(...$$("#settings-nav [data-settings-tab]").map(
   option.textContent=button.querySelector("strong").textContent;
   return option;
 }));
-settingsCategory.addEventListener("change",()=>openSettings(settingsCategory.value));
+settingsCategory.add(Object.assign(document.createElement("option"),{value:"about",textContent:"关于家底册"}));
+settingsCategory.addEventListener("change",()=>{
+  if(settingsCategory.value==="about"){settingsCategory.value=activeSettingsTab;location.hash="#about?tab=intro";}
+  else openSettings(settingsCategory.value);
+});
 
 // 设置页的分区导航。默认落在「账号与安全」；顶栏的数据按钮与消息中心的
 // 「提醒设置 →」都带着目标分区进来，入口统一收口在 openSettings(tab)。
@@ -2073,13 +2122,24 @@ function renderAboutReleases(){
   $("#about-release-more").textContent=`查看更早的 ${remaining} 个版本`;
 }
 function renderManualDirectory(){
-  $("#manual-nav").innerHTML=manualDirectoryHTML(activeManualDoc,$("#about-doc-search").value);
+  const nav=$("#manual-nav");
+  nav.innerHTML=manualDirectoryHTML(activeManualDoc,$("#about-doc-search").value);
+  showCurrentChapter();
+}
+function showCurrentChapter(){
+  const nav=$("#manual-nav"),link=nav.querySelector('[aria-current="page"]');
+  if(!link||!nav.clientHeight)return;
+  const area=nav.getBoundingClientRect(),item=link.getBoundingClientRect();
+  if(item.top<area.top||item.bottom>area.bottom)nav.scrollTop+=item.top-area.top-(area.height-item.height)/2;
 }
 function renderManualPage(){
   const page=manualPage(activeManualDoc);
   activeManualDoc=page.id;
   const body=$("#manual-body");
-  if(body.dataset.doc!==page.id){
+  if(body.dataset.doc!==page.id)$("#manual-toggle").setAttribute("aria-expanded","false");
+  if(body.dataset.doc!==page.id||body.dataset.locale!==document.documentElement.lang){
+    body.dataset.locale=document.documentElement.lang;
+    body.setAttribute("translate","no");
     body.innerHTML=page.html.replace(/<h1>/,'<h2>').replace(/<\/h1>/,'</h2>');
     for(const table of body.querySelectorAll('table')){
       const wrapper=document.createElement('div');
@@ -2145,6 +2205,20 @@ function selectAbout(tab){
   syncWorkspaceRoute();
 }
 $("#about-feature-search").addEventListener('input',renderAboutFeatures);
+$("#manual-toggle").addEventListener("click",event=>{
+  const button=event.currentTarget;
+  const expand=button.getAttribute("aria-expanded")!=="true";
+  button.setAttribute("aria-expanded",String(expand));
+  if(expand)showCurrentChapter();
+});
+$("#manual-nav").addEventListener("click",event=>{
+  const target=event.target.closest("[data-manual-page]");
+  if(!target||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  if($("#manual-toggle").getAttribute("aria-expanded")==="true"){
+    $("#manual-toggle").setAttribute("aria-expanded","false");
+    $("#manual-body").focus({preventScroll:true});
+  }
+});
 $("#about-doc-search").addEventListener('input',renderManualDirectory);
 $("#about-release-search").addEventListener('input',()=>{
   if(activeAboutRelease){activeAboutRelease='';syncWorkspaceRoute();}
@@ -2443,7 +2517,11 @@ function refreshDataPanel() {
 }
 
 function logAccounts(item, max = Infinity) {
-  const names = item.entries.map((line) => line.accountID && accountName(line.accountID)).filter(Boolean);
+  const names = item.entries.map(line=>{
+    if(!line.accountID)return '';
+    const row=account(state,line.accountID);
+    return row?accountDisplay(row):t('非现金分录');
+  }).filter(Boolean);
   const unique = [...new Set(names)];
   if (!unique.length) return "权益库存";
   // 一笔薪资拆分常常涉及 3 个以上账户，全量拼出来在 100px 的列里只剩「招商储蓄 → 公…」。
@@ -2670,17 +2748,17 @@ function renderLogRow(item, maxExtras = 2) {
   const hobby = item.hobbyID ? (state.hobbies || []).find((candidate) => candidate.id === item.hobbyID) : null;
   // 徽章最多 4 个（类型 + 2 个额外 + 溢出计数），再多就把这一列撑爆了。
   const tags = (item.tags || []).map(visibleTag).filter(tag => tag && ![metadata.title,item.category].includes(tag));
-  const extras = [...new Set([item.cardInstallmentTerms?Number(item.cardInstallmentTerms)+' 期分期':'',item.category, hobby?.name, ...tags.map(tag => `#${tag}`)].filter(Boolean))];
+  const extras = [...new Set([item.cardInstallmentTerms?t(Number(item.cardInstallmentTerms)+' 期分期'):'',t(item.category),hobby?.name,...tags.map(tag=>`#${displayTag(tag)}`)].filter(Boolean))];
   const shown = extras.slice(0, maxExtras);
   const overflow = extras.length - shown.length;
-  const badge = (text, modifier) => `<span class="log-tag${modifier}">${escapeHTML(text)}</span>`;
+  const badge = (text, modifier) => `<span class="log-tag${modifier}" translate="no">${escapeHTML(text)}</span>`;
 
-  return `<button class="log-row" data-log-id="${escapeHTML(item.id)}" title="${escapeHTML(`${logAccounts(item)} · ${formatDate(item.occurredAt)} · ${extras.join(" ")}`)}">`
+  return `<button class="log-row" data-user-title data-log-id="${escapeHTML(item.id)}" title="${escapeHTML(`${logAccounts(item)} · ${formatDate(item.occurredAt)} · ${extras.join(" ")}`)}">`
     + `<span class="log-date"><b>${day.slice(5)}</b><small>${day.slice(0,4)}<span class="log-weekday"> · ${WEEKDAY_FORMATTER.format(occurredAt)}</span></small></span>`
     + `<span class="log-icon" data-tone="${direction}" data-river-slot="${direction==='out'?categorySlot(item.category||'其他'):''}" aria-hidden="true">${categoryIcon(item)}</span>`
-    + `<span class="log-copy"><span class="log-title">${highlightText(item.title, logSearch)}</span><span class="log-memo">${highlightText([...new Set([item.counterparty&&!item.title?.includes(item.counterparty)?item.counterparty:"",item.memo].filter(Boolean))].join(" · ")||"已记账", logSearch)}</span><span class="log-sub">${highlightText([item.cardInstallmentTerms?Number(item.cardInstallmentTerms)+' 期分期':'',item.category&&item.category!==item.title?item.category:metadata.title,logAccounts(item,2)].filter(Boolean).join('，'),logSearch)}</span></span>`
-    + `<span class="log-tags">${badge(metadata.title, ` is-${direction}`)}${shown.map((text) => badge(text, text.startsWith("#") ? " is-hash" : "")).join("")}${overflow > 0 ? badge(`+${overflow}`, " is-more") : ""}</span>`
-    + `<span class="log-account">${escapeHTML(logAccounts(item, 2))}</span>`
+    + `<span class="log-copy"><span class="log-title" translate="no">${highlightText(item.title, logSearch)}</span><span class="log-memo" translate="no">${highlightText([...new Set([item.counterparty&&!item.title?.includes(item.counterparty)?item.counterparty:"",item.memo].filter(Boolean))].join(" · ")||t("已记账"), logSearch)}</span><span class="log-sub">${highlightText([item.cardInstallmentTerms?Number(item.cardInstallmentTerms)+' 期分期':'',item.category&&item.category!==item.title?item.category:metadata.title,logAccounts(item,2)].filter(Boolean).join('，'),logSearch)}</span></span>`
+    + `<span class="log-tags">${badge(t(metadata.title), ` is-${direction}`)}${shown.map((text) => badge(text, text.startsWith("#") ? " is-hash" : "")).join("")}${overflow > 0 ? badge(`+${overflow}`, " is-more") : ""}</span>`
+    + `<span class="log-account" translate="no">${escapeHTML(logAccounts(item, 2))}</span>`
     + valueMarkup
     + `</button>`;
 }
@@ -2885,7 +2963,7 @@ let travelDetailPanel='info';
 async function openTravelAtlas(button,{play=''}={}) {
   button.disabled=true;
   try{
-    const {openAtlas}=await import('./atlas.js?v=20261231.7');
+    const {openAtlas}=await import('./atlas.js?v=20261231.8');
     const atlas=openAtlas({state,play,onOpenTrip:id=>{selectTravelTrip(id);openTravelDetails();},onAddTrip:()=>openLifeDialog('trip')});
     atlas.element.addEventListener('close',()=>button.isConnected&&button.focus({preventScroll:true}));
   }catch(error){console.error(error);toast('足迹大屏没有打开，请检查网络后重试','error');}
@@ -3235,7 +3313,7 @@ async function mountTravelMapIfNeeded(points,coverage){
   try{
     const config={points,coverage,onRegion:selectTravelRegion,onStop:number=>selectTravelStop(number,false),signal:request.signal,initialRegion:travelMapSelection.mapRegion};
     const rendered=travelMapSource==="street"
-      ? await (await import("./travel-streets.js?v=20261231.7")).renderStreetMap(container,config)
+      ? await (await import("./travel-streets.js?v=20261231.8")).renderStreetMap(container,config)
       : await renderTravelChart(container,config);
     if(!rendered)return;
     if(request.signal.aborted||activeView!=="travel"||container!==$("#travel-map-canvas")){rendered.destroy();return;}
@@ -3384,26 +3462,16 @@ function renderInsurance(){ $("#insurance-content").innerHTML=insuranceHTML(stat
 function renderInvestments(){ $("#investments-content").innerHTML=investmentsHTML(state,lifeFilters.investments,deskOptions('investments')); }
 const documentFiles=createDocumentFiles({
   context:()=>({state,user:authUser,online:apiAvailable,active:activeView==='documents'}),
-  render:renderDocuments,confirm:confirmAction,notify:toast
+  defaults:()=>Object.fromEntries(['defaultFilter','layout','order','preview'].map(key=>[key,viewSetting(preferences,'documents',key)])),
+  remember:(key,value)=>{setViewSetting(preferences,'documents',key,value);savePreferences();},
+  edit:id=>openLifeDialog('document',id),
+  archive:async(id,archived)=>{
+    await commitRecord({recordType:'lifeArchive',collection:'documents',id,archived});
+    renderAfterMutation();
+  },
+  confirm:confirmAction,notify:toast,copy:text=>clientPlatform.copyText(text),download:options=>clientPlatform.downloadFile(options)
 });
-function renderDocuments(resultsOnly=false){
-  const target=$("#documents-content");
-  const html=documentsHTML(state,lifeFilters.documents,documentQuery,documentOrder,documentFiles.options());
-  if(resultsOnly!==true||!target.querySelector('[data-archive-results]')){target.innerHTML=html;return;}
-  const next=document.createElement('template');
-  next.innerHTML=html;
-  target.querySelector('[data-archive-results]').replaceWith(next.content.querySelector('[data-archive-results]'));
-  target.querySelector('.df-commands')?.replaceWith(next.content.querySelector('.df-commands'));
-}
-$('#documents-content').addEventListener('input',event=>{
-  if(event.target.matches('[data-archive-search]')){documentQuery=event.target.value;renderDocuments(true);}
-});
-$('#documents-content').addEventListener('change',event=>{
-  if(event.target.matches('[data-archive-order]')){documentOrder=event.target.value;renderDocuments(true);}
-});
-$('#documents-content').addEventListener('click',event=>{
-  if(event.target.closest('[data-archive-reset]')){documentFiles.reset();lifeFilters.documents='all';documentQuery='';renderDocuments();}
-});
+function renderDocuments(){documentFiles.render();}
 let digitalReceiptOptions={}, showReceiptID='';
 function renderDigital(){
   const root=$("#digital-content"),tab=lifeFilters.digital;
@@ -3540,7 +3608,7 @@ function openLifeDialog(type,id='',preset={}){
     else defaults.format='undecided';
   }
   if(type==='vision'&&!item&&['goal','experience','subscription'].includes(lifeFilters.visions))defaults.kind=lifeFilters.visions;
-  if(type==='document'&&['qualification','competition','honor','appointment'].includes(lifeFilters.documents))defaults.docType=lifeFilters.documents;
+  if(type==='document')defaults.docType=documentFiles.formContext(id).type||'qualification';
   if(type==='phone'){
     defaults.country=phoneRegion==='国家或地区待补'?'中国':phoneRegion||'中国';
     defaults.region=phoneCityFilter;
@@ -3555,35 +3623,13 @@ function openLifeDialog(type,id='',preset={}){
     if(selectedSite)defaults.location=selectedSite;
   }
   $("#life-fields").innerHTML=lifeFormHTML(type,item||{...defaults,...preset},state);$("#life-form").dataset.purchaseGroup=preset.purchaseGroupKey||'';$("#life-error").textContent='';
-  if(type==='document')$('#life-fields').insertAdjacentHTML('beforeend',documentFiles.form());
+  if(type==='document')bindDocumentEditor($('#life-fields'),documentFiles.formContext(id));
   attachDoubanAutofill(type,Boolean(item));
   if(type==='movie'){
     $('#life-doubanRating').max=10;
     $('#life-doubanRating').step='0.1';
     $('#life-runtime').max=1000;
     $('#life-runtime').step='1';
-  }
-  if(type==='document'){
-    const toggle=()=>{
-      const field=k=>$('#life-'+k);
-      const isCertificate=['qualification','competition','appointment','honor'].includes(field('docType').value);
-      for(const key of ['eventYear','result','evidence']){
-        field(key).disabled=!isCertificate;
-        field(key).closest('label').hidden=!isCertificate;
-      }
-      const dated=!!field('expiresAt').value;
-      field('expiresAt').required=!isCertificate;
-      field('remindBefore').disabled=isCertificate&&!dated;
-      field('remindBefore').closest('label').hidden=isCertificate&&!dated;
-      field('remindBefore').placeholder='默认提前 30 天';
-      field('number').maxLength=80;
-      field('result').maxLength=90;
-      field('issuer').maxLength=120;
-      $('#life-fields [data-document-hint]').textContent=isCertificate?'无明确期限可留空，只有填写到期日才会提醒。':'请填写到期日，以便在日历和待办中提醒。';
-    };
-    $('#life-docType').onchange=toggle;
-    $('#life-expiresAt').oninput=toggle;
-    toggle();
   }
   if(type==='phone'){
     const selector=$('#life-planID'), summary=$('#life-fields .ph-shared-billing');
@@ -3620,6 +3666,7 @@ function openLifeDialog(type,id='',preset={}){
   }
   bindRecordEditor($("#life-fields"),type,item,state);
   $("#life-dialog").showModal();
+  if(type==='document')$("#life-title").focus({preventScroll:true});
 }
 
 // Compact month cells keep the action visible even when the title is long.
@@ -4132,7 +4179,7 @@ function waterSeries(now) {
 }
 function renderWater(now=new Date()) {
   const stage=$('#water-stage'),name=waterMetric==='cash'?'现金':'净资产',points=waterSeries(now);
-  const drawn=JSON.stringify([waterMetric,waterDays,points.at(-1).day,points.map(point=>point.value)]);
+  const drawn=JSON.stringify([document.documentElement.lang,waterMetric,waterDays,points.at(-1).day,points.map(point=>point.value)]);
   for(const button of $$('[data-water-metric]'))button.setAttribute('aria-pressed',String(button.dataset.waterMetric===waterMetric));
   for(const button of $$('[data-water-days]'))button.setAttribute('aria-pressed',String(Number(button.dataset.waterDays)===waterDays));
   const first=points[0].value;
@@ -4342,7 +4389,7 @@ function openRelatedRecord(target,id,{month,day}={}) {
   };
   const lifeTargets = {
     digital:['digitalAssets','digitalAsset'], vehicles:['vehicles','vehicle'], phones:['phones','phone'],
-    insurance:['insurancePolicies','policy'], documents:['documents','document'],
+    insurance:['insurancePolicies','policy'],
     books:['books','book'], movies:['movies','movie'], health:['healthRecords','healthRecord'],
     medications:['medications','medication'], pets:['pets','pet'], donations:['donations','donation'], visions:['visions','vision'],
   };
@@ -4353,6 +4400,10 @@ function openRelatedRecord(target,id,{month,day}={}) {
     if(location.hash===hash)restoreWorkspaceFromLocation();
     else location.hash=hash;
   };
+  if(target==='documents'){
+    if(!id)return link('documents',{});
+    return open('documents',()=>{documentFiles.locate(id);link('documents',{});});
+  }
   if(authUser?.sharedRole==='read') {
     if(target==='phonePlans')return link('phones',{tab:'plans'});
     if(['commitments','benefits','security'].includes(target))return link('assets',{tab:target,month});
@@ -4427,7 +4478,7 @@ function renderNotifications() {
     const heading = dayLabel(item) !== lastDayLabel ? (lastDayLabel = dayLabel(item), `<div class="log-day-divider"><span>${dayLabel(item)}</span></div>`) : "";
     const destination = promptDestination(item.target);
     const isRead = read.has(String(item.id));
-    return `${heading}<button class="notification-row ${isRead ? "is-read" : ""}" data-notification-id="${escapeHTML(item.id)}" data-prompt-target="${escapeHTML(item.target)}"><i class="${item.tone}">${item.tone === "red" ? "!" : item.tone === "amber" ? "◷" : "i"}</i><span><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.note)}</small><em>${destination.view === "assets" ? `打开${workspacePage("assets",destination).title}` : destination.view === "digital" ? "打开虚拟资产 · 订阅会员" : destination.view === "cards" ? "打开卡片总览" : destination.view === "cards-strategy" ? "打开用卡策略" : destination.view === "insights" ? "打开月度洞察" : destination.view === "budget" ? "打开月度预算" : destination.view === "hobbies" ? "打开兴趣项目" : "查看详情"}</em></span><b>${isRead ? "已读" : "未读"} ›</b></button>`;
+    return `${heading}<button class="notification-row ${isRead ? "is-read" : ""}" data-notification-id="${escapeHTML(item.id)}" data-prompt-target="${escapeHTML(item.target)}"${item.target==='documents'&&item.sourceID?` data-prompt-source="${escapeHTML(item.sourceID)}"`:''}><i class="${item.tone}">${item.tone === "red" ? "!" : item.tone === "amber" ? "◷" : "i"}</i><span><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.note)}</small><em>${destination.view === "assets" ? `打开${workspacePage("assets",destination).title}` : destination.view === "digital" ? "打开虚拟资产 · 订阅会员" : destination.view === "cards" ? "打开卡片总览" : destination.view === "cards-strategy" ? "打开用卡策略" : destination.view === "insights" ? "打开月度洞察" : destination.view === "budget" ? "打开月度预算" : destination.view === "hobbies" ? "打开兴趣项目" : "查看详情"}</em></span><b>${isRead ? "已读" : "未读"} ›</b></button>`;
   }).map((html) => html).join("") : `<div class="notification-empty"><span>✓</span><strong>${notificationFilter === "unread" ? "没有未读消息" : notificationFilter === "critical" ? "没有高优先级消息" : "暂无站内消息"}</strong><p>账本提示与资料提醒会显示在这里。</p></div>`;
   updateNotificationBadge(all);
 }
@@ -6519,7 +6570,7 @@ function useViewDefaults(view) {
   }
   if(view==='character')characterUI.reset();
   if(view==='achievements')resetAchievements();
-  if(view==='documents'){documentOrder=read('order');documentQuery='';}
+  if(view==='documents')documentFiles.reset();
   const filter=read('defaultFilter');
   if(filter && Object.hasOwn(lifeFilters,view))lifeFilters[view]=filter;
   if(view==='calendar')calendarFilter=filter;
@@ -6764,6 +6815,7 @@ function renderViewState() {
   if (activeView === "settings") renderSettings();
   if (activeView !== "admin") adminConsole.clear();
   document.title = `${currentMeta.title} · ${PRODUCT.name}`;
+  if(activeView!=='documents'&&document.body.dataset.activeView==='documents')documentFiles.leave();
   document.body.dataset.activeView=activeView;
   syncWorkspaceRoute();
   scheduleArrival();
@@ -7292,7 +7344,11 @@ function render() {
 }
 
 function selectOptions(items) {
-  return items.map((item) => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.kind&&["creditCard","cash"].includes(item.kind)?paymentAccountLabel(item):item.name)}</option>`).join("");
+  return items.map(item=>{
+    const original=item.kind&&["creditCard","cash"].includes(item.kind)?paymentAccountLabel(item):item.name;
+    const preset=defaultAccountName(item);
+    return `<option ${preset?'':'translate="no" '}value="${escapeHTML(item.id)}">${escapeHTML(original)}</option>`;
+  }).join("");
 }
 
 function populateSelects() {
@@ -7318,7 +7374,7 @@ function renderExpenseAccounts(){
   $("#entry-region-switch").innerHTML=Object.keys(ACCOUNT_REGIONS).filter(key=>key==='mainland'||groups[key].length)
     .map(key=>`<button type="button" data-entry-region="${key}" aria-pressed="${key===entryRegion}">${ACCOUNT_REGIONS[key]}</button>`).join('');
   const query=$("#entry-account-search").value.normalize('NFKC').toLowerCase().replace(/\s+/gu,'');
-  const matches=groups[entryRegion].filter(a=>[paymentAccountLabel(a),a.institution,a.bankName,bankCardSuffix(a),accountCurrency(a)]
+  const matches=groups[entryRegion].filter(a=>[paymentAccountLabel(a),toEnglish(paymentAccountLabel(a)),a.institution,a.bankName,bankCardSuffix(a),accountCurrency(a)]
     .join(' ').normalize('NFKC').toLowerCase().replace(/\s+/gu,'').includes(query));
   const showAll=entryRegion!=='mainland'||showAllEntryAccounts||Boolean(query);
   const daily=matches.filter(a=>dailyPayment(a)||paymentType(a)==='meal');
@@ -7328,13 +7384,13 @@ function renderExpenseAccounts(){
   const options=Object.entries(paymentGroups).map(([type,label])=>{
     const accounts=rows.filter(a=>paymentType(a)===type);
     if(!accounts.length)return '';
-    return `<section><h3>${label}</h3>${accounts.map(a=>`<button type="button" class="entry-option" data-entry-account="${escapeHTML(a.id)}" aria-pressed="${a.id===current}"><span>${escapeHTML(paymentAccountLabel(a))}</span><small>${accountCurrency(a)==='CNY'?'':escapeHTML(accountCurrency(a))}</small></button>`).join('')}</section>`;
+    return `<section><h3>${label}</h3>${accounts.map(a=>`<button type="button" class="entry-option" data-entry-account="${escapeHTML(a.id)}" aria-pressed="${a.id===current}"><span translate="no">${escapeHTML(accountDisplay(a))}</span><small>${accountCurrency(a)==='CNY'?'':escapeHTML(accountCurrency(a))}</small></button>`).join('')}</section>`;
   }).join('');
   $("#entry-account-results").innerHTML=options||`<p class="entry-empty">${query?'没有匹配的账户':'此地区暂无可用账户'}</p>`;
 }
 function updateExpenseAccountSummary(){
   const selected=account(state,$("#log-account").value);
-  $("#entry-pay-name").textContent=selected?paymentAccountLabel(selected):'选择付款账户';
+  $("#entry-pay-name").textContent=selected?accountDisplay(selected):t('选择付款账户');
   $("#entry-pay-meta").textContent=selected?`付款账户 · ${ACCOUNT_REGIONS[paymentRegion(selected)]} · ${paymentGroups[paymentType(selected)]}`:'付款账户';
   $("#entry-pay-icon").innerHTML=uiIcon(paymentIcons[selected?paymentType(selected):'virtual']||'wallet');
   $("#entry-pay-summary .entry-pay-change").textContent=selected?'更换':'选择';
@@ -7416,8 +7472,8 @@ function renderLogTagChoices(){
   const selected=selectedEntryTags(),query=$("#log-tag-search").value.trim();
   const choices=[...new Set([...selected,...entryTagCatalog])];
   const normalize=value=>value.normalize('NFKC').toLocaleLowerCase();
-  const filtered=query?choices.filter(tag=>normalize(tag).includes(normalize(query))):choices;
-  const chips=tags=>tags.map(tag=>`<button type="button" class="log-choice-tag ${selected.includes(tag)?'is-selected':''}" data-log-choice-tag="${escapeHTML(tag)}" aria-pressed="${selected.includes(tag)}">${escapeHTML(tag)}</button>`).join('');
+  const filtered=query?choices.filter(tag=>normalize(tag).includes(normalize(query))||normalize(toEnglish(tag)).includes(normalize(query))):choices;
+  const chips=tags=>tags.map(tag=>`<button type="button" class="log-choice-tag ${selected.includes(tag)?'is-selected':''}" data-log-choice-tag="${escapeHTML(tag)}" aria-pressed="${selected.includes(tag)}" translate="no">${escapeHTML(displayTag(tag))}</button>`).join('');
   if(entryTagExpanded&&!query){
     const standard=new Set(Object.values(TAG_GROUPS).flat());
     const groups={'我的标签':choices.filter(tag=>!standard.has(tag)),...TAG_GROUPS};
@@ -7544,7 +7600,7 @@ function renderEntryCategoryResults(){
   const query=$("#entry-category-search").value.trim();
   const selected=$("#log-transaction-category").value;
   $("#entry-category-results").innerHTML=Object.entries(entryCategories).map(([label,categories])=>{
-    const results=categories.filter(name=>matchesExpenseCategory(name,query));
+    const results=categories.filter(name=>matchesExpenseCategory(name,query)||toEnglish(name).toLowerCase().includes(query.trim().toLowerCase()));
     return results.length?`<section><h3>${escapeHTML(label)}</h3><div>${results.map(name=>`<button type="button" class="entry-option" data-entry-category="${escapeHTML(name)}" aria-pressed="${selected===name}">${escapeHTML(name)}</button>`).join('')}</div></section>`:'';
   }).join('')||'<p class="entry-empty">没有匹配的分类</p>';
   $("#entry-create-category").textContent=query&&!Object.values(entryCategories).flat().includes(query)?`新建「${query}」`:'新建分类';
@@ -7611,7 +7667,7 @@ function refreshEntryName(){
   $("#entry-split").hidden=!sentence;
   const group=entryCategory();
   const items=enabled&&!sentence&&!mealPayment()?recentEntryTitles(state.logs,{
-    kind:activeLogKind,category:((!entryCategoryManual&&title)||group==='其他收入')?'':group,query:title}):[];
+    kind:activeLogKind,category:((!entryCategoryManual&&title)||group==='其他收入')?'':group,query:title,presetLabel:t}):[];
   box.hidden=!items.length;
   box.innerHTML=items.map(({title,category})=>'<button type="button" data-purpose="'+escapeHTML(title)+'" data-group="'+escapeHTML(category||'')+'">'+escapeHTML(title)+'</button>').join('');
 }
@@ -7827,7 +7883,7 @@ function previewPurchase(target,amount){
   if(!target||amount<=0)return '';
   const before=currentBalance(state,target.id),credit=target.kind==='creditCard';
   const after=roundMoney(before+(credit||activeLogKind==='income'?amount:-amount));
-  const label=value=>(credit?(value<0?'溢缴款 ':'总待还 '):'余额 ')+nativeAmount(credit?Math.abs(value):value,target.currency);
+  const label=value=>t(credit?(value<0?'溢缴款':'总待还'):'余额')+' '+nativeAmount(credit?Math.abs(value):value,target.currency);
   return label(before)+' → '+label(after);
 }
 
@@ -7900,6 +7956,7 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
   $("#entry-tools").open=false;
   entryExisting.open=false;
   $("#quick-entry-text").value = "";
+  delete $("#quick-entry-text").dataset.example;
   toggleSentence(false);
   $("#quick-entry-error").textContent = "";
   $("#quick-entry-status").hidden = true;
@@ -7908,6 +7965,7 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
   if(preset.tripID)$("#log-trip").value=preset.tripID;
   const selectedDay = activeView === 'calendar' ? calendarDay : activeView === 'logs' ? ledgerDay() : '';
   $("#log-date").value = preset.date ?? (selectedDay || localDateValue());
+  $("#log-date").dataset.exampleDate = $("#log-date").value;
   $("#income-entry-context").hidden=true;
   $("#form-error").textContent = "";
   renderKindPicker();
@@ -7969,7 +8027,9 @@ function applyQuickEntry(){
   const control=$("#quick-entry-text");
   const error=$("#quick-entry-error");
   const status=$("#quick-entry-status");
-  const parsed=parseEntrySentence(control.value,{defaultDate:$("#log-date").value,expenseCategories:Object.values(entryCategories).flat()});
+  const date=$("#log-date");
+  const defaultDate=control.dataset.example===control.value?date.dataset.exampleDate:date.value;
+  const parsed=parseFormEntry(control.value,{defaultDate,expenseCategories:Object.values(entryCategories).flat()});
   if(!parsed.ok){error.textContent=parsed.error;control.focus();return;}
   const draft=parsed.draft;
   const matches=state.accounts.filter(account=>isQuickAccount(account,draft.kind)&&matchesQuickAccount(account,draft.accountName));
@@ -8007,10 +8067,12 @@ function applyQuickEntry(){
   status.hidden=Boolean(selected);
   toggleSentence(false);
   $("#quick-entry-text").value="";
+  delete control.dataset.example;
   renderEntryExisting();
   updateFormPreview();
   (selected?$("#log-amount"):draft.kind==='expense'?$("#entry-pay-summary"):account).focus();
 }
+$("#log-date").addEventListener("change",({target})=>{target.dataset.exampleDate=target.value;});
 $("#quick-entry-apply").addEventListener("click",applyQuickEntry);
 $("#open-chat-entry-settings").addEventListener("click",()=>{
   $("#log-dialog").close();
@@ -8025,11 +8087,12 @@ $("#quick-entry").addEventListener("click",event=>{
   const example=event.target.closest("[data-quick-example]");
   if(!example)return;
   const field=$("#quick-entry-text");
-  field.value=example.dataset.quickExample;
+  field.value=t(example.dataset.quickExample);
+  field.dataset.example=field.value;
   field.focus();
 });
 
-const FULL_DATE_FORMATTER = new Intl.DateTimeFormat("zh-CN", { dateStyle: "full" });
+const fullDate = date => new Intl.DateTimeFormat(localText("zh-CN","en"), { dateStyle: "full" }).format(date);
 
 // Copy into a draft only. Import IDs, refund links and attachment IDs belong
 // to the original and must never be replayed as a second transaction.
@@ -8380,7 +8443,7 @@ function openLogDetail(id) {
       ${blocked?'':`<button type="button" class="secondary-button danger-text" data-delete-log="${key}">${uiIcon('trash')}删除记录</button>`}
       <button class="primary-button" type="button" data-edit-log="${key}">${uiIcon('edit')}${policy.reason?'编辑记录':'编辑金额与账户'}</button>
     </div>`:'';
-  $("#detail-body").innerHTML = `<span class="detail-kind">${logIcon(item.kind)} ${metadata.title}${item.category ? ` · ${escapeHTML(item.category)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}</span><h2>${escapeHTML(item.title)}</h2><div class="detail-date">${FULL_DATE_FORMATTER.format(new Date(item.occurredAt))}</div>${value!==null||adjustment!==null?`<button type="button" class="detail-total ${value < 0 ? 'tone-red' : value > 0 ? 'tone-green' : ''}" data-copy-amount="${value ?? adjustment}" title="复制金额">${total}${uiIcon('copy')}</button>`:`<div class="detail-total">${total}</div>`}<div class="entry-list">${entries}</div>${item.counterparty&&item.counterparty!==item.title?`<p class="detail-memo">${item.kind==='income'?'付款方':'商户'} · ${escapeHTML(item.counterparty)}</p>`:''}${item.memo&&item.memo!==item.counterparty ? `<p class="detail-memo">${escapeHTML(item.memo)}</p>` : ""}${item.statementMemo?`<p class="detail-memo">账单商品说明 · ${escapeHTML(item.statementMemo)}</p>`:""}${related ? `<div class="refund-related">${related}</div>` : ""}${logContextHTML(item)}${attachmentBlock}
+  $("#detail-body").innerHTML = `<span class="detail-kind">${logIcon(item.kind)} ${metadata.title}${item.category ? ` · ${escapeHTML(item.category)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}</span><h2 translate="no">${escapeHTML(item.title)}</h2><div class="detail-date">${fullDate(new Date(item.occurredAt))}</div>${value!==null||adjustment!==null?`<button type="button" class="detail-total ${value < 0 ? 'tone-red' : value > 0 ? 'tone-green' : ''}" data-copy-amount="${value ?? adjustment}" title="复制金额">${total}${uiIcon('copy')}</button>`:`<div class="detail-total">${total}</div>`}<div class="entry-list">${entries}</div>${item.counterparty&&item.counterparty!==item.title?`<p class="detail-memo">${item.kind==='income'?'付款方':'商户'} · ${escapeHTML(item.counterparty)}</p>`:''}${item.memo&&item.memo!==item.counterparty ? `<p class="detail-memo">${escapeHTML(item.memo)}</p>` : ""}${item.statementMemo?`<p class="detail-memo">账单商品说明 · ${escapeHTML(item.statementMemo)}</p>`:""}${related ? `<div class="refund-related">${related}</div>` : ""}${logContextHTML(item)}${attachmentBlock}
     ${actions}`;
   if (apiAvailable) loadAttachments(item.id);
   $("#detail-dialog").scrollTop = 0;
@@ -9080,6 +9143,7 @@ document.addEventListener("click", async (event) => {
   if (event.target.closest("[data-export-backup]")) return exportBackup();
   if (event.target.closest("[data-export-csv]")) return exportLogsCSV();
   if (event.target.closest("[data-import-backup]")) return $("#import-data").click();
+  if (event.target.closest("#about-intro [data-reopen-setup]")) return showWelcome({review:true});
   if (event.target.closest("[data-reopen-setup]")) return openFirstSetup();
   if (event.target.closest("[data-dismiss-setup]")) { localStorage.setItem(`${scopedKeys().state}:setup-dismissed`, "true"); renderDashboard(); return; }
   if (event.target.closest("[data-add-empty-card]")) return openCardDialog();
@@ -9202,6 +9266,7 @@ document.addEventListener("click", async (event) => {
   const prompt = event.target.closest("[data-prompt-target]");
   if (prompt) {
     if (prompt.dataset.notificationId) markNotificationsRead([prompt.dataset.notificationId]);
+    if(prompt.dataset.promptTarget==='documents'&&prompt.dataset.promptSource)return openRelatedRecord('documents',prompt.dataset.promptSource);
     const destination = promptDestination(prompt.dataset.promptTarget);
     activeView = destination.view;
     if(destination.digitalTab)lifeFilters.digital=destination.digitalTab;
@@ -9642,11 +9707,12 @@ function reportMissingRequired(formSelector, errorSelector) {
     // 只取 label 的第一段文字：后面往往跟着 <small> 说明，拼进错误文案会读成一句话。
     const firstText = [...(field.closest("label")?.childNodes || [])]
       .find((node) => node.nodeType === 3)?.textContent || "";
-    const label = (firstText || field.getAttribute("placeholder") || field.name || "必填项").replace(/\s+/g, "").slice(0, 12);
+    const label = (firstText.trim() || field.getAttribute("placeholder") || field.name || localText("必填项","this field"))
+      .replace(/\s+/g,localText(""," ")).slice(0,localText(12,52));
     const error = $(errorSelector);
     // 浏览器会为每个不合法字段各发一次 invalid，只保留第一个（表单从上到下第一处缺项），
     // 否则文案会被最后一个字段覆盖，和用户视线顺序相反。
-    if (error && !error.textContent) error.textContent = `请先填写「${label}」`;
+    if (error && !error.textContent) error.textContent = localText(`请先填写「${label}」`,`Please fill in ${label}.`);
   }, true);
   form.addEventListener("input", () => {
     const error = $(errorSelector);
@@ -10227,7 +10293,7 @@ function revealSavedRecord(input,id){
 }
 $("#life-form").addEventListener('submit',async event=>{
   event.preventDefault();const form=new FormData(event.currentTarget),input=Object.fromEntries(form);
-  const originals=input.recordType==='document'?[...(event.currentTarget.querySelector('[data-df-picker]')?.files||[])]:[];
+  const originals=input.recordType==='document'?pendingOriginals(event.currentTarget):[];
   if(input.recordType==='phonePlan')input.memberIDs=form.getAll('memberIDs');
   if(input.recordType==='trip')input.travelConditionsConfirmed=event.currentTarget.querySelector('[name=travelConditionsConfirmed]')?.checked===true;const submit=$("#save-life");submit.disabled=true;$("#life-error").textContent='';
   if(event.currentTarget.dataset.purchaseGroup)input.purchaseGroupKey=event.currentTarget.dataset.purchaseGroup;
@@ -10235,7 +10301,7 @@ $("#life-form").addEventListener('submit',async event=>{
   try{
     await commitRecord({...input,id});
     if(activeView==='network')networkUI.saved(input,id);
-    if(input.recordType==='document'){documentFiles.reset();lifeFilters.documents='all';documentQuery='';}
+    if(input.recordType==='document')documentFiles.saved(id);
     if(input.recordType==='movie'){
       if(lifeFilters.movies!=='all')lifeFilters.movies=input.status;
       moviePage=1;movieTab='library';movieKindFilter='all';movieYearFilter='all';lifeSearch.movies='';
@@ -10882,6 +10948,7 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+initLanguage();
 applyTheme();
 applyAccent();
 applyFontScale();

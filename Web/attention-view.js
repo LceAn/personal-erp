@@ -1,7 +1,7 @@
-import {attentionPeriod,attentionEvents,attentionHorizon,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261231.7';
-import {quietAdjustedTime} from './reminder-options.js?v=20261231.7';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.7';
-import {formatMoney} from './model.js?v=20261231.7';
+import {attentionPeriod,attentionEvents,attentionHorizon,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261231.8';
+import {quietAdjustedTime} from './reminder-options.js?v=20261231.8';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
+import {formatMoney} from './model.js?v=20261231.8';
 
 export const ATTENTION_FILTERS=[['all','全部事项'],['money','财务事项'],['benefits','权益与出行'],['info','资料提醒']];
 const financial=new Set(['repayment','loanRepayment','payday','statement','membership','recurringIncome','recurringExpense','insurance','annualFee']);

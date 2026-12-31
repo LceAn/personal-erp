@@ -1,15 +1,16 @@
-import {faceHTML,isPrintedFace} from './card-faces.js?v=20261231.7';
-import {cardJournalHTML} from './credit-limit.js?v=20261231.7';
-import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261231.7';
-import {mealCardSummary,bankProfileOf,creditCardSnapshots,currentBalance,formatMoney,formatCompact,paymentAccountRemoval} from './model.js?v=20261231.7';
-import {isWalletBalanceAccount,paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20261231.7';
-import {financeDay} from './recurrence.js?v=20261231.7';
-import {workspaceHash} from './workspace.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
-import {accountDashboard,accountStrip,knownPaymentRate} from './account-activity.js?v=20261231.7';
-import {recurringDesk} from './recurring-desk.js?v=20261231.7';
-import {starterHTML} from './record-scenes.js?v=20261231.7';
-import {cardStackHTML} from './card-stack.js?v=20261231.7';
+import {localText} from './locale.js?v=20261231.8';
+import {faceHTML,isPrintedFace} from './card-faces.js?v=20261231.8';
+import {cardJournalHTML} from './credit-limit.js?v=20261231.8';
+import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261231.8';
+import {mealCardSummary,bankProfileOf,creditCardSnapshots,currentBalance,formatMoney,formatCompact,paymentAccountRemoval} from './model.js?v=20261231.8';
+import {isWalletBalanceAccount,paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20261231.8';
+import {financeDay} from './recurrence.js?v=20261231.8';
+import {workspaceHash} from './workspace.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
+import {accountDashboard,accountStrip,knownPaymentRate} from './account-activity.js?v=20261231.8';
+import {recurringDesk} from './recurring-desk.js?v=20261231.8';
+import {starterHTML} from './record-scenes.js?v=20261231.8';
+import {cardStackHTML} from './card-stack.js?v=20261231.8';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kinds = {
   credit:['信用卡','当前待还','cards','card'],
@@ -37,7 +38,7 @@ function miniCard(account, themeOf) {
   const style = theme ? `style="--from:${theme.from};--to:${theme.to}"` : '';
   if(!isBankCard(account)) return `<span class="pay-wallet-icon" aria-hidden="true">${uiIcon('wallet')}</span>`;
   return `<span class="pay-mini${isPrintedFace(account) ? ' is-print' : ''}" ${style} aria-hidden="true">${faceHTML(account)}<b>${esc(bank?.abbr || 'CARD')}</b><i></i>
-    <span>${tail ? '•••• ' + esc(tail) : '尾号待补'}</span></span>`;
+    <span>${tail ? '•••• ' + esc(tail) : localText('尾号待补','•••• —')}</span></span>`;
 }
 
 function paymentRow({account:a, balance}, {state, overview, writable, themeOf, snapshot, duplicate, showBalance=true}) {

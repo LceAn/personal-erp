@@ -1,5 +1,6 @@
-import {uiIcon} from './icons.js?v=20261231.7';
-import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261231.7';
+import {toEnglish} from './ui-copy.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
+import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261231.8';
 
 // Tasks share a home in the sidebar; page-local tabs retain detailed controls.
 export const NAVIGATION_GROUPS = [
@@ -128,15 +129,21 @@ export function navigationDestinations({admin=false,hidden=[]}={}){
   for(const [view,meta] of Object.entries(WORKSPACE_VIEWS))if(!registered.has(view)&&(view!=='admin'||admin))items.push(enrich({id:view,view,label:meta.title,icon:view==='admin'?'shield':view==='phones'?'phone':'card'},meta.group));
   return items;
 }
+const englishAliases={
+  documents:'documents id passport certificate credentials archive',cards:'payment methods wallets debit credit cards',logs:'ledger income expenses transactions',
+  phones:'mobile SIM phone numbers',notifications:'alerts reminders tasks to do',calendar:'calendar planner',dashboard:'dashboard overview',
+  income:'tax payroll salary',assistant:'assistant chat bot',trips:'travel trips map',assets:'assets inventory',about:'help guide welcome'
+};
+const searchNames=item=>[item.id,item.view,toEnglish(item.label),toEnglish(item.group),englishAliases[item.view]].filter(Boolean);
 export function navigationMatches(item,query=''){
   const words=String(query).normalize('NFKC').toLocaleLowerCase('zh-CN').trim().split(/\s+/).filter(Boolean);
-  const haystack=`${item.label} ${item.keywords||''} ${item.description||''}`.normalize('NFKC').toLocaleLowerCase('zh-CN');
+  const haystack=[item.label,item.keywords,item.description,toEnglish(item.description),...searchNames(item)].join(' ').normalize('NFKC').toLocaleLowerCase('zh-CN');
   return words.every(word=>haystack.includes(word));
 }
 export function navigationSearchScore(item,query=''){
   const normalize=value=>String(value||'').normalize('NFKC').toLocaleLowerCase('zh-CN');
-  const words=normalize(query).trim().split(/\s+/).filter(Boolean),label=normalize(item.label),aliases=normalize(item.aliases);
-  return words.reduce((score,word)=>score+(label===word?150:label.includes(word)?80:aliases.includes(word)?60:10),0);
+  const words=normalize(query).trim().split(/\s+/).filter(Boolean),labels=[item.label,toEnglish(item.label)].map(normalize),aliases=normalize([item.aliases,...searchNames(item)].join(' '));
+  return words.reduce((score,word)=>score+(labels.includes(word)?150:labels.some(label=>label.includes(word))?80:aliases.includes(word)?60:10),0);
 }
 const attrs=item=>`data-view="${item.view}"${item.tab?` data-asset-target="${item.tab}"`:''}`;
 

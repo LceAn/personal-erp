@@ -1,14 +1,14 @@
-import {reviewQueue} from './monthly-review.js?v=20261231.7';
-import {paydayBreakdown} from './payday.js?v=20261231.7';
-import {reminderBatch} from './message-templates.js?v=20261231.7';
-import {reminderPreviewHTML} from './message-editor.js?v=20261231.7';
-import {attentionCategory,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261231.7';
-import {createTodoBoard} from './todo-board.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
-import {notificationChannels} from './reminder-options.js?v=20261231.7';
-import {attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261231.7';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.7';
-import {formatMoney} from './model.js?v=20261231.7';
+import {reviewQueue} from './monthly-review.js?v=20261231.8';
+import {paydayBreakdown} from './payday.js?v=20261231.8';
+import {reminderBatch} from './message-templates.js?v=20261231.8';
+import {reminderPreviewHTML} from './message-editor.js?v=20261231.8';
+import {attentionCategory,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261231.8';
+import {createTodoBoard} from './todo-board.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
+import {notificationChannels} from './reminder-options.js?v=20261231.8';
+import {attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261231.8';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
+import {formatMoney} from './model.js?v=20261231.8';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>`${Number(v.slice(5,7))}月${Number(v.slice(8,10))}日`;
 export function tripAdviceHTML(state,trip){

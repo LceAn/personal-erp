@@ -1,13 +1,13 @@
-import { calm, installSwipe } from './motion.js?v=20261231.7';
-import { digitalSnapshot, membershipMonthlyCost } from './digital-model.js?v=20261231.7';
-import { calendarDate } from './calendar.js?v=20261231.7';
-import { uiIcon } from './icons.js?v=20261231.7';
-import { PHONE_KINDS, PHONE_STATUS } from './life-model.js?v=20261231.7';
-import { esc } from './life.js?v=20261231.7';
-import { nativeAmount } from './record-options.js?v=20261231.7';
-import { presetAttrs, starterHTML } from './record-scenes.js?v=20261231.7';
-import { inferCarrier } from './phone-carrier.js?v=20261231.7';
-import { PHONE_PERIODS,phoneCountry,phoneCity,phonePrice,phonePlanID,phonePlanRows,phoneIsUsable,phoneSubscriptionPrice,planRole } from './phone-plans.js?v=20261231.7';
+import { calm, installSwipe } from './motion.js?v=20261231.8';
+import { digitalSnapshot, membershipMonthlyCost } from './digital-model.js?v=20261231.8';
+import { calendarDate } from './calendar.js?v=20261231.8';
+import { uiIcon } from './icons.js?v=20261231.8';
+import { PHONE_KINDS, PHONE_STATUS } from './life-model.js?v=20261231.8';
+import { esc } from './life.js?v=20261231.8';
+import { nativeAmount } from './record-options.js?v=20261231.8';
+import { presetAttrs, starterHTML } from './record-scenes.js?v=20261231.8';
+import { inferCarrier } from './phone-carrier.js?v=20261231.8';
+import { PHONE_PERIODS,phoneCountry,phoneCity,phonePrice,phonePlanID,phonePlanRows,phoneIsUsable,phoneSubscriptionPrice,planRole } from './phone-plans.js?v=20261231.8';
 
 const filters=[['all','全部'],['active','在用'],['idle','闲置'],['attention','待处理'],['missing','待补充'],['inactive','已停用']];
 const inactive=new Set(['expired','unpaid','sold','retired']);

@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261231.7';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261231.8';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
@@ -71,7 +71,7 @@ const actions={
   vehicles:lifeAction('新增车辆','vehicle'),
   insurance:lifeAction('新增保单','policy'),
   investments:lifeAction('新增持仓','holding'),
-  documents:lifeAction('新增证件','document'),
+  documents:lifeAction('新增档案','document'),
   health:{...lifeAction('新增健康记录','healthRecord'),compact:'记健康'},
   medications:lifeAction('新增药品','medication'),
   pets:lifeAction('新增宠物','pet'),

@@ -15,6 +15,20 @@
 
 校准金额按本批实际新增收支的净变化计算，净变化为零时不新增校准。校准独立于收支，保留原期初余额，不重建银行每日历史余额。已经录入今天的余额、信用卡欠款时，请避免把同一时期的旧账再次直接累加。
 
+## 英文表格
+
+在英文界面下载的通用 CSV 模板可以直接用下面的列名。示例是两条虚构的人民币收支。预览时检查日期、方向、金额和账户，测试账本之外请删去示例行。
+
+```csv
+Date,Direction,Amount (CNY),Counterparty,Payment method,Category,Note,Transaction ID
+2026-12-01 12:30:00,Expense,28.00,Cafe,Cash,Dining,Lunch,example-001
+2026-12-02 09:00:00,Income,120.00,Studio,Cash,Freelance,Workshop,example-002
+```
+
+Use `Expense` or `Income`, positive amounts in CNY and dates in Beijing time. Keep the `Amount (CNY)` heading. Give each transaction a stable ID and reuse it on retries. Preview account matches and totals before saving. **Backfill · Keep balances** preserves today’s balances. **Append · Update balances** changes them. The example adds ¥92 to the cash balance in append mode when both rows are assigned to cash.
+
+方向填 `Expense` 或 `Income`，金额填正数，日期按北京时间填写。保留 `Amount (CNY)` 表头，切换界面语言不会换汇。流水编号在重试时保持不变。两行都匹配到现金账户时，追加流水使余额增加 92 元，补录历史并保留余额则不改变当前余额。
+
 ## 准备文件
 
 - 微信支付可在钱包的账单页下载个人对账明细，解压后选 XLSX 或 CSV。支付宝可在账单页导出个人对账明细，解压后选 CSV。

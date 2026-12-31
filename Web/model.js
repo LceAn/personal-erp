@@ -1,21 +1,23 @@
-import { logSnapshot } from './ledger-activity.js?v=20261231.7';
-import {validFace} from './card-art.js?v=20261231.7';
-import {validatedTerms} from './member-terms.js?v=20261231.7';
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.7';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.7';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.7';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.7';
-import {hobbyAttribution} from './hobby-links.js?v=20261231.7';
-import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.7';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.7';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.7';
-import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.7';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.7';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261231.7';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.7';
-import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.7';
-import { usePass } from './hobby-pass.js?v=20261231.7';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261231.7';
+import {statementColumn,tableColumns,tableDirection,tableCategory} from './statement-template.js?v=20261231.8';
+import {english} from './locale.js?v=20261231.8';
+import { logSnapshot } from './ledger-activity.js?v=20261231.8';
+import {validFace} from './card-art.js?v=20261231.8';
+import {validatedTerms} from './member-terms.js?v=20261231.8';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.8';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.8';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.8';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.8';
+import {hobbyAttribution} from './hobby-links.js?v=20261231.8';
+import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.8';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.8';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.8';
+import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.8';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.8';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261231.8';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.8';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.8';
+import { usePass } from './hobby-pass.js?v=20261231.8';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261231.8';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -3770,6 +3772,7 @@ export function applyLog(state, input) {
 
 const CNY_FORMATTER = new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const INTEGER_FORMATTER = new Intl.NumberFormat("zh-CN");
+const EN_COMPACT_FORMATTER = new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const DECIMAL_FORMATTER = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
 
@@ -4232,7 +4235,7 @@ export function parseCSV(text) {
 
 // 按字段名称映射，避免两个平台列数不同导致方向、金额和交易号错位。
 const STATEMENT_HEADERS = {
-  table: { date:"交易时间", type:"分类", counterparty:"交易对方", direction:"收/支", amount:"金额", payment:"支付方式", transaction:"流水编号", note:"备注" },
+  table:tableColumns,
   wechat: { date: "交易时间", type: "交易类型", counterparty: "交易对方", description: "商品", direction: "收/支", amount: "金额", payment: "支付方式", status: "当前状态", transaction: "交易单号", merchant: "商户单号", note: "备注" },
   alipay: { date: "交易时间", type: "交易分类", counterparty: "交易对方", description: "商品说明", direction: "收/支", amount: "金额", payment: "收/付款方式", status: "交易状态", transaction: "交易订单号", merchant: "商家订单号", note: "备注" },
 };
@@ -4243,13 +4246,16 @@ export function parseStatementCSV(rawText) {
 }
 
 export function parseStatementTable(table) {
-  const normalize = (cell) => cell.trim().replace(/[（(]元[）)]$/, "");
+  const normalize = statementColumn;
   const headerIndex = table.findIndex(({ cells }) => {
     const names = cells.map(normalize);
     return names.includes("交易时间") && names.includes("金额");
   });
   if (headerIndex < 0) throw new ValidationError("账单里找不到表头行，请确认导出的是明细账单");
-  const header = table[headerIndex].cells.map(normalize);
+  const originalHeader=table[headerIndex].cells;
+  const header = originalHeader.map(normalize);
+  const englishTable=originalHeader.some(name=>/^amount \(cny\)$/i.test(name.trim()));
+  if(englishTable&&!header.includes("流水编号"))throw new ValidationError("请选择有效的通用账单表头，至少包含交易时间、收/支、金额和流水编号。");
   // 仅用表头识别平台，商家名和备注里的「支付宝」「交易单号」不会干扰。
   // 单号列缺失时用「成对特征列」兜底：否则用户导出缺列只会看到「无法识别格式」，
   // 而真正的问题是缺了哪一列。
@@ -4271,6 +4277,7 @@ export function parseStatementTable(table) {
     .filter((key) => columns[key] < 0)
     .map((key) => STATEMENT_HEADERS[kind][key]);
   if (missing.length) {
+    if(kind==="table")throw new ValidationError("请选择有效的通用账单表头，至少包含交易时间、收/支、金额和流水编号。");
     throw new ValidationError(`账单缺少必需的列：${missing.join("、")}。请在${kind === "wechat" ? "微信" : "支付宝"}里导出「明细账单」而不是汇总账单。`);
   }
   if(Object.values(STATEMENT_HEADERS[kind]).some(k=>header.filter(v=>v===k).length>1))throw new ValidationError("表头存在重复列，请检查原文件");
@@ -4279,7 +4286,7 @@ export function parseStatementTable(table) {
   let needsReview = 0;
   for (const { cells, line } of table.slice(headerIndex + 1)) {
     const cell = (key) => columns[key] >= 0 ? String(cells[columns[key]] || "").trim() : "";
-    const direction = cell("direction");
+    const direction = kind==="table"?tableDirection(cell("direction")):cell("direction");
     const occurredAt = cell("date");
     const status = cell("status"), type = cell("type");
     const skip=(reason,review=false)=>{
@@ -4294,7 +4301,7 @@ export function parseStatementTable(table) {
     }
     // Keep refunds and funding movements out of the ordinary income/expense
     // importer until their original transaction and accounts can be verified.
-    const reconciliation = kind==="table" ? /退款|转账|还款|提现/.test(type) : kind === "alipay"
+    const reconciliation = kind==="table" ? /退款|转账|还款|提现|\b(?:refunds?|transfers?|repayments?|withdrawals?)\b/i.test(type) : kind === "alipay"
       ? ["退款", "账户存取", "投资理财", "信用借还", "转账红包"].includes(type) || /退款|还款/.test(status)
       : /退款|提现|零钱通转|充值|还款|借款/.test(type) || /退款/.test(status) || type === "转账";
     if (reconciliation) { skip("需与原单或转出账户核对 · "+(type||status),true);continue; }
@@ -4343,7 +4350,7 @@ export function parseStatementTable(table) {
       payMethod: cell("payment"),
       paymentStatus: status,
       importKey: kind+":"+transactionID,
-      category: kind === "wechat" ? "" : cell("type"),
+      category: kind === "wechat" ? "" : englishTable?tableCategory(type,direction):type,
     });
   }
   return { kind, rows, errors, excluded, needsReview, ignored };
@@ -4712,12 +4719,19 @@ export function formatCompact(value) {
   // 「¥5.0万」这种整数万位不保留小数尾巴，读起来更像人写的。
   // 「万」是量词不是数字的一部分，前面留一个空格：「-¥68.5 万」比「-¥68.5万」好断句，
   // 负号也贴着货币符号而不会和数据纠缠在一起。
+  if(english()&&amount>=10_000){
+    // Promote before two-decimal rounding would display 1,000K or 1,000M.
+    const [unit,suffix]=amount>=999_995_000_000?[1e12,'T']:
+      amount>=999_995_000?[1e9,'B']:amount>=999_995?[1e6,'M']:[1e3,'K'];
+    return `${sign}¥${EN_COMPACT_FORMATTER.format(amount/unit)}${suffix}`;
+  }
   if (amount >= 10_000) return `${sign}¥${DECIMAL_FORMATTER.format(amount / 10_000)} 万`;
   return `${sign}¥${exact}`;
 }
 
+const EN_SHORT_DATE_FORMATTER=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric"});
 export function formatDate(value) {
-  return SHORT_DATE_FORMATTER.format(new Date(value));
+  return (english()?EN_SHORT_DATE_FORMATTER:SHORT_DATE_FORMATTER).format(new Date(value));
 }
 
 export function daysHeld(value, asOf = new Date()) {

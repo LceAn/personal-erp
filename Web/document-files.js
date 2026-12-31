@@ -1,16 +1,11 @@
-import {esc} from './life.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
+import {language} from './locale.js?v=20261231.8';
+import {t} from './ui-copy.js?v=20261231.8';
+import {documentPage,exportReview,inspector,viewer,maskedNumber} from './document-archive.js?v=20261231.8';
+import {catalog,catalogCSV,exportInfo,initialCatalog,resumeText} from './document-catalog.js?v=20261231.8';
+import {icon} from './document-art.js?v=20261231.8';
+import {financeDay} from './recurrence.js?v=20261231.8';
 
 const endpoint='/api/document-files';
-const types='.jpg,.jpeg,.png,.webp,.heic,.heif,.pdf';
-const help='支持 JPG、PNG、WebP、HEIC 和 PDF，可多选，单个文件不超过 20 MB。';
-const url=(f,action)=>endpoint+'/'+encodeURIComponent(f.id)+'/'+action;
-const size=n=>!n?'0 KB':n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB';
-const icon=key=>key==='download'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>':uiIcon(key);
-const act=(id,title,attrs='')=>`<button type="button" data-df="${id}" ${attrs}>${title}</button>`;
-const download=f=>`<a href="${url(f,'download')}" download>${icon('download')}下载原件</a>`;
-const picker=()=>`<input type="file" accept="${types}" multiple data-df-picker aria-label="上传证书凭证">`;
-const previewable=f=>f.ext!=='pdf'&&(f.ext!=='heic'||f.hasPreview);
 const post=data=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});
 async function request(path='',opts={}){
   const response=await fetch(endpoint+path,{cache:'no-store',...opts});
@@ -53,239 +48,407 @@ async function prepare(file){
   return item;
 }
 
-export function createDocumentFiles({context,render,confirm,notify}){
+// Keep presentation state scoped to the current ledger. Never persist search terms or revealed numbers.
+export function createDocumentFiles({context,edit,archive,confirm,notify,copy,download,defaults,remember}){
   const root=document.querySelector('#documents-content'),dialog=document.querySelector('#document-file-dialog');
-  let scope='',epoch=0,files=new Map(),selected=new Set(),selecting=false,missingOnly=false;
-  let error='',loaded=0,loading=false,visible=[],opened='',index=0,busy=false;
-  const rows=()=>context().state.documents||[];
-  const find=id=>rows().find(r=>r.id===id);
-  const attachments=id=>files.get(id)||[];
+  const rows=()=>context().state.documents||[],find=id=>rows().find(r=>r.id===id);
   const readOnly=()=>context().user?.sharedRole==='read';
+  const selected=new Set(),attachments=id=>files.get(id)||[];
+  let scope='',epoch=0,files=new Map(),error='',loaded=0,loading=false,busy=false,generation=0;
+  let f=initialCatalog(),selecting=false,compact=false,mode='',backToDetail=false,revealed='',pending='',focusID='',model;
+  let zoom=1,rotation=0,numberTimer,progress='';
   const key=()=>{const {user,online}=context();return online&&user?.id?[user.id,!!user.sharedLedger,user.sharedRole].join('/') : '';};
-  const valid=token=>token===epoch&&scope&&scope===key();
+  const valid=token=>token===epoch&&!!scope&&scope===key();
+  const options=()=>({files,selected,selecting,compact,preview:f.preview,revealed,readOnly:readOnly(),
+    offline:!scope,loading,error,ready:!!scope&&!!loaded&&!error,detail:backToDetail});
+  const selectedRows=()=>[...selected].map(find).filter(Boolean);
+  const getModel=()=>catalog(rows(),f,options());
+  function reset(settings=defaults()){
+    f=initialCatalog(settings);revealed='';selected.clear();selecting=false;
+  }
   function close(){
+    mode='';backToDetail=false;
     if(dialog.open)dialog.close();
-    opened='';dialog.replaceChildren();
+    dialog.replaceChildren();
+    if(compact||f.layout==='grid')revealed='';
   }
   function clear(){
-    epoch++;scope='';files.clear();selected.clear();loaded=0;loading=false;
-    error='';busy=false;selecting=false;missingOnly=false;visible=[];close();root.replaceChildren();
+    epoch++;generation++;scope='';files.clear();loaded=0;loading=false;model=null;pending='';focusID='';
+    clearTimeout(numberTimer);error='';busy=false;progress='';close();reset();root.replaceChildren();
   }
   function syncScope(){
     if(scope!==key()){clear();scope=key();}
   }
-  async function refresh(){
-    if(!scope||loading)return;
-    const token=epoch;
+  function leave(){
+    close();reset();pending='';focusID='';model=null;clearTimeout(numberTimer);
+    root.replaceChildren();
+  }
+  async function refresh(force=false){
+    if(!scope||(loading&&!force))return;
+    const token=epoch,version=++generation;
     loading=true;
     try{
       const response=await request();
-      if(!valid(token))return;
+      if(!valid(token)||version!==generation)return;
       const next=new Map();
-      for(const f of response.files){
-        if(!next.has(f.documentID))next.set(f.documentID,[]);
-        next.get(f.documentID).push(f);
+      for(const file of response.files){
+        if(!next.has(file.documentID))next.set(file.documentID,[]);
+        next.get(file.documentID).push(file);
       }
       files=next;loaded=Date.now();error='';
-    }catch(e){if(valid(token))error=e.message;}
+    }catch(e){if(valid(token)&&version===generation)error=e.message;}
     finally{
-      if(valid(token)){
+      if(valid(token)&&version===generation){
         loading=false;
-        if(context().active)render(true);
-        if(opened&&dialog.open&&!busy)show(opened,index);
+        if(!busy&&context().active)paint({modal:mode!=='viewer'});
       }
     }
   }
-  function options(){
-    syncScope();
-    if(scope&&!error&&Date.now()-loaded>15000&&!busy)refresh();
-    const active=new Set(rows().map(r=>r.id));
-    for(const id of selected)if(!active.has(id))selected.delete(id);
-    const ready=!!scope&&!!loaded&&!error;
-    return {
-      has:id=>!ready||attachments(id).length>0,
-      missingOnly:ready&&missingOnly,
-      command:scope?act('select',selecting?'退出选择':icon('download')+'批量导出',ready?'':'disabled'):'',
-      controls(list){
-        visible=list.map(r=>r.id);
-        const withFiles=visible.filter(id=>attachments(id).length).length;
-        const all=!!visible.length&&visible.every(id=>selected.has(id));
-        if(selecting&&ready)return `<div class="df-tools df-select">
-          <label><input type="checkbox" data-df-all ${all?'checked':''} ${visible.length?'':'disabled'}> 全选当前结果（${list.length}）</label>
-          <span role="status">已选 ${selected.size} 份</span>${act('none','清空')}
-          ${act('review','导出所选',selected.size?'class="df-primary"':'disabled')}${act('cancel','取消')}</div>`;
-        const prompt=!scope?'连接服务器后可管理原件':error?esc(error):!loaded?'正在核对凭证…':
-          `<b>${withFiles}</b> 份已留档 · ${list.length-withFiles} 份待补件`;
-        return `<div class="df-tools"><span role="status">共 ${list.length} 份　${prompt}</span>
-          ${ready?act('missing',missingOnly?'显示全部':'只看待补件','aria-pressed="'+missingOnly+'"'):''}
-          ${scope?act('reload',error?'重试':'刷新凭证',loading?'disabled':''):''}</div>`;
-      },
-      card(d){
-        if(!ready)return '';
-        const list=attachments(d.id),f=list[0];
-        const check=selecting?`<label class="df-pick"><input type="checkbox" data-df-id="${esc(d.id)}" ${selected.has(d.id)?'checked':''}>选择此证书</label>`:'';
-        if(!f)return check+act('open',icon('file')+'<span>暂无凭证<small>'+(readOnly()?'仅有档案信息':'上传图片或 PDF')+'</small></span>','class="df-cover df-empty"');
-        const art=f.thumbnail?`<img src="${url(f,'thumb')}" loading="lazy" alt="${esc(d.title)}凭证">`:
-          previewable(f)?`<img loading="lazy" src="${url(f,'view')}" alt="凭证">`:icon('file')+f.ext.toUpperCase();
-        return check+act('open',art+`<span class="df-qty">${list.length} 份凭证</span>`,'class="df-cover" aria-label="查看 '+esc(d.title)+' 的凭证"');
-      },
-      actions(d){
-        if(!ready||selecting)return '';
-        const list=attachments(d.id);
-        return `<span class="df-shortcuts">${list.length===1?download(list[0]):list.length?act('single','下载全部'):''}
-          ${readOnly()?'':act('upload',list.length?'追加':'上传凭证')}</span>`;
-      }
-    };
-  }
-
-  function show(id,pos=0){
-    const doc=find(id);
-    if(!doc||!scope)return close();
-    opened=id;
-    const list=attachments(id);
-    index=Math.min(Math.max(0,pos),Math.max(0,list.length-1));
-    const f=list[index];
-    dialog.innerHTML=`<header><div><small>证书凭证 ${f?'· '+(index+1)+' / '+list.length:''}</small><h2 id="df-heading">${esc(doc.title)}</h2></div>
-      ${act('close','×','aria-label="关闭"')}</header>
-      <div class="df-body">
-      ${f?`<div class="df-stage">${previewable(f)?`<a href="${url(f,'view')}" target="_blank" rel="noopener" title="在新窗口查看大图"><img src="${url(f,'view')}" alt="${esc(f.name)}"></a>`:
-          `<div>${icon('file')}<p>${f.ext==='pdf'?`<a href="${url(f,'view')}" target="_blank" rel="noopener">打开 PDF 预览</a>`:'此 HEIC 请下载原件查看'}</p></div>`}</div>
-        <div class="df-facts"><span>${esc(f.name)}</span><small>${size(f.size)}</small>${download(f)}${readOnly()?'':act('remove','移除')}</div>
-        ${list.length>1?`<div class="df-pages">${list.map((x,i)=>act('page',x.thumbnail?`<img src="${url(x,'thumb')}" alt="第 ${i+1} 份">`:x.ext.toUpperCase()+' '+(i+1),
-          `data-page="${i}" aria-pressed="${index===i}"`)).join('')}${act('single','下载全部')}</div>`:''}`:
-        '<div class="df-stage df-blank">'+icon('file')+'<p>这份档案还没有上传凭证</p></div>'}
-      ${readOnly()?'':`<label class="df-picker">${picker()}<b>＋ 上传凭证</b><small>${help}</small></label>`}
-      <p role="status" data-df-status></p></div>`;
-    if(!dialog.open)dialog.showModal();
-  }
-  function review(){
-    const docs=[...selected].map(find).filter(Boolean);
-    if(!docs.length)return;
-    opened='';
-    const list=docs.flatMap(d=>attachments(d.id)),missing=docs.filter(d=>!attachments(d.id).length).length;
-    dialog.innerHTML=`<header><div><small>批量导出 · ZIP</small><h2 id="df-heading">${docs.length} 份档案，${list.length} 个原件</h2></div>
-      ${act('close','×','aria-label="关闭"')}</header>
-      <div class="df-body df-review">
-        <p>按证书分文件夹，附可用 Excel 打开的证书清单。清单不含证件编号和备注，原件中的个人信息将保留。</p>
-        ${missing?`<p class="df-warn">${missing} 份尚无原件，仅列入清单。</p>`:''}
-        <ol>${docs.map(d=>`<li><span>${esc(d.title)}</span><small>${attachments(d.id).length?attachments(d.id).length+' 个原件':'仅清单'}</small></li>`).join('')}</ol>
-        <div class="df-facts"><small>原件共 ${size(list.reduce((n,f)=>n+f.size,0))}</small>
-        ${act('close','返回选择')}${act('export','下载 ZIP','class="df-primary"')}</div><p role="status" data-df-status></p>
-      </div>`;
-    dialog.showModal();
-  }
-
   function message(text,bad=false){
-    const slot=dialog.open&&dialog.querySelector('[data-df-status]');
-    if(slot){slot.textContent=text;slot.classList.toggle('df-warn',bad);}
-    else notify(text,bad?'error':undefined);
+    const slot=dialog.open?dialog.querySelector('[data-da-message]'):null;
+    if(slot){
+      slot.textContent=text;slot.hidden=!text;slot.classList.toggle('is-error',bad);
+    }else if(text)notify(text,bad?'error':undefined);
   }
   function lock(value){
     busy=value;
-    if(!dialog.open)return;
-    for(const e of dialog.querySelectorAll('button,input'))e.disabled=value;
-    dialog.setAttribute('aria-busy',String(value));
+    for(const node of [root,dialog]){
+      node.setAttribute('aria-busy',String(value));
+      for(const el of node.querySelectorAll('[data-df],input,select')){
+        if(value&&!el.disabled){el.dataset.daLocked='';el.disabled=true;}
+        if(!value&&el.hasAttribute('data-da-locked')){delete el.dataset.daLocked;el.disabled=false;}
+      }
+    }
+  }
+  function fit(){
+    const box=dialog.querySelector('.da-lightbox'),img=box?.querySelector('img');
+    if(!img?.naturalWidth||!img.naturalHeight)return;
+    const turn=rotation%180!==0;
+    const w=turn?img.naturalHeight:img.naturalWidth,h=turn?img.naturalWidth:img.naturalHeight;
+    const scale=Math.min((box.clientWidth-24)/w,(box.clientHeight-24)/h)*zoom;
+    Object.assign(img.parentElement.style,{width:Math.round(w*scale)+'px',height:Math.round(h*scale)+'px'});
+    Object.assign(img.style,{width:Math.round(img.naturalWidth*scale)+'px',height:Math.round(img.naturalHeight*scale)+'px',transform:`translate(-50%, -50%) rotate(${rotation}deg)`});
+    box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;
+    box.scrollTop=(box.scrollHeight-box.clientHeight)/2;
+    dialog.querySelector('[data-df=fit]').textContent=Math.round(zoom*100)+'%';
+    dialog.querySelector('[data-df=smaller]').disabled=zoom<=.5;
+    dialog.querySelector('[data-df=larger]').disabled=zoom>=4;
+  }
+  function show(next){
+    if(!next)return;
+    if(!model.current&&next!=='review'||next==='review'&&!selected.size){close();return;}
+    if(next==='viewer'&&!model.originals[model.page]){close();return;}
+    if(next==='viewer'&&mode!=='viewer')backToDetail=mode==='detail';
+    mode=next;
+    const v=options(),wasOpen=dialog.open,oldFocus=dialog.querySelector(':focus')?.dataset.df;
+    const content=mode==='review'?exportReview(selectedRows(),v):mode==='viewer'?viewer(model,v):inspector(model,v,true);
+    dialog.dataset.daMode=mode;
+    dialog.innerHTML=content+'<p role="status" data-da-message hidden></p>';
+    if(!wasOpen)dialog.showModal();
+    if(mode==='viewer'){zoom=1;rotation=0;fit();}
+    const focus=[...dialog.querySelectorAll('[data-df]')].find(el=>el.dataset.df===oldFocus&&!el.disabled);
+    (focus||dialog.querySelector('[data-df=close]'))?.focus({preventScroll:true});
+    if(progress)message(progress);
+  }
+  function back(){
+    if(busy)return;
+    if(mode==='viewer'&&backToDetail){
+      backToDetail=false;show('detail');
+    }else close();
+  }
+  const rowNode=id=>[...root.querySelectorAll('.da-item')].find(el=>el.dataset.documentId===id);
+  function updateFocus(id,keyboard=false){
+    const el=rowNode(id);
+    if(!el)return;
+    if(keyboard)el.focus({preventScroll:true});
+    const box=el.closest('.da-scroll');
+    const rect=el.getBoundingClientRect(),frame=box.getBoundingClientRect();
+    if(box.scrollHeight>box.clientHeight+1){
+      if(rect.top<frame.top+36||rect.bottom>frame.bottom)box.scrollTop+=rect.top-frame.top-(frame.height-rect.height)/2;
+    }else if(rect.top<80||rect.bottom>window.innerHeight-88)el.scrollIntoView({block:'center'});
+  }
+  function paint({top=false,typing=false,follow='',keyboard=false,modal=true}={}){
+    if(!context().active)return;
+    const active=new Set(rows().map(r=>r.id));
+    for(const id of selected)if(!active.has(id))selected.delete(id);
+    compact=root.clientWidth>0&&root.clientWidth<824;
+    const oldID=f.id,oldFile=model?.originals[model.page]?.id;
+    const oldFocus=root.contains(document.activeElement)?document.activeElement:null;
+    const pos=new Map([...document.querySelectorAll('[data-da-scroll]')].map(el=>[el.dataset.daScroll,el.scrollTop]));
+    const selection=oldFocus?.matches('[data-archive-search]')?[oldFocus.selectionStart,oldFocus.selectionEnd]:null;
+    const expanded=root.querySelector('.da-notes')?.open;
+    const tabOffset=root.querySelector('.da-tabs')?.scrollLeft||0;
+    model=getModel();
+    f.id=model.current?.id||'';
+    if(oldID!==f.id){f.page=0;model.page=0;revealed='';}
+    else f.page=model.page;
+    if(mode==='viewer'&&oldFile!==model.originals[f.page]?.id)modal=true;
+    const html=documentPage(model,f,options());
+    if(typing&&root.querySelector('.da-browser')){
+      // Preserve the actual input node through IME composition and native search cancellation.
+      const tpl=document.createElement('template');tpl.innerHTML=html;
+      const next=tpl.content.querySelector('.da-browser'),browser=root.querySelector('.da-browser');
+      browser.querySelector('.da-selectors').replaceWith(next.querySelector('.da-selectors'));
+      browser.querySelectorAll(':scope > :not(.da-filters)').forEach(el=>el.remove());
+      browser.append(...next.querySelectorAll(':scope > :not(.da-filters)'));
+      root.querySelector('.da-inspector')?.remove();
+      const inspector=tpl.content.querySelector('.da-inspector');
+      if(inspector)root.querySelector('.da-columns').append(inspector);
+      root.querySelector('.da-workspace').className=tpl.content.querySelector('.da-workspace').className;
+    }else{
+      root.innerHTML=html;
+      const tabs=root.querySelector('.da-tabs');
+      if(tabs)tabs.scrollLeft=tabOffset;
+      if(oldFocus){
+        const target=oldFocus.matches('.da-item')?rowNode(oldFocus.dataset.documentId):
+          [...root.querySelectorAll('[data-df],[data-da-filter],[data-archive-search]')].find(node=>
+            node.dataset.df===oldFocus.dataset.df&&node.dataset.tab===oldFocus.dataset.tab&&node.dataset.daFilter===oldFocus.dataset.daFilter);
+        target?.focus({preventScroll:true});
+        if(selection&&target?.matches('[data-archive-search]'))target.setSelectionRange(...selection);
+      }
+    }
+    const rowsBox=root.querySelector('[data-da-scroll=rows]');
+    if(rowsBox&&!top)rowsBox.scrollTop=pos.get('rows')||0;
+    if(modal&&mode)show(mode);
+    if(oldID===f.id&&!top)for(const node of document.querySelectorAll('[data-da-scroll]:not([data-da-scroll=rows])'))node.scrollTop=pos.get(node.dataset.daScroll)||0;
+    if(!top&&oldID===f.id&&expanded&&root.querySelector('.da-notes'))root.querySelector('.da-notes').open=true;
+    if(follow)updateFocus(follow,keyboard);
+    if(busy)lock(true);
+  }
+  function locate(id){syncScope();pending=id;}
+  function position(id,showDialog){
+    const row=find(id);
+    if(!row)return;
+    if(!getModel().rows.some(r=>r.id===id)){
+      Object.assign(f,{tab:row.status==='archived'?'archived':'all',type:'all',year:'all',query:''});
+    }
+    f.id=id;f.page=0;revealed='';focusID=id;
+    if(showDialog){selecting=false;selected.clear();}
+  }
+  function render(){
+    syncScope();
+    if(scope&&!error&&Date.now()-loaded>15000&&!busy)void refresh();
+    const focus=pending;pending='';
+    if(focus)position(focus,true);
+    paint({follow:focusID});
+    focusID='';
+    if(focus&&model?.current?.id===focus&&(compact||f.layout==='grid'))show('detail');
+  }
+  function saved(id){syncScope();position(id,false);}
+  function setFilters(patch,typing=false){
+    Object.assign(f,{page:0,id:''},patch);revealed='';
+    paint({top:true,typing});
+  }
+  function choose(id,keyboard=false){
+    if(selecting){
+      if(selected.has(id))selected.delete(id);else selected.add(id);
+      paint({follow:id,keyboard});return;
+    }
+    if(f.id!==id){f.page=0;revealed='';}
+    f.id=id;
+    paint({top:false,follow:keyboard?id:'',keyboard});
+    if(compact||f.layout==='grid')show('detail');
+  }
+
+  async function run(action){
+    if(busy)return;
+    const token=epoch;
+    lock(true);
+    try{await action(token);}
+    catch(e){if(token===epoch)message(e.message||'操作失败，请重试',true);}
+    finally{
+      if(token===epoch){progress='';lock(false);}
+    }
   }
   async function upload(id,items,fromForm=false){
     if(!items.length||busy||readOnly())return;
     syncScope();
-    if(!scope){notify('档案已暂存。连接服务器后请重新上传凭证。','error');return;}
-    const token=epoch,failures=[];
-    let added=0,duplicate=0;
-    lock(true);
-    try{
-      for(const [i,file] of items.entries()){
+    if(!scope){notify('档案已暂存。连接服务器后请重新上传原件。','error');return;}
+    await run(async token=>{
+      const failures=[];let added=0,duplicate=0,latest='';
+      for(const [i,file] of [...items].entries()){
         if(!valid(token))return;
-        if(!fromForm)message(`正在上传 ${i+1} / ${items.length}`);
+        progress=`正在上传原件 ${i+1} / ${items.length}`;
+        if(dialog.open||!i)message(progress);
         try{
           const payload=await prepare(file);
           if(!valid(token))return;
           const result=await request('',post({...payload,documentID:id}));
-          if(result.duplicate)duplicate++;else added++;
+          if(result.duplicate)duplicate++;
+          else{added++;latest=result.file.id;}
         }catch(e){failures.push(file.name+' · '+e.message);}
       }
       if(!valid(token))return;
-      await refresh();
+      await refresh(true);
       if(!valid(token))return;
-      if(!fromForm&&dialog.open)show(id,added?attachments(id).length-1:index);
+      if(f.id===id&&latest)f.page=Math.max(0,attachments(id).findIndex(file=>file.id===latest));
+      progress='';paint({follow:f.id===id?id:''});
       const summary=[added?'已保存 '+added+' 个原件':'',duplicate?'跳过 '+duplicate+' 个重复文件':'',
         failures.length?failures.length+' 个未上传，'+failures[0]:''].filter(Boolean).join(' · ');
       message((fromForm?'档案已保存。':'')+summary,!!failures.length);
-    }finally{if(valid(token))lock(false);}
+    });
   }
-  async function bundle(ids){
-    const token=epoch;
-    lock(true);
-    try{
-      if(dialog.open)message('正在整理原件…');
-      const blob=await request('/export',post({ids}));
+  async function bundle(list){
+    const {reason}=exportInfo(list,options());
+    if(reason)return message(reason,true);
+    await run(async token=>{
+      message('正在整理原件…');
+      const blob=await request('/export',post({ids:list.map(row=>row.id),language:language()}));
       if(!valid(token))return;
       const href=URL.createObjectURL(blob),a=document.createElement('a');
-      a.href=href;a.download='证书与凭证-'+new Date().toISOString().slice(0,10)+'.zip';
-      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);
-      if(!opened)close();
-      message('已生成 ZIP 文件');
-    }catch(e){if(valid(token))message(e.message,true);}
-    finally{if(valid(token))lock(false);}
+      a.href=href;a.download=t('证件档案-')+financeDay()+'.zip';
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);
+      message('已发起下载，压缩包包含原件和清单');
+    });
   }
-  function actOnPick(event){
-    const input=event.target;
-    if(input.matches('[data-df-picker]')){
-      const items=[...input.files];input.value='';
-      if(opened)upload(opened,items);
-      return;
-    }
-    const ids=input.matches('[data-df-all]')?visible:input.dataset.dfId?[input.dataset.dfId]:null;
-    if(!ids)return;
-    for(const id of ids)if(input.checked)selected.add(id);else selected.delete(id);
-    render(true);
-    const check=input.dataset.dfId?[...root.querySelectorAll('[data-df-id]')].find(e=>e.dataset.dfId===input.dataset.dfId):root.querySelector('[data-df-all]');
-    check?.focus({preventScroll:true});
+  async function remove(){
+    const file=model.originals[model.page],token=epoch;
+    if(!file||readOnly()||!await confirm({title:'移除这份原件？',text:file.name+' 将从平台删除，档案资料和其他原件会保留。',confirmLabel:'移除',danger:true}))return;
+    if(!valid(token)||busy)return;
+    await run(async()=>{
+      await request('/'+encodeURIComponent(file.id)+'/delete',{method:'DELETE'});
+      if(valid(token))await refresh(true);
+      if(valid(token)){paint();message('已移除该原件');}
+    });
+  }
+  async function changeArchive(row){
+    const archived=row.status!=='archived',token=epoch;
+    if(readOnly()||!await confirm(archived?
+      {title:'归档这份资料？',text:'保留档案和原件，停止到期提醒。可随时从「已归档」恢复。',confirmLabel:'归档'}:
+      {title:'恢复到在册档案？',text:'如已设置到期日，将恢复对应提醒。',confirmLabel:'恢复'}))return;
+    if(token!==epoch||busy)return;
+    await run(async()=>{
+      await archive(row.id,archived);
+      if(token!==epoch)return;
+      close();selected.delete(row.id);
+      if(!archived)position(row.id,false);
+      else if(!getModel().rows.length)Object.assign(f,{tab:'all',year:'all',type:'all',query:''});
+      render();notify(archived?'已归档，原件已保留':'已恢复到在册档案');
+    });
+  }
+  function toggleNumber(button,row,hide=false){
+    clearTimeout(numberTimer);
+    const visible=!hide&&button.getAttribute('aria-pressed')!=='true';
+    button.closest('.da-number').querySelector('[data-da-number]').textContent=visible?row.number:maskedNumber(row);
+    button.innerHTML=icon(visible?'hidden':'eye');
+    button.title=visible?'隐藏编号':'显示完整编号';
+    button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',String(visible));
+    if(visible)numberTimer=setTimeout(()=>{if(button.isConnected)toggleNumber(button,row,true);},20000);
+  }
+  function step(by){
+    if(!model.originals[f.page+by])return;
+    f.page+=by;paint();
   }
   async function click(event){
     const b=event.target.closest('[data-df]');
-    if(!b||busy)return;
-    const id=b.closest('[data-document-id]')?.dataset.documentId||opened;
-    switch(b.dataset.df){
-      case 'reload':await refresh();break;
-      case 'missing':missingOnly=!missingOnly;render(true);break;
-      case 'select':case 'cancel':selecting=!selecting;selected.clear();render();break;
-      case 'none':selected.clear();render(true);break;
-      case 'review':review();break;
-      case 'export':await bundle([...selected]);break;
-      case 'single':await bundle([id]);break;
-      case 'close':close();break;
-      case 'page':show(id,Number(b.dataset.page));break;
-      case 'open':case 'upload':
-        if(selecting){
-          if(selected.has(id))selected.delete(id);else selected.add(id);
-          render(true);return;
-        }
-        show(id);
-        if(b.dataset.df==='upload')dialog.querySelector('[data-df-picker]')?.click();
-        break;
-      case 'remove':{
-        const file=attachments(id)[index],token=epoch;
-        if(!file||readOnly()||!await confirm({title:'移除这份凭证？',text:file.name+' 将从平台删除，档案资料和其他原件会保留。',confirmLabel:'移除',danger:true}))return;
-        if(!valid(token))return;
-        lock(true);
-        try{
-          await request('/'+file.id+'/delete',{method:'DELETE'});
-          if(valid(token))await refresh();
-          if(valid(token)){show(id,index);message('已移除该原件');}
-        }catch(e){if(valid(token))message(e.message,true);}
-        finally{if(valid(token))lock(false);}
-        break;
+    if(!b||busy||b.disabled)return;
+    const id=b.closest('[data-document-id]')?.dataset.documentId;
+    const row=id&&find(id);
+    if(id&&!row)return;
+    const action=b.dataset.df;
+    switch(action){
+      case 'reload':await refresh();return;
+      case 'tab':{
+        const tab=b.dataset.tab,archiveChange=(f.tab==='archived')!==(tab==='archived');
+        setFilters({tab,...(archiveChange?{year:'all',type:'all',query:''}:{}),order:tab==='due'?'expiry':f.tab==='due'?defaults().order||'newest':f.order});
+        return;
       }
+      case 'clear':setFilters({query:'',year:'all',type:'all',...(b.dataset.all?{tab:'all'}:{})});return;
+      case 'list':case 'grid':f.layout=action;remember('layout',action);revealed='';paint({follow:f.id});return;
+      case 'privacy':f.preview=!f.preview;remember('preview',f.preview);revealed='';paint();return;
+      case 'pick':choose(id);return;
+      case 'edit':if(!readOnly()){close();edit(id);}return;
+      case 'archive':await changeArchive(row);return;
+      case 'select':case 'cancel':selecting=!selecting;selected.clear();paint();return;
+      case 'none':selected.clear();paint();return;
+      case 'all':{
+        const remove=model.rows.every(r=>selected.has(r.id));
+        for(const r of model.rows)remove?selected.delete(r.id):selected.add(r.id);
+        paint();return;
+      }
+      case 'exclude':selected.delete(id);paint();return;
+      case 'review':show('review');return;
+      case 'export':await bundle(selectedRows());return;
+      case 'single':await bundle([row]);return;
+      case 'csv':{
+        const list=selectedRows();
+        await download({content:catalogCSV(list,model.count),type:'text/csv;charset=utf-8',name:t('证件清单-')+financeDay()+'.csv'});
+        message(`已导出 ${list.length} 份档案的清单`);return;
+      }
+      case 'resume':case 'resumes':{
+        const list=action==='resume'?[row]:selectedRows();
+        await copy(resumeText(list));message(`已复制 ${list.length} 条履历`);return;
+      }
+      case 'number':toggleNumber(b,row);return;
+      case 'copy-number':await copy(row.number);message('已复制完整编号');return;
+      case 'close':back();return;
+      case 'prev':case 'next':step(action==='prev'?-1:1);return;
+      case 'open':show('viewer');return;
+      case 'reveal':case 'conceal':revealed=action==='reveal'?id:'';paint();return;
+      case 'upload':b.closest('.da-media').querySelector('[data-df-picker]')?.click();return;
+      case 'remove':await remove();return;
+      case 'rotate':rotation=(rotation+90)%360;fit();return;
+      case 'fit':zoom=1;fit();return;
+      case 'larger':case 'smaller':zoom=Math.max(.5,Math.min(4,zoom+(action==='larger'?.25:-.25)));fit();return;
     }
   }
   for(const node of [root,dialog]){
-    node.addEventListener('click',click);
-    node.addEventListener('change',actOnPick);
+    node.addEventListener('click',event=>click(event).catch(e=>message(e.message||'操作失败',true)));
+    node.addEventListener('change',event=>{
+      const el=event.target;
+      if(el.matches('[data-da-filter]'))setFilters({[el.dataset.daFilter]:el.value});
+      if(el.matches('[data-df-picker]')){
+        const list=[...el.files];el.value='';
+        void upload(el.closest('[data-document-id]').dataset.documentId,list);
+      }
+    });
+    node.addEventListener('error',event=>{
+      const img=event.target;
+      if(img.matches?.('.da-thumb img'))img.remove();
+      else if(img.matches?.('.da-photo img,.da-canvas img')){
+        if(img.src.endsWith('/thumb')){img.src=img.src.slice(0,-5)+'view';return;}
+        const hint=document.createElement('div');hint.className='da-standin';hint.textContent='预览暂不可用，请重试或下载原件';
+        img.parentElement.replaceWith(hint);
+      }
+    },true);
+    for(const name of ['dragover','dragleave','drop'])node.addEventListener(name,event=>{
+      const target=event.target.closest('[data-da-drop]');
+      if(!target||busy)return;
+      event.preventDefault();
+      target.classList.toggle('is-over',name==='dragover');
+      if(name==='drop')void upload(target.closest('[data-document-id]').dataset.documentId,[...event.dataTransfer.files]);
+    });
   }
-  dialog.addEventListener('cancel',e=>{e.preventDefault();if(!busy)close();});
-  return {options,clear,upload,reset(){missingOnly=false;},form(){
+  const search=e=>{
+    if(e.target.matches('[data-archive-search]')&&!e.isComposing&&e.target.value!==f.query)setFilters({query:e.target.value},true);
+  };
+  root.addEventListener('input',search);root.addEventListener('compositionend',search);
+  root.addEventListener('keydown',event=>{
+    if(busy||f.layout!=='list'||compact||selecting||!event.target.matches('.da-item'))return;
+    const offset=event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0;
+    if(!offset)return;
+    event.preventDefault();
+    const index=model.rows.findIndex(r=>r.id===event.target.dataset.documentId);
+    if(model.rows[index+offset])choose(model.rows[index+offset].id,true);
+  });
+  dialog.addEventListener('cancel',event=>{event.preventDefault();back();});
+  dialog.addEventListener('keydown',event=>{
+    if(busy||mode!=='viewer'||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();step(event.key==='ArrowRight'?1:-1);
+  });
+  dialog.addEventListener('load',event=>{if(event.target.matches?.('.da-canvas img'))fit();},true);
+  window.addEventListener('resize',()=>{if(mode==='viewer')fit();});
+  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{
+    if(!model||!root.clientWidth||compact===(root.clientWidth<824))return;
+    paint();
+  }).observe(root);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden||!model)return;
+    for(const b of document.querySelectorAll('[data-df=number][aria-pressed=true]'))toggleNumber(b,model.current,true);
+    if(revealed){revealed='';if(mode==='viewer')back();paint();}
+  });
+  return {clear,reset,render,leave,saved,locate,upload,formContext(id){
     syncScope();
-    return scope&&!readOnly()?`<label class="df-form-file">追加凭证（可选）${picker()}<small>${help}</small></label>`:'';
+    return {allowFiles:!!scope&&!readOnly(),existing:loaded?attachments(id).length:null,type:['all','identity'].includes(f.type)?'':f.type};
   }};
 }

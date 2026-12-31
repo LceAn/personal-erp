@@ -1,4 +1,4 @@
-import {direction,greatCircle} from './atlas-geo.js?v=20261231.7';
+import {direction,greatCircle} from './atlas-geo.js?v=20261231.8';
 
 // 足迹大屏的渲染器。整个世界是同一个单位球，国家和省份是从球面抬起来的厚板，
 // 所以从地球推近到一座城市始终是同一个场景，不需要切换投影。
@@ -120,7 +120,7 @@ export function createAtlasGL(canvas,{theme='dark',calm=false,onFrame}={}){
     image.src=url;return t;
   };
   let dead=false,frame=0,last=0,busy=0,width=1,height=1,dpr=1,colors=THEMES[theme],moving=null,inset={left:0,right:0,top:0,bottom:0};
-  const textures=[texture(0,'./data/atlas/relief.webp?v=20261231.7'),texture(1,'./data/atlas/relief-cn.webp?v=20261231.7')];
+  const textures=[texture(0,'./data/atlas/relief.webp?v=20261231.8'),texture(1,'./data/atlas/relief-cn.webp?v=20261231.8')];
   const view={lng:105,lat:30,dist:3.1,pitch:0},layers=new Map();
   let marks={data:new Float32Array(0),vao:null,buffer:null,count:0,rows:[]},arcs={vao:null,buffer:null,count:0},marksAlpha=0,arcsAlpha=0,arcBase=1,arcHead=1e5;
 

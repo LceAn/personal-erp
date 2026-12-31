@@ -1,0 +1,132 @@
+/* English controls need space between words and room to wrap at high text sizes. */
+:root[lang=en] :is(button,select,label[for],.nav-item) { letter-spacing:normal; word-break:normal; }
+:root[lang=en] :is(h1,h2,h3,h4,.panel-heading p,.workspace-title,.entry-note) {
+  word-break:normal;
+  text-wrap:pretty;
+}
+:root[lang=en] .entry-surface .entry-intro h1>span { display:block; }
+:root[lang=en] .entry-surface .entry-intro h1 { font-size:clamp(38px,4.15vw,64px); line-height:1.12; }
+:root[lang=en] .entry-benefits button>span+span { min-width:0; }
+:root[lang=en] .entry-surface .entry-note { max-width:36ch; }
+:root[lang=en] #about-intro .ab-brand-description { max-width:56ch; }
+:root[lang=en] .da-tag { white-space:nowrap; }
+:root[lang=en] .da-item-copy>span {
+  white-space:normal; line-height:1.4; word-break:normal; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+:root[lang=en] .da-facts dt { min-width:3.5em; }
+:root[lang=en] .da-card-foot { flex-wrap:wrap; }
+:root[lang=en] .da-card-foot>span:first-child { overflow-wrap:anywhere; }
+:root[lang=en] .da-actions .da-btn { padding-inline:10px; }
+:root[lang=en] .adm-role { font-size:12px; }
+:root[lang=en] .adm-columns .adm-sessions { font-size:11px; }
+:root[lang=en] #adm-summary button { white-space:normal; text-align:center; }
+:root[lang=en] .adm-identity b { overflow:hidden; }
+:root[lang=en] .dc-ai-card .dc-ai-heading { font-size:.79rem; line-height:1.35; }
+:root[lang=en] .dc-ai-card .dc-ai-heading>span { min-width:0; white-space:normal; }
+:root[lang=en] .pay-mini { min-width:0; }
+:root[lang=en] .ac-card .ac-name { white-space:normal; }
+:root[lang=en] #quick-entry .quick-entry-examples { flex-wrap:wrap; }
+:root[lang=en] .settings-subnav .settings-subnav-item { overflow-wrap:normal; }
+:root[lang=en] .settings-subnav .settings-subnav-item:focus-visible { outline-offset:-3px; }
+@container archive (max-width:1040px) {
+  :root[lang=en] #documents-content .da-tabs .da-btn { font-size:13px; gap:4px; padding-inline:8px; }
+}
+@container archive (max-width:510px) {
+  :root[lang=en] #documents-content .da-tabs .da-btn { font-size:12px; padding-inline:5px; gap:2px; }
+  :root[lang=en] #documents-content .da-tabs { max-width:100%; }
+}
+@media (max-width:780px) {
+  :root[lang=en] .entry-surface .entry-intro h1 { font-size:clamp(29px,8.25vw,40px); line-height:1.18; }
+  :root[lang=en] .entry-surface .entry-note { max-width:31ch; line-height:1.55; }
+  :root[lang=en] #settings-content .settings-subnav .settings-subnav-item,
+  :root[lang=en] #view-settings .settings-subnav-item { padding-inline:8px; }
+  :root[lang=en] .dc-ai-card .dc-ai-heading .dc-ai-star { width:14px; height:14px; }
+  :root[lang=en] .entry-steps button { gap:4px; }
+  :root[lang=en] .entry-steps { gap:10px; }
+  :root[lang=en] .entry-benefits strong { line-height:1.3; }
+  :root[lang=en] #about-intro .ab-hero-actions { gap:5px; }
+  :root[lang=en] #about-intro .ab-hero-actions :is(a,button) { font-size:12px; padding-inline:8px; }
+}
+@media (max-width:440px) {
+  :root[lang=en] #view-settings .settings-subnav:not(.ac-tabs) { display:flex; overflow:auto hidden; scrollbar-width:none; }
+  :root[lang=en] #view-settings .settings-subnav:not(.ac-tabs) .settings-subnav-item { flex:1 0 max-content; white-space:nowrap; }
+  :root[lang=en] .entry-primary { gap:5px; }
+}
+@media (max-width:365px) {
+  :root[lang=en] .entry-surface .entry-primary { padding-inline:12px; gap:5px; font-size:14px; }
+  :root[lang=en] #first-setup .entry-steps button { font-size:12px; }
+  :root[lang=en] .entry-benefits strong { font-size:11px; }
+  :root[lang=en] .entry-surface .entry-intro h1 { font-size:27px; }
+  :root[lang=en] .da-tag { padding-inline:4px; font-size:11px; }
+}
+
+
+:root[lang=en] #credit-overview .credit-kpi p,
+:root[lang=en] .portfolio-card-copy>small,
+:root[lang=en] .benefit-card-row small {
+  white-space:normal; overflow-wrap:anywhere; line-height:1.4;
+}
+:root[lang=en] .card-journal summary { min-width:0; white-space:normal; line-height:1.35; }
+:root[lang=en] .card-journal summary span { min-width:0; text-align:right; }
+:root[lang=en] .card-journal summary::after { margin-left:0; }
+:root[lang=en] .pay-mini>span { white-space:nowrap; letter-spacing:0; line-height:1.1; }
+:root[lang=en] .ac-feature span { flex-wrap:wrap; justify-content:center; text-align:center; }
+:root[lang=en] .ac-feature span b { overflow-wrap:anywhere; }
+@media (max-width:620px) {
+  :root[lang=en] #view-activity .activity-tabs a {
+    min-width:0; padding:6px 3px; font-size:clamp(12px,3.1vw,14px);
+    white-space:normal; text-align:center; line-height:1.25; overflow-wrap:anywhere;
+  }
+  :root[lang=en] #view-activity .history-controls select { padding-left:8px; padding-right:23px; background-position:right 7px center; }
+  :root[lang=en] .mobile-nav button { padding-inline:1px; }
+  :root[lang=en] .mobile-account-avatar { font-size:12px; }
+}
+@media (max-width:359px) {
+  :root[lang=en] #view-activity .activity-tabs { display:flex; flex-wrap:wrap; }
+  :root[lang=en] #view-activity .activity-tabs a { flex:1 0 26%; }
+}
+
+@container history (max-width:430px) {
+  :root[lang=en] #view-activity :is(.activity-controls,.assistant-audit-controls,.history-controls)>label:not(.history-search) {
+    flex:1 1 126px; min-width:min(126px,100%); width:auto;
+  }
+}
+@container archive (max-width:460px) {
+  :root[lang=en] #documents-content .da-tabs .da-btn { flex-direction:column; padding-inline:4px; gap:0; }
+  :root[lang=en] #documents-content .da-selectors label:has([data-da-filter=year]) { flex-shrink:0; max-width:93px; }
+  :root[lang=en] #documents-content .da-selectors label:has([data-da-filter=type]) { flex:1; }
+  :root[lang=en] #documents-content .da-selectors label:has([data-da-filter=type]) select { width:100%; }
+  :root[lang=en] #documents-content .da-selectors .da-order { flex:none; }
+  :root[lang=en] #documents-content .da-selectors .da-order select { width:36px; opacity:0; }
+}
+@container archive (max-width:342px) {
+  :root[lang=en] #documents-content .da-tabs .da-btn { padding-inline:2px; font-size:11px; }
+  :root[lang=en] #documents-content .da-selectors label:has([data-da-filter=type]) select { padding-left:5px; }
+  :root[lang=en] #documents-content .da-selectors label:has([data-da-filter=type]) svg:first-child { display:none; }
+  :root[lang=en] #documents-content .da-selectors { gap:2px; }
+}
+@media (max-width:410px) {
+  :root[lang=en] .mobile-nav button>span:not(.account-avatar) { font-size:11px; }
+}
+:root[lang=en] .perk-pick small,
+:root[lang=en] .ai-control .ai-provider-copy small {
+  white-space:normal; line-height:1.45; overflow-wrap:anywhere;
+}
+:root[lang=en] :is(.pay-mini,.credit-card-face).is-print:has(.is-sample)::after { content:'Sample'; }
+:root[lang=en] .card-statement-line span { align-content:start; }
+:root[lang=en] .card-statement-line small { line-height:1.35; }
+:root[lang=en] #storage-options button[data-active=true]::after { content:"Active"; }
+:root[lang=en] #storage-options button[data-active=true] strong { padding-right:62px; }
+:root[lang=en] #life-fields .rd-edit-section label:has(>:required)::after { content:"Required"; }
+@container annual (max-width:570px) {
+  :root[lang=en] .ap-plan span:not(:only-child)::before { content:"Budget "; }
+}
+@media (max-width: 600px) {
+  :root[lang=en] .ledger-actions { flex-wrap:wrap; align-items:center; gap:6px; }
+  :root[lang=en] .ledger-actions > button { font-size:12px; padding-inline:7px; gap:4px; }
+  :root[lang=en] #log-calendar-link { font-size:13px; margin-right:auto; }
+}
+@media (max-width: 380px) {
+  :root[lang=en] .ledger-actions > button [data-shell-icon] { display:none; }
+}

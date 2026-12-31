@@ -1,12 +1,12 @@
-import { objectImg, objectFor, accountObject } from './objects.js?v=20261231.7';
-import { workspaceHash } from './workspace.js?v=20261231.7';
-import { financeDay, addFinanceDays } from "./recurrence.js?v=20261231.7";
-import { inventoryIcon } from './inventory-icons.js?v=20261231.7';
-import { uiIcon } from './icons.js?v=20261231.7';
-import {recordCSV} from './record-tools.js?v=20261231.7';
-import {knownPaymentRate} from './account-activity.js?v=20261231.7';
-import {starterHTML} from './record-scenes.js?v=20261231.7';
-import { formatMoney, possessionSavingsSnapshot, roundMoney, ledgerCurrency } from './model.js?v=20261231.7';
+import { objectImg, objectFor, accountObject } from './objects.js?v=20261231.8';
+import { workspaceHash } from './workspace.js?v=20261231.8';
+import { financeDay, addFinanceDays } from "./recurrence.js?v=20261231.8";
+import { inventoryIcon } from './inventory-icons.js?v=20261231.8';
+import { uiIcon } from './icons.js?v=20261231.8';
+import {recordCSV} from './record-tools.js?v=20261231.8';
+import {knownPaymentRate} from './account-activity.js?v=20261231.8';
+import {starterHTML} from './record-scenes.js?v=20261231.8';
+import { formatMoney, possessionSavingsSnapshot, roundMoney, ledgerCurrency } from './model.js?v=20261231.8';
 
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const kindLabels = {cash:'可动用资金', restrictedAsset:'受限资产', liability:'负债账户', creditCard:'信用卡'};

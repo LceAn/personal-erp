@@ -1,5 +1,5 @@
-import {uiIcon} from './icons.js?v=20261231.7';
-import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261231.7';
+import {uiIcon} from './icons.js?v=20261231.8';
+import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261231.8';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when=at=>at?new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'暂无记录';

@@ -1,9 +1,9 @@
-import {formatMoney,roundMoney} from './model.js?v=20261231.7';
-import {workspaceHash} from './workspace.js?v=20261231.7';
-import {uiIcon} from './icons.js?v=20261231.7';
-import {featuredReviewPeriods,reviewMatches} from './review-period.js?v=20261231.7';
-import {reviewData,reviewCollections} from './review-data.js?v=20261231.7';
-import {reviewLandscape} from './review-art.js?v=20261231.7';
+import {formatMoney,roundMoney} from './model.js?v=20261231.8';
+import {workspaceHash} from './workspace.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.8';
+import {featuredReviewPeriods,reviewMatches} from './review-period.js?v=20261231.8';
+import {reviewData,reviewCollections} from './review-data.js?v=20261231.8';
+import {reviewLandscape} from './review-art.js?v=20261231.8';
 
 export {reviewData};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

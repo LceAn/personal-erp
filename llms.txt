@@ -1,12 +1,20 @@
 # Personal ERP (家底册)
 
-> Self-hosted household finance. Simplified Chinese browser UI, Node.js backend, optional MySQL and a Docker image for amd64 and arm64. First signup gets administrator rights. Start on loopback and preserve the data volume. No external AI is required.
+> A self-hosted household ledger with a calendar, budgets, trips and documents. Jiadice runs in a desktop or mobile browser in English and Simplified Chinese. Dedicated desktop and mobile apps and a WeChat mini program are planned. Only the web application and Node.js server are available here.
+
+## Deployment facts
+
+- Release v1.5.0. Image `ghcr.io/lcean/personal-erp:1.5.0` for linux/amd64 and linux/arm64. Source requires Node.js 22.13+ with node:sqlite. No cloud account, AI service or external database is required.
+- For a fresh install, bind 127.0.0.1:4173 and mount /app/data. The owner registers first and becomes administrator. Apply ERP_DISABLE_REGISTRATION=1 after signup. GET /api/health should return ok, version and storage. Check registrationOpen via GET /api/auth/me without a session.
+- Existing installation. Preserve the original Compose project, actual volume or host directory, database, keys and registration policy. Back up all data before upgrading. Changing the mount can look like a blank ledger. Do not reinitialize or delete the old volume.
+- Deployment and diagnostics require no access to ledger contents. Never share credentials, backups or uploaded files. Language changes affect display only. Amounts and dates stay unchanged.
 
 ## Run and use
 
 - [English quick start](https://github.com/LceAn/personal-erp/blob/main/README.md)
 - [中文使用说明](https://github.com/LceAn/personal-erp/blob/main/README.zh-CN.md)
-- [Deployment, backups and upgrades](https://github.com/LceAn/personal-erp/blob/main/docs/SELF-HOSTING.md)
+- [Deployment, backups and upgrades](https://github.com/LceAn/personal-erp/blob/main/docs/SELF-HOSTING.en.md)
+- [部署、备份、升级与排障](https://github.com/LceAn/personal-erp/blob/main/docs/SELF-HOSTING.md)
 - [Statement import and balance rules](https://github.com/LceAn/personal-erp/blob/main/docs/statement-import-rules.md)
 
 ## Integrate

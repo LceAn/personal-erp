@@ -112,8 +112,8 @@ export function installScrubbing(root=document){
 }
 
 /* ── 手机上的弹窗是一张能拖走的纸 ───────────────────── */
-const CLOSERS='.close-button,[aria-label^=关闭],[data-close-life],#cancel-dialog';
-const closerOf=dialog=>dialog.querySelector(CLOSERS)||[...dialog.querySelectorAll('.dialog-actions button')].find(button=>/^(取消|关闭|稍后)/.test(button.textContent.trim()));
+const CLOSERS='.close-button,[aria-label^=关闭],[aria-label^=Close],[data-close-life],#cancel-dialog';
+const closerOf=dialog=>dialog.querySelector(CLOSERS)||[...dialog.querySelectorAll('.dialog-actions button')].find(button=>/^(取消|关闭|稍后|Cancel|Close|Later)/.test(button.textContent.trim()));
 export function installSheets(root=document){
   const narrow=media('(max-width:640px)');
   let sheet=null,startY=0,lastY=0,lastT=0,speed=0,active=false;

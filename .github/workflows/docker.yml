@@ -9,6 +9,9 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "docker-compose.yml"
+      - ".github/check-deployment.sh"
+      - "scripts/backup-docker.sh"
+      - "docs/SELF-HOSTING*.md"
       - "Web/**"
       - "server/**"
       - "package.json"
@@ -70,6 +73,9 @@ jobs:
           curl -fsS http://127.0.0.1:4173/ > /dev/null
           docker exec erp-check test -s /app/Web/data/atlas/index.json
           docker exec erp-check test -s /app/Web/wiki-content.js
+
+      - name: 验证 Compose 持久化、关闭注册与异地恢复
+        run: bash .github/check-deployment.sh
 
       - name: 登录 GHCR
         if: github.event_name != 'pull_request'

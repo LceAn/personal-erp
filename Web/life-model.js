@@ -1,13 +1,13 @@
-import {financeDay} from './recurrence.js?v=20261231.7';
-import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261231.7';
-import {normalizeTripContext} from './attention-rules.js?v=20261231.7';
-import {normalizeTicket,MAX_TICKETS} from './tickets.js?v=20261231.7';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261231.7';
-import {normalizeTravelStops,validateVisitDates} from './travel-route.js?v=20261231.7';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.7';
+import {financeDay} from './recurrence.js?v=20261231.8';
+import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261231.8';
+import {normalizeTripContext} from './attention-rules.js?v=20261231.8';
+import {normalizeTicket,MAX_TICKETS} from './tickets.js?v=20261231.8';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261231.8';
+import {normalizeTravelStops,validateVisitDates} from './travel-route.js?v=20261231.8';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.8';
 // Additive personal-life records. These mutations never create financial entries.
-import {applyTask} from './tasks.js?v=20261231.7';
-import {loanTerms,loanPlan} from './loan-plan.js?v=20261231.7';
+import {applyTask} from './tasks.js?v=20261231.8';
+import {loanTerms,loanPlan} from './loan-plan.js?v=20261231.8';
 export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans','tasks'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };
 // 电影以「看过」为主：想看的进候选，看完的留评分与观后感。
@@ -196,9 +196,12 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     const year=text('eventYear',10),evidence=text('evidence')||'personal';
     if(year&&!/^(19|20|21)\d{2}$/.test(year))fail('请填写四位年份');
     if(!['personal','original','timeline','check'].includes(evidence))fail('请选择凭证来源');
-    if(!expiresAt&&!credential)fail('证件到期日必填，用于到期提醒');
+    const longTerm=input.longTerm===true||input.longTerm==='true';
+    if(longTerm&&['passport','visa'].includes(docType))fail('护照或签证需要填写到期日');
+    if(longTerm&&expiresAt)fail('长期有效的证件不能同时填写到期日');
+    if(!expiresAt&&!credential&&!longTerm)fail('证件到期日必填，也可选择长期有效');
     if(expiresAt&&issuedAt&&expiresAt<issuedAt)fail('到期日不能早于签发日期');
-    save({id,title:title(),docType,number:text('number',80),issuer:text('issuer',120),issuedAt,expiresAt,remindBefore,
+    save({id,title:title(),docType,number:text('number',80),issuer:text('issuer',120),issuedAt,expiresAt,longTerm,remindBefore,
       eventYear:credential?year:'',result:credential?text('result',90):'',evidence:credential?evidence:'personal',notes:text('notes',6000)});
   } else if(type==='healthRecord') {
     const on=day('date');if(!on)fail('请填写日期');

@@ -221,7 +221,9 @@ for (const [name, width] of [["桌面", 1440], ["窄屏", 390]]) {
 await page.setViewportSize({ width: 390, height: 844 });
 await fresh("settings");
 const mobile = await page.evaluate(()=>({docOverflow:document.documentElement.scrollWidth-innerWidth}));
-check("手机端分类选择器完整",await visible('#settings-mobile-category')&&await page.locator('#settings-mobile-category option').count()===tabs.length);
+const mobileChoices=await page.locator('#settings-mobile-category option').evaluateAll(items=>items.map(el=>el.value));
+check("手机端分类含全部分区和关于入口",await visible('#settings-mobile-category')&&
+  JSON.stringify(mobileChoices)===JSON.stringify([...tabs,'about']),mobileChoices.join(', '));
 check("窄屏设置页无横向溢出", mobile.docOverflow <= 0, `溢出 ${mobile.docOverflow}px`);
 
 // 同样要过滤空值：.settings-nav-item 里混着没有 data-settings-tab 的装饰节点，
@@ -235,6 +237,15 @@ for (const tab of mobileTabs) {
   const shown = await visiblePanels();
   check(`窄屏切换到「${tab}」只显示该分区`, shown.length === 1 && shown[0] === tab, shown.join("+"));
 }
+
+// “关于”跳出设置分区，打开已有账号的引导，返回时保留登录与页面。
+await page.selectOption('#settings-mobile-category','about');
+await page.locator('#about-intro [data-reopen-setup]').waitFor({state:'visible'});
+await page.click('#about-intro [data-reopen-setup]');
+check("窄屏从关于重开欢迎页",await visible('#welcome-screen[data-entry-review]')&&
+  await visible('#entry-configure')&&!await visible('#welcome-screen [data-entry-auth=register]'));
+await page.click('#entry-return');
+check("窄屏关闭引导返回关于",await visible('#about-intro [data-reopen-setup]')&&!await visible('#welcome-screen'));
 
 // 9. 控制台无报错
 check("无控制台错误", problems.length === 0, problems.slice(0, 3).join(" | "));

@@ -1,5 +1,6 @@
+import {statementColumn,tableTemplate} from './statement-template.js?v=20261231.8';
 // Only read worksheet XML and shared strings, never external links, macros or formulas.
-import {parseStatementCSV,parseStatementTable} from './model.js?v=20261231.7';
+import {parseStatementCSV,parseStatementTable} from './model.js?v=20261231.8';
 
 const invalid=()=>{throw Error('无法读取工作簿，请用已解密、未损坏的原始 XLSX 或导出 CSV。');};
 const decode=(data,label='utf-8')=>new TextDecoder(label,{fatal:true}).decode(data);
@@ -77,9 +78,9 @@ async function workbook(file,parser){
       if(value.length>8192)throw Error('第 '+line+' 行的单元格内容过长。');
       cells[col]=value;
     }
-    if(cells.some(s=>s.trim()==='交易时间')){
-      dateColumn=cells.findIndex(s=>s?.trim()==='交易时间');
-      idColumn=cells.findIndex(s=>/^(交易单号|交易订单号|流水编号)$/.test(s?.trim()));
+    if(dateColumn<0&&cells.some(s=>statementColumn(s)==='交易时间')&&cells.some(s=>statementColumn(s)==='金额')){
+      dateColumn=cells.findIndex(s=>statementColumn(s)==='交易时间');
+      idColumn=cells.findIndex(s=>/^(交易单号|交易订单号|流水编号)$/.test(statementColumn(s)));
     }
     if(cells.some(s=>s.trim()))records.push({cells,line});
   }
@@ -100,4 +101,4 @@ export async function readStatementFile(file,parser){
   return parseStatementCSV(text.replace(/\r\n?/g,'\n'));
 }
 
-export const importTemplate='交易时间,收/支,金额,交易对方,支付方式,分类,备注,流水编号\r\n';
+export const importTemplate=tableTemplate();

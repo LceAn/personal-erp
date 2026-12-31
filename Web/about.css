@@ -21,8 +21,8 @@
   .ab-brand h2 { margin:2px 0 0; color:#fbfbfb; font-size:clamp(29px,4.3vw,50px); letter-spacing:-.062em; line-height:1.04; }
   .ab-brand .ab-brand-description { grid-column:1/-1; max-width:42ch; margin:7px 0 4px; font-size:clamp(13px,1.4vw,16px); line-height:1.7; color:#f9f9fa; }
   .ab-hero-actions { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; }
-  .ab-hero-actions a,.ab-version-card a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; min-height:40px; padding:6px 10px; border-radius:9px; font-size:13px; }
-  .ab-start { background:#ebebec; color:#252527; font-weight:720; }
+  .ab-hero-actions :is(a,button),.ab-version-card a { display:inline-flex; align-items:center; gap:5px; text-decoration:none; min-height:40px; padding:6px 10px; border-radius:9px; font-size:13px; }
+  .ab-hero-actions .ab-start { border:none; appearance:none; white-space:nowrap; cursor:pointer; background:#ebebec; color:#252527; font-weight:720; }
   .ab-hero-actions .ab-manual-link { color:#fff; }
   .ab-manual-link:hover { background:#f4f4f522; }
   .ab-hero .ui-icon { width:14px; height:14px; }
@@ -106,6 +106,7 @@
   .ab-connections h3,.ab-connections p { margin:0; font-size:13px; }
   .ab-connections small,.ab-connections p { color:var(--text-soft); line-height:1.6; }
   .ab-manual-layout { display:grid; grid-template-columns:minmax(195px,.31fr) minmax(0,1fr); gap:12px; align-items:start; }
+  #manual-toggle { display:none; }
   .ab-manual-sidebar { min-width:0; padding:11px; }
   .ab-manual-sidebar .ab-search { width:100%; }
   #manual-nav { overflow:auto; max-height:62dvh; padding:3px 2px; }
@@ -170,7 +171,17 @@
   .ab-flow { grid-template-columns:auto minmax(0,1fr); gap:2px 8px; padding:10px; }
   .ab-flow .ab-glyph { grid-row:1/4; }
   .ab-flow > span:last-child,.ab-flow > a { grid-column:2; }
-  #manual-nav { max-height:166px; }
+  #manual-toggle {
+    display:flex; align-items:center; width:100%; min-height:42px; padding:8px 12px; justify-content:space-between;
+    border-radius:12px; background:var(--surface-soft); border:1px solid var(--line);
+    font-size:14px; font-weight:600; color:var(--text); cursor:pointer;
+  }
+  #manual-toggle[aria-expanded=false]+#manual-directory { display:none; }
+  #manual-toggle[aria-expanded=true]>:last-child { transform:rotate(180deg); }
+  #manual-directory { padding-top:8px; }
+  #manual-nav { max-height:min(42dvh,330px); overscroll-behavior:contain; }
+  #manual-nav .ab-doc-group a { min-height:40px; }
+  #manual-body { scroll-margin-block-start:86px; }
   .ab-search input { font-size:16px; }
   .ab-release summary { grid-template-columns:60px minmax(0,1fr) auto 12px; gap:4px; padding-inline:8px; }
   .ab-release summary strong { font-size:13px; }

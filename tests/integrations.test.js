@@ -1728,7 +1728,7 @@ test('证书 ZIP 只包含所选原件和脱敏清单，档案重名也不覆盖
    const res=await c.api(path,{method:'POST',body:{documentID:id,name:'样例.pdf',data:Buffer.from('%PDF-1.4\n'+id+'\n%%EOF').toString('base64')}});
    assert.equal(res.status,201);
  }
- const bundle=ids=>fetch(c.base+path+'/export',{method:'POST',headers:{cookie:c.cookie,'content-type':'application/json'},body:JSON.stringify({ids})});
+ const bundle=(ids,language)=>fetch(c.base+path+'/export',{method:'POST',headers:{cookie:c.cookie,'content-type':'application/json'},body:JSON.stringify({ids,language})});
  assert.equal((await bundle([])).status,422);
  assert.equal((await bundle(['unknown'])).status,422);
  const r=await bundle(['one','two','one','missing']);
@@ -1740,6 +1740,13 @@ test('证书 ZIP 只包含所选原件和脱敏清单，档案重名也不覆盖
  assert.match(text,/证书清单\.csv/);assert.match(text,/"'=重名\/档案"/);
  assert.match(text,/01 =重名_档案\/01 样例\.pdf/);assert.match(text,/02 =重名_档案\/01 样例\.pdf/);
  assert.doesNotMatch(text,/PRIVATE|不应导出|three/);
+ const en=Buffer.from(await (await bundle(['one','missing'],'en')).arrayBuffer()).toString();
+ assert.match(en,/Documents\.csv/);
+ assert.match(en,/"Title","Type","Year"/);
+ assert.match(en,/"Qualifications"/);
+ assert.match(en,/"测试,机构"/);
+ assert.match(en,/01 =重名_档案\/01 样例\.pdf/);
+ assert.doesNotMatch(en,/PRIVATE|不应导出|three|证书清单/);
 });
 
 test('凭证库启动时修正 NAS 继承的宽松文件权限',async t=>{

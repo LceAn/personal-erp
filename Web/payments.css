@@ -254,10 +254,13 @@
   .card-statement-line { gap:6px; padding:10px 8px; }
   .card-statement-line strong { font-size:13px; }
 }
+@container credit-tile (max-width:470px) {
+  .card-statement-line { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .card-statement-line strong { text-overflow:clip; white-space:normal; overflow-wrap:anywhere; }
+}
 @container credit-tile (max-width:319px) {
   .credit-card-heading { --face-height:70px; gap:10px; }
   .credit-card-face .bank-mark,.credit-card-face .credit-card-network { font-size:12px; }
-  .card-statement-line { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .pay-mini.is-print:has(.is-sample)::after,.credit-card-face.is-print:has(.is-sample)::after {
   content:'样卡'; display:block; position:absolute; bottom:3px; left:4px; padding:2px 4px;

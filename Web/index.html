@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#edeef2" />
-    <script src="./theme-start.js?v=20261231.7"></script>
+    <script src="./theme-start.js?v=20261231.8"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="家底册" />
     <meta name="description" content="家底册：一个人的账本、资产与生活档案。" />
@@ -14,127 +14,122 @@
     <link rel="icon" href="./app-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="modulepreload" href="./model.js?v=20261231.7" />
+    <link rel="modulepreload" href="./model.js?v=20261231.8" />
     <!-- 既有模块样式统一放进底层；sheet.css 是当前的设计语言，写普通选择器就能覆盖，不必再比权重。 -->
     <style>
-      @import url("./styles.css?v=20261231.7") layer(base);
-      @import url("./tokens.css?v=20261231.7") layer(base);
-      @import url("./theme.css?v=20261231.7") layer(base);
-      @import url("./ui.css?v=20261231.7") layer(base);
-      @import url("./calendar.css?v=20261231.7") layer(base);
-      @import url("./digital-center.css?v=20261231.7") layer(base);
-      @import url("./loans.css?v=20261231.7") layer(base);
-      @import url("./life.css?v=20261231.7") layer(base);
-      @import url("./connections.css?v=20261231.7") layer(base);
-      @import url("./workflow.css?v=20261231.7") layer(base);
-      @import url("./games.css?v=20261231.7") layer(base);
-      @import url("./navigation.css?v=20261231.7") layer(base);
-      @import url("./preferences.css?v=20261231.7") layer(base);
-      @import url("./attention.css?v=20261231.7") layer(base);
-      @import url("./review-security.css?v=20261231.7") layer(base);
-      @import url("./view-settings.css?v=20261231.7") layer(base);
-      @import url("./foundation.css?v=20261231.7") layer(base);
-      @import url("./glass.css?v=20261231.7") layer(base);
-      @import url("./map-topology.css?v=20261231.7") layer(base);
-      @import url("./network.css?v=20261231.7") layer(base);
-      @import url("./quick-entry.css?v=20261231.7") layer(base);
-      @import url("./assistant.css?v=20261231.7") layer(base);
-      @import url("./rule-settings.css?v=20261231.7") layer(base);
-      @import url("./storage-settings.css?v=20261231.7") layer(base);
-      @import url("./cloud.css?v=20261231.7") layer(base);
-      @import url("./statement-import.css?v=20261231.7") layer(base);
-      @import url("./account-shell.css?v=20261231.7") layer(base);
-      @import url("./travel.css?v=20261231.7") layer(base);
-      @import url("./progress.css?v=20261231.7") layer(base);
-      @import url("./status.css?v=20261231.7") layer(base);
-      @import url("./backup.css?v=20261231.7") layer(base);
-      @import url("./about.css?v=20261231.7") layer(base);
-      @import url("./character.css?v=20261231.7") layer(base);
-      @import url("./achievements.css?v=20261231.7") layer(base);
-      @import url("./hobbies.css?v=20261231.7") layer(base);
-      @import url("./phones.css?v=20261231.7") layer(base);
-      @import url("./inventory.css?v=20261231.7") layer(base);
-      @import url("./money.css?v=20261231.7") layer(base);
-      @import url("./vehicles.css?v=20261231.7") layer(base);
-      @import url("./control-center.css?v=20261231.7") layer(base);
-      @import url("./workspace-frame.css?v=20261231.7") layer(base);
-      @import url("./monthly-review.css?v=20261231.7") layer(base);
-      @import url("./message-editor.css?v=20261231.7") layer(base);
-      @import url("./account-center.css?v=20261231.7") layer(base);
-      @import url("./sidebar.css?v=20261231.7") layer(base);
-      @import url("./welcome.css?v=20261231.7") layer(base);
-      @import url("./workspace-tools.css?v=20261231.7") layer(base);
-      @import url("./payments.css?v=20261231.7") layer(base);
-      @import url("./records.css?v=20261231.7") layer(base);
-      @import url("./flow.css?v=20261231.7") layer(base);
-      @import url("./workspace-polish.css?v=20261231.7") layer(base);
-      @import url("./document-files.css?v=20261231.7") layer(base);
-      @import url("./travel-board.css?v=20261231.7") layer(base);
+      @import url("./styles.css?v=20261231.8") layer(base);
+      @import url("./tokens.css?v=20261231.8") layer(base);
+      @import url("./theme.css?v=20261231.8") layer(base);
+      @import url("./ui.css?v=20261231.8") layer(base);
+      @import url("./calendar.css?v=20261231.8") layer(base);
+      @import url("./digital-center.css?v=20261231.8") layer(base);
+      @import url("./loans.css?v=20261231.8") layer(base);
+      @import url("./life.css?v=20261231.8") layer(base);
+      @import url("./connections.css?v=20261231.8") layer(base);
+      @import url("./workflow.css?v=20261231.8") layer(base);
+      @import url("./games.css?v=20261231.8") layer(base);
+      @import url("./navigation.css?v=20261231.8") layer(base);
+      @import url("./preferences.css?v=20261231.8") layer(base);
+      @import url("./attention.css?v=20261231.8") layer(base);
+      @import url("./review-security.css?v=20261231.8") layer(base);
+      @import url("./view-settings.css?v=20261231.8") layer(base);
+      @import url("./foundation.css?v=20261231.8") layer(base);
+      @import url("./glass.css?v=20261231.8") layer(base);
+      @import url("./map-topology.css?v=20261231.8") layer(base);
+      @import url("./network.css?v=20261231.8") layer(base);
+      @import url("./quick-entry.css?v=20261231.8") layer(base);
+      @import url("./assistant.css?v=20261231.8") layer(base);
+      @import url("./rule-settings.css?v=20261231.8") layer(base);
+      @import url("./storage-settings.css?v=20261231.8") layer(base);
+      @import url("./cloud.css?v=20261231.8") layer(base);
+      @import url("./statement-import.css?v=20261231.8") layer(base);
+      @import url("./account-shell.css?v=20261231.8") layer(base);
+      @import url("./travel.css?v=20261231.8") layer(base);
+      @import url("./progress.css?v=20261231.8") layer(base);
+      @import url("./status.css?v=20261231.8") layer(base);
+      @import url("./backup.css?v=20261231.8") layer(base);
+      @import url("./about.css?v=20261231.8") layer(base);
+      @import url("./character.css?v=20261231.8") layer(base);
+      @import url("./achievements.css?v=20261231.8") layer(base);
+      @import url("./hobbies.css?v=20261231.8") layer(base);
+      @import url("./phones.css?v=20261231.8") layer(base);
+      @import url("./inventory.css?v=20261231.8") layer(base);
+      @import url("./money.css?v=20261231.8") layer(base);
+      @import url("./vehicles.css?v=20261231.8") layer(base);
+      @import url("./control-center.css?v=20261231.8") layer(base);
+      @import url("./workspace-frame.css?v=20261231.8") layer(base);
+      @import url("./monthly-review.css?v=20261231.8") layer(base);
+      @import url("./message-editor.css?v=20261231.8") layer(base);
+      @import url("./account-center.css?v=20261231.8") layer(base);
+      @import url("./sidebar.css?v=20261231.8") layer(base);
+      @import url("./workspace-tools.css?v=20261231.8") layer(base);
+      @import url("./payments.css?v=20261231.8") layer(base);
+      @import url("./records.css?v=20261231.8") layer(base);
+      @import url("./flow.css?v=20261231.8") layer(base);
+      @import url("./workspace-polish.css?v=20261231.8") layer(base);
+      @import url("./travel-board.css?v=20261231.8") layer(base);
     </style>
-    <link rel="stylesheet" href="./sheet.css?v=20261231.7" />
-    <link rel="stylesheet" href="./appearance.css?v=20261231.7" />
-    <link rel="stylesheet" href="./admin.css?v=20261231.7" />
-    <link rel="stylesheet" href="./plugin-center.css?v=20261231.7" />
-    <link rel="stylesheet" href="./controls.css?v=20261231.7" />
-    <link rel="stylesheet" href="./record-desk.css?v=20261231.7" />
-    <link rel="stylesheet" href="./account-activity.css?v=20261231.7" />
-    <link rel="stylesheet" href="./dashboard.css?v=20261231.7" />
-    <link rel="stylesheet" href="./annual-plan.css?v=20261231.7" />
-    <link rel="stylesheet" href="./recurring-desk.css?v=20261231.7" />
-    <link rel="stylesheet" href="./income-desk.css?v=20261231.7" />
-    <link rel="stylesheet" href="./activity.css?v=20261231.7" />
-    <link rel="stylesheet" href="./collections.css?v=20261231.7" />
-    <link rel="stylesheet" href="./atlas.css?v=20261231.7" />
-    <link rel="stylesheet" href="./review.css?v=20261231.7" />
+    <link rel="stylesheet" href="./sheet.css?v=20261231.8" />
+    <link rel="stylesheet" href="./appearance.css?v=20261231.8" />
+    <link rel="stylesheet" href="./admin.css?v=20261231.8" />
+    <link rel="stylesheet" href="./plugin-center.css?v=20261231.8" />
+    <link rel="stylesheet" href="./controls.css?v=20261231.8" />
+    <link rel="stylesheet" href="./record-desk.css?v=20261231.8" />
+    <link rel="stylesheet" href="./account-activity.css?v=20261231.8" />
+    <link rel="stylesheet" href="./dashboard.css?v=20261231.8" />
+    <link rel="stylesheet" href="./annual-plan.css?v=20261231.8" />
+    <link rel="stylesheet" href="./recurring-desk.css?v=20261231.8" />
+    <link rel="stylesheet" href="./income-desk.css?v=20261231.8" />
+    <link rel="stylesheet" href="./activity.css?v=20261231.8" />
+    <link rel="stylesheet" href="./collections.css?v=20261231.8" />
+    <link rel="stylesheet" href="./atlas.css?v=20261231.8" />
+    <link rel="stylesheet" href="./review.css?v=20261231.8" />
+    <link rel="stylesheet" href="./document-files.css?v=20261231.8" />
+    <link rel="stylesheet" href="./welcome.css?v=20261231.8" />
+    <link rel="stylesheet" href="./english.css?v=20261231.8" />
   </head>
   <body class="entry-pending">
     <div id="entry-loading" role="status"><img src="./app-icon.svg" width="48" height="48" alt=""><span>正在检查连接</span>
       <button id="startup-retry" class="secondary-button" type="button" hidden>重新加载</button>
     </div>
     <section class="entry-surface" id="welcome-screen" aria-labelledby="welcome-heading" hidden>
-      <div class="entry-frame">
+      <div class="entry-frame entry-welcome-frame">
         <header class="entry-top">
-          <div class="entry-brand"><img src="./app-icon.svg" width="37" height="37" alt=""><strong>家底册</strong></div>
-          <button type="button" class="secondary-button" data-entry-auth="login" hidden>已有账号</button>
+          <div class="entry-brand"><img src="./app-icon.svg" width="38" height="38" alt=""><strong>家底册</strong></div>
+          <div class="entry-links"><label class="entry-language"><span data-shell-icon="globe"></span><select data-language-control aria-label="界面语言"><option value="zh-CN" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select><span data-shell-icon="expand"></span></label><button type="button" class="entry-login" data-entry-auth="login" hidden>已有账号</button><button type="button" class="entry-login" id="entry-return" hidden>返回</button></div>
         </header>
         <div class="entry-welcome-layout">
           <div class="entry-intro">
-            <h1 id="welcome-heading" tabindex="-1">把日常收支和<br class="entry-desktop-break">家底记在一起</h1>
-            <p>为个人和家庭准备的一本账。每天记收支，提前看还款和续费，随时知道手上有哪些资产。</p>
+            <p class="entry-eyebrow"><span></span>个人与家庭财务</p>
+            <h1 id="welcome-heading" tabindex="-1"><span>随手记收支，</span><span>看清家底。</span></h1>
+            <p class="entry-note">每天花了多少，哪些账单快到期，家里有哪些资产。打开一本账，心里就有数。</p>
+            <div class="entry-tour-card" id="entry-tour-content" hidden></div>
             <div class="entry-actions">
-              <button type="button" class="primary-button" data-entry-auth="register" hidden>创建账本 <span data-shell-icon="chevron"></span></button>
-              <button type="button" class="primary-button" id="entry-invite-login" data-entry-auth="login" hidden>登录账本 <span data-shell-icon="chevron"></span></button>
-              <button type="button" class="link-button" id="entry-retry" hidden>重新连接</button>
+              <button type="button" class="entry-primary" data-entry-auth="register" hidden>创建账本 <span data-shell-icon="chevron"></span></button>
+              <button type="button" class="entry-primary" id="entry-invite-login" data-entry-auth="login" hidden>登录账本 <span data-shell-icon="chevron"></span></button>
+              <button type="button" class="entry-primary" id="entry-configure" hidden>设置工作台 <span data-shell-icon="chevron"></span></button>
+              <button type="button" class="entry-primary" id="entry-retry" hidden>重新连接</button>
+              <button type="button" class="entry-link" data-entry-tour>看看怎么用<span data-shell-icon="expand"></span></button>
             </div>
             <p id="entry-connection-message" role="status"></p>
           </div>
-          <div class="entry-tour" aria-label="示例。财务日历、账户和提醒可以集中查看">
-            <div class="entry-preview-window">
-              <div class="entry-preview-header"><span><i data-shell-icon="calendar"></i>全景日历</span><small>示例账本</small></div>
-              <div class="entry-example-kpis"><div><small>本月收入</small><strong>¥8,600</strong></div><div><small>本月支出</small><strong>¥3,240</strong></div></div>
-              <div class="entry-example-week" aria-hidden="true">
-                <span>一<b>7</b></span><span>二<b>8</b></span><span>三<b>9</b></span><span class="selected">四<b>10</b></span><span>五<b>11</b></span><span>六<b>12</b></span><span>日<b>13</b></span>
-              </div>
-              <div class="entry-example-item"><span data-shell-icon="card"></span><div><strong>信用卡还款</strong><small>12 月 10 日</small></div><b>¥480</b></div>
-              <div class="entry-example-item"><span data-shell-icon="repeat"></span><div><strong>云存储订阅</strong><small>12 月 12 日</small></div><b>¥6</b></div>
-            </div>
-          </div>
+          <div class="entry-showcase" id="entry-showcase" aria-hidden="true"></div>
         </div>
-        <section class="entry-benefits" aria-label="家底册可以做什么">
-          <article><span data-shell-icon="wallet"></span><div><h2>记收支</h2><p>随手记账，也可导入微信或支付宝账单。</p></div></article>
-          <article><span data-shell-icon="bell"></span><div><h2>看待办</h2><p>把还款、周期收支和权益到期放进日历。</p></div></article>
-          <article><span data-shell-icon="box"></span><div><h2>管资产</h2><p>核对账户余额，整理物品、会员和保修。</p></div></article>
-        </section>
+        <div class="entry-benefits" aria-label="了解家底册">
+          <button type="button" data-entry-feature="calendar" aria-pressed="true"><span data-shell-icon="calendar"></span><span><strong>今天的收支</strong><small>查看日历，记下一笔消费</small></span></button>
+          <button type="button" data-entry-feature="dashboard" aria-pressed="false"><span data-shell-icon="wallet"></span><span><strong>全家的资产</strong><small>汇总账户、实物和负债</small></span></button>
+          <button type="button" data-entry-feature="assistant" aria-pressed="false"><span data-shell-icon="sparkles"></span><span><strong>随时问助手</strong><small>用一句话查账或登记</small></span></button>
+        </div>
       </div>
     </section>
     <section class="auth-overlay entry-surface" id="auth-overlay" aria-labelledby="auth-heading" hidden>
       <div class="entry-frame entry-auth-frame">
         <header class="entry-top">
           <div class="entry-brand"><img src="./app-icon.svg" width="37" height="37" alt=""><strong>家底册</strong></div>
-          <button type="button" class="secondary-button" id="entry-back">返回欢迎页</button>
+          <div class="entry-links"><label class="entry-language"><span data-shell-icon="globe"></span><select data-language-control aria-label="界面语言"><option value="zh-CN" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select><span data-shell-icon="expand"></span></label><button type="button" class="entry-link" id="entry-back">返回欢迎页</button></div>
         </header>
         <div class="entry-auth-layout">
-          <div class="entry-auth-copy"><h1 id="auth-heading">登录你的账本</h1>
+          <div class="entry-auth-copy"><div class="entry-auth-art" aria-hidden="true"></div><h1 id="auth-heading">登录你的账本</h1>
             <p id="entry-auth-description">登录后可在这台设备继续处理收支、待办和资产。</p>
             <div class="entry-auth-note"><span data-shell-icon="archive"></span><div><strong>账本数据</strong><small>账本保存在当前服务中。登录后可在「数据与备份」导出。</small></div></div>
           </div>
@@ -162,24 +157,58 @@
     <section class="entry-surface" id="first-setup" aria-labelledby="first-setup-title" hidden>
       <div class="entry-frame entry-setup-frame">
         <header class="entry-top">
-          <div class="entry-brand"><img src="./app-icon.svg" width="37" height="37" alt=""><strong>家底册</strong></div>
-          <button type="button" class="link-button" id="first-setup-skip">稍后设置</button>
+          <div class="entry-brand"><img src="./app-icon.svg" width="38" height="38" alt=""><strong>家底册</strong></div>
+          <button type="button" class="entry-link" id="first-setup-skip">稍后设置</button>
         </header>
-        <div class="entry-setup-intro"><h1 id="first-setup-title" tabindex="-1">设置你的工作台</h1><p id="first-setup-intro-text">选一个每次打开时最常用的页面。之后可以在设置里改。</p></div>
-        <fieldset class="entry-home-field">
-          <legend>默认首页</legend>
-          <div class="entry-home-options">
-            <label><input type="radio" name="first-home" value="calendar"><span data-shell-icon="calendar"></span><strong>全景日历</strong><small>按日记收支、看待办和提醒。</small></label>
-            <label><input type="radio" name="first-home" value="dashboard"><span data-shell-icon="wallet"></span><strong>财务总览</strong><small>先看本月收支、净资产与负债。</small></label>
-            <label><input type="radio" name="first-home" value="assistant"><span data-shell-icon="sparkles"></span><strong>工作台助手</strong><small>打开对话窗口查询或登记记录。</small></label>
+        <div class="entry-setup-board">
+          <aside class="entry-sample" aria-hidden="true"><div data-setup-sample></div></aside>
+          <div class="entry-setup-body">
+            <nav class="entry-steps" aria-label="欢迎设置">
+              <button data-setup-step="0" type="button" aria-current="step"><span>1</span>显示偏好</button>
+              <button data-setup-step="1" type="button"><span>2</span>首页</button>
+              <button data-setup-step="2" type="button"><span>3</span>开始使用</button>
+            </nav>
+            <div class="entry-setup-intro">
+              <h1 id="first-setup-title" tabindex="-1"></h1>
+              <p id="first-setup-intro-text"></p>
+            </div>
+            <div data-setup-panel="0">
+              <div class="entry-setting-line"><strong>界面语言</strong><label class="entry-language"><span data-shell-icon="globe"></span><select data-language-control aria-label="界面语言"><option value="zh-CN" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select><span data-shell-icon="expand"></span></label></div>
+              <fieldset class="entry-theme-choices">
+                <legend>外观</legend>
+                <label><input name="first-theme" type="radio" value="system"><span data-sample-mode="system"></span>跟随系统</label>
+                <label><input name="first-theme" type="radio" value="light"><span data-sample-mode="light"></span>浅色</label>
+                <label><input name="first-theme" type="radio" value="dark"><span data-sample-mode="dark"></span>深色</label>
+              </fieldset>
+              <fieldset class="entry-money-choices">
+                <legend>金额显示</legend>
+                <label><input name="first-money" type="radio" value="full"><span>精确金额</span><b>¥12,860.00</b></label>
+                <label><input name="first-money" type="radio" value="compact"><span>简写金额</span><b data-sample-compact></b></label>
+              </fieldset>
+            </div>
+            <fieldset class="entry-option-list" data-setup-panel="1" hidden>
+              <legend class="sr-only">默认首页</legend>
+              <label><input name="first-home" type="radio" value="calendar"><span data-shell-icon="calendar"></span><span><strong>全景日历</strong><small>按天看收支、还款和续费。</small></span></label>
+              <label><input name="first-home" type="radio" value="dashboard"><span data-shell-icon="wallet"></span><span><strong>财务总览</strong><small>先看本月结余、净资产和负债。</small></span></label>
+              <label><input name="first-home" type="radio" value="assistant"><span data-shell-icon="sparkles"></span><span><strong>工作台助手</strong><small>用自然语言查询和登记。</small></span></label>
+            </fieldset>
+            <div data-setup-panel="2" hidden>
+              <div class="entry-recap"></div>
+              <fieldset class="entry-option-list" id="first-setup-next">
+                <legend class="sr-only">选择开始方式</legend>
+                <label><input name="first-action" type="radio" value="enter"><span data-shell-icon="compass"></span><span><strong>先看看工作台</strong><small>随时可以再添加资料。</small></span></label>
+                <label><input name="first-action" type="radio" value="account"><span data-shell-icon="card"></span><span><strong>添加账户</strong><small>从日常使用的银行卡或余额开始。</small></span></label>
+                <label><input name="first-action" type="radio" value="import"><span data-shell-icon="file"></span><span><strong>导入已有账单</strong><small>选择微信或支付宝账单，核对后再入账。</small></span></label>
+                <label><input name="first-action" type="radio" value="log"><span data-shell-icon="edit"></span><span><strong>记一笔</strong><small>记录今天的第一笔收支。</small></span></label>
+              </fieldset>
+              <p class="entry-reopen-note">随时可从「设置 → 关于家底册」重新打开。</p>
+            </div>
+            <footer class="entry-setup-footer">
+              <button type="button" class="entry-link" data-setup-back hidden>上一步</button>
+              <button type="button" class="entry-primary" id="first-setup-finish"><span data-setup-cta>下一步</span><span data-shell-icon="chevron"></span></button>
+            </footer>
           </div>
-        </fieldset>
-        <section class="entry-setup-next" id="first-setup-next" aria-labelledby="first-next-title">
-          <h2 id="first-next-title">准备好第一份数据</h2>
-          <button type="button" data-first-setup-action="account"><span data-shell-icon="card"></span><div><strong>添加账户</strong><small>登记日常付款的银行卡或余额。</small></div><span data-shell-icon="chevron"></span></button>
-          <button type="button" data-first-setup-action="import"><span data-shell-icon="file"></span><div><strong>导入已有账单</strong><small>选择微信或支付宝账单，核对后再入账。</small></div><span data-shell-icon="chevron"></span></button>
-        </section>
-        <footer class="entry-setup-footer"><button type="button" class="primary-button" id="first-setup-finish">进入工作台 <span data-shell-icon="chevron"></span></button></footer>
+        </div>
       </div>
     </section>
     <a class="skip-link" href="#workspace">跳到主要内容</a>
@@ -199,7 +228,7 @@
           <div class="sidebar-user" id="sidebar-user">
             <button class="sidebar-user-info" id="sidebar-account-toggle" type="button" data-account-menu-toggle aria-expanded="false" aria-controls="account-shell-menu" aria-label="打开账户菜单">
               <span class="sidebar-user-avatar account-avatar" id="user-avatar" data-account-avatar aria-hidden="true"></span>
-              <span class="sidebar-user-copy"><strong id="sidebar-user-name">本机账本</strong><small id="sidebar-user-id">账户与设置</small></span>
+              <span class="sidebar-user-copy"><strong id="sidebar-user-name" translate="no">本机账本</strong><small id="sidebar-user-id">账户与设置</small></span>
               <span class="sidebar-account-chevron" data-shell-icon="expand"></span>
             </button>
           </div>
@@ -754,6 +783,7 @@
             <span><strong>数据与备份</strong><small>同步、恢复与运行状态</small></span>
           </button>
           <button class="settings-nav-item" data-settings-tab="integrations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H6a4 4 0 0 0 0 8h3M16 8h2a4 4 0 0 1 0 8h-3M8 12h8"/></svg><span><strong>连接与自动化</strong><small>导入、云服务与接口</small></span></button>
+          <a class="settings-nav-item settings-about-link" href="#about?tab=intro"><span data-shell-icon="info"></span><span><strong>关于家底册</strong><small>欢迎设置、指南与版本</small></span></a>
           <div class="settings-nav-divider admin-only"></div><button class="settings-nav-item admin-only" data-view="admin" data-admin-nav><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4v5c0 5-5 8-8 9-3-1-8-4-8-9V7z"/></svg><span><strong>管理控制台</strong><small>用户、权限与系统状态</small></span></button>
         </nav>
         <div class="settings-mobile-nav">
@@ -781,7 +811,7 @@
                 <section class="card ac-identity">
                   <div class="ac-namebar">
                     <button type="button" id="open-avatar-editor" title="更换头像" aria-label="更换头像"><span class="profile-avatar account-avatar" id="profile-avatar" data-account-avatar></span><i data-shell-icon="edit"></i></button>
-                    <div><h2 id="ac-display">—</h2><span>@<span id="profile-username"></span></span></div>
+                    <div><h2 id="ac-display" translate="no">—</h2><span>@<span id="profile-username" translate="no"></span></span></div>
                     <button type="button" class="secondary-button" id="ac-edit" aria-controls="profile-display-form" aria-expanded="false">编辑资料</button>
                   </div>
                   <form id="profile-display-form" hidden>
@@ -868,6 +898,7 @@
             </div>
             <div class="settings-subpage" data-settings-subpage-panel="theme">
               <article class="card settings-card appearance-studio">
+                <div class="appearance-language"><div><strong>界面语言</strong><small>仅影响本设备的显示，不更改账本币种。</small></div><label class="entry-language"><span data-shell-icon="globe"></span><select data-language-control aria-label="界面语言"><option value="zh-CN" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select><span data-shell-icon="expand"></span></label></div>
                 <header class="appearance-heading"><h2>工作台外观</h2><small id="theme-status" role="status"></small></header>
                 <fieldset class="appearance-themes" id="preference-theme"><legend class="appearance-sr">主题模式</legend>
                   <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="light"><span class="appearance-mini" data-mode="light" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name"><span data-shell-icon="sun"></span>浅色<i aria-hidden="true"></i></span></label>
@@ -1517,12 +1548,15 @@
               <div data-about-panel="connectivity" id="about-connectivity" hidden></div>
               <div data-about-panel="manual" hidden>
                 <div class="ab-manual-layout">
-                  <aside class="ab-card ab-manual-sidebar"><label class="ab-search"><span data-about-icon="search"></span><input id="about-doc-search" type="search" placeholder="搜索手册章节与正文" aria-label="搜索使用手册"></label><nav id="manual-nav" aria-label="手册目录"></nav></aside>
+                  <aside class="ab-card ab-manual-sidebar">
+                    <button type="button" id="manual-toggle" aria-expanded="false" aria-controls="manual-directory"><span>手册目录</span><span data-about-icon="expand"></span></button>
+                    <div id="manual-directory"><label class="ab-search"><span data-about-icon="search"></span><input id="about-doc-search" type="search" placeholder="搜索手册章节与正文" aria-label="搜索使用手册"></label><nav id="manual-nav" aria-label="手册目录"></nav></div>
+                  </aside>
                   <article class="ab-card ab-doc"><div id="manual-body" class="manual-body" tabindex="-1"></div><nav id="about-doc-neighbors" aria-label="相邻章节"></nav></article>
                 </div>
               </div>
               <div data-about-panel="roadmap" hidden>
-                <div class="ab-list-head"><div><h2>产品迭代方向</h2><p>查看公开讨论或提出建议。</p></div></div>
+                <div class="ab-list-head"><div><h2>产品迭代方向</h2><p>当前发布的是 Web 版。后续客户端的上线时间与支持平台将在发布时公布。</p></div></div>
                 <div class="ab-road-grid" id="about-roadmap"></div>
               </div>
               <div data-about-panel="changelog" hidden>
@@ -1545,7 +1579,7 @@
     <section class="account-shell-menu" id="account-shell-menu" aria-label="账户菜单" hidden>
       <header class="account-menu-header">
         <span class="account-avatar account-menu-avatar" data-account-avatar aria-hidden="true"></span>
-        <div><strong id="account-menu-name">本机账本</strong><small id="account-menu-identity">账户与设置</small></div>
+        <div><strong id="account-menu-name" translate="no">本机账本</strong><small id="account-menu-identity">账户与设置</small></div>
         <span class="sidebar-sync" id="sync-status" role="status"><i></i></span>
       </header>
       <div class="account-menu-items">
@@ -2051,7 +2085,7 @@
     <dialog id="plugin-dialog" class="pc-root" aria-labelledby="plugin-title"></dialog>
     <!-- 设备详情的浮层：点拓扑节点后在它旁边弹出，而不是塞到页面底部。 -->
     <dialog id="network-detail-dialog" class="nt-dialog" aria-label="设备详情"><div id="network-mobile-detail"></div></dialog>
-    <script src="./startup.js?v=20261231.7"></script>
-    <script type="module" src="./app.js?v=20261231.7"></script>
+    <script src="./startup.js?v=20261231.8"></script>
+    <script type="module" src="./app.js?v=20261231.8"></script>
   </body>
 </html>

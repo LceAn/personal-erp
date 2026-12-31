@@ -1,11 +1,14 @@
-import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261220.6';
-import { BANK_REGISTRY } from './model.js?v=20261220.6';
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261220.6';
+import { isMealCard, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isWalletBalanceAccount } from './record-options.js?v=20261231.6';
+import { BANK_REGISTRY } from './model.js?v=20261231.6';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20261231.6';
 
 export const CHAT_CHANNELS = Object.freeze({dingtalk:'钉钉', wecom:'企业微信', feishu:'飞书', telegram:'Telegram'});
 export { EXPENSE_CATEGORIES, INCOME_CATEGORIES };
 const EXPENSE_RULES = [
-  ['日用', /洗衣液|洗衣凝珠|干洗(?:慕斯|喷雾|剂)|清洁剂|洗洁精|洗发水|卫生纸|纸巾|牙膏/],
+  ['服饰', /鞋垫|鞋后跟贴|后跟贴|鞋带|鞋撑|鞋套|运动鞋|跑鞋|拖鞋|皮鞋|休闲鞋|袜子|内衣|衬衫|短袖|牛仔裤|羽绒服|围巾|手套/],
+  ['生鲜买菜', /买菜|蔬菜|青菜|生鲜|水果|猪肉|牛肉|鸡蛋|鱼虾/],
+  ['餐饮', /^(?:水|矿泉水|纯净水|饮用水|气泡水|瓶装水|茶饮|饮料|牛奶|酸奶|面包|三明治|蛋糕|包子|米饭|面条|零食)$/],
+  ['日用', /螺丝|螺栓|螺母|垫圈|膨胀管|扎带|双面胶|砂纸|五金配件|洗衣液|洗衣凝珠|干洗(?:慕斯|喷雾|剂)|清洁剂|洗洁精|洗发水|卫生纸|纸巾|牙膏/],
   ['餐饮', /咖啡|早餐|午餐|午饭|晚餐|晚饭|奶茶|外卖|吃饭|火锅/],
   ['交通', /地铁|打车|公交|高铁|停车|加油|车票/],
   ['居住', /房租|水费|电费|燃气|物业/],
@@ -80,9 +83,19 @@ export const quickExpenseCategory = title => EXPENSE_RULES.find(([,pattern])=>pa
 const creditWalletLabel=value=>String(value||'').match(/(?:支付宝\s*|蚂蚁\s*)?花呗|(?:京东\s*)?白条|(?:微信\s*)?分付/u)?.[0]?.replace(/支付宝|蚂蚁|京东|微信|\s/gu,'')||'';
 export const quickCreditWallet = text => creditWalletLabel(text);
 
+// Keep indices aligned with the original title. A screw size, a screen resolution
+// or a package quantity is not a payment. Never discard a currency-marked factor.
+const dimensions=/(?<![¥\d.])(?:[a-z]{1,8}[- ]?)?\d+(?:\.\d+)?(?:\s*(?:mm|cm|米|毫米|厘米)?\s*[*×x]\s*\d+(?:\.\d+)?){1,3}(?:\s*(?:mm|cm|毫米|厘米))?(?![.\d]|\s*(?:元|块|万|千|百|角|毛|人民币|rmb|cny|[*×x]))/giu;
+const units=/(?<![¥\d.])\d+(?:\.\d+)?\s*(?:(?:mm|cm|ml|kg|gb|tb|mah|ghz|mhz|hz|gbps|inch)(?![a-z])|毫米|厘米|英寸|毫升|毫安时|公斤|千克|英尺|寸|升|米(?!金)|件|盒|箱|个|颗|枚|只|支|袋|瓶|卷|根|包|套|本|杯|份|张|斤|双|条|片|台)(?!\s*(?:元|块钱))/giu;
+const sku=/(?<![¥A-Za-z\d.])(?:[A-Za-z]+[-_]?)\d+(?:\.\d+)?(?:[A-Za-z]+[A-Za-z\d]*)?(?![\d.]|\s*(?:元|块|万|千|百|角|毛))/gu;
+export function maskReceiptSpecs(text){
+  const blank=s=>' '.repeat(s.length);
+  return text.replace(dimensions,blank).replace(units,blank).replace(sku,s=>/^(?:RMB|CNY)\d/iu.test(s)?s:blank(s));
+}
+
 export function quickAmount(source){
   const text=normalize(source).replace(/\s/gu,'').replace(/^(?:人民币|RMB|CNY|¥)/iu,'').replace(/−/u,'-');
-  const match=text.match(/^[+-]?(\d+|\d{1,3}(?:,\d{3})+)(\.\d{1,2})?([万千百]元?|元|块钱?|CNY|RMB)?([0-9](?:角|毛)?)?$/iu);
+  const match=text.match(/^[+-]?(\d+|\d{1,3}(?:,\d{3})+)(\.\d{1,2})?([万千百]元?|元钱?|块钱?|CNY|RMB)?([0-9](?:角|毛)?)?$/iu);
   if(!match)return 0;
   const [,integer,decimal='',unit='',jiao='']=match;
   if(jiao&&(decimal||!['元','块','块钱'].includes(unit)))return 0;
@@ -138,7 +151,7 @@ export function parseQuickEntry(value, {now=new Date(), defaultDate,expenseCateg
   text=text.replace(/(?:^|\s)[@#](?:"[^"\r\n]+"|[^\s"@#]+)(?=\s|$)/gu,' ').trim();
   if(/(?:^|\s)[@#]/u.test(text))return fail('text','账户或分类前请加空格，带空格的账户名用双引号');
   if(/\d[\d.,]*\s*[万千百wW]/u.test(text))return fail('amount','请写完整金额，例如 15000');
-  const amounts=[...text.matchAll(/(?:[¥]\s*)?[+\-−]?\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:元|块钱?))?/gu)];
+  const amounts=[...maskReceiptSpecs(text).matchAll(/(?:[¥]\s*)?[+\-−]?\d+(?:,\d+)*(?:\.\d+)?(?:\s*(?:元钱?|块钱?))?/gu)];
   if(amounts.length!==1)return fail('amount',amounts.length?'发现多个数字，请只保留一个金额':'缺少金额，例如：午饭 38.50');
   const hit=amounts[0];
   const token=hit[0].replace(/[¥元块钱\s]+/gu,'').replace('−','-');
@@ -179,4 +192,166 @@ export function matchesQuickAccount(account,name) {
   if(type&&((type==='信用卡')!==(account.kind==='creditCard')))return false;
   const bank=input.replace(/(?:信用卡|储蓄卡|借记卡)$/u,'');
   return BANKS.some(names=>names.includes(bank)&&names.some(prefix=>saved.startsWith(prefix)));
+}
+
+const shopPrefix=/^(?:帮我记(?:一笔)?[,\s]*)?(?:我\s*)?(?:刚刚?\s*)?(?:(?:在|去|到)\s*)?(拼多多|天猫|淘宝|京东|美团|抖音商城|小红书|盒马(?:鲜生)?|超市|山姆|叮咚买菜|永辉(?:超市)?|全家|罗森|便利店)?\s*(?:上|里)?\s*/u;
+const bought=/^(?:购买了?|买入了?|买了?|购入了?|下单了|入手了)\s*/u;
+const beforeProduct=/^(?:实付(?:了)?|花了|花费了?|付了|支付了?)\s*((?:¥\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?\s*(?:元钱?|块钱?|[万千百]元?)?(?:\d[角毛]?)?)\s*[,，]?\s*(?=购买|买|购入|下单|入手)/u;
+const finalPrice=/(?:[,。\s]*(?:实际支付|实付(?:了)?|一共花了|花费了?|花了|花|总共付了|支付了?|付了|共计|共花(?:了)?|消费了?)\s*:?\s*((?:¥\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?\s*(?:元钱?|块钱?|[万千百]元?)?(?:\d[角毛]?)?)|[,。\s]+((?:¥\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?\s*(?:元钱?|块钱?)))$/u;
+const walletEnd=/[,。\s]*(?:(?:使用(?:的(?:是)?|了)?|用(?:的(?:是)?)?|从|通过|走)\s*(?:我的)?)?(微信(?:零钱|钱包|余额)|支付宝余额(?:宝)?|余额宝|现金)\s*(?:支付(?:的)?|付款|扣款|结账)?$/u;
+// Only accept named, metered services here. Personal wallets, stored-value
+// cards and subscriptions have different accounting rules.
+const serviceCredit=/^(?:给|向|为)?\s*((?:(?:[a-z][a-z0-9.-]{0,29}|[\p{Script=Han}]{2,5})\s*(?:API(?:\s*(?:开放平台|平台|服务))?|云服务|云平台)|阿里云|腾讯云|华为云|火山引擎|百度智能云|OpenAI|DeepSeek|OpenRouter|硅基流动))\s*(?:充值了?|充了)\s*((?:¥\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?\s*(?:元钱?|块钱?)?)$/iu;
+// Pure segmentation shared by the form and the assistant. The caller still
+// validates amount, date, account, mode and permission independently.
+export function purchaseFields(text){
+  const datePattern=new RegExp(QUICK_DATE_SOURCE,'gu');
+  const dates=[...text.matchAll(datePattern)];
+  if(dates.length>1)return null;
+  const base=text.replace(datePattern,'').replace(/^[,\s]+|[,。!\s]+$/gu,'');
+  const prefix=base.match(shopPrefix),merchant=prefix[1]||'';
+  let item=base.slice(prefix[0].length);
+  const payment=item.match(walletEnd);
+  if(payment)item=item.slice(0,payment.index).trim();
+  const credit=!merchant&&item.match(serviceCredit);
+  if(credit){
+    const [,service,amountText]=credit;
+    if(/想|不|未|没|别|查|要|能|需|应|是否|给|再|试试|帮|请|为什么|打算|替|代|计划|准备|考虑|下周|改天|将|钱包|饭卡|账户|余额|信用卡|付款|支付|微信|现金|充值|退|订阅|会员/u.test(service)||quickAccountMentions(service).length)return null;
+    return {title:service+'充值',amountText,
+      merchant:service,category:'数码',dateText:dates[0]?.[0]||'',accountText:payment?.[1]||''};
+  }
+  const first=item.match(beforeProduct);
+  if(first)item=item.slice(first[0].length);
+  const price=item.match(finalPrice);
+  if(first&&price)return null;
+  if(price)item=item.slice(0,price.index);
+  const amountText=first?.[1]||price?.[1]||price?.[2];
+  const purchase=item.match(bought);
+  // A merchant-only payment identifies a shop, not the goods purchased.
+  const storeOnly=!item&&merchant&&price;
+  if(!purchase&&!storeOnly)return null;
+  const title=storeOnly?merchant+'购物':item==='买菜'?'买菜':item.slice(purchase[0].length).trim()
+    .replace(/^(?:一个|一件|一份|一盒|一盆|个)(?=.{2})/u,'');
+  if(!amountText&&purchase?.[0].trim()==='买'&&!merchant)return null;
+  if(!amountText&&/(?:买过|买没|买什么|买的|买哪|买多少)/u.test(text))return null;
+  if(!title||title.length>80||!/\p{Script=Han}/u.test(title)||/[,;。!、]|花了|付款|付了|支付|扣款|使用|银行卡|现金|信用卡|储蓄卡|钱包|尾号|零钱|余额|还有|以及|[¥元块]\s*\d/u.test(title)
+    ||/(?:预计|合计|总共|总价|买了|收款|人民币|账户|扫码|应付|刚才花|支出|已付|预估|或者|不确定|信用付|转入)/u.test(title)||quickAccountMentions(title).length||/\d|¥/u.test(maskReceiptSpecs(title)))return null;
+  if(!amountText)return {ok:false,field:'amount',item:title,stem:[dates[0]?.[0],prefix[1],'买了',title].filter(Boolean).join(''),...(payment?{payment:payment[1]}:{}),error:'「'+title+'」实付多少？直接回金额即可，也可以带上付款账户。'};
+  return {title,amountText,
+    merchant,category:storeOnly?'购物':quickExpenseCategory(title)||'',dateText:dates[0]?.[0]||'',accountText:payment?.[1]||''};
+}
+
+
+const vagueTitle=/^(?:支出|收入|消费|支付|付款|收款|购物|充值|交易|转入|转出|缴费|其他|其他收入|即时支出|日常支出|日常消费|未分类|无)$/u;
+export function informativeTitle(value,merchant,kind){
+  const purpose=value.trim(),shop=(merchant||'').trim();
+  if(!vagueTitle.test(purpose))return purpose;
+  if(!shop||vagueTitle.test(shop))return '';
+  const suffix=kind==='income'?'收入':/^(充值|缴费|购物)$/u.test(purpose)?purpose:'消费';
+  return shop.includes(suffix)?shop:shop+suffix;
+}
+export function entryTitle({kind='expense',title='',category='',merchant='',meal=false}){
+  const purpose=title.trim(),shop=merchant.trim(),group=category.trim();
+  if(!['expense','income'].includes(kind))return purpose;
+  if(purpose&&!vagueTitle.test(purpose))return purpose;
+  if(meal)return '食堂用餐';
+  const direction=kind==='expense'?'支出':'收入';
+  if(shop&&!vagueTitle.test(shop)){
+    if(purpose&&/^(充值|缴费)$/u.test(purpose))return informativeTitle(purpose,shop,kind);
+    const action=group&&group!=='其他'&&group!=='其他收入'?group:direction;
+    return shop.includes(action)?shop:shop+(action==='购物'?'':' · ')+action;
+  }
+  if(!group||group==='其他'||group==='其他收入')return '';
+  return group+(purpose&&['充值','缴费'].includes(purpose)&&!group.includes(purpose)?purpose:'');
+}
+
+export function titleCategory(title,kind='expense'){
+  const name=normalize(title);
+  if(!name)return '';
+  if(kind==='income')return INCOME_RULES.find(([,test])=>test(name))?.[0]||'';
+  if(/(?:API(?:\s*平台)?|云服务|阿里云|腾讯云|华为云|火山引擎|DeepSeek|OpenAI)\s*充值/iu.test(name))return '数码';
+  if(/话费|流量包|宽带费/u.test(name))return '通讯网络';
+  if(/会员|订阅|续费|\bVIP\b/iu.test(name))return '订阅会员';
+  if(/购物$/u.test(name))return '购物';
+  return quickExpenseCategory(name)||'';
+}
+
+const suggestedUses={餐饮:['早餐','午餐','晚餐','咖啡'],交通:['地铁','打车','公交','高铁票'],服饰:['鞋垫','运动鞋','短袖'],日用:['纸巾','洗衣液','清洁用品'],
+  生鲜买菜:['买菜','水果','蔬菜'],购物:['超市购物','网购'],居住:['房租','物业费','电费'],通讯网络:['话费','宽带费'],数码:['软件授权','云存储','API 充值'],
+  订阅会员:['视频会员','音乐会员'],运动健身:['游泳','健身房'],其他收入:['工资','奖金','报销','兼职']};
+export function recentEntryTitles(logs,{kind,category='',query=''}){
+  const list=new Map(),key=normalize(query).toLowerCase();
+  const add=(title,group)=>{
+    if(!title||title.length>24||vagueTitle.test(title)||title===group&&kind==='expense'||
+      /[\p{C}<>]|[\d -]{7,}|https?:|号订单|扣款成功|扫码支付|^(?:微信支付|支付宝|财付通)$/iu.test(title)||
+      key&&(!title.toLowerCase().includes(key)||title.toLowerCase()===key)||list.has(title))return;
+    list.set(title,{title,category:group});
+  };
+  for(const row of logs.slice(0,300)){
+    if(row.kind!==kind||row.refundOfID||category&&row.category!==category)continue;
+    add(String(row.title||'').trim(),row.category);
+    if(list.size>=4)break;
+  }
+  const preset=category|| (kind==='income'?'其他收入':'餐饮');
+  for(const name of suggestedUses[preset]||[])add(name,category||titleCategory(name,kind));
+  return [...list.values()].slice(0,4);
+}
+
+// Browser drafts never post a transaction. For natural purchases, share the
+// assistant's merchant and product extraction, then validate against the form.
+export function parseEntrySentence(value,options={}){
+  let text=normalize(value).replace(/[。！!]+$/u,'').trim();
+  if(!text||text.length>240||/[\p{C}]/u.test(text))return fail('text','请一次填写一笔收支');
+  if(/(?:计划|预计|预算|打算|明天|下周|暂未|没买|不要记|别记|还没|未付|没付|不记|取消|尚未|如果|准备|可能|大概|大约|左右|估计|[?？]|分别|组合支付|又买|另付|分期|退款|转账|还款|饭卡充值|给(?:微信|支付宝).*充值|美元|欧元|港币|日元|[$€£])/u.test(text))
+    return fail('text','请填写一笔已发生、金额明确的普通收支，其他类型可直接用表单。');
+  const parts=!/[@#]/u.test(text)?purchaseFields(text):null;
+  if(parts?.amountText){
+    const amount=quickAmount(parts.amountText),date=quickDate(parts.dateText,options.now||new Date(),options.defaultDate);
+    if(!date||!amount)return fail('amount','请核对日期和实付金额');
+    return {ok:true,draft:{kind:'expense',amount,date,title:parts.title,merchant:parts.merchant,
+      category:parts.category||'其他',categorySource:parts.category?'suggested':'default',accountName:parts.accountText}};
+  }
+  const payment=text.match(walletEnd);
+  if(payment&&!/[@#]/u.test(text))text=text.slice(0,payment.index).trim();
+  if(/^收到(?:了)?/u.test(text))text=text.replace(/^收到(?:了)?/u,'收入 ');
+  const result=parseQuickEntry(text,options);
+  if(!result.ok)return result;
+  const d=result.draft;
+  if(payment&&!/[@#]/u.test(text))d.accountName=payment[1];
+  if(quickAccountMentions(d.title).length||/信用卡|储蓄卡|还了|尾号|[，,。]|\s用的|付款账户/u.test(d.title))
+    return fail('account','付款方式没有识别清楚，请用 @ 指定账户或在下方选择。');
+  const store=d.title.match(shopPrefix)?.[1];
+  let title=d.title.replace(/^(?:(?:我)?(?:今天|昨天)?(?:花了|实付|付了|支付了|收到|收到了|买了|购买了)\s*)+/u,'')
+    .replace(/\s*(?:花了|支付了|实付|付了|到账|入账|花费了?)$/u,'').trim();
+  if(store&&d.kind==='expense'){
+    d.merchant=store;
+    const withoutStore=title.replace(shopPrefix,'').trim();
+    title=withoutStore==='买菜'?'买菜':withoutStore.replace(bought,'').trim();
+    if(!title||vagueTitle.test(title))title=store+'购物';
+  }
+  if(!title||vagueTitle.test(title)||/^(?:买了?|花了?|用了?|付了?)$/u.test(title))return fail('title','请补充具体用途或商户，例如「午餐 26」');
+  d.title=title;
+  if(d.categorySource!=='explicit')d.category=titleCategory(title,d.kind)||d.category;
+  return result;
+}
+
+export function entryParties(logs,kind){
+  const result=new Set();
+  for(const row of logs.slice(0,500)){
+    const party=String(row.counterparty||'').trim();
+    if(row.kind!==kind||!party||party===row.title||party.length>40||vagueTitle.test(party)||/[\d -]{7,}|[\p{C}<>]|https?:/iu.test(party))continue;
+    result.add(party);
+    if(result.size>=30)break;
+  }
+  return [...result];
+}
+
+export function suggestedLogName(item){
+  const {kind,title='',category='',counterparty=''}=item;
+  if(!['expense','income'].includes(kind))return '';
+  if(title&&!vagueTitle.test(title)&&title!==category)return '';
+  const merchant=counterparty!==title?counterparty:'';
+  if(!merchant||vagueTitle.test(merchant)||/[\d -]{7,}|[\p{C}<>]|https?:/iu.test(merchant))return '';
+  const suggestion=entryTitle({kind,title:title===category?'':title,category,merchant});
+  return suggestion!==title&&suggestion.length<=120?suggestion:'';
 }

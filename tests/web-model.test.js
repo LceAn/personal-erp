@@ -1436,7 +1436,7 @@ test("category comparison uses ungrouped categories and includes discontinued sp
 test("range chart includes each boundary day exactly once and sums to the range", async () => {
   const { reportTimeSeries } = await import("../Web/model.js");
   let state = { ...seededState(), logs: [] };
-  for (const day of [1, 4, 5, 28, 30]) state = applyLog(state, { kind: "expense", accountID: "cmb_debit", amount: day, occurredAt: `2026-06-${String(day).padStart(2, "0")}T23:59:59` });
+  for (const day of [1, 4, 5, 28, 30]) state = applyLog(state, { kind: "expense", accountID: "cmb_debit", amount: day, occurredAt: `2026-06-${String(day).padStart(2, "0")}T23:59:59+08:00` });
   const series = reportTimeSeries(state, "2026-06-01", "2026-06-30");
   assert.ok(series.length <= 8);
   assert.equal(series.reduce((sum, point) => sum + point.expense, 0), 68);

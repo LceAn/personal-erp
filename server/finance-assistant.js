@@ -1,5 +1,6 @@
 import { hobbyVisitRequested } from './hobby-workflow.js';
-import { dingTalkFollowup } from './chat-followup.js';
+import { dingTalkFollowup, priceReply, ReceiptTurns } from './chat-followup.js';
+import { receiptForTurn, reviewChat } from './chat-autonomy.js';
 import { modelOperation } from './model-journal.js';
 import { addFinanceDays, financeDay } from '../Web/recurrence.js';
 import { validQuickDay, matchesQuickAccount, EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../Web/quick-entry.js';
@@ -7,7 +8,7 @@ import { cardInstallmentAmounts, currentBalance, currentBalanceAt, logDisplayAmo
 import { attentionEvents, ATTENTION_TYPES } from '../Web/attention-model.js';
 import { assertChatActor, validMessageTime } from './chat-capture.js';
 import { AssistantAnalysis } from './assistant-analysis.js';
-import { isInstallmentPurchase, isInstallmentReport, isUtilityPayment, isWalletFunding } from './chat-ollama.js';
+import { isInstallmentPurchase, isInstallmentReport, isUtilityPayment, isWalletFunding, simplePurchase } from './chat-ollama.js';
 import { workspaceInquiry, workspaceAnswer } from './workspace-assistant.js';
 
 const fail=(message,statusCode=422)=>{throw Object.assign(new Error(message),{statusCode});};
@@ -330,12 +331,13 @@ function formatCapture(result){
   }
   if(result.status==='needs_input')return {...result,text:result.error};
   if(result.status==='cancelled')return {...result,text:'这笔待确认记录已取消。'};
-  const detail=p?[p.date,p.mealCharge?'充值 · 不计消费':p.kind==='income'?'收入':'支出',p.title,format(p.amount),p.category,p.account||'账户待确认'].join(' · '):'';
+  const merchant=p?.merchant&&!p.title?.includes(p.merchant)?p.merchant:'';
+  const detail=p?[[merchant,p.title,format(p.amount)].filter(Boolean).join(' · '),[p.date,p.mealCharge?'充值 · 不计消费':p.kind==='income'?'收入':'支出',p.category,p.account].filter(Boolean).join(' · ')].join('\n'):'';
   const headline=result.status==='recorded'?(result.duplicate?'这条消息已经处理过。':'已记到账本。'):
     result.reason==='cardUnmatched'?`已识别商品和金额。卡片尾号 ${p.cardRef.suffix} 尚未匹配，请在财务助手或消息日志中选择实际卡片。`:
     result.reason==='installmentExisting'?'账本中已有对应消费。确认后为原流水补充分期。':
     result.reason==='installmentUnlinked'?'未找到对应的周期分期。若这是单独一笔分期支出，请核对后确认。':
-    result.requiresAccount?'已生成待确认记录。请确认实际使用的账户。':result.accountUpdated?'已更新付款账户，请确认后入账。':'已生成草稿，确认后入账。';
+    result.requiresAccount?(p.kind==='income'?'请选择收款账户。':'请选择付款账户。'):result.accountUpdated?'已更新付款账户，请确认后入账。':'已生成草稿，确认后入账。';
   const amounts=cardInstallmentAmounts(p?.amount,p?.cardInstallmentTerms);
   const installment=amounts.length?`${result.status==='recorded'?'已登记':'待登记'} ${amounts.length} 期 · 预计每期本金 ${format(amounts[0])}${amounts.at(-1)!==amounts[0]?`–${format(amounts.at(-1))}`:''}`:'';
   const linked=p?.purchase;
@@ -349,8 +351,11 @@ export class FinanceAssistant {
     this.capture=capture;
     this.models=models;
     this.context=new Map();
+    this.receipts=new ReceiptTurns();
     this.analysis=new AssistantAnalysis(models);
   }
+
+  isCapture(value){const text=normalize(value);if(/提醒|记得|别忘|待办|安排|帮我(?:加|建|列)/u.test(text))return false;return Boolean(priceReply(text))||/^(?:确认|取消)/u.test(text)||reportRequest(text)||hobbyVisitRequested(text)||(!nonRecord.test(text)&&!queryCue.test(text)&&Boolean(simplePurchase(value,new Date().toISOString())?.ok));}
 
   handle(input,actor,store,reauthorize){
     return modelOperation(actor,input,()=>this.handleMessage(input,actor,store,reauthorize));
@@ -362,16 +367,84 @@ export class FinanceAssistant {
     if(typeof input.text!=='string')fail('请输入文字消息');
     const text=normalize(input.text).replace(/\s+/gu,' ');
     if(!text||text.length>360)return suggest('请发送一条不超过 360 字的文字。');
-    const key=JSON.stringify([actor.id,input.conversationId]);
+    const key=JSON.stringify([actor.userID,actor.channel,actor.id,actor.senderId,input.conversationId]);
     const now=Date.now();
     const current=this.context.get(key);
     const prior=current?.expires>now?current.query:null;
-    const followup=!reportRequest(text)?await dingTalkFollowup(text,actor,input,store):null;
+    const canContinue=actor.accountMode==='auto'&&actor.scope!=='chat-read';
+    const turn=canContinue?this.receipts.take(key,input,now):null;
+    const remember=(result,source=input)=>{
+      if(canContinue){
+        if(result.status==='needs_input'&&result.field==='amount'&&result.item)
+          this.receipts.keep(key,source,{item:result.item,original:result.stem||source.text,payment:result.payment},now);
+        if(result.preview&&['recorded','pending_confirmation'].includes(result.status))
+          this.receipts.keep(key,input,{id:result.confirmationId||result.id,requiresAccount:result.requiresAccount},now);
+      }
+      return formatCapture(result);
+    };
+    const record=async(source=input)=>{
+      if(actor.scope==='chat-read')return suggest('此渠道仅授权查账。','permission_required');
+      return remember(await this.capture.handle({...source,text:source.text.trim(),action:actor.accountMode==='auto'?'capture':'preview'},actor,store,reauthorize),source);
+    };
+    const price=canContinue&&priceReply(text);
+    if(price){
+      if(turn?.original){
+        const base=turn.original.trim().replace(/[,，。!！\s]+$/gu,'');
+        if(turn.payment&&price.source&&turn.payment!==price.source)
+          return suggest('两条消息里提到的账户不同。请把商品、实付金额和实际账户写在一起，尚未入账。','needs_input');
+        const paid='，实付'+price.amount+'元';
+        const source=turn.payment||price.source;
+        const merged=base+paid+(source?'，用'+source:'');
+        return record({...input,messageAt:turn.at,text:merged});
+      }
+      if(turn?.id){
+        const priorReceipt=receiptForTurn(await store.load(),actor,input,turn.id);
+        if(priorReceipt){
+          if(priorReceipt.preview.amount!==price.amount){
+            this.receipts.keep(key,input,turn,now);
+            return suggest('上一笔「'+priorReceipt.preview.title+'」是 '+format(priorReceipt.preview.amount)+'。金额不同，未改账。请确认是另一笔，或取消原草稿后重发。','needs_input');
+          }
+          if(!price.source||!priorReceipt.requiresAccount||actor.channel!=='dingtalk')return remember(priorReceipt);
+        }else return suggest('上一笔状态有变化，请在原卡片核对，没有新增流水。','needs_input');
+      }
+      if(!turn?.requiresAccount||!price.source||actor.channel!=='dingtalk'){
+        this.receipts.keep(key,input,{price},now);
+        return suggest('收到 '+format(price.amount)+'。买了什么？直接回复「买了咖啡」这样的用途即可。','needs_input');
+      }
+    }
+    if(turn?.price&&!nonRecord.test(text)){
+      const item=simplePurchase(input.text,input.messageAt);
+      if(item?.item&&(!item.payment||!turn.price.source||item.payment===turn.price.source)){
+        const source=item.payment||turn.price.source;
+        // A bare amount is not permission to charge an account. Require a review
+        // if the payer was supplied before the purpose.
+        const merged=item.stem+'，实付'+turn.price.amount+'元'+(source?'，用'+source:'');
+        return remember(await this.capture.handle({...input,text:merged,messageAt:turn.at,action:'preview'},actor,store,reauthorize));
+      }
+    }
+    if(turn?.price&&/^(?:取消|算了|不记了|不用了|取消这笔)[。!！]?$/u.test(text))return suggest('已取消，没有新增流水。','cancelled');
+    if(turn?.original&&/^(?:取消|算了|不记了|不用了|取消这笔)[。!！]?$/u.test(text))
+      return suggest('已取消「'+turn.item+'」，没有新增流水。','cancelled');
+    const payment=price?.source||text;
+    const followup=await dingTalkFollowup(payment,actor,input,store,turn,reportRequest(payment));
     if(followup?.message)return suggest(followup.message,'needs_input');
+    if(followup?.action==='reschedule'){
+      await reauthorize?.();
+      try{
+        const result=await reviewChat(store,{action:'reschedule',id:followup.confirmationId,date:followup.date,token:actor,conversationId:input.conversationId});
+        if(result.status==='cancelled')return suggest('次卡核销日期已更正为 '+followup.date+'。剩余次数不变，费用仍为已取消。','answered');
+        const reply=remember(result);
+        return {...reply,text:'已更新至 '+followup.date+'，未新增流水。'+'\n'+reply.text};
+      }catch(error){
+        if(![409,422].includes(error.statusCode))throw error;
+        return suggest(error.message,'needs_input');
+      }
+    }
     if(followup){
-      try{return formatCapture(await this.capture.handle({...input,...followup},actor,store,reauthorize));}
+      try{return remember(await this.capture.handle({...input,...followup},actor,store,reauthorize));}
       catch(error){
-        if(error.statusCode!==422)throw error;
+        if(![404,409,410,422].includes(error.statusCode))throw error;
+        if(error.statusCode!==422)return suggest(error.message,'needs_input');
         return suggest(error.message+'。可回复「确认用 账户名」，或回复「确认 编号 账户名」指定草稿。','needs_input');
       }
     }
@@ -380,10 +453,10 @@ export class FinanceAssistant {
       if(actor.scope==='chat-read')return suggest('此渠道仅授权查账。');
       return formatCapture(await this.capture.handle({...input,action:ack[1].startsWith('取消')?'cancel':'confirm',accountName:ack[2]},actor,store,reauthorize));
     }
-    const record=async()=>{
-      if(actor.scope==='chat-read')return suggest('此渠道仅授权查账。','permission_required');
-      return formatCapture(await this.capture.handle({...input,text:input.text.trim(),action:actor.accountMode==='auto'?'capture':'preview'},actor,store,reauthorize));
-    };
+    if(canContinue&&!nonRecord.test(text)&&!reportRequest(text)&&!queryCue.test(text.replace(/(?:微信|支付宝)余额(?:宝)?|余额宝/gu,''))){
+      const simple=simplePurchase(input.text,input.messageAt);
+      if(simple?.item||simple?.ok)return record();
+    }
     const workspace=actor.channel==='web'?workspaceInquiry(text,{view:input.contextView,tab:input.contextTab,
       previous:current?.expires>now&&current.workspaceScope===actor.analysisScope?current.workspace:undefined}):null;
     if(workspace?.navigation)return workspace.navigation;

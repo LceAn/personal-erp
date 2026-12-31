@@ -1,6 +1,7 @@
-import {attentionPeriod,attentionEvents,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261220.6';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261220.6';
-import {formatMoney} from './model.js?v=20261220.6';
+import {attentionPeriod,attentionEvents,attentionHorizon,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261231.6';
+import {quietAdjustedTime} from './reminder-options.js?v=20261231.6';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.6';
+import {formatMoney} from './model.js?v=20261231.6';
 
 export const ATTENTION_FILTERS=[['all','全部事项'],['money','财务事项'],['benefits','权益与出行'],['info','资料提醒']];
 const financial=new Set(['repayment','loanRepayment','payday','statement','membership','recurringIncome','recurringExpense','insurance','annualFee']);
@@ -70,14 +71,14 @@ export function safeAttentionPolicy(value,reference=new Date()){
  catch{return {policy:normalizeAttentionPolicy({},reference),invalid:true};}
 }
 export function attentionSchedule(state,policy,reference=new Date()){
- const today=financeDay(reference),now=new Date(reference).toISOString(),time=policy.time,at=day=>new Date(day+'T'+time+':00+08:00').toISOString(),rows=[];
+ const today=financeDay(reference),now=new Date(reference).toISOString(),settings=state.notificationSettings,time=quietAdjustedTime(policy.time,settings),at=day=>new Date(day+'T'+time+':00+08:00').toISOString(),rows=[];
  const nextDate=(kind)=>{const threshold=policy.enabledAt>now?policy.enabledAt:now;let start=attentionPeriod(kind,financeDay(threshold)).start;if(at(start)<threshold){if(kind==='week')start=addFinanceDays(start,7);else{const [y,m]=start.split('-').map(Number);start=new Date(Date.UTC(y,m,1)).toISOString().slice(0,10);}}return start;};
  rows.push({kind:'month',label:'月初简报',active:policy.enabled&&policy.monthly,text:!policy.enabled?'未启用':!policy.monthly?'已关闭':attentionTime(at(nextDate('month'))),rule:'每月1日'});
  rows.push({kind:'week',label:'周初简报',active:policy.enabled&&policy.weekly,text:!policy.enabled?'未启用':!policy.weekly?'已关闭':attentionTime(at(nextDate('week'))),rule:'每周一'});
  let next=null;
  if(policy.enabled&&policy.event){
-  const events=attentionEvents(state,{from:today,to:addFinanceDays(today,62),reference});
-  for(const event of events.filter(e=>e.eventType!=='payday'&&policy.categories.includes(e.eventType)))for(const day of [addFinanceDays(event.day,-policy.leadDays),...(policy.dueDay?[event.day]:[])]){
+  const events=attentionEvents(state,{from:today,to:addFinanceDays(today,Math.max(62,attentionHorizon(state))),reference});
+  for(const event of events.filter(e=>e.eventType!=='payday'&&policy.categories.includes(e.eventType)))for(const day of [...(event.remindBefore>policy.leadDays?[addFinanceDays(event.day,-event.remindBefore)]:[]),addFinanceDays(event.day,-policy.leadDays),...(policy.dueDay?[event.day]:[])]){
    if(!validAttentionDay(day))continue;const scheduled=at(day);if(scheduled<now||scheduled<policy.enabledAt||event.dueAt&&scheduled>=event.dueAt)continue;
    if(!next||scheduled<next.at)next={at:scheduled,title:event.title};
   }
@@ -85,7 +86,7 @@ export function attentionSchedule(state,policy,reference=new Date()){
  rows.push({kind:'event',label:'事项提醒',active:policy.enabled&&policy.event,text:!policy.enabled?'未启用':!policy.event?'已关闭':next?attentionTime(next.at):'暂无临近节点',rule:`提前${policy.leadDays}天${policy.dueDay?'及当日':''}`,next});
  if(policy.payday&&policy.categories.includes('payday')){
   const next=attentionEvents(state,{from:today,to:addFinanceDays(today,62),reference}).filter(e=>e.eventType==='payday')
-    .map(e=>new Date(e.day+'T'+policy.payday.time+':00+08:00').toISOString()).find(at=>at>=now&&at>=policy.enabledAt);
+    .map(e=>new Date(e.day+'T'+quietAdjustedTime(policy.payday.time,settings)+':00+08:00').toISOString()).find(at=>at>=now&&at>=policy.enabledAt);
   rows.push({kind:'payday',label:'工资到账提醒',active:policy.enabled,text:!policy.enabled?'未启用':next?attentionTime(next):'等待下一次发薪日',rule:`每月 ${policy.payday.day} 日 ${policy.payday.time}`});
  }
  if(policy.categories.includes('income'))rows.push({kind:'income',label:'入账记录',active:policy.enabled,text:policy.enabled?`${time}后检查新增收入`:'未启用',rule:'独立于到期提醒'});

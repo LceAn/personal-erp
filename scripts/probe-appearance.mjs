@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
-import {homedir} from 'node:os';
 const {chromium}=createRequire(import.meta.url)('./lib/probe-chromium.cjs');
 if(!process.env.PROBE_COOKIE||!process.env.PROBE_BASE)throw Error('请在回归探针的隔离账本运行');
-const browser=await chromium.launch({executablePath:process.env.PROBE_CHROME||join(homedir(),'Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')});
+const browser=await chromium.launch({executablePath:process.env.PROBE_CHROME||process.env.CHROMIUM_PATH});
 try{
  const page=await browser.newPage({viewport:{width:1440,height:970}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));

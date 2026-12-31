@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+const CHROME = process.env.CHROMIUM_PATH;
 
 // 视图清单从 index.html 解析，避免产品扩到 34 个视图后还在审 13 个。
 const ROUTES = (() => {
@@ -31,9 +32,9 @@ const USER = arg("user", process.env.AUDIT_USER || "");
 const PASSWORD = arg("password", process.env.AUDIT_PASSWORD || "");
 const REGISTER = process.argv.includes("--register");
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: CHROME });
 const context = await browser.newContext({ viewport: VIEWPORTS[viewportName], deviceScaleFactor: 1 });
-await context.addInitScript((t) => { try { localStorage.setItem("personal-erp.theme", t); } catch {} }, theme);
+await context.addInitScript((t) => { try { localStorage.setItem("personal-erp.preferences.v1", JSON.stringify({...JSON.parse(localStorage.getItem("personal-erp.preferences.v1") || "{}"), theme: t})); } catch {} }, theme);
 const page = await context.newPage();
 if (USER) {
   const endpoint = REGISTER ? "register" : "login";

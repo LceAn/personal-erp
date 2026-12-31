@@ -1,5 +1,7 @@
-import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, hobbyCardStatus } from './hobby-profile.js?v=20261220.6';
-import { financeDay } from './recurrence.js?v=20261220.6';
+import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, hobbyCardStatus } from './hobby-profile.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
+import {starterHTML} from './record-scenes.js?v=20261231.6';
+import { financeDay } from './recurrence.js?v=20261231.6';
 
 const ART = {
   swim: '<circle cx="78" cy="70" r="12"/><path d="M38 102c15-11 31-12 45-4"/><path d="M90 98l27 21 35-15"/><path d="M26 140c11-9 23-9 34 0s23 9 34 0 23-9 34 0 23 9 34 0"/><path d="M26 166c11-9 23-9 34 0s23 9 34 0 23-9 34 0 23 9 34 0"/>',
@@ -25,7 +27,7 @@ function artKey(item) {
   if (/^(听歌|听音乐|音乐)$/.test(item.name)) return "music";
   if (/口琴|布鲁斯|十孔|HOHNER/.test(text)) return "harmonica";
   if (/无线电|手台|对讲|电台|UV-K5/.test(text)) return "radio";
-  if (/游泳|潜水|水|划船/.test(text)) return "swim";
+  if (/游泳|潜水|水上|划船/.test(text)) return "swim";
   if (/骑行|自行车/.test(text)) return "cycle";
   if (/跑|马拉松|徒步|登山/.test(text)) return "run";
   if (/吉他|钢琴|音乐|唱|鼓|尤克里里/.test(text)) return "guitar";
@@ -35,18 +37,21 @@ function artKey(item) {
   if (/健身|力量|举重/.test(text)) return "gym";
   if (/游戏|电竞/.test(text)) return "game";
   if (/琴|乐|歌/.test(text)) return "music";
-  return "default";
+  return ({swim:"swim",cycle:"cycle",photo:"camera",training:"gym",music:"music",hike:"hike",camp:"camp",radio:"radio"})[item.profileType]||"default";
 }
 function artSVG(item) {
   return `<span class="hobby-art" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">${ART[artKey(item)] || ART.default}</svg></span>`;
 }
 
-export function hobbyCardHTML(item, summary, { esc, compact, statusLabel }) {
+export function hobbyCardHTML(item, summary, { esc, compact, statusLabel, canEdit=true }) {
   const id = esc(item.id);
   const profile = HOBBY_PROFILES[hobbyProfileID(item)];
   const cards = hobbyAccessCards(item);
   const active = cards.filter((card) => ['active', 'soon'].includes(hobbyCardStatus(card).tone));
   const upcoming = cards.filter((card) => hobbyCardStatus(card).tone === 'soon').length;
+  const issued=active.slice().sort((a,b)=>(a.expiresAt||'9999').localeCompare(b.expiresAt||'9999'))[0];
+  const expires=issued?.expiresAt?financeDay(issued.expiresAt):'';
+  const left=issued?hobbyCardStatus(issued).left:null;
   const goal = item.goal || '';
   return `<article class="hobby-studio" data-art="${artKey(item)}">
     <button class="hobby-studio-hero" type="button" data-hobby-detail="${id}" aria-label="查看${esc(item.name)}档案">
@@ -54,15 +59,18 @@ export function hobbyCardHTML(item, summary, { esc, compact, statusLabel }) {
       <span class="hobby-studio-label">${esc(item.category || profile.label)}</span>
       <span class="hobby-studio-title">${esc(item.name)}</span>
       ${goal ? `<span class="hobby-studio-goal">${esc(goal)}</span>` : ''}
-      <span class="hobby-studio-arrow" aria-hidden="true">↗</span>
+      <span class="hobby-studio-arrow" aria-hidden="true">${uiIcon("chevron")}</span>
     </button>
     <div class="hobby-studio-body">
       <div class="hobby-studio-facts"><div><small>本月开销</small><strong>${compact(summary.monthCost)}</strong></div><div><small>累计投入</small><strong>${summary.missingPrices?.length&&!summary.totalCost?'金额待补':compact(summary.totalCost)}</strong></div><div><small>活动次数</small><strong>${summary.sessionsCompleted}${summary.targetSessions ? `<small> / ${summary.targetSessions}</small>` : ''}</strong></div></div>
-      <button type="button" class="hobby-source" data-hobby-detail="${id}" data-hobby-section="${summary.missingPrices?.length?'overview':'spending'}"><span>${summary.missingPrices?.length?`${summary.missingPrices.length} 件装备待补价`:`${summary.relatedLogs?.length||0} 笔支出 · ${summary.equipmentCount||0} 件装备`}</span><b>${summary.missingPrices?.length?'核对金额':'投入明细'} ↗</b></button>
+      ${summary.targetSessions?`<div class="hb-progress" role="meter" aria-label="活动目标" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.progressPercent}"><i style="width:${summary.progressPercent}%"></i></div>`:''}
+      <button type="button" class="hobby-source" data-hobby-detail="${id}" data-hobby-section="${summary.missingPrices?.length?'overview':'spending'}"><span>${summary.missingPrices?.length?`${summary.missingPrices.length} 件装备待补价`:`${summary.relatedLogs?.length||0} 笔支出 · ${summary.equipmentCount||0} 件装备`}</span><b>${summary.missingPrices?.length?'核对金额':'投入明细'}</b></button>
+      ${issued?`<button type="button" class="hb-pass-line" data-hobby-detail="${id}" data-hobby-section="cards" data-urgent="${Boolean(upcoming)}">${uiIcon('ticket')}<span>${esc(issued.name)}${expires?`<small>${esc(expires)} 到期</small>`:''}</span><b>${left!==null?`剩 ${left} 次`:hobbyCardStatus(issued).label}</b></button>`:''}
       <footer class="hobby-studio-foot">
         <span class="hobby-status" data-status="${esc(item.status)}">${statusLabel}</span>
-        <button class="hobby-quiet" type="button" data-hobby-detail="${id}" data-hobby-section="cards">${active.length ? `${active.length} 张有效${upcoming ? ` · ${upcoming} 张将到期` : ''}` : cards.length ? '查看卡券' : '添加卡券'}</button>
-        ${item.status === 'active' ? `<button class="hobby-quiet hobby-quick" type="button" data-hobby-session="${id}">＋ 记${profile.activity}</button>` : ''}
+        <button class="hobby-quiet" type="button" data-hobby-detail="${id}" data-hobby-section="cards">${active.length ? `${active.length} 张有效${upcoming ? ` · ${upcoming} 张将到期` : ''}` : cards.length || !canEdit ? '查看卡券' : '添加卡券'}</button>
+        <button type="button" class="hobby-quiet" data-hobby-detail="${id}" data-hobby-section="activities">活动</button>
+        ${canEdit && item.status === 'active' ? `<button class="hobby-quiet hobby-quick" type="button" data-hobby-session="${id}">＋ 记${profile.activity}</button>` : ''}
       </footer>
     </div>
   </article>`;
@@ -82,7 +90,7 @@ export function hobbyOverviewHTML(hobby, summary, { esc, compact, canEdit }) {
     ${canEdit&&summary.candidates?.[row.id]?.length?`<form data-hobby-price="${esc(row.id)}"><label>${esc(row.platform)} · 前后 31 天未归档流水<select required name="sourceLogID"><option value="">核对后选择原始付款</option>${summary.candidates[row.id].map(c=>`<option value="${esc(c.id)}">${c.date} · ${compact(c.amount)} · ${esc(c.title)}</option>`).join('')}</select></label><button type="submit" class="secondary-button">确认关联</button></form><p>关联后按这笔流水更新装备日期和购入价。找不到对应流水时可单独补价。</p>`:''}
     ${canEdit?`<form data-hobby-price="${esc(row.id)}"><label>实付金额（元）<input type="number" name="amount" required min="0" max="1000000000" step="0.01" placeholder="免费填 0" value="${esc(row.hobbyArchiveCost??'')}"></label><button type="submit" class="primary-button">保存补价</button></form>`:''}</section>`).join('')}
   ${summary.totalCost>0?`<section class="hobby-inner-panel hobby-cost-origin">
-    <div class="hobby-section-head"><h3>投入构成</h3><button class="link-button" type="button" data-hobby-section-tab="spending">逐笔查看 →</button></div>
+    <div class="hobby-section-head"><h3>投入构成</h3><button class="link-button" type="button" data-hobby-section-tab="spending">逐笔查看</button></div>
     <div class="hobby-mix"><i style="width:${100*summary.recordedTotal/summary.totalCost}%"></i></div>
     <p>账单净额 ${compact(summary.recordedTotal)} · 档案补录 ${compact(summary.archiveTotal)}</p>
     ${summary.entries.slice().sort((a,b)=>b.amount-a.amount).slice(0,3).map(row=>`<div class="hobby-top-cost"><span>${esc(row.title)}</span><b>${compact(row.amount)}</b></div>`).join('')}
@@ -102,7 +110,7 @@ export function hobbyOverviewHTML(hobby, summary, { esc, compact, canEdit }) {
     </div>` : ''}`;
 }
 
-export function hobbyWalletHTML(hobby, { esc, compact, canEdit }, today = financeDay()) {
+export function hobbyWalletHTML(hobby, { esc, compact, canEdit, uses=[] }, today = financeDay()) {
   const id = esc(hobby.id);
   const order = { soon: 0, active: 1, pending: 2, closed: 3 };
   const cards = hobbyAccessCards(hobby).map((card) => ({ card, status: hobbyCardStatus(card, today) }))
@@ -110,6 +118,8 @@ export function hobbyWalletHTML(hobby, { esc, compact, canEdit }, today = financ
   return `<div class="hobby-section-head"><h3>场馆卡券 <small>${cards.length} 张</small></h3>${canEdit ? `<button class="primary-button" data-hobby-pass-add="${id}">＋ 添加卡券</button>` : ''}</div>
     ${cards.length ? `<div class="hobby-wallet">${cards.map(({ card, status }) => {
       const key = esc(card.id), count = card.kind === 'count';
+      const items=count?uses.filter(row=>row.hobbyID===hobby.id&&row.passID===card.id).reverse().sort((a,b)=>b.day.localeCompare(a.day)):[];
+      const legacy=count?Math.max(0,Number(card.used||0)-items.reduce((sum,row)=>sum+Number(row.count),0)):0;
       const start = financeDay(card.startsAt || card.purchasedAt || '');
       const startLabel = start || '生效日未填';
       const endLabel = card.expiresAt ? financeDay(card.expiresAt) : '未设到期日';
@@ -120,8 +130,12 @@ export function hobbyWalletHTML(hobby, { esc, compact, canEdit }, today = financ
         <p class="hobby-ticket-dates">${esc(startLabel)} ～ ${esc(endLabel)}</p>
         ${card.price != null ? `<p>购卡金额 ${compact(card.price)}</p>` : ''}
         ${card.note ? `<p>${esc(card.note)}</p>` : ''}
+        ${items.length||legacy?`<details class="hb-history"><summary>核销明细 · 已用 ${Number(card.used)} 次</summary>
+          ${items.map(row=>`<div><time>${esc(row.day)}</time><span>${Number(row.count)} 次</span></div>`).join('')}
+          ${legacy?`<div><span>历史已用，未记日期</span><span>${legacy} 次</span></div>`:''}
+        </details>`:''}
         ${canEdit ? `<div class="hobby-ticket-actions">
-          ${count && ['active', 'soon'].includes(status.tone) ? `<button class="secondary-button" data-hobby-pass-use="${key}" data-hobby-id="${id}">核销一次</button>` : ''}
+          ${count && status.left>0 && status.tone!=='pending' && (!start || start<=today) ? `<button class="secondary-button" data-hobby-pass-use="${key}" data-hobby-id="${id}">${status.tone==='closed'?'补录核销':'核销'}</button>` : ''}
           <button class="hobby-quiet" data-hobby-pass-edit="${key}" data-hobby-id="${id}">编辑</button>
         </div>` : ''}
       </article>`;
@@ -142,4 +156,47 @@ export function hobbyActivitiesHTML(hobby, { esc, canEdit }) {
       return `<li><time datetime="${esc(item.date)}">${esc(item.date)}</time><div><strong>${details.join(' · ') || template.activity}</strong>${item.note ? `<p>${esc(item.note)}</p>` : ''}</div>
         ${canEdit ? `<button class="hobby-quiet" data-hobby-session="${id}" data-hobby-activity-id="${esc(item.id)}">编辑</button>` : ''}</li>`;
     }).join('')}</ul>` : '<div class="hobby-quiet-empty">暂无活动明细</div>'}`;
+}
+
+export const HOBBY_STARTS = [
+  ['swim','游泳','运动','按场馆记录泳姿、距离和用时','pulse'],
+  ['cycle','骑行','运动','记录路线、里程和骑行时间','bike'],
+  ['photo','摄影','创作','保存拍摄主题和设备投入','camera'],
+  ['music','音乐','文艺','记录曲目、练习和音响器材','headphones'],
+  ['hike','徒步','户外','记录路线、里程与爬升','steps'],
+  ['camp','露营','户外','记录营地、晚数与装备体验','compass'],
+  ['radio','无线电','技术','记录呼号、频段与通联距离','router'],
+  ['training','健身','运动','登记场馆、训练内容和用时','energy'],
+  ['generic','其他兴趣','','自定名称，记录地点与活动','plus'],
+];
+export function hobbyStartHTML(){
+  return starterHTML({tone:'hobbies',title:'最近在坚持什么？',note:'选择一个兴趣，记下每次活动，管理场馆卡、装备和花费。',heading:'选择活动表单',
+    options:HOBBY_STARTS.map(([key,label,,hint,icon])=>({attrs:`data-hobby-start="${key}"`,label,hint,icon}))});
+}
+
+// Only dated sessions count as recent practice. Costs, redemptions and manually
+// entered starting balances are distinct histories and must not add sessions.
+export function hobbyFocusHTML(summary,{esc,compact,canEdit}){
+  const h=summary.hobby,id=esc(h.id);
+  const sessions=(h.activities||[]).filter(a=>a.date&&a.date<=financeDay()).sort((a,b)=>b.date.localeCompare(a.date));
+  const last=sessions[0];
+  const profile=HOBBY_PROFILES[hobbyProfileID(h)];
+  const activityLabel=last?`${esc(last.date)} · ${esc(last.fields?.venue||last.fields?.route||last.fields?.subject||profile.activity)}`
+    :summary.sessionsCompleted?`已有 ${summary.sessionsCompleted} 次历史活动，未登记明细`:'还没有记录活动';
+  const budget=summary.monthlyBudget===null?'未设月预算':
+    `本月${summary.budgetRemaining<0?'超出':'还可用'} ${compact(Math.abs(summary.budgetRemaining))}`;
+  const expense=summary.entries[0];
+  const cost=expense?`${esc(expense.title)} · ${compact(expense.amount)}`:'可将已有账单关联到这项兴趣';
+  const next=summary.targetSessions?(summary.remainingSessions?`距离目标还有 ${summary.remainingSessions} 次`:'已完成次数目标'):h.goal?esc(h.goal):'设置目标与月预算';
+  const tile=(icon,title,desc,attrs)=>`<button type="button" ${attrs}>${uiIcon(icon)}<span><b>${title}</b><small>${desc}</small></span>${uiIcon('chevron')}</button>`;
+  const view=section=>`data-hobby-detail="${id}" data-hobby-section="${section}"`;
+  return `<aside class="hb-focus" aria-label="${esc(h.name)}近期情况">
+    <h3>近期情况</h3>
+    ${tile('target',next,budget,view('overview'))}
+    ${tile('clock','最近活动',activityLabel,view('activities'))}
+    ${tile('wallet',expense?'最近开销':'开销明细',cost,view('spending'))}
+    ${canEdit?`<div class="hb-direct"><button type="button" class="secondary-button" data-hobby-pass-add="${id}">${uiIcon('ticket')}添加卡券</button>
+      <button type="button" class="secondary-button" data-hobby-possession="${id}">${uiIcon('box')}添加装备</button>
+      <button type="button" class="secondary-button" data-edit-record="${id}" data-record-type="hobby">${uiIcon('edit')}编辑档案</button></div>`:''}
+  </aside>`;
 }

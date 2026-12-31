@@ -82,7 +82,8 @@ try {
   check('edited budget survives reload', await page.locator('[data-budget-field="savings"][data-budget-mode="amount"]').inputValue() === '200');
 
   const upload = async (csv) => {
-    if(!await page.locator('#statement-dialog').isVisible()){
+    if(!await page.locator('#statement-dialog').evaluate(dialog => dialog.open)){
+      await page.locator('#statement-dialog').waitFor({state:'hidden'});
       await page.evaluate(()=>{location.hash='settings?tab=integrations&section=access'});
       await page.locator('#statement-pick').click();
     }
@@ -99,6 +100,8 @@ try {
   await upload(ALIPAY_CSV);
   check('Alipay preview has three valid rows and two errors', (await page.locator('#statement-summary').textContent()).includes('3 行可核对') && (await page.locator('#statement-issues').textContent()).includes('异常 2'));
   check('preview dates use min/max and preserve local midnight date', (await page.locator('#statement-summary').textContent()).includes('2026-10-19 至 2026-10-21') && (await page.locator('.statement-tr').nth(1).textContent()).includes('2026-10-19'));
+  // Measure after the dialog's opening transform, not mid-transition.
+  await page.locator('#statement-dialog').evaluate(dialog => Promise.allSettled(dialog.getAnimations().map(a => a.finished)));
   check('import selects provide a usable touch target', await page.locator('#statement-account').evaluate((node) => node.getBoundingClientRect().height >= 40));
   if (process.env.SHOT_DIR) {
     await mkdir(process.env.SHOT_DIR, { recursive: true });
@@ -138,7 +141,7 @@ try {
 
   for(let n=0;n<2&&await page.evaluate(()=>document.documentElement.dataset.theme!=='dark');n++){
     if(!await page.locator('#theme-toggle').isVisible())await page.locator('#sidebar-account-toggle').click();
-    await page.locator('#theme-toggle').click();
+    await page.locator('#theme-toggle [data-theme-choice=dark]').click();
   }
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark');

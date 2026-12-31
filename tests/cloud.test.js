@@ -82,8 +82,9 @@ test('Mac pairing and recovery use private paths, scope, duplicate checks, revie
 });
 test('Google callback binds to one user session. Drive folder pull, backup, calendar and disconnect',async t=>{
   const bytes=Buffer.from(statement());
-  let scope,uploads=0,downloads=0;
+  let scope,uploads=0,downloads=0,created=0,folder,trashed=false;
   const {manage,cookie,base,server,dir}=await setup(t,async(url,options)=>{
+    if(url.endsWith('openid-configuration'))return Response.json(discovery);
     if(url.includes('oauth2.googleapis.com/token'))return Response.json({access_token:'access',refresh_token:'refresh_test_only',scope});
     if(url.includes('/revoke'))return Response.json({});
     assert.equal(options.headers.authorization,'Bearer access');
@@ -96,6 +97,15 @@ test('Google callback binds to one user session. Drive folder pull, backup, cale
       return Response.json({id:'backup_id',size:Buffer.byteLength(content)});
     }
     if(url.includes('alt=media')){downloads++;return new Response(bytes);}
+    if(url.includes('jiadiceInbox'))return Response.json({files:folder?[folder]:[]});
+    if(url.endsWith('files?fields=id,name')&&options.method==='POST'){
+      const body=JSON.parse(options.body);
+      assert.match(body.appProperties.jiadiceInbox,/^[a-f0-9]{8}$/);
+      assert.equal(body.mimeType,'application/vnd.google-apps.folder');
+      created++;folder={...body,id:'generated_123'};
+      return Response.json(folder);
+    }
+    if(url.includes('/files/generated_123'))return Response.json({...folder,trashed});
     if(url.includes('/files/folder_123'))return Response.json({mimeType:'application/vnd.google-apps.folder'});
     if(url.includes('/files?'))return Response.json({files:[{name:'账单.csv',id:'sample_123',size:bytes.length,md5Checksum:createHash('md5').update(bytes).digest('hex')}]});
     throw Error('unexpected request');
@@ -108,7 +118,20 @@ test('Google callback binds to one user session. Drive folder pull, backup, cale
   assert.equal(response.status,303);
   const c=await manage('status');assert.equal(c.email,'test@example.org');
   assert.ok(!c.box&&!c.pull);
+  assert.deepEqual(await manage('checkGoogle'),{reachable:true,verified:true});
   assert.equal((await manage('calendar')).events[0].name,'test');
+  assert.ok(c.features.includes('provision'));
+  assert.equal(created,0);
+  const enabled=await manage('enable',{source:'google'});
+  assert.equal(enabled.folder,'generated_123');assert.equal(enabled.auto,false);
+  assert.match(enabled.folderName,/账单收件箱/);
+  await manage('pause',{source:'google'});
+  trashed=true;
+  await assert.rejects(manage('enable',{source:'google'}),/有效的云端文件夹/);
+  assert.equal((await manage('status')).pull,false);
+  trashed=false;
+  assert.equal((await manage('enable',{source:'google'})).pull,true);
+  assert.equal(created,1);
   await manage('intake',{pull:true,folder:'folder_123'});
   await manage('schedule',{backup:'google',time:'00:00'});
   await server.cloud.tick();await server.cloud.tick();
@@ -130,4 +153,83 @@ test('timezone and iCalendar boundaries, folded titles and no injected propertie
   assert.equal(ics.split('\r\nBEGIN:VEVENT').length,4);
   assert.equal(ics.split('\r\nEND:VEVENT').length,4);
   assert.ok(ics.split('\r\n').every(line=>Buffer.byteLength(line)<=75));
+});
+
+test('A paired Notes relay only provisions after consent, reports errors and stops immediately when paused',async t=>{
+  const {server,owner,manage,dir}=await setup(t);
+  const cloud=server.cloud;
+  const send=payload=>cloud.relay(owner.id,'paired',payload);
+  await assert.rejects(manage('enable',{source:'icloud'}),/先连接 Mac/);
+  assert.equal(cloud.relayTask(owner,'paired'),null);
+  assert.equal((await manage('status')).canRelay,true);
+  await assert.rejects(send({action:'upload'}),/尚未开启/);
+  const waiting=await manage('enable',{source:'icloud'});
+  assert.ok(waiting.mac&&!waiting.macReady&&!waiting.relayID&&!waiting.auto);
+  const task=cloud.relayTask(owner,'paired');
+  assert.equal(task.folder,waiting.folderTag);
+  await assert.rejects(cloud.relay(owner.id,'other',{action:'report'}),/尚未开启/);
+  await assert.rejects(send({action:'backup'}),/仅允许收取/);
+  const call=(_,p)=>p.action==='status'?{collect:true}:send(p);
+  await syncDevice(task,join(dir,'missing'),call);
+  const failed=await manage('status');
+  assert.ok(!failed.macReady&&failed.macError);
+  const root=join(dir,'家底册-'+task.folder);
+  await syncDevice(task,dir,call);
+  assert.deepEqual(await readdir(root),['账单收件箱']);
+  assert.ok((await manage('status')).macReady);
+  assert.equal(cloud.relayTask(owner,'paired'),null);
+  const file=join(root,'账单收件箱','样本.csv');
+  await writeFile(file,statement());await utimes(file,1,1);
+  await syncDevice(task,dir,call);
+  const received=await manage('status');
+  assert.equal(received.entries.length,1);assert.ok(received.entries[0].pending);
+  await manage('pause',{source:'icloud'});
+  assert.equal(cloud.relayTask(owner,'paired'),null);
+  await assert.rejects(send({action:'upload'}),/尚未开启/);
+  assert.ok((await readFile(file)).length);
+});
+
+const discovery={
+  issuer:'https://accounts.google.com',authorization_endpoint:'https://accounts.google.com/o/oauth2/v2/auth',
+  token_endpoint:'https://oauth2.googleapis.com/token',userinfo_endpoint:'https://openidconnect.googleapis.com/v1/userinfo',
+  code_challenge_methods_supported:['S256']
+};
+
+test('Google preflight needs no credentials, never posts ledger data or starts OAuth, and rejects invalid metadata',async t=>{
+  let mode='ready',calls=0;
+  const {manage,server}=await setup(t,(url,opts)=>{
+    calls++;
+    assert.equal(url,'https://accounts.google.com/.well-known/openid-configuration');
+    assert.equal(opts.body,undefined);assert.equal(opts.headers.authorization,undefined);
+    if(mode==='offline')throw Error('unreachable');
+    return Response.json(mode==='ready'?discovery:{});
+  });
+  assert.deepEqual(await manage('checkGoogle'),{reachable:true,verified:false});
+  assert.equal((await manage('status')).configured,false);
+  assert.equal(server.cloud.google.pending.size,0);
+  assert.equal(server.cloud.db().prepare('SELECT COUNT(*) n FROM profiles').get().n,0);
+  mode='offline';await assert.rejects(manage('checkGoogle'),/无法连接 Google/);
+  mode='unexpected';await assert.rejects(manage('checkGoogle'),/响应异常/);
+  assert.equal(calls,3);
+});
+
+test('Google cancellation, callback replay and missing app configuration leave the account unlinked',async t=>{
+  const {base,manage,cookie}=await setup(t);
+  await assert.rejects(manage('connect',{calendar:true}),/OAuth/);
+  const client={clientID:'test.apps.googleusercontent.com',clientSecret:'test_only'};
+  await assert.rejects(manage('connect',client),/至少选择/);
+  const {url}=await manage('connect',{...client,calendar:true});
+  const q=new URL(url).searchParams;
+  assert.equal(q.get('redirect_uri'),base+'/api/cloud/callback');
+  assert.equal(q.get('client_secret'),null);
+  assert.doesNotMatch(q.get('scope'),/drive/);
+  const path=base+'/api/cloud/callback?error=access_denied&state='+q.get('state');
+  for(const msg of [/已取消/,/已过期/]){
+    const res=await fetch(path,{headers:{cookie},redirect:'manual'});
+    assert.equal(res.status,303);
+    assert.equal(res.headers.get('location'),'/#settings?tab=integrations&section=apple');
+    const status=await manage('status');
+    assert.match(status.oauthError,msg);
+    assert.ok(!status.email&&!status.pull&&!status.paired);
+  }
 });

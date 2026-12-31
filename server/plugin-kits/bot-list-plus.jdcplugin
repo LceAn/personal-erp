@@ -1,0 +1,19 @@
+{
+  "format": "jiadice.plugin/v1",
+  "id": "bot-list",
+  "kind": "bot-list",
+  "version": "1.1.0",
+  "name": "元器件库存",
+  "author": "家底册",
+  "description": "在库存页增加可展开的分类分布和库存合计，每页显示 50 条记录。",
+  "icon": "chip",
+  "pageSize": 50,
+  "report": {
+    "metrics": [
+      {"label": "库存批次", "path": "inventory", "op": "count", "unit": "批"},
+      {"label": "数量合计", "path": "inventory", "op": "sum", "field": "quantity"},
+      {"label": "出入库记录", "path": "movements", "op": "count", "unit": "条"}
+    ],
+    "groups": {"title": "按分类统计批次", "path": "inventory", "field": "category", "limit": 8}
+  }
+}

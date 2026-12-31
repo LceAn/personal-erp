@@ -1,6 +1,6 @@
-import {changedLogs,ledgerSignal} from './ledger-activity.js?v=20261220.6';
-import {financeDay} from './recurrence.js?v=20261220.6';
-import {formatMoney,logDisplayAmount} from './model.js?v=20261220.6';
+import {changedLogs,ledgerSignal} from './ledger-activity.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
+import {formatMoney,logDisplayAmount} from './model.js?v=20261231.6';
 
 const labels = {added:'新增',edited:'修改',removed:'移除'};
 const batchSize = 30;

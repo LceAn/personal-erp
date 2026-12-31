@@ -1,5 +1,6 @@
-import {paymentAccountLabel,isMealCard,mealFundingAccount} from './record-options.js?v=20261220.6';
-import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261220.6';
+import {activitySearch,activityEmpty,searchRequest} from './activity-tools.js?v=20261231.6';
+import {paymentAccountLabel,isMealCard,mealFundingAccount} from './record-options.js?v=20261231.6';
+import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261231.6';
 
 const reasons={
   explicit:'消息明确指定了账户',
@@ -50,7 +51,7 @@ export function captureReviewFields(preview,accounts,{requiresAccount=false,reas
   }
   const remember=ref?.kind==='creditCard'&&ref.bank&&reason==='cardUnmatched'&&!exact.length&&available.length
     ? `<label class="chat-remember-card"><input type="checkbox" name="rememberCard"> 将尾号 ${esc(ref.suffix)} 保存到所选信用卡，供下次自动匹配</label>`:'';
-  const help=ref && !available.length ? `<a class="link-button" href="${ref.kind==='cash'?'#payment-debit':'#cards-manage'}">打开卡片管理核对资料 ↗</a>` : '';
+  const help=ref && !available.length ? `<a class="link-button" href="${ref.kind==='cash'?'#payment-debit':'#cards-manage'}">打开卡片管理核对资料</a>` : '';
   const choices=available.map(account=>`<option value="${esc(account.id)}"${selected?.id===account.id?' selected':''}>${esc(optionLabel(account))}</option>`).join('');
   const categories=preview.commitment||preview.mealCharge||preview.mealSpend?[preview.category]:[...new Set([...(preview.kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES),preview.category])];
   const categoryChoices=categories.map(label=>`<option${label===preview.category?' selected':''}>${esc(label)}</option>`).join('');
@@ -89,6 +90,7 @@ export function createChatActivityUI({getState,getUser,isReady,notify,onExpired,
   const $=selector=>document.querySelector(selector);
   const container=$('#chat-activity-items'),status=$('#chat-activity-status'),filter=$('#chat-activity-filter'),next=$('#chat-activity-more');
   let shown=false, request=0, offset=0, owner='', loading=false, selected='';
+  const search=activitySearch(filter.closest('.assistant-audit-controls'),'搜索原消息、标题、金额或账户',()=>refresh());
   async function api(path,options){
     const response=await fetch('/api/integrations/message-log'+path,options);
     if(response.status===401){onExpired();throw Error('登录已过期');}
@@ -111,11 +113,13 @@ export function createChatActivityUI({getState,getUser,isReady,notify,onExpired,
         status.textContent=item.status==='pending'?'核对这笔待确认记录':'这笔记录的处理结果';
         return;
       }
-      const {items,pending,more}=await api(`?status=${encodeURIComponent(filter.value)}&offset=${offset}`);
+      const {items,pending,more}=search.value?
+        await api('/search',searchRequest(search.value,{status:filter.value,offset})):
+        await api(`?status=${encodeURIComponent(filter.value)}&offset=${offset}`);
       if(version!==request||id!==getUser()?.id)return;
       const html=items.map(row=>activityHTML(row,getState().accounts,getUser()?.sharedRole==='read')).join('');
       if(append)container.insertAdjacentHTML('beforeend',html);
-      else container.innerHTML=html||'<p class="muted">暂无符合条件的记账记录。</p>';
+      else container.innerHTML=html||activityEmpty('entries',{filtered:Boolean(filter.value||search.value)});
       offset+=items.length;
       status.textContent=pending?`${pending} 笔待确认`:'没有待确认记录';
       next.hidden=!more;
@@ -132,6 +136,7 @@ export function createChatActivityUI({getState,getUser,isReady,notify,onExpired,
     selected=active?draft:'';
     shown=active;owner=current;
     filter.closest('label').hidden=Boolean(selected);
+    filter.value='';search.reset(Boolean(selected));
     $('#chat-activity-all').hidden=!selected;request++;loading=false;offset=0;
     next.hidden=true;container.replaceChildren();
     status.textContent=current&&isReady()?'待确认与已入账记录':'连接服务器并登录后即可查看。';
@@ -158,6 +163,7 @@ export function createChatActivityUI({getState,getUser,isReady,notify,onExpired,
     if(form){event.preventDefault();review(form,'confirm');}
   });
   container.addEventListener('click',event=>{
+    if(event.target.closest('[data-history-reset]')){filter.value='';search.reset();refresh();return;}
     const cancel=event.target.closest('[data-chat-cancel]');
     const open=event.target.closest('[data-chat-open-log]');
     if(cancel)review(cancel.closest('form'),'cancel');

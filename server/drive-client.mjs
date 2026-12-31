@@ -10,7 +10,7 @@ import {createInterface} from 'node:readline/promises';
 
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const home=homedir(),dir=join(home,'Library/Application Support/JiadiceDrive');
-const drive=join(home,'Library/Mobile Documents/com`apple`CloudDocs');
+const drive=join(home,'Library/Mobile Documents/com~apple~CloudDocs');
 const config=join(dir,'device.json'),main=join(dir,'sync.mjs');
 const label='cn.jiadice.drive',plist=join(home,'Library/LaunchAgents',label+'.plist');
 const self=fileURLToPath(import.meta.url);

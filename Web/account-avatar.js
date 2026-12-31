@@ -1,4 +1,4 @@
-import { AVATAR_PRESETS } from './avatar-presets.js?v=20261220.6';
+import { AVATAR_PRESETS } from './avatar-presets.js?v=20261231.6';
 
 function paintAvatar(element, avatar, name) {
   element.replaceChildren();

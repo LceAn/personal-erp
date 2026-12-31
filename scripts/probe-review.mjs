@@ -1,0 +1,207 @@
+// Run with PROBE_ONLY=review npm run probe. This writes only the temporary
+// probe user's notes and never changes real account balances or transactions.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('./lib/probe-chromium.cjs');
+const base=process.env.PROBE_BASE;
+if(!process.env.PROBE_COOKIE||!/^http:\/\/127\.0\.0\.1:\d+$/.test(base||''))throw Error('请通过 PROBE_ONLY=review npm run probe 使用独立测试账本');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+const errors=[];
+try{
+  const page=await browser.newPage({viewport:{width:1360,height:810},timezoneId:'America/Los_Angeles',
+    serviceWorkers:'block',reducedMotion:'reduce',acceptDownloads:true});
+  page.on('pageerror',e=>errors.push(e.message));
+  page.setDefaultTimeout(7500);
+  const host=page.locator('#review-invitations');
+  const invitations=()=>host.locator('a:visible').evaluateAll(els=>els.map(e=>e.dataset.reviewInvite));
+  const review=key=>page.locator('html #view-review.active .rv-report[data-review-key="'+key+'"]').waitFor();
+  const changeDate=async stamp=>{
+    await page.clock.setFixedTime(new Date(stamp));
+    await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  };
+  const click=selector=>page.locator(selector).click();
+  const current=async()=>page.evaluate(()=>location.hash);
+  const field=page.locator('#period-review-form textarea[name=wins]');
+  const dirty=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+  const submit='#period-review-form [type=submit]';
+  const navigate=async route=>{
+    await page.evaluate(route=>location.hash=route,route);
+    await page.locator('#view-'+route.split('?')[0]+'.active').waitFor();
+  };
+  const ready=()=>page.locator('#workspace[data-ledger-status="ready"]').waitFor();
+  const search=async (text,key)=>{
+    await click('[data-open-command]:visible');
+    await page.locator('#command-input').fill(text);
+    assert.equal(await page.locator('#command-option-0 strong').innerText(),text);
+    await page.locator('#command-input').press('Enter');
+    await review(key);
+  };
+  await page.clock.setFixedTime(new Date('2026-12-26T15:59:59Z'));
+  await page.goto(base+'/#calendar');
+  await ready();
+  assert.deepEqual(await invitations(),[]);
+  await changeDate('2026-12-26T16:00:00Z');
+  assert.deepEqual(await invitations(),['year:2026']);
+  await search('年度回顾','year:2026');
+  await navigate('calendar');
+  await changeDate('2026-12-30T16:00:00Z');
+  assert.deepEqual(await invitations(),['year:2026','month:2026-12']);
+  await click('[data-review-invite="year:2026"]');
+  await review('year:2026');
+  assert.equal(await current(),'#review?period=year&year=2026');
+  assert.match(await page.locator('.rv-dates').innerText(),/统计至今天/);
+  await click('[data-review-write]');
+  assert.equal(await field.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await dirty(),false);
+  await field.fill('今年开始每周读一本书。');
+  assert.equal(await dirty(),true);
+  await click('[data-review-point="5"]');
+  await click('.rv-reading:visible a');
+  await review('month:2026-06');
+  assert.equal(await field.inputValue(),'');
+  // Keep the first response in flight while the user continues editing.
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/record',async route=>{await gate;await route.continue();},{times:1});
+  await field.fill('六月读完两本书。');
+  const [request]=await Promise.all([page.waitForRequest('**/api/record'),click(submit)]);
+  assert.equal(request.postDataJSON().wins,'六月读完两本书。');
+  await field.fill('六月读完三本书。');
+  release();
+  await page.locator(submit+':enabled').waitFor();
+  assert.equal(await field.inputValue(),'六月读完三本书。');
+  assert.equal(await field.evaluate(el=>el===document.activeElement),true);
+  assert.equal(await page.locator('#review-save-status').innerText(),'有未保存的文字');
+  await click(submit);
+  await page.getByText('本期文字已保存',{exact:true}).waitFor();
+  assert.equal(await dirty(),true,'the annual draft is still unsaved');
+  await click('[data-review-period=year]');
+  await review('year:2026');
+  assert.equal(await field.inputValue(),'今年开始每周读一本书。');
+  assert.match(await page.locator('.rv-album').innerText(),/六月读完三本书/);
+  await click('[data-export-review]');
+  const preview=page.locator('#review-export-dialog img');
+  await preview.waitFor();
+  assert.doesNotMatch(decodeURIComponent(await preview.getAttribute('src')),/今年开始|六月读完|¥|36,830/);
+  const [card]=await Promise.all([page.waitForEvent('download'),click('[data-save-review-card]')]);
+  assert.equal(card.suggestedFilename(),'year-2026-纪念卡.png');
+  const png=await readFile(await card.path());
+  assert.equal(png.toString('ascii',1,4),'PNG');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1080,1440]);
+  await click('[data-export-review]');
+  const [download]=await Promise.all([page.waitForEvent('download'),click('[data-save-review-markdown]')]);
+  assert.equal(download.suggestedFilename(),'year-2026-回顾.md');
+  const exported=await readFile(await download.path(),'utf8');
+  assert.match(exported,/今年开始每周读一本书/);
+  assert.match(exported,/六月读完三本书/);
+  await click(submit);
+  await page.getByText('本期文字已保存',{exact:true}).waitFor();
+  assert.equal(await dirty(),false);
+  await page.reload();await ready();await review('year:2026');
+  assert.equal(await field.inputValue(),'今年开始每周读一本书。');
+  await field.fill('临时改动');
+  await field.fill('今年开始每周读一本书。');
+  assert.equal(await dirty(),false,'undoing an edit clears the draft');
+  await click('.rv-album a');
+  await review('month:2026-06');
+  assert.equal(await field.inputValue(),'六月读完三本书。');
+  const mixedHeight=await page.locator('.rv-columns i+i').evaluateAll(bars=>Math.max(...bars.map(bar=>bar.getBoundingClientRect().height)));
+  const selection=page.locator('.rv-columns [aria-pressed=true]');
+  const selectedDay=await selection.getAttribute('data-review-point');
+  const toggleExpenses=async active=>{
+    await click('[data-review-expenses]');
+    await page.waitForFunction(({active,mixedHeight})=>{
+      const height=Math.max(...Array.from(document.querySelectorAll('.rv-columns i+i'),b=>b.getBoundingClientRect().height));
+      return active?height>mixedHeight:height===mixedHeight;
+    },{active,mixedHeight});
+    assert.equal(await selection.getAttribute('data-review-point'),selectedDay);
+    assert.equal(await page.locator('[data-review-expenses]').getAttribute('aria-pressed'),String(active));
+  };
+  await toggleExpenses(true);
+  assert.equal(await page.locator('.rv-columns i:first-child:visible').count(),0);
+  await toggleExpenses(false);
+  const point=page.locator('[data-review-point="7"]');
+  await point.click();
+  await point.press('ArrowRight');
+  assert.equal(await page.locator('.rv-reading:visible a').getAttribute('href'),'#logs?from=2026-06-09&to=2026-06-09');
+  await click('.rv-reading:visible a');
+  await page.locator('#view-logs.active').waitFor();
+  assert.match(await current(),/from=2026-06-09&to=2026-06-09/);
+  await page.setViewportSize({width:375,height:812});
+  for(const view of ['dashboard','assistant','notifications','calendar']){
+    await navigate(view);
+    assert.deepEqual(await invitations(),['year:2026','month:2026-12']);
+  }
+  await changeDate('2026-12-31T16:00:00Z');
+  assert.deepEqual(await invitations(),['month:2026-12']);
+  await navigate('review');
+  await review('month:2026-12');
+  await navigate('calendar');
+  await click('[data-review-invite="month:2026-12"]');
+  await review('month:2026-12');
+  assert.match(await page.locator('.rv-dates').innerText(),/已结束/);
+  await click('[data-review-current]');
+  await review('month:2027-01');
+  await search('月度回顾','month:2026-12');
+  await click('[data-review-period=year]');
+  await review('year:2026');
+  await navigate('review?month=2025-02&period=month');
+  await review('month:2025-02');
+  assert.equal(await page.locator('.rv-report .review-kpis').count(),0);
+  assert.equal(await page.locator('.rv-report .rv-no-logs').count(),1);
+  await navigate('review?period=month&month=2026-06');
+  await review('month:2026-06');
+  for(const width of [320,375,768,980,1360]){
+    await page.setViewportSize({width,height:800});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'横向溢出 '+width);
+    assert.ok(await page.locator('.rv-columns').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'图表溢出 '+width);
+  }
+  await navigate('calendar');
+  await click('[data-hide-reviews]');
+  assert.deepEqual(await invitations(),[]);
+  await page.reload();await ready();
+  assert.deepEqual(await invitations(),[]);
+  await changeDate('2027-01-31T10:00:00+08:00');
+  assert.deepEqual(await invitations(),['month:2027-01']);
+  await changeDate('2027-02-04T10:00:00+08:00');
+  assert.deepEqual(await invitations(),[]);
+  assert.deepEqual(errors,[]);
+  console.log('PASS 北京时间跨月跨年、四个日常入口、手记隔离与保存、PNG 与 Markdown 导出、图表联动、移动布局、收起推荐');
+  await page.context().close();
+
+  // Use a fresh, service-worker controlled browser. A real offline reload
+  // catches missing versioned imports, images and styles in the app shell.
+  const pwa=await browser.newPage({viewport:{width:360,height:710},reducedMotion:'reduce',acceptDownloads:true});
+  pwa.setDefaultTimeout(15000);
+  pwa.on('pageerror',e=>errors.push(e.message));
+  await pwa.clock.setFixedTime(new Date('2026-07-02T00:00:00+08:00'));
+  await pwa.goto(base+'/#calendar');
+  const status=key=>pwa.locator('#workspace[data-ledger-status="'+key+'"]').waitFor();
+  await status('ready');
+  await pwa.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await pwa.context().setOffline(true);
+  await pwa.reload();
+  await status('offline');
+  await pwa.locator('[data-review-invite="month:2026-06"]').click();
+  const note=pwa.locator('#period-review-form textarea[name=wins]');
+  assert.equal(await note.inputValue(),'六月读完三本书。');
+  await note.fill('六月读完三本书，最后一本在火车上读完。');
+  await pwa.locator(submit).click();
+  await pwa.getByText('本期文字已保存',{exact:true}).waitFor();
+  await pwa.reload();
+  await status('offline');
+  assert.match(await note.inputValue(),/火车上/);
+  await pwa.locator('[data-export-review]').click();
+  const [offlineCard]=await Promise.all([pwa.waitForEvent('download'),pwa.locator('[data-save-review-card]').click()]);
+  assert.equal(offlineCard.suggestedFilename(),'month-2026-06-纪念卡.png');
+  await pwa.context().setOffline(false);
+  await status('ready');
+  await pwa.reload();
+  await status('ready');
+  assert.match(await note.inputValue(),/火车上/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS 离线重载、回看上月、保存最新手记、离线导出月度纪念卡、恢复联网自动同步');
+} finally {
+  await browser.close();
+}

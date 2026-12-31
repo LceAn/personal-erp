@@ -195,7 +195,7 @@ export function ingestTransaction(state,input,token,{chatChannel,ai=false}={}){
   const id='ingest-'+digest(key).slice(0,32);
   const tags=chatChannel?['消息记账',chatChannel==='web'?'网页对话':chatChannel==='mcp'?'MCP':CHAT_CHANNELS[chatChannel],...(ai?['AI记账']:[])]:['快捷导入',source];
   const next=applyLog(state,{id,kind,amount,occurredAt,accountID:account.id,title,memo,transactionCategory:category,incomeCategory:category,importKey:key,tags,cardInstallmentTerms,
-    linkPurchase:source==='shortcuts'&&!hobby.hobbyID,...hobby,...(chatChannel?{purchaseText:input.purchaseText,purchaseHint:input.purchaseHint,purchaseMerchant:input.purchaseMerchant}:{})});
+    linkPurchase:source==='shortcuts'&&!hobby.hobbyID,...hobby,...(chatChannel?{purchaseText:input.purchaseText,purchaseHint:input.purchaseHint,purchaseMerchant:input.purchaseMerchant,counterparty:input.purchaseMerchant||''}:{})});
   if(!next.logs.some(l=>l.id===id))fail('未能创建记录',409);
   next.integrationReceipts=[...receipts,{key,digest:hash,logID:id,tokenID:token.id,at:new Date().toISOString()}];
   return {state:next,result:{ok:true,duplicate:false,id,kind,amount,occurredAt}};

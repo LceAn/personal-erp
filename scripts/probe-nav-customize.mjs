@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PROBE_BASE || process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 const PREFS_KEY = "personal-erp.preferences.v1";
 
 const results = [];
@@ -24,7 +25,7 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "✓" : "✗"} ${name}${detail ? `  — ${detail}` : ""}`);
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const pageErrors = [];
@@ -90,17 +91,13 @@ const beforePreset = await page.evaluate((key) => (JSON.parse(localStorage.getIt
 // 分组数会随产品加模块变化，先读一次现状，撤销后与它比较。
 const groupsBefore = await page.evaluate(() => document.querySelectorAll("[data-sidebar-group]").length);
 await page.click('[data-nav-preset="minimal"]');
-// 套用预设会重渲染侧边栏，等「日常财务」入口真的出现再读，否则会读到渲染前的空列表。
-await page.waitForSelector(".nav-list > .nav-item", { timeout: 5000 }).catch(() => {});
-await page.waitForTimeout(400);
+await page.waitForSelector('[data-nav-preset="minimal"].is-active');
 const focus = await page.evaluate(() => ({
   groups: document.querySelectorAll("[data-sidebar-group]").length,
-  primary: [...document.querySelectorAll(".nav-list > .nav-item:not(.nav-directory)")].map((el) => el.textContent.trim()),
+  primary: [...document.querySelectorAll(".nav-list [data-rail-page]")].filter(el=>el.offsetWidth).map(el=>el.dataset.railPage),
   active: document.querySelector("[data-nav-preset].is-active")?.dataset.navPreset,
 }));
-// 侧边栏的「日常财务」已合并成单个入口（点进去再由 home 视图内部分流），
-// 不再是三个并列按钮，断言跟着改成「只剩这一个入口」。
-check("「极简」预设只保留日常财务入口", focus.groups === 0 && focus.primary.length === 1 && /日常财务/.test(focus.primary[0]), `${focus.groups} 个分组 / ${focus.primary.join("、")}`);
+check("「极简」预设只保留日历、总览与待办", focus.groups === 0 && focus.primary.slice().sort().join(',') === 'calendar,dashboard,notifications', focus.primary.join("、"));
 check("预设套用后自身高亮", focus.active === "minimal", String(focus.active));
 check("批量改动给出撤销入口", await page.evaluate(() => Boolean(document.querySelector(".toast-action"))));
 await page.click(".toast-action");
@@ -112,17 +109,16 @@ const undone = await page.evaluate((key) => ({
 check("撤销能精确还原到操作前", undone.groups === groupsBefore && undone.stored === beforePreset, `${undone.stored || "(空)"} vs ${beforePreset || "(空)"} · ${undone.groups}/${groupsBefore} 组`);
 
 // 5b. 整组开关（条数会随产品加模块变化，先从表头读出总数再断言）
-const lifeTotal = await page.evaluate(() => {
-  const text = document.querySelector('[data-nav-group="life"] .nav-visibility-group-actions b')?.textContent || "";
-  return Number(text.split("/")[1] || 0);
-});
+const life = page.locator('[data-nav-group="life"]');
+if(!await life.evaluate(el => el.open))await life.locator('summary').click();
+const lifeTotal = await life.locator('[data-nav-toggle-item]').count();
 await page.click('[data-nav-group-toggle="life"]');
 await page.waitForTimeout(600);
 const grouped = await page.evaluate(() => ({
   hasTravel: /旅行/.test(document.querySelector(".nav-list")?.textContent || ""),
-  count: document.querySelector('[data-nav-group="life"] .nav-visibility-group-actions b')?.textContent,
+  count: document.querySelector('[data-nav-group="life"] summary small')?.textContent.replace(/\s/g,''),
 }));
-check("整组隐藏会一次收起该组全部入口", !grouped.hasTravel && grouped.count === `0/${lifeTotal}`, `剩余 ${grouped.count}（该组共 ${lifeTotal} 项）`);
+check("整组隐藏会一次收起该组全部入口", lifeTotal>0 && !grouped.hasTravel && grouped.count === `0/${lifeTotal}已显示`, `剩余 ${grouped.count}（该组共 ${lifeTotal} 项）`);
 
 // 5c. 列表搜索只过滤显示
 const beforeSearch = await page.evaluate(() => [...document.querySelectorAll("[data-nav-row]")].filter((row) => !row.hidden).length);

@@ -1,7 +1,7 @@
 // 回归：设置 · 快捷键、侧边栏「更多」与版本号显示。
 //
 // 覆盖：
-//   1. 侧边栏底部有「更多」入口，点开就是全部功能目录
+//   1. 侧边栏底部有「全部功能」入口，点开就是全部功能目录
 //   2. 侧边栏与设置页都显示版本号（vX.Y.Z · build）
 //   3. 快捷键可以改键，改完新键生效、旧键失效
 //   4. 可以停用，停用后按键不再触发
@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PROBE_BASE || process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 const PREFS_KEY = "personal-erp.preferences.v1";
 
 const results = [];
@@ -21,7 +22,7 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "✓" : "✗"} ${name}${detail ? `  — ${detail}` : ""}`);
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const page = await context.newPage();
 const pageErrors = [];
@@ -42,13 +43,13 @@ await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(1000);
 
 // 1) 更多入口
-check("侧边栏底部有「更多」入口", await page.evaluate(() => {
+check("侧边栏底部有「全部功能」入口", await page.evaluate(() => {
   const button = document.querySelector(".sidebar-persistent [data-open-features]");
-  return Boolean(button) && button.textContent.includes("更多");
+  return Boolean(button) && button.textContent.includes("全部功能") && button.getAttribute("aria-controls")==="mobile-more-sheet";
 }));
 await page.click(".sidebar-persistent [data-open-features]");
 await page.waitForTimeout(600);
-check("「更多」打开全部功能目录", await page.evaluate(() => Boolean(document.querySelector("#mobile-more-sheet")?.open)));
+check("「全部功能」打开功能目录", await page.evaluate(() => Boolean(document.querySelector("#mobile-more-sheet")?.open)));
 await page.keyboard.press("Escape");
 await page.waitForTimeout(300);
 

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,rm,readFile,readdir} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,readdir,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createApp} from '../server/index.js';
@@ -108,6 +109,10 @@ test('autonomous chat selects the actual account, queues ambiguity, and keeps an
  assert.equal(wallet.data.requiresAccount,true);
  const queue=(await c.api('/api/integrations/message-log?status=pending')).data;
  assert.equal(queue.pending,1);assert.equal(queue.items[0].reason,'paymentRail');
+ const matched=(await c.api('/api/integrations/message-log/search',{method:'POST',body:{query:'微信支付',status:'pending',offset:0}})).data;
+ assert.equal(matched.items.length,1);
+ assert.equal(matched.items[0].id,wallet.data.confirmationId);
+ assert.equal((await c.api('/api/integrations/message-log/search',{method:'POST',body:{query:'微信',status:'cancelled'}})).data.items.length,0);
  const review='/api/integrations/message-log/'+wallet.data.confirmationId;
  assert.equal((await c.api(review,{method:'POST',body:{action:'confirm'}})).status,422);
  assert.equal((await c.api(review,{method:'POST',body:{action:'confirm',accountID:'wchat'}})).data.status,'recorded');
@@ -513,7 +518,7 @@ test('the web assistant reads life records and links to the correct sections wit
   await store.update(state=>({...state,
     books:[{title:'在读图书',status:'reading',currentPage:37,totalPages:160},{title:'候选图书',status:'planned'}],
     trips:[{title:'春游一路',status:'booked',destination:'湖州'},{title:'已结束的旧行程',status:'completed'}],
-    networkDevices:[{title:'书房路由',kind:'router',location:'家',status:'online',ip:'10.8.8.123'},{title:'办公室存储',kind:'nas',status:'online'}],
+    networkDevices:[{title:'书房路由',kind:'router',location:'家',status:'online',ip:'192.0.2.123'},{title:'办公室存储',kind:'nas',status:'online'}],
     documents:[{title:'旅行证件',docType:'passport',expiresAt:'2026-12-20',number:'fixture-private-document-number'}],
   }));
   const ask=async(text,extra={})=>(await c.api('/api/integrations/assistant',{method:'POST',body:{
@@ -909,6 +914,10 @@ test('bot console tracks relay proofs, isolates message tests and rotates or pau
   assert.deepEqual(items.map(e=>[e.status,e.http]),[['permission_required',200],['probe_ok',200],['rejected',403]]);
   assert.ok(items.every(e=>e.token===token.id&&!e.senderId&&!e.original&&!e.reply));
   assert.deepEqual(items.map(e=>e.hasDetail),[1,0,0]);
+  const hit=await c.api(inbox+'/search',{method:'POST',body:{query:'本月花'}});
+  assert.equal(hit.status,200);assert.deepEqual(hit.data.items,[items[0]]);
+  assert.deepEqual((await c.api(inbox+'/search',{method:'POST',body:{query:'%'}})).data.items,[]);
+  assert.equal((await c.api(inbox+'/search',{method:'POST',body:{query:'大'.repeat(97)}})).status,422);
   const details=await c.api(inbox+'/'+items[0].id);
   assert.equal(details.data.original,query.text);
   assert.match(details.data.reply,/权限|查询/);
@@ -1006,7 +1015,11 @@ test('DingTalk splits swimming pass use and overtime into a linked visit and one
  let state=await store.load();
  assert.equal(state.hobbies[0].passes[0].used,3);
  assert.equal(state.logs.length,before);
- assert.equal((await send('card-click','卡片点击确认',{action:'confirm',conversationId:'dingtalk-card',confirmationId:first.confirmationId})).status,422);
+ const missing=await send('card-click','卡片点击确认',{action:'confirm',conversationId:'dingtalk-card',confirmationId:first.confirmationId});
+ assert.equal(missing.status,200);
+ assert.equal(missing.data.status,'pending_confirmation');
+ assert.ok(missing.data.accountChoices.length);
+ assert.equal((await store.load()).logs.length,before);
  const settled=(await send('swim-pay',first.confirmationId+' 微信余额')).data;
  assert.equal(settled.status,'recorded',JSON.stringify(settled));
  state=await store.load();
@@ -1107,7 +1120,11 @@ test('rules skip both models, validated primary skips fallback, invalid amount e
  const first=(await send('今天喝咖啡花了39元，用的是微信余额','normal-case')).data;
  assert.equal(first.status,'recorded');
  assert.deepEqual(attempts.map(row=>row.model),[primary]);
- const second=(await send('今天买咖啡花了56元，用的是微信余额','fallback-case')).data;
+ const quick=(await send('今天买咖啡花了56元，用的是微信余额','quick-case')).data;
+ assert.equal(quick.status,'recorded');
+ assert.equal(quick.preview.parser,'template');
+ assert.equal(attempts.length,1);
+ const second=(await send('昨天喝咖啡花了56元，用的是微信余额','fallback-case')).data;
  assert.equal(second.status,'recorded',JSON.stringify(second));
  assert.equal(second.preview.amount,56);
  assert.match(second.preview.model,/备用/);
@@ -1115,6 +1132,9 @@ test('rules skip both models, validated primary skips fallback, invalid amount e
  // 备用模型保持常驻：卸载会让下一次调用付出几十秒的冷启动。
  assert.equal(attempts.at(-1).keepAlive,'5m');
  assert.equal((await c.api('/api/integrations/model-history?stage=fallback')).data.items[0].model,fallback);
+ const historySearch=await c.api('/api/integrations/model-history/search',{method:'POST',body:{query:fallback.toUpperCase(),stage:'fallback'}});
+ assert.equal(historySearch.status,200);assert.equal(historySearch.data.items[0].model,fallback);
+ assert.ok(!('request' in historySearch.data.items[0]));
 });
 
 test('product codes inside a sentence do not count as a second amount',async()=>{
@@ -1181,6 +1201,30 @@ test('DingTalk screenshot saves one pending purchase, archives original privatel
  assert.equal(item.purchaseStatus,'planned');
  assert.equal(item.purchasePrice,null);
  assert.equal(item.screenshotSource,item.id);
+ result={decision:'uncertain',name:'',category:'',price:''};
+ // 另一张图来自同一个机器人，必须按选中的截图 ID 核对，不能误改上面的档案。
+ const different=image.replace('AwMCAO','AwMCAQ');
+ const pending=await post({...payload,image:different,messageId:'verify-on-web'});
+ assert.equal(pending.data.status,'needs_input');
+ const pendingPath='/api/v1/possession-screenshots/'+pending.data.id;
+ const form={name:'露营灯',category:'工具',price:'88.30'};
+ const preflight=(await c.api('/api/v1/possession-screenshots?status=pending')).data;
+ assert.equal(preflight.total,2);assert.equal(preflight.pending,1);
+ assert.equal(preflight.items[0].id,pending.data.id);
+ assert.equal((await fetch(c.base+pendingPath,{method:'POST',headers:{cookie:otherCookie,'content-type':'application/json'},body:JSON.stringify(form)})).status,404);
+ for(const patch of [{name:''},{category:'<script>'},{price:'-18'},{price:'88.302'}]){
+   assert.equal((await c.api(pendingPath,{method:'POST',body:{...form,...patch}})).status,422);
+ }
+ const writes=await Promise.all([1,2].map(()=>c.api(pendingPath,{method:'POST',body:form})));
+ assert.deepEqual(writes.map(r=>r.status).sort(),[200,409]);
+ const final=(await c.api('/api/state')).data;
+ assert.equal(final.possessions.filter(r=>r.id===pending.data.id).length,1);
+ const reviewed=final.possessions.find(r=>r.id===pending.data.id);
+ assert.equal(reviewed.purchaseStatus,'planned');assert.equal(reviewed.purchasePrice,88.3);
+ assert.equal(reviewed.screenshotSource,pending.data.id);
+ assert.equal(reviewed.category,form.category);assert.equal(reviewed.name,form.name);
+ assert.deepEqual(final.logs,state.data.logs);
+ assert.equal((await c.api('/api/v1/possession-screenshots?status=pending')).data.items.length,0);
  assert.equal((await c.api(path,{method:'DELETE'})).status,200);
  assert.equal((await fetch(c.base+path,{headers:{cookie:c.cookie}})).status,404);
  assert.ok((await c.api('/api/state')).data.possessions.some(row=>row.id===item.id));
@@ -1222,8 +1266,8 @@ test('business grants share capabilities, receipts and lifecycle across HTTP and
  assert.equal((await api(reader,root+'transactions/'+log.id)).status,404);
  assert.equal((await api(writer,root+'budgets','POST',{id:'client-budget',month:'2026-10',totalBudget:200})).data.item.id,'budget-2026-10');
  const fromRest=(await api(owner.token,catalog)).data;
- assert.equal(fromRest.domains.flatMap(domain=>domain.resources).length,42);
- assert.equal(fromRest.commands.length,16);
+ assert.equal(fromRest.domains.flatMap(domain=>domain.resources).length,43);
+ assert.equal(fromRest.commands.length,18);
  assert.ok(fromRest.commands.some(c=>c.id==='steam-history'&&c.allowed));
  const steamPath='/api/v1/commands/steam-history',steam={id:'order-demo',orders:[['2026-01-01','测试收藏','购买\n支付宝','¥ 9.99']]};
  assert.equal((await api(reader,steamPath,'POST',steam)).status,403);
@@ -1231,6 +1275,7 @@ test('business grants share capabilities, receipts and lifecycle across HTTP and
  assert.equal((await api(writer,steamPath,'POST',steam)).data.added,1);
  assert.equal((await api(writer,steamPath,'POST',steam)).data.added,0);
  assert.equal((await api(reader,root+'game-costs')).data.items.find(row=>row.gameID==='steam-test').amount,9.99);
+ assert.ok(['trip-ticket','trip-ticket-delete'].every(id=>fromRest.commands.some(c=>c.id===id&&c.allowed)));
  assert.equal((await api(writer,root+'financial-goal','POST',{id:'current',netWorth:100000})).data.item.netWorth,100000);
  assert.equal((await call(reader,'get_business_record',{resource:'financial-goal',id:'current'})).item.netWorth,100000);
  assert.ok(Array.isArray((await api(reader,root+'monthly-confirmations')).data.items));
@@ -1274,7 +1319,7 @@ test('DingTalk meal transfer, consumption, account button selection, confirmatio
  assert.equal(draft.status,'pending_confirmation',JSON.stringify(draft));
  assert.equal(draft.accountChoices?.length,2,JSON.stringify(draft));
  const cards=[];
- const bot=createActionCards({clientId:'robot',corpId:'corp',staffId:'test',erpToken:token.token,erpEndpoint:c.base+path},{
+ const bot=createActionCards({cardMode:'legacy',clientId:'robot',corpId:'corp',staffId:'test',erpToken:token.token,erpEndpoint:c.base+path},{
   sendReply:async()=>assert.fail("unexpected external call"),
   api:async (path,body)=>{if(path.endsWith('createAndDeliver'))cards.push(body);return {success:true,result:true};}
  });
@@ -1309,17 +1354,418 @@ test('Apple daily summaries merge narrowly and the device credential cannot log 
  assert.equal((await c.ingest(c.input,token.data.token)).status,403);
 });
 
-test('Apple reminders never create or choose between ambiguous lists while polling',async t=>{
+test('Apple only binds to a unique existing writable reminder list and never searches again after pinning',async t=>{
  const apple=await import('../integrations/apple/native.mjs').catch(error=>{if(error?.code==='ERR_MODULE_NOT_FOUND')return null;throw error;});
  if(!apple){t.skip('integrations/ 未包含在当前仓库');return;}
- const {readReminders}=apple;
- const list={title:'家底册收件箱'};
- for(const rows of [[],[list,list]]){
-  const calls=[];
-  await assert.rejects(readReminders(async args=>{calls.push(args);return rows;}),e=>e.inbox);
-  assert.deepEqual(calls,[['list']]);
+ const {reminderBinding}=apple,dir=await mkdtemp(join(tmpdir(),'erp-pin-')),file=join(dir,'apple','pin');
+ t.after(()=>rm(dir,{recursive:true,force:true}));
+ const list={id:'abababab-1234-5678-abcd-111111111111',writable:true};
+ for(const rows of [[],[list,list],[{...list,writable:false}],[{id:'bad',writable:true}],null]){
+   await assert.rejects(reminderBinding(async()=>rows,file),e=>e.inbox);
+   assert.deepEqual(await readdir(dir),[]);
  }
- const calls=[];
- await readReminders(async args=>{calls.push(args);return [list];});
- assert.deepEqual(calls,[['list'],['list',list.title]]);
+ assert.equal(await reminderBinding(async()=>[list],file),list.id);
+ assert.equal(await readFile(file,'utf8'),list.id);
+ assert.equal(await reminderBinding(()=>assert.fail('must not find another list'),file),list.id);
+ await writeFile(file,'invalid');
+ await assert.rejects(reminderBinding(()=>assert.fail('must not replace a broken pin'),file),e=>e.inbox);
+});
+
+test('Apple bridge pins a single destination, retries safely, keeps the snapshot on failures and respects pauses',async t=>{
+ const c=await context(t);
+ const {data:{token}}=await c.api('/api/integrations/tokens',{method:'POST',body:{channel:'dingtalk',senderId:'mac-test',scope:'income-expense',accountMode:'auto',captureMode:'auto'}});
+ const route='/api/integrations/apple',app=body=>c.api(route,{method:'POST',body});
+ const bridge=body=>c.api(route+'/bridge',{method:'POST',headers:{cookie:'',authorization:'Bearer '+token},body});
+ const read=async()=>(await c.api(route)).data;
+ assert.equal((await bridge({action:'pull'})).status,403);
+ await writeFile(join(c.directory,'apple-bridge.sha256'),createHash('sha256').update(token).digest('hex'));
+ const job={kind:'reminder',externalId:'test-1',title:'样例'};
+ const first=await app(job),again=await app(job);
+ assert.equal(again.data.id,first.data.id);
+ const {data:{jobs}}=await bridge({action:'pull',inboxVersion:1});
+ assert.equal(jobs.length,1);
+ await bridge({action:'ack',id:jobs[0].id,ok:true});
+ assert.equal((await app(job)).data.status,'sent');
+ assert.equal((await bridge({action:'pull'})).data.jobs.length,0);
+ const snapshot={action:'snapshot',kind:'reminder',binding:'000001',complete:true,systemDefault:true,
+   rows:[{id:'old',title:'已完成',done:true},{id:'new',title:'无截止时间',done:false,due:''}]};
+ assert.equal((await bridge(snapshot)).status,200);
+ const current=await read();
+ assert.equal(current.systemDefault,true);
+ assert.equal(current.items.length,2);
+ assert.deepEqual(current.items.map(r=>r.done).sort(),[0,1]);
+ await bridge({...snapshot,error:'读取失败',rows:[]});
+ assert.deepEqual((await read()).items,current.items);
+ await app({action:'pause',kind:'reminder',paused:true});
+ assert.equal((await app({...job,externalId:'blocked'})).status,409);
+ assert.equal((await bridge({...snapshot,rows:[]})).data.paused,true);
+ assert.deepEqual((await read()).items,current.items);
+ await app({action:'pause',kind:'reminder',paused:false});
+ await bridge({...snapshot,systemDefault:false,rows:[]});
+ assert.equal((await read()).items.length,0);
+ assert.equal((await read()).systemDefault,false);
+});
+
+test('SKU dimensions and counts stay in the product name and never authorize an extra amount',async()=>{
+  const {structuredChatInterpreter,simplePurchase}=await import('../server/chat-ollama.js');
+  const {quickAmount,parseQuickEntry}=await import('../Web/quick-entry.js');
+  const when='2026-12-01T21:00:00+08:00';
+  for(const sku of ['M5*16','M 5 × 16mm','M5x16','10×20×3厘米','35mm','100颗','8.5mm','A5','400ml']){
+    const item=sku+'螺栓';
+    const text='在淘宝买了'+item+'，实付12块钱。';
+    const interpret=amountText=>structuredChatInterpreter(async()=>({verdict:'single',kind:'expense',title:item,
+      amountText,category:'数码',dateText:'',accountText:'',merchant:'淘宝'}))(text,when,{allowAccountReview:true});
+    assert.equal((await interpret('12块钱')).draft?.amount,12,text);
+    assert.equal((await interpret('16元')).field,'amount',text);
+    assert.equal(simplePurchase(text,when)?.draft?.category,'日用',text);
+    assert.equal(simplePurchase(text.replace('，实付12块钱',''),when).field,'amount');
+    assert.equal(parseQuickEntry(item+' 12元钱',{now:when}).draft.title,item);
+  }
+  assert.equal(quickAmount('11元钱'),11);
+  const parse=structuredChatInterpreter(async()=>({verdict:'single',kind:'expense',title:'螺栓',amountText:'12',category:'',dateText:'',accountText:''}));
+  for(const text of ['买了M5*16螺栓实付12元，另付快递4元','螺栓12元和零件35','螺栓3×12元','螺栓大概12元','螺栓12元到20元','螺栓12.09元','买了M5×12螺栓']){
+    assert.equal((await parse(text,when)).ok,false,text);
+    assert.ok(!simplePurchase(text,when)?.ok,text);
+  }
+});
+
+async function botConversation(t,{auto=true}={}){
+  let calls=0;
+  const c=await context(t,{model:'fixture:local',chatFetch:async()=>{calls++;throw Error('No model required');}});
+  const store=await c.server.runtime.stateStoreFor(c.user);
+  await store.update(s=>({...s,logs:[],accounts:[
+    {id:'cash',name:'现金',kind:'cash',openingBalance:500},
+    {id:'wechat',name:'微信余额',kind:'cash',openingBalance:500},
+    {id:'wallet',name:'余额宝',kind:'cash',openingBalance:500},
+  ]}));
+  const senderId='fixture-turns',path='/api/integrations/messages';
+  const {data:token}=await c.api('/api/integrations/tokens',{method:'POST',body:{channel:'dingtalk',senderId,accountMode:'auto',scope:'income-expense',captureMode:auto?'auto':'confirm'}});
+  const send=async(messageId,text,conversationId='store',messageAt='2026-12-01T23:59:51+08:00')=>
+    (await c.api(path,{method:'POST',headers:{authorization:'Bearer '+token.token,cookie:''},
+      body:{channel:'dingtalk',senderId,conversationId,chatType:'private',action:'chat',messageId,messageAt,text}})).data;
+  return {send,store,calls:()=>calls,config:{clientId:'robot',corpId:'corp',staffId:senderId,erpToken:token.token,erpEndpoint:c.base+path}};
+}
+
+test('DingTalk uses one receipt across a repeated amount, a short payment source and a retry',async t=>{
+  const {send,store,calls}=await botConversation(t);
+  const sentence='拼多多买了M4*16的圆头螺丝，花了13块钱。';
+  const first=await send('original',sentence);
+  assert.equal(first.status,'pending_confirmation',JSON.stringify(first));
+  assert.ok(first.offerPayment&&first.requiresAccount);
+  assert.deepEqual([first.preview.title,first.preview.amount,first.preview.category,first.preview.merchant],['M4*16的圆头螺丝',13,'日用','拼多多']);
+  assert.equal((await send('echo','13元钱')).confirmationId,first.confirmationId);
+  assert.equal((await send('wrong-thread','13元钱','other')).status,'needs_input');
+  assert.equal((await store.load()).logs.length,0);
+  const result=await send('source','微信零钱');
+  assert.equal(result.status,'recorded',JSON.stringify(result));
+  assert.equal(result.preview.account,'微信余额');
+  assert.equal((await send('echo2','13元钱')).duplicate,true);
+  assert.equal((await send('original',sentence)).duplicate,true);
+  assert.equal((await store.load()).logs.length,1);
+  assert.equal((await store.load()).chatCaptures.length,1);
+  assert.equal(calls(),0);
+});
+
+test('missing price across midnight keeps the original day, isolates conversations and expires',async t=>{
+  const {send,store,calls}=await botConversation(t);
+  const item='昨天在京东买了2盒M3×15mm螺母';
+  const question=await send('item',item);
+  assert.equal(question.field,'amount');
+  assert.match(question.text,/螺母/);
+  assert.equal((await send('other','15元钱','elsewhere')).status,'needs_input');
+  const reply=await send('price','15元钱，使用的微信余额','store','2026-12-02T00:00:03+08:00');
+  assert.equal(reply.status,'recorded',JSON.stringify(reply));
+  assert.equal(reply.preview.date,'2026-11-30');
+  assert.equal(reply.preview.amount,15);
+  await send('next','买了螺丝，用余额宝','next');
+  const second=await send('value','12块5','next');
+  assert.equal(second.status,'recorded',JSON.stringify(second));
+  assert.equal(second.preview.account,'余额宝');
+  await send('timeout',item,'timeout');
+  assert.equal((await send('late','14.8元','timeout','2026-12-02T00:20:00+08:00')).status,'needs_input');
+  await send('cancel-test',item,'cancel');
+  assert.equal((await send('cancel','取消','cancel')).status,'cancelled');
+  assert.equal((await send('after','14元','cancel')).status,'needs_input');
+  assert.equal((await send('amount-first','19元钱','reverse')).status,'needs_input');
+  const reverse=await send('purpose','买了双面胶','reverse');
+  assert.equal(reverse.preview.amount,19);
+  assert.equal(reverse.status,'pending_confirmation');
+  assert.equal((await store.load()).logs.length,2);
+  assert.equal(calls(),0);
+});
+
+test('confirmation-only bot never treats an account name as permission to post',async t=>{
+  const {send,store}=await botConversation(t,{auto:false});
+  const draft=await send('create','今天拼多多买了M8*15螺丝，花了16块钱');
+  assert.ok(!draft.offerPayment);
+  const update=await send('account','余额宝');
+  assert.equal(update.status,'pending_confirmation');
+  assert.equal(update.accountUpdated,true);
+  assert.equal((await store.load()).logs.length,0);
+  assert.equal((await send('confirmed','确认')).status,'recorded');
+});
+
+test('Legacy DingTalk quick account confirmation binds only the displayed choice and switching cannot post',async t=>{
+  const dingtalk=await import('../integrations/dingtalk/action-card.mjs').catch(err=>{if(err.code!=='ERR_MODULE_NOT_FOUND')throw err;});
+  if(!dingtalk)return t.skip('private bridge unavailable');
+  const {send,store,config}=await botConversation(t);
+  const cards=[];
+  const bot=dingtalk.createActionCards({...config,cardMode:'legacy'},{sendReply:async()=>assert.fail('unexpected external call'),
+    api:async (path,body)=>{cards.push(body);return {success:true,result:true};}});
+  const press=(id,button)=>bot.handle({data:JSON.stringify({type:'actionCallback',userId:config.staffId,corpId:config.corpId,
+    outTrackId:id,content:{cardPrivateData:{actionIds:[button]}}})});
+  const first=await send('first','淘宝买了M5*12螺丝，花了16块钱。');
+  const id=await bot.send(first,'');
+  assert.ok(id.length<=100);
+  assert.equal(cards.at(-1).cardData.cardParamMap.btn_primary,'用此账户入账');
+  assert.equal(await press(id.replace(first.accountChoices[0].key,first.accountChoices[1].key),'confirm_ok'),null);
+  assert.equal((await press(id,'confirm_ok')).status,'recorded');
+  await press(id,'confirm_ok');
+  assert.equal((await store.load()).logs.length,1);
+  const next=await send('second','淘宝买了M8*16螺丝，花了26块钱。');
+  const picker=await bot.send(next,'');
+  assert.equal((await press(picker,'confirm_cancel')).status,'selecting');
+  assert.equal((await press(picker,'confirm_ok')).status,'selected');
+  assert.equal((await store.load()).logs.length,1);
+  const confirm=cards.findLast(c=>c.cardTemplateId).outTrackId;
+  assert.ok(confirm.length<=100);
+  assert.equal((await press(confirm,'confirm_ok')).status,'recorded');
+  assert.equal((await store.load()).logs.length,2);
+});
+
+test('everyday shopping handles price before item, omitted particles, groceries and merchant-only payments without AI',async t=>{
+ const {send,store,calls}=await botConversation(t);
+ const samples=[
+   ['昨天花了12.2元买了个面包，用的支付宝余额宝','面包','餐饮',12.2],
+   ['今天去盒马买菜花了37.40元，用的支付宝余额宝','买菜','生鲜买菜',37.4],
+   ['今天买水花了2.50元，微信余额','水','餐饮',2.5],
+   ['拼多多买了个鞋垫花了80.72元，用的微信余额','鞋垫','服饰',80.72],
+   ['昨天盒马消费88.3元，使用的支付宝余额宝','盒马购物','购物',88.3],
+   ['淘宝买EVA鞋垫花了30.1元，支付宝余额宝','EVA鞋垫','服饰',30.1]
+ ];
+ for(const [i,[text,title,category,amount]] of samples.entries()){
+   const reply=await send('purchase'+i,text);
+   assert.equal(reply.status,'recorded',JSON.stringify(reply));
+   assert.deepEqual([reply.preview.title,reply.preview.category,reply.preview.amount],[title,category,amount]);
+ }
+ const shoe='淘宝花了22.31元买了鞋后跟贴';
+ const pending=await send('accessory',shoe);
+ assert.equal(pending.status,'pending_confirmation');
+ assert.equal(pending.preview.category,'服饰');
+ assert.equal((await send('repeat-accessory',shoe)).confirmationId,pending.confirmationId);
+ const choices=await send('confirm','确认'+pending.confirmationId);
+ assert.equal(choices.confirmationId,pending.confirmationId);
+ assert.ok(choices.accountChoices.length>=2);
+ assert.equal((await send('pay',pending.confirmationId+' 支付宝余额宝')).status,'recorded');
+ assert.equal((await send('retry','确认'+pending.confirmationId)).duplicate,true);
+ assert.equal((await store.load()).logs.length,samples.length+1);
+ assert.equal(calls(),0);
+});
+
+test('DingTalk dates follow the pending expense and pass receipt without a second deduction',async t=>{
+ const {store,send,calls}=await botConversation(t);
+ await store.update(s=>({...s,hobbies:[{id:'swim',name:'游泳',status:'active',passes:[{id:'pool',name:'游泳次卡',used:0,total:4}]}]}));
+ const message='今天去游泳了，用了一次次卡，超时费6块5。';
+ const entry=await send('swim',message,'swim','2026-12-02T00:15:00+08:00');
+ assert.equal(entry.preview.amount,6.5);
+ const again=await send('repeat',message,'swim','2026-12-02T00:15:20+08:00');
+ assert.equal(again.confirmationId,entry.confirmationId);
+ const correction=await send('day','是昨天消费的','swim','2026-12-02T00:16:00+08:00');
+ assert.equal(correction.preview.date,'2026-12-01',JSON.stringify(correction));
+ assert.equal(correction.workflow.day,correction.preview.date);
+ assert.equal(correction.status,'pending_confirmation');
+ const record=await send('paid','支付宝余额宝','swim','2026-12-02T00:16:20+08:00');
+ assert.equal(record.status,'recorded');
+ const state=await store.load();
+ assert.equal(state.hobbyPassUses.length,1);
+ assert.equal(state.hobbyPassUses[0].day,'2026-12-01');
+ assert.equal(state.hobbies[0].passes[0].used,1);
+ assert.equal(state.logs.length,1);
+ assert.equal(state.logs[0].hobbyID,'swim');
+ assert.equal(state.logs[0].occurredAt.slice(0,10),'2026-12-01');
+ const fixed=await send('wrong','是今天消费的','swim','2026-12-02T00:17:20+08:00');
+ assert.match(fixed.text,/已入账/);
+ assert.equal((await store.load()).logs[0].occurredAt.slice(0,10),'2026-12-01');
+ assert.equal(calls(),0);
+});
+
+test('an identical visit repeated after midnight is not a second pass use; cancellation never revives an expense',async t=>{
+ const {send,store,config}=await botConversation(t);
+ await store.update(s=>({...s,hobbies:[{id:'swim',name:'游泳',status:'active',passes:[{id:'pool',name:'泳池',used:0,total:3}]}]}));
+ const text='今天去游泳了，用了一次次卡，离开时超时付了9元。';
+ const one=await send('one',text,'late','2026-12-01T23:55:00+08:00');
+ const two=await send('two',text,'late','2026-12-02T00:01:00+08:00');
+ assert.equal(one.confirmationId,two.confirmationId);
+ assert.equal((await store.load()).hobbies[0].passes[0].used,1);
+ const next=await send('three',text,'late','2026-12-04T00:01:10+08:00');
+ const resp=await fetch(config.erpEndpoint,{method:'POST',headers:{authorization:'Bearer '+config.erpToken,'content-type':'application/json'},
+   body:JSON.stringify({action:'cancel',channel:'dingtalk',senderId:config.staffId,chatType:'private',conversationId:'dingtalk-card',confirmationId:next.confirmationId})});
+ assert.equal((await resp.json()).status,'cancelled');
+ const corrected=await send('fix','是昨天消费的','late','2026-12-04T00:03:20+08:00');
+ assert.match(corrected.text,/仍为已取消/);
+ const ledger=await store.load();
+ assert.equal(ledger.logs.length,0);
+ assert.equal(ledger.hobbies[0].passes[0].used,2);
+ assert.deepEqual(ledger.hobbyPassUses.map(v=>v.day),['2026-12-01','2026-12-03']);
+});
+
+test('unclassified shopping preserves an independent draft when the model is down',async t=>{
+ const {send,calls,store}=await botConversation(t);
+ const response=await send('unknown','淘宝买了一个三脚支架，花了63元，用的微信余额');
+ assert.equal(response.status,'pending_confirmation');
+ assert.equal(response.preview.title,'三脚支架');
+ assert.equal(response.preview.amount,63);
+ assert.equal((await store.load()).logs.length,0);
+ assert.equal(calls(),1);
+});
+
+test('metered service credits retain their name, and a retry after a title change only asks for review',async t=>{
+  const {simplePurchase,structuredChatInterpreter}=await import('../server/chat-ollama.js');
+  const {send,store,calls}=await botConversation(t);
+  const msg='Nova API平台充值62元，使用微信余额支付';
+  const first=await send('api-credit',msg);
+  assert.equal(first.status,'recorded',JSON.stringify(first));
+  assert.deepEqual([first.preview.title,first.preview.merchant,first.preview.amount,first.preview.category],['Nova API平台充值','Nova API平台',62,'数码']);
+  assert.equal(first.preview.purchase,undefined);
+  assert.equal((await store.load()).logs[0].counterparty,'Nova API平台');
+  assert.equal(first.text.match(/Nova/g)?.length,1);
+  await store.update(s=>({...s,logs:s.logs.map(l=>({...l,title:'充值'}))}));
+  const retry=await send('api-retry',msg);
+  assert.equal(retry.status,'pending_confirmation');
+  assert.equal(retry.reason,'duplicate');
+  const second=await send('api-other','昨天给星辰 API 充值了 22.6 元，用的微信余额');
+  assert.deepEqual([second.status,second.preview.title,second.preview.date],['recorded','星辰 API充值','2026-11-30']);
+  const third=await send('cloud','腾讯云充了45块，使用的余额宝');
+  assert.equal(third.preview.title,'腾讯云充值');
+  const missing=await send('pick-source','OpenAI 充值 60元');
+  assert.ok(missing.requiresAccount&&missing.accountChoices?.length);
+  assert.equal((await store.load()).logs.length,3);
+  assert.equal(calls(),0);
+  const when=new Date('2026-12-01T23:59:51+08:00');
+  for(const text of ['想给星辰API充值80元','请给星辰API充值80元','Nova API充值50美元','自己钱包充值200元','支付宝余额充值80元','给饭卡充值200元','星辰API充值20元，优惠5元','闪电云服务充值30元又付了10元','给API平台充值多少了？','腾讯云计划充值100元','公司报销腾讯云充值30元']){
+    assert.ok(!simplePurchase(text,when)?.ok,text);
+  }
+  const model=structuredChatInterpreter(async()=>({verdict:'single',kind:'expense',title:'充值',amountText:'23元',category:'数码',merchant:'星河算力',dateText:'',accountText:'微信余额'}));
+  assert.equal((await model('星河算力充值23元，微信余额支付',when)).draft.title,'星河算力充值');
+});
+
+test('Mac reminder scan tolerates Objective-C nil completion and due dates without losing neighboring items',async t=>{
+ const path=new URL('../integrations/apple/reminders.jxa',import.meta.url);
+ let code;
+ try{code=await readFile(path,'utf8');}catch(error){if(error.code!=='ENOENT')throw error;t.skip('未安装 Mac 连接器');return;}
+ const {runInNewContext}=await import('node:vm');
+ const nil={isNil:()=>true,js:undefined},date=seconds=>({isNil:()=>false,timeIntervalSince1970:seconds});
+ const calendar={isNil:()=>false,calendarIdentifier:'test',allowsContentModifications:true,title:'家底册收件箱'};
+ const rows=[
+  {calendarItemIdentifier:'1',title:'待办',dueDateComponents:nil,completionDate:nil,isCompleted:false},
+  {calendarItemIdentifier:'2',title:'完成',dueDateComponents:{isNil:()=>false,date:date(10)},completionDate:date(20),isCompleted:true},
+  {calendarItemIdentifier:'3',title:'时间缺失',dueDateComponents:{isNil:()=>false,date:date(NaN)},completionDate:nil,isCompleted:true}
+ ];
+ const store={calendarWithIdentifier:()=>calendar,defaultCalendarForNewReminders:calendar,
+   predicateForRemindersInCalendars:()=>({}),fetchRemindersMatchingPredicateCompletion:(_,cb)=>cb({isNil:()=>false,items:rows})};
+ const $={EKEventStore:{authorizationStatusForEntityType:()=>3,alloc:{init:store}},
+   NSString:{stringWithContentsOfFileEncodingError:()=>JSON.stringify({listID:'test',withContext:true})},
+   NSArray:{arrayWithObject:x=>[x]}};
+ const ObjC={import:()=>{},unwrap:v=>v?.items||v};
+ const result=JSON.parse(runInNewContext(code+'\nrun(["request.json"])',{ObjC,$},{timeout:1000}));
+ assert.equal(result.systemDefault,true);
+ assert.deepEqual(result.rows.map(r=>[r.dueDate,r.completionDate]),[['',''],['1970-01-01T00:00:10.000Z','1970-01-01T00:00:20.000Z'],['','']]);
+});
+
+test('证书原件按账本隔离、同证书去重，预览与下载保留原始字节，移除需写权限',async t=>{
+ const c=await context(t);
+ const store=await c.server.runtime.stateStoreFor(c.user);
+ const state=await store.load();
+ const doc={id:'paper01',title:'测试证明',docType:'qualification'};
+ await store.save({...state,documents:[doc]});
+ const path='/api/document-files';
+ const bytes=Buffer.from('%PDF-1.6\n1 0 obj\nendobj\n%%EOF\n');
+ const item={documentID:doc.id,name:'../成绩单.pdf',data:bytes.toString('base64')};
+ const upload=(body,headers={})=>c.api(path,{method:'POST',body,headers});
+ assert.equal((await c.api(path,{headers:{cookie:''}})).status,401);
+ assert.equal((await upload({...item,documentID:'not here'})).status,404);
+ assert.equal((await upload({...item,data:Buffer.from('not a PDF file').toString('base64')})).status,422);
+ assert.equal((await upload(item,{origin:'https://example.invalid'})).status,403);
+ const one=await upload(item);assert.equal(one.status,201);
+ assert.equal(one.data.file.ext,'pdf');assert.ok(!one.data.file.name.includes('/'));
+ const again=await upload(item);assert.equal(again.data.duplicate,true);
+ assert.equal(one.data.file.id,again.data.file.id);
+ const file=path+'/'+one.data.file.id;
+ const list=await c.api(path);
+ assert.equal(list.data.files.length,1);
+ assert.equal(list.data.files[0].data,undefined);
+ for(const action of ['view','download']){
+   const r=await fetch(c.base+file+'/'+action,{headers:{cookie:c.cookie}});
+   assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'application/pdf');
+   assert.match(r.headers.get('cache-control'),/no-store/);
+   assert.match(r.headers.get('content-disposition'),action==='download'?/^attachment/:/^inline/);
+   assert.ok(Buffer.from(await r.arrayBuffer()).equals(bytes));
+ }
+ const other=await fetch(c.base+'/api/auth/register',{method:'POST',headers:{cookie:c.cookie,'content-type':'application/json'},body:JSON.stringify({username:'other_user',password:'test-secret-2026'})});
+ const cookie=other.headers.get('set-cookie').split(';')[0],user=(await other.json()).user;
+ const otherStore=await c.server.runtime.stateStoreFor(user);
+ await otherStore.save({...state,documents:[doc]});
+ assert.equal((await c.api(path,{headers:{cookie}})).data.files.length,0);
+ assert.equal((await c.api(file+'/download',{headers:{cookie}})).status,404);
+ assert.equal((await c.api(file+'/delete',{headers:{cookie},method:'DELETE'})).status,404);
+ assert.equal((await c.api(file+'/delete')).status,405);
+ assert.equal((await c.api('/api/admin/users/'+user.id,{method:'PATCH',body:{sharedRole:'read'}})).status,200);
+ assert.equal((await upload(item,{cookie})).status,403);
+ assert.equal((await c.api(file+'/delete',{headers:{cookie},method:'DELETE'})).status,403);
+ assert.equal((await c.api(file+'/delete',{method:'DELETE'})).status,200);
+ assert.equal((await c.api(path)).data.files.length,0);
+ assert.deepEqual((await store.load()).logs,state.logs);
+});
+
+test('证书 ZIP 只包含所选原件和脱敏清单，档案重名也不覆盖，缺件仅列清单',async t=>{
+ const c=await context(t);
+ const store=await c.server.runtime.stateStoreFor(c.user);
+ const before=await store.load();
+ const docs=['one','two','three','missing'].map(id=>({id,title:id==='three'?'不应导出':'=重名/档案',number:'PRIVATE12345',notes:'PRIVATE-INFO',docType:'qualification',issuer:'测试,机构'}));
+ await store.save({...before,documents:docs});
+ const path='/api/document-files';
+ for(const id of ['one','two','three']){
+   const res=await c.api(path,{method:'POST',body:{documentID:id,name:'样例.pdf',data:Buffer.from('%PDF-1.4\n'+id+'\n%%EOF').toString('base64')}});
+   assert.equal(res.status,201);
+ }
+ const bundle=ids=>fetch(c.base+path+'/export',{method:'POST',headers:{cookie:c.cookie,'content-type':'application/json'},body:JSON.stringify({ids})});
+ assert.equal((await bundle([])).status,422);
+ assert.equal((await bundle(['unknown'])).status,422);
+ const r=await bundle(['one','two','one','missing']);
+ assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'application/zip');
+ const blob=Buffer.from(await r.arrayBuffer());
+ assert.equal(blob.readUInt32LE(0),0x04034b50);
+ assert.equal(blob.readUInt16LE(blob.length-12),3);
+ const text=blob.toString();
+ assert.match(text,/证书清单\.csv/);assert.match(text,/"'=重名\/档案"/);
+ assert.match(text,/01 =重名_档案\/01 样例\.pdf/);assert.match(text,/02 =重名_档案\/01 样例\.pdf/);
+ assert.doesNotMatch(text,/PRIVATE|不应导出|three/);
+});
+
+test('凭证库启动时修正 NAS 继承的宽松文件权限',async t=>{
+ if(process.platform==='win32')return t.skip('Windows 使用 ACL');
+ const {DocumentFiles}=await import('../server/document-files.js');
+ const {chmod,stat}=await import('node:fs/promises');
+ const dir=await mkdtemp(join(tmpdir(),'erp-file-mode-')),file=join(dir,'document-files.sqlite');
+ const store=new DocumentFiles(dir);
+ t.after(async()=>{store.db?.close();await rm(dir,{recursive:true,force:true});});
+ await writeFile(file,'');await chmod(file,0o755);
+ store.database();
+ assert.equal((await stat(file)).mode&0o777,0o600);
+});
+
+test('公开基准汇率按小时合并请求，拒绝异常响应且不传送账本数据',async()=>{
+  const {createReferenceRates}=await import('../server/reference-rates.js');
+  let calls=0,now=1830000000000;
+  const stub=async(url,options)=>{
+    assert.equal(url,'https://open.er-api.com/v6/latest/CNY');
+    assert.deepEqual(options.headers,{accept:'application/json'});
+    assert.equal(options.body,undefined);assert.equal(options.redirect,'error');
+    return {ok:true,json:async()=>({result:'success',base_code:++calls===2?'USD':'CNY',rates:{USD:.15,CNY:1,EUR:0,AUD:-7,CAD:'1',Other:.9},time_last_update_unix:now/1000})};
+  };
+  const request=createReferenceRates({fetchImpl:stub,clock:()=>now});
+  const [one,two]=await Promise.all([request(),request()]);assert.equal(one,two);
+  assert.deepEqual(one.rates,{USD:.15,CNY:1});assert.equal(one.asOf,new Date(now).toISOString());
+  await request();assert.equal(calls,1);now+=3600001;
+  await assert.rejects(request,/基准/);await request();assert.equal(calls,3);
 });

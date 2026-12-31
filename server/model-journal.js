@@ -111,12 +111,16 @@ export class ModelJournal{
     this.prune(owner);
     return this.database().prepare("SELECT started,stage,provider,model,transport,outcome,duration FROM calls WHERE owner=? AND stage!='test' ORDER BY seq DESC LIMIT 1").get(owner)||null;
   }
-  list(owner,query){
+  list(owner,query,term=''){
     this.prune(owner);
     const stage=query.get('stage')||'',status=query.get('status')||'',before=query.get('before');
     if(!['','route','capture','workflow','analysis','fallback','vision','test'].includes(stage)||!['','problem'].includes(status)||
       before!==null&&(!/^\d{1,15}$/.test(before)||Number(before)<1))throw bad('日志筛选条件无效。');
     const conditions=['owner=?'],args=[owner];
+    if(term){
+      conditions.push("instr(lower(coalesce(model,'')||char(10)||coalesce(provider,'')||char(10)||coalesce(summary,'')||char(10)||coalesce(channel,'')),lower(?))>0");
+      args.push(term);
+    }
     if(stage){conditions.push('stage=?');args.push(stage);}
     if(status)conditions.push("(transport='error' OR outcome IN ('needs_input','error'))");
     if(before){conditions.push('seq<?');args.push(Number(before));}

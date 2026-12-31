@@ -12,8 +12,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
 const results = [];
@@ -27,7 +28,7 @@ page.on("pageerror", (error) => pageErrors.push(error.message));
 async function fresh(hash) {
   await page.goto("about:blank");
   await page.goto(`${BASE}/index.html#${hash}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(900);
+  await page.waitForSelector('#runtime-status:not([aria-busy="true"]) #runtime-session-count:not([hidden])');
 }
 
 const field = (id) => page.evaluate((key) => document.getElementById(key)?.textContent?.trim() || "", id);
@@ -37,12 +38,13 @@ await fresh("settings?tab=runtime");
 
 const nav = await page.evaluate(() => ({
   tabs: [...document.querySelectorAll("#settings-nav [data-settings-tab]")].map((el) => el.dataset.settingsTab),
+  runtime: document.querySelector('[data-settings-panel="data"] [data-settings-subpage="runtime"]')?.getAttribute('aria-selected')==='true',
   active: document.querySelector("#settings-nav .settings-nav-item.active")?.dataset.settingsTab || "",
   panels: [...document.querySelectorAll("[data-settings-panel]")].filter((p) => p.classList.contains("active")).map((p) => p.dataset.settingsPanel),
   title: document.querySelector("#page-title")?.textContent?.trim() || "",
 }));
-check("设置导航里有「运行状态」分区", nav.tabs.includes("runtime"), nav.tabs.at(-1));
-check("直达 #settings?tab=runtime 激活该分区", nav.active === "runtime" && nav.panels.join() === "runtime", `active=${nav.active} panels=${nav.panels.join("+")}`);
+check("设置导航里有「运行状态」分区", nav.tabs.includes("data")&&nav.runtime, nav.tabs.at(-1));
+check("直达 #settings?tab=runtime 激活该分区", nav.active==="data"&&nav.panels.join()==="data"&&nav.runtime, `active=${nav.active} panels=${nav.panels.join("+")}`);
 check("页面标题跟随分区", nav.title === "运行状态", nav.title);
 
 // ── 2. 当前连接 ─────────────────────────────────────────────
@@ -57,7 +59,7 @@ check("监听地址含端点与协议族", /:\d+/.test(listen) && /IPv[46]/.test
 check("安全上下文如实标注", secure.includes("安全"), secure);
 
 // ── 3. 服务端信息 ───────────────────────────────────────────
-const storage = await field("runtime-storage");
+const storage=await page.locator(".runtime-hop").filter({hasText:"主存储"}).locator("strong").innerText();
 const version = await field("runtime-version");
 const uptime = await field("runtime-uptime");
 const runtime = await field("runtime-runtime");
@@ -73,9 +75,9 @@ check("服务器时间非空", clock.length > 0 && clock !== "—", clock);
 // ── 4. 在线会话 ─────────────────────────────────────────────
 const sessions = await page.evaluate(() => ({
   count: document.getElementById("runtime-session-count")?.textContent?.trim() || "",
-  rows: [...document.querySelectorAll("#runtime-session-list .session-row")].map((row) => ({
+  rows: [...document.querySelectorAll("#runtime-sessions .runtime-device-list li")].map((row) => ({
     text: row.textContent.replace(/\s+/g, " ").trim(),
-    current: row.classList.contains("is-current"),
+    current: row.getAttribute("aria-current")==="true",
   })),
   note: document.getElementById("runtime-note")?.textContent?.trim() || "",
 }));
@@ -83,7 +85,7 @@ check("会话总数与列表行数一致", Number((sessions.count.match(/\d+/) |
 check("至少有一个当前设备会话", sessions.rows.filter((row) => row.current).length === 1, `${sessions.rows.filter((row) => row.current).length} 个`);
 check("本设备排在列表第一位", sessions.rows[0]?.current === true, sessions.rows[0]?.text?.slice(0, 30) || "");
 check("会话行标注登录与有效期", sessions.rows.every((row) => row.text.includes("登录于") && row.text.includes("有效期至")), sessions.rows.length + " 行");
-check("说明只读并指向账户安全页", sessions.note.includes("只读") && sessions.note.includes("账户与安全"), sessions.note.slice(0, 40));
+check("说明只读并指向账号安全页", sessions.note.includes("只读") && sessions.note.includes("账号与安全"), sessions.note.slice(0, 40));
 
 // ── 5. 刷新与跳转 ───────────────────────────────────────────
 await page.click("#runtime-refresh");
@@ -106,19 +108,21 @@ await fresh("settings?tab=runtime");
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(600);
 const narrow = await page.evaluate(() => {
-  const items = [...document.querySelectorAll("#settings-nav .settings-nav-item")];
-  const widths = items.map((el) => Math.round(el.getBoundingClientRect().width));
-  const visible = items.filter((el) => el.getClientRects().length > 0).length;
+  const select=document.getElementById("settings-mobile-category");
+  const available=[...select.options].filter(o=>o.value&&!o.disabled);
+  const rect=select.getBoundingClientRect();
   return {
-    minWidth: Math.min(...widths.filter((w) => w > 0)),
-    count: visible,
-    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
-    navScrollable: (() => { const nav = document.getElementById("settings-nav"); return nav.scrollWidth > nav.clientWidth; })(),
+    minWidth:Math.round(rect.width),
+    count:available.length,
+    overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1,
+    navReachable:rect.left>=0&&rect.right<=innerWidth+1&&rect.height>=32&&select.value==="data",
   };
 });
-// 曾经被压到 22px（图标宽）、文字逐字竖排；正常应 ≥ 60px。
-check("窄屏分区导航每项至少 60px 宽（不再压成竖排单字）", narrow.minWidth >= 60, `最窄 ${narrow.minWidth}px · ${narrow.count} 项`);
-check("窄屏分区导航可横向滚动", narrow.navScrollable === true);
+check("窄屏设置分类下拉框有足够操作空间", narrow.minWidth>=120, `${narrow.minWidth}px · ${narrow.count} 项`);
+check("窄屏各分区入口可达，运行状态归入数据与备份",narrow.count>=5&&narrow.navReachable);
+await page.selectOption("#settings-mobile-category","account");
+await page.waitForSelector("[data-settings-panel=account]:visible");
+check("窄屏可经下拉菜单切换到账号与安全",await page.inputValue("#settings-mobile-category")==="account");
 check("窄屏无横向溢出", narrow.overflow === false);
 
 check("全程无 pageerror", pageErrors.length === 0, pageErrors.slice(0, 2).join(" | "));

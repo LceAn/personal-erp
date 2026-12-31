@@ -27,5 +27,6 @@ export function recordSync(sync,result,now=Date.now()){
 export function publicSync(sync,running=false){
   return {configured:Boolean(sync?.fingerprint||sync?.pending),pending:Boolean(sync?.pending),enabled:Boolean(sync?.enabled),running,
     time:sync?.time||defaultSyncTime,zone:'Asia/Shanghai',nextAt:sync?.nextAt||null,
+    verifiedFiles:sync?.verifiedFiles??null,verifiedBytes:sync?.verifiedBytes??null,
     lastSuccessAt:sync?.lastSuccessAt||null,lastError:sync?.lastError||null,history:sync?.history||[]};
 }

@@ -6,8 +6,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
 const results = [];

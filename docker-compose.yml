@@ -1,20 +1,26 @@
 services:
   personal-erp:
     # build: .
-    image: ghcr.io/lcean/personal-erp:latest
+    image: ghcr.io/lcean/personal-erp:${ERP_VERSION:-latest}
     container_name: personal-erp
     restart: unless-stopped
     ports:
-      - "4173:4173"
+      - "127.0.0.1:4173:4173"
     volumes:
       - erp-data:/app/data
     environment:
       - ERP_SESSION_TTL_DAYS=30
+      - ERP_DISABLE_REGISTRATION=${ERP_DISABLE_REGISTRATION:-0}
+      - EPIC_CLIENT_SECRET=${EPIC_CLIENT_SECRET:-}
+      # 可选的元器件库存插件。地址从容器内访问，仅管理员可用。
+      - ERP_BOTLIST_URL=${ERP_BOTLIST_URL:-}
+      - ERP_PLUGIN_ORIGINS=${ERP_PLUGIN_ORIGINS:-}
+      - ERP_BOTLIST_TOKEN=${ERP_BOTLIST_TOKEN:-}
       # 完整卡号仅允许本机或指定的 HTTPS 站点。反向代理需保留 Host 并传递 X-Forwarded-Proto。
       - ERP_CARD_VAULT_ORIGIN=${ERP_CARD_VAULT_ORIGIN:-}
-      # 如需 MySQL，取消下方注释并填入 NAS 上的 MySQL 地址
+      # 如需 MySQL，取消下方注释并填入数据库地址
       # - ERP_STORAGE=mysql
-      # - MYSQL_HOST=192.168.x.x
+      # - MYSQL_HOST=db
       # - MYSQL_DATABASE=personal_erp
       # - MYSQL_USER=erp
       # - MYSQL_PASSWORD=change-me

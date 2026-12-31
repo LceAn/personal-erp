@@ -4,7 +4,7 @@ export {reminderEvents};
 import {createHash,createHmac} from 'node:crypto';
 import {dataPrompts,creditCardSnapshots,logDisplayAmount,formatMoney} from '../Web/model.js';
 import {financeDay,addFinanceDays,pendingOccurrences} from '../Web/recurrence.js';
-import {REMINDER_TYPES,CHANNEL_TYPES,inferChannelType,notificationChannels} from '../Web/reminder-options.js';
+import {REMINDER_TYPES,CHANNEL_TYPES,TYPES_REVISION,inferChannelType,notificationChannels,inQuietHours,shanghaiHour} from '../Web/reminder-options.js';
 export {REMINDER_TYPES,CHANNEL_TYPES,inferChannelType,notificationChannels};
 const fail=message=>{throw Object.assign(new Error(message),{statusCode:422});};
 export function validateChannels(value){
@@ -14,7 +14,7 @@ export function validateChannels(value){
   const id=String(row.id||'');if(!/^[A-Za-z0-9_-]{1,64}$/.test(id)||seen.has(id))fail('渠道标识无效或重复');seen.add(id);
   const eventTypes=(Array.isArray(row.eventTypes)?row.eventTypes:Object.keys(REMINDER_TYPES)).filter(t=>Object.hasOwn(REMINDER_TYPES,t));
   if(!eventTypes.length)fail('每个渠道至少选择一种提醒');
-  const base={id,type:row.type,name:String(row.name||CHANNEL_TYPES[row.type]).trim().slice(0,64),enabled:row.enabled!==false,eventTypes:[...new Set(eventTypes)]};
+  const base={id,type:row.type,name:String(row.name||CHANNEL_TYPES[row.type]).trim().slice(0,64),enabled:row.enabled!==false,eventTypes:[...new Set(eventTypes)],typesRevision:TYPES_REVISION};
   if(row.type==='dingtalk-direct'){
    if(value.filter(item=>item?.type==='dingtalk-direct').length>1)fail('同一账本只能使用一个钉钉私聊渠道');
    return base;
@@ -54,15 +54,12 @@ export async function sendChannel(channel,events,{fetchImpl=fetch,now=Date.now()
  if(['dingtalk','wecom','feishu','bark'].includes(channel.type)&&code===undefined)throw new Error('通知服务没有返回成功标识');
  return true;
 }
+// 每日开始时间之后、且不在免打扰时段内，才允许外发；外部渠道与浏览器后台推送共用。
+export function reminderWindowOpen(settings,reference=new Date()){
+ return shanghaiHour(reference)>=Number(settings?.digestHour??9)&&!inQuietHours(settings,reference);
+}
 export async function dispatchReminders(runtime,userID,state,{reference=new Date(),fetchImpl=fetch,dingtalk}={}){
- const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',hourCycle:'h23'}).format(reference));
- if(hour<Number(state.notificationSettings?.digestHour??9))return [];
- // 免打扰时段：跨夜区间（如 22→7）与同日区间都支持；起止都设置才生效。
- const quietStart=state.notificationSettings?.quietStart,quietEnd=state.notificationSettings?.quietEnd;
- if(Number.isInteger(quietStart)&&Number.isInteger(quietEnd)&&quietStart!==quietEnd){
-  const inQuiet=quietStart<quietEnd?(hour>=quietStart&&hour<quietEnd):(hour>=quietStart||hour<quietEnd);
-  if(inQuiet)return [];
- }
+ if(!reminderWindowOpen(state.notificationSettings,reference))return [];
  const day=financeDay(reference),events=reminderEvents(state,reference),reports=[];
  for(const channel of notificationChannels(state.notificationSettings).filter(c=>c.enabled)){
   const chosen=events.filter(e=>(channel.eventTypes||Object.keys(REMINDER_TYPES)).includes(e.eventType));

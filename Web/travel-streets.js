@@ -1,5 +1,5 @@
-import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261220.6';
-import {createTravelArrows} from './travel-arrows.js?v=20261220.6';
+import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261231.6';
+import {createTravelArrows} from './travel-arrows.js?v=20261231.6';
 
 const BASEMAP_ORIGIN = 'https://tiles.openfreemap.org';
 const CENTER = [104.5, 35];
@@ -11,9 +11,9 @@ function loadRenderer() {
   if (!renderer) {
     const stylesheet = document.createElement('link');
     stylesheet.rel = 'stylesheet';
-    stylesheet.href = './vendor/maplibre-gl.css?v=20261220.6';
+    stylesheet.href = './vendor/maplibre-gl.css?v=20261231.6';
     const script = document.createElement('script');
-    script.src = './vendor/maplibre-gl.js?v=20261220.6';
+    script.src = './vendor/maplibre-gl.js?v=20261231.6';
     const loaded = element => new Promise((resolve,reject) => {
       element.onload=resolve;
       element.onerror=() => reject(new Error('街道地图组件加载失败'));
@@ -175,8 +175,8 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
   function drawRoute(){
     if(!map.getStyle())return;
     const id='personal-travel-route';
-    const data={type:'FeatureCollection',features:(route?.paths||[]).map(coordinates=>({
-      type:'Feature',properties:{},geometry:{type:'LineString',coordinates},
+    const data={type:'FeatureCollection',features:(route?.paths||[]).map((coordinates,i)=>({
+      type:'Feature',properties:{road:!!route.lines?.[i]?.road},geometry:{type:'LineString',coordinates},
     }))};
     const source=map.getSource(id);
     if(source){source.setData(data);return;}
@@ -184,7 +184,7 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
     map.addSource(id,{type:'geojson',data});
     const layout={'line-join':'round','line-cap':'round'};
     map.addLayer({id:id+'-outline',type:'line',source:id,layout,paint:{'line-color':styles.getPropertyValue('--map-point-rim').trim(),'line-width':7}});
-    map.addLayer({id:id+'-line',type:'line',source:id,layout,paint:{'line-color':styles.getPropertyValue('--map-route').trim(),'line-width':3.5}});
+    map.addLayer({id:id+'-line',type:'line',source:id,layout,paint:{'line-color':['case',['==',['get','road'],true],'#008969',styles.getPropertyValue('--map-route').trim()],'line-width':3.5}});
   }
   function fitRoute(duration=0){
     autoFit=true;
@@ -240,4 +240,27 @@ export async function renderStreetMap(container, {points, onRegion, onStop, sign
     },
     destroy,
   };
+}
+
+export async function mountPointPicker(container,center,choose){
+  const {Map,Marker,NavigationControl}=await loadRenderer();
+  if(!container.isConnected)return;
+  const start=center?[center.lng,center.lat]:CENTER;
+  const map=new Map({container,style:streetStyle(),center:start,zoom:center?center.exact===false?6:12:3,dragRotate:false,
+    localIdeographFontFamily:'"PingFang SC","Microsoft YaHei",sans-serif',attributionControl:{compact:true}});
+  map.addControl(new NavigationControl({showCompass:false}),'top-right');
+  map.getCanvas().style.cursor='crosshair';
+  let marker;
+  if(center&&center.exact===undefined)marker=new Marker({color:'#09755b'}).setLngLat(start).addTo(map);
+  map.on('click',event=>{
+    const p=event.lngLat.wrap();
+    if(!marker)marker=new Marker({color:'#09755b'});
+    marker.setLngLat(p).addTo(map);
+    const names=map.queryRenderedFeatures(event.point).find(f=>f.properties?.name)?.properties;
+    choose({lng:+p.lng.toFixed(6),lat:+p.lat.toFixed(6),name:names?.['name:zh']||names?.name||''});
+  });
+  map.on('error',()=>{
+    if(!map.isStyleLoaded()&&container.previousElementSibling)container.previousElementSibling.textContent='街道地图加载失败，可以直接填写经纬度。';
+  });
+  return ()=>map.remove();
 }

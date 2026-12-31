@@ -1,0 +1,181 @@
+/* 总览：选月流水与截至今天的资产分开，先给可点击的数字，再看构成与变化。 */
+#view-dashboard { container:home / inline-size; }
+#view-dashboard .dashboard-workspace {gap:34px 36px}
+#view-dashboard .welcome-row {display:none}
+:root #view-dashboard .dashboard-summary {grid-template-columns:minmax(0,1fr);gap:20px}
+#view-dashboard .period-overview {display:block;min-width:0;padding:0;margin:0}
+#view-dashboard .period-overview>.section-heading,.period-picker,.dash-period-steps,.period-ledger-link>div,.worth-chart-head {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#view-dashboard .period-overview>.section-heading,.worth-chart-head {justify-content:space-between;margin:0}
+#view-dashboard .period-overview .heading-actions {display:flex;align-items:center;gap:17px;margin:0}
+#view-dashboard .period-picker h2,.worth-chart-head h2 {font-size:18px;line-height:1.5;letter-spacing:-.02em;color:var(--text);font-weight:620;margin:0}
+.dash-period-steps {flex-wrap:nowrap;background:var(--surface);border-radius:12px;border:1px solid var(--line);padding:1px;gap:0}
+.dash-period-steps [data-dashboard-step] {display:grid;place-content:center;width:34px;height:34px;border-radius:10px;padding:0;background:none;border:0;color:var(--text-soft)}
+.dash-period-steps button:hover {background:var(--surface-soft);color:var(--text)}
+.dash-period-steps [data-dashboard-step="-1"] svg {transform:rotate(180deg)}
+.dash-period-steps .ui-icon {width:15px;height:15px}
+#view-dashboard .period-overview .month-picker {margin:0;min-width:0}
+#view-dashboard .period-overview .month-picker input {font-size:14px;font-weight:540;padding:0 2px;border:0;width:124px;min-width:0;min-height:32px;color:var(--text);background:none;box-shadow:none}
+:is(#view-dashboard,#review-content) .period-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:15px 0 7px}
+:is(#view-dashboard,#review-content) .period-kpis .period-kpi {display:grid;gap:6px;align-content:start;min-width:0;min-height:0;text-decoration:none;padding:16px clamp(14px,1.65cqi,24px);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);color:var(--text);transition:transform .18s var(--out),border-color .18s,background .18s}
+:is(#view-dashboard,#review-content) .period-kpis .period-kpi:hover {transform:translateY(-2px);border-color:color-mix(in srgb,var(--text) 33%,transparent)}
+:is(#view-dashboard,#review-content) .period-kpi>span {display:flex;align-items:center;gap:8px;color:var(--text-soft);font-size:14px;line-height:1.5;font-weight:530}
+:is(#view-dashboard,#review-content) .period-kpi>span svg {height:17px;width:17px}
+:is(#view-dashboard,#review-content) .period-kpi>span svg:last-child {margin-left:auto;color:var(--muted);height:13px;width:13px}
+:is(#view-dashboard,#review-content) .period-kpi[data-flow=income] svg:first-child {color:var(--green)}
+:is(#view-dashboard,#review-content) .period-kpi[data-flow=expense] svg:first-child {color:var(--primary)}
+:is(#view-dashboard,#review-content) .period-kpi>strong {font-variant-numeric:tabular-nums;font-size:clamp(22px,2.35cqi,32px);line-height:1.32;font-weight:650;letter-spacing:-.027em;overflow-wrap:anywhere;margin:1px 0 0}
+:is(#view-dashboard,#review-content) .period-kpi>small {font-size:12.5px;color:var(--muted);line-height:1.4}
+:is(#view-dashboard,#review-content) .period-kpi[data-flow=net] {background:linear-gradient(110deg,color-mix(in srgb,var(--gilt) 7%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--gilt) 21%,var(--line))}
+:is(#view-dashboard,#review-content) .period-kpi[data-flow=net] svg:first-child {color:var(--primary)}
+#view-dashboard .period-overview .period-ledger-link {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 18px;min-width:0;padding:0;border:0;margin:0}
+#view-dashboard .period-overview .period-ledger-link .data-caption {margin:0;padding:0;color:var(--muted);font-size:13px;background:none}
+#view-dashboard .period-ledger-link>div {gap:17px}
+#view-dashboard .period-ledger-link .link-button {padding:6px 0;min-height:34px}
+#dashboard-flow-toggle {color:var(--text-soft)}
+#dashboard-flow-toggle::after {position:static;inset:auto;display:inline-block;content:"";border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;width:6px;height:6px;margin:0 1px 3px 7px;transform:rotate(45deg)}
+#dashboard-flow-toggle[aria-expanded=true]::after {transform:rotate(225deg);margin-bottom:0}
+#dashboard-flow {margin-top:14px;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card)}
+#view-dashboard .period-overview #dashboard-flow .river {grid-area:auto;width:100%;height:220px}
+#view-dashboard .period-overview #dashboard-flow .river-note {margin:0;line-height:1.6;text-align:center;color:var(--muted)}
+:root #view-dashboard .card.net-worth-card {--line:inherit;--surface:inherit;--surface-soft:inherit;display:grid;grid-template-columns:minmax(0,1.07fr) minmax(0,1fr);align-items:start;gap:clamp(24px,4cqi,60px);margin:0;min-height:0;min-width:0;padding:0;border-radius:0;overflow:visible}
+#view-dashboard .worth-chart {container:balance / inline-size;display:grid;gap:17px;min-width:0;border:1px solid var(--line);background:var(--surface);padding:clamp(17px,2cqi,27px);border-radius:var(--radius-panel);color:var(--text)}
+#view-dashboard .worth-chart .water-switch {position:static;inset:auto;display:flex;align-items:center;padding:3px;gap:2px;border-radius:11px;border:0;background:var(--surface-soft)}
+#view-dashboard .worth-chart .water-switch button {min-width:58px;min-height:30px;font-size:13px;color:var(--text-soft);border-radius:8px;padding:4px 10px;border:0;background:none;box-shadow:none}
+#view-dashboard .worth-chart .water-switch [aria-pressed=true] {color:var(--text);background:var(--surface);box-shadow:0 1px 5px rgb(0 0 0 /.11)}
+#view-dashboard .worth-dial {--ring:clamp(126px,30cqi,165px);width:100%;display:grid;align-items:center;height:auto;min-height:var(--ring);aspect-ratio:auto;margin:0}
+#view-dashboard .worth-rings,#view-dashboard .ring-ratio {inset:50% 0 auto auto;translate:0 -50%;width:var(--ring);height:var(--ring)}
+#view-dashboard .worth-rings .ring-things {display:none}
+#view-dashboard .ring-ratio {position:absolute;display:grid;justify-items:center;align-content:center;gap:1px;pointer-events:none}
+#view-dashboard .ring-ratio b {font-size:17px;font-weight:620;color:var(--text);letter-spacing:-.02em;line-height:1.34}
+#view-dashboard .ring-ratio small {color:var(--muted);font-size:11px;line-height:1.45}
+#view-dashboard .ring-arc {stroke:var(--text-soft)}
+#view-dashboard .ring-arc.is-restricted {stroke:color-mix(in srgb,var(--text-soft) 63%,var(--surface))}
+#view-dashboard .ring-arc.is-thing {stroke:color-mix(in srgb,var(--text-soft) 42%,var(--surface))}
+#view-dashboard .ring-arc.is-rest {stroke:var(--dim)}
+#view-dashboard .ring-arc:is(.is-loan,.is-card,.is-overdrawn,.is-owed) {stroke:var(--gilt);stroke-width:20}
+#view-dashboard .net-worth-card :is(.water-head,.worth-focus) {grid-area:1/1;position:relative;inset:auto;width:calc(100% - var(--ring) - 8px);max-width:100%;justify-items:start;align-content:center;translate:none;text-align:left;gap:6px}
+#view-dashboard .water-head .card-heading {margin:0}
+#view-dashboard .water-head .card-kicker {color:var(--text-soft);font-weight:520;font-size:14px}
+#view-dashboard .water-head .net-worth-value,#view-dashboard .worth-focus strong {font-size:clamp(23px,6.4cqi,37px);font-weight:660;letter-spacing:-.036em;line-height:1.3;font-variant-numeric:tabular-nums;margin:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#view-dashboard .water-head .water-caption,#view-dashboard .worth-focus small {font-size:13px;min-height:0;line-height:1.5;margin:0;color:var(--muted)}
+#view-dashboard .worth-focus {pointer-events:none}
+#view-dashboard .worth-focus .ui-icon {display:none}
+#view-dashboard .worth-focus b {color:var(--text-soft)}
+#view-dashboard .worth-time {margin-top:0;display:grid;gap:5px;justify-items:stretch}
+#view-dashboard .worth-time .water-switch {width:fit-content;margin:0;background:none;padding:0}
+#view-dashboard .worth-time .water-switch button {min-width:52px;min-height:29px;font-size:12.5px}
+#view-dashboard .worth-time .water-switch button[aria-pressed=true] {background:var(--surface-soft);box-shadow:none}
+:root #view-dashboard .card.net-worth-card .water-stage {width:100%;min-width:0;height:clamp(124px,27cqi,170px);z-index:0}
+#view-dashboard .worth-chart #goal-slot {margin:0;padding:0}
+#view-dashboard .worth-ledger {display:grid;align-content:start;gap:14px;padding-top:7px;min-height:0;min-width:0}
+#view-dashboard .worth-group,#view-dashboard .worth-group+.worth-group {margin:0}
+#view-dashboard .worth-ledger .worth-group h3 {display:flex;justify-content:space-between;align-items:center;padding:0 0 5px;gap:6px;min-height:32px;margin:0;color:var(--muted);font-size:14px}
+#view-dashboard .worth-ledger .worth-group h3 strong {font-size:19px;font-variant-numeric:tabular-nums;color:var(--text);font-weight:610}
+#view-dashboard .worth-ledger .worth-row {font-size:14px;grid-template-columns:30px minmax(0,1fr) auto;gap:11px;min-height:48px}
+#view-dashboard .worth-ledger .worth-row>.ui-icon {box-sizing:border-box;background:var(--surface-soft);color:var(--text-soft);width:30px;height:30px;padding:7px;border:1px solid var(--line);border-radius:9px}
+#view-dashboard .worth-row b {font-weight:500;font-size:14px}
+#view-dashboard .worth-row strong {font-size:14px;font-weight:570}
+#view-dashboard .worth-row i {height:3px;max-width:100%;background:color-mix(in srgb,var(--text) 26%,transparent)}
+#view-dashboard .is-owe .worth-row i {background:color-mix(in srgb,var(--gilt) 76%,transparent)}
+#view-dashboard .worth-group+.worth-group {border-top:1px solid var(--line);padding-top:13px}
+#view-dashboard .net-worth-card .worth-ledger .worth-foot {display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between;margin-top:0;color:var(--muted);font-size:12px}
+#worth-empty {color:var(--text-soft);line-height:1.6;font-size:14px}
+@container home (max-width:890px) {
+ :root #view-dashboard .card.net-worth-card {grid-template-columns:minmax(0,1fr)}
+ :is(#view-dashboard,#review-content) .period-kpis {gap:10px}
+ :is(#view-dashboard,#review-content) .period-kpi>strong {font-size:20px}
+ #view-dashboard .dashboard-workspace {grid-template-columns:minmax(0,1fr)}
+}
+@container home (max-width:680px) {
+ :is(#view-dashboard,#review-content) .period-kpis {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:13px}
+ :is(#view-dashboard,#review-content) .period-kpis .period-kpi {padding:13px 15px;gap:4px}
+ :is(#view-dashboard,#review-content) .period-kpi>small {font-size:12px}
+ :root #view-dashboard .dashboard-summary {gap:12px}
+ #view-dashboard .period-overview .heading-actions {gap:12px}
+ #view-dashboard .period-overview .heading-actions :is(a,button) {font-size:13px;min-height:35px;padding:4px 6px}
+ #view-dashboard .period-overview>.section-heading {gap:5px}
+ #view-dashboard .period-picker h2 {display:none}
+ #view-dashboard .period-picker {width:auto;justify-content:space-between}
+ #view-dashboard .period-overview #dashboard-flow .river {height:190px}
+ #dashboard-flow {padding:8px}
+}
+@container home (max-width:390px) {
+ #view-dashboard .period-overview .heading-actions {gap:5px}
+ #view-dashboard .period-overview .month-picker input {width:111px;font-size:13px}
+ #view-dashboard .period-overview .heading-actions :is(a,button) {font-size:12.5px;padding:4px}
+ #view-dashboard .period-picker #dashboard-now {font-size:12.5px;padding-inline:1px}
+ #view-dashboard .period-overview>.section-heading:has(#dashboard-now:not([hidden])) .heading-actions {margin-left:auto}
+ #view-dashboard .period-picker {gap:6px}
+
+ :is(#view-dashboard,#review-content) .period-kpi>span {font-size:13px;gap:5px}
+ :is(#view-dashboard,#review-content) .period-kpis .period-kpi {padding:11px 10px}
+ :is(#view-dashboard,#review-content) .period-kpi>strong {font-size:clamp(17px,5.5cqi,20px)}
+ .dash-period-steps [data-dashboard-step] {width:29px}
+}
+@container balance (max-width:410px) {
+ #view-dashboard .worth-dial {--ring:clamp(98px,28cqi,115px)}
+ #view-dashboard .ring-ratio small {font-size:10px}
+ #view-dashboard .ring-ratio b {font-size:14px}
+ #view-dashboard .worth-chart {gap:12px}
+ #view-dashboard .water-head .net-worth-value,#view-dashboard .worth-focus strong {font-size:clamp(19px,6.6cqi,24px)}
+ #view-dashboard .water-head .water-caption {font-size:12px}
+}
+@container balance (max-width:276px) {
+ #view-dashboard .worth-rings,#view-dashboard .ring-ratio {display:none}
+ #view-dashboard .worth-dial {min-height:82px}
+ #view-dashboard .net-worth-card :is(.water-head,.worth-focus) {width:100%}
+}
+@media(prefers-reduced-motion:reduce) {
+ :is(#view-dashboard,#review-content) .period-kpis .period-kpi:hover {transform:none}
+}
+
+/* 收支分析 */
+#view-insights .report-toolbar {gap:12px;margin:0 0 12px}
+#view-insights .report-context {margin:0 0 12px}
+#view-insights .insight-kpis {grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+#view-insights .insight-kpi,#view-insights .chart-card,#view-insights .insight-bottom>.card,#view-insights .insight-river {background:var(--surface);border-radius:var(--radius-card);border:1px solid var(--line);padding:20px;min-width:0}
+#view-insights .insight-kpi {position:relative;padding:17px 18px}
+#view-insights .insight-kpi:has(a):hover {border-color:color-mix(in srgb,var(--primary) 44%,var(--line))}
+#view-insights .insight-kpi strong {display:block;font-size:clamp(21px,2vw,28px);margin:10px 0;line-height:1.25;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#view-insights .insight-kpi strong a {color:inherit;text-decoration:none}
+#view-insights .insight-kpi a::after {content:"";position:absolute;inset:0;border-radius:var(--radius-card)}
+#view-insights .insight-kpi small {font-size:13px;color:var(--text-soft)}
+#view-insights .insight-kpi p {font-size:12px;line-height:1.55;color:var(--muted)}
+#view-insights .insight-kpi small {display:flex;align-items:center;gap:4px}
+#view-insights .insight-kpi small svg {display:inline-block;width:13px;height:13px;flex:none}
+.ix-actions {display:flex;align-items:center;gap:9px;margin-bottom:14px;flex-wrap:wrap}
+.ix-actions a {margin-right:auto;text-decoration:none;padding-inline:0}
+.ix-actions .secondary-button {padding:7px 13px;min-height:36px;font-size:13px}
+#view-insights .insight-layout,#view-insights .insight-bottom {gap:14px;align-items:start;margin:14px 0}
+#view-insights .insight-layout .panel-heading {gap:10px;flex-wrap:wrap}
+#view-insights .insight-layout h2,#view-insights .insight-bottom h3 {font-size:17px;margin:0}
+#view-insights .cashflow-chart .bar-group {overflow:visible;text-decoration:none;color:var(--muted);border-radius:10px;transition:background .18s ease}
+#view-insights .cashflow-chart .bar-group:is(:hover,:focus-visible) {background:var(--surface-soft);color:var(--primary)}
+#view-insights .cashflow-chart .bar-group label {pointer-events:none}
+#view-insights .category-ranking a {color:var(--text);text-decoration:none}
+#view-insights .category-ranking a:hover {color:var(--primary)}
+#view-insights .insight-bottom .card[hidden] {display:none}
+@media(max-width:1030px){
+ #view-insights .insight-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #view-insights .insight-layout {grid-template-columns:minmax(0,1fr)}
+ #view-insights .insight-layout .chart-card {grid-column:auto}
+}
+@media(max-width:760px){
+ #view-insights .insight-kpi,#view-insights .chart-card,#view-insights .insight-bottom>.card,#view-insights .insight-river {padding:14px}
+ #view-insights .insight-kpi strong {font-size:clamp(17px,4.7vw,21px);margin:8px 0}
+ #view-insights .insight-kpi small {font-size:12px}
+ #view-insights .insight-kpi p {font-size:11px}
+ #view-insights .insight-layout h2 {font-size:16px}
+ #view-insights .report-date-controls {max-width:100%;flex-wrap:wrap}
+ #view-insights .report-context {gap:4px;flex-wrap:wrap}
+ #view-insights .chart-legend {gap:9px}
+ #view-insights .cashflow-chart {height:190px}
+ #view-insights .bar-group {min-width:0}
+ .ix-actions {gap:6px}
+ .ix-actions .secondary-button {font-size:12px;padding:7px 10px}
+}
+@media (max-width:520px){
+ .ix-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ix-actions a {justify-content:center;text-align:center;margin:0;line-height:36px;border-radius:var(--radius-card);background:var(--surface-soft)}
+ .ix-actions:has(#insight-flow-toggle[hidden]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

@@ -1,55 +1,71 @@
-# Personal ERP
+# Personal ERP · 家底册
 
-> A self-hosted personal finance and life management panel: one ledger for income and expenses, assets, liabilities, cards, subscriptions and home network.
+**English**　·　[简体中文](README.zh-CN.md)　　[Quick start](#quick-start)　·　[Upgrading](docs/SELF-HOSTING.md#升级与回退)　·　[AI and MCP](docs/AI.md)　·　[For developers](AGENTS.md)　·　[llms.txt](llms.txt)
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases)
-[![CI](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml)
+**A self-hosted household ledger.** Log a lunch, see how much you spent on food this month, then click through the annual review to find that same purchase. Track card payments, subscriptions and trips alongside everyday expenses.
+
+[![Latest release](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases/latest)
+[![Tests](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml)
 [![Docker](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml)
-[![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-2f7d5b)](https://nodejs.org)
+[![AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-English · [简体中文](README.zh-CN.md)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/year-dark.png">
+  <img src="docs/screenshots/year.png" alt="Annual review showing monthly income and expenses, spending by category and a link to the selected month">
+</picture>
 
-Personal ERP is a self-hosted web app for a household's money and records. Bookkeeping tools usually stop at the transaction log, leaving assets in a spreadsheet, card due dates in a calendar and subscription renewals in memory. Personal ERP keeps all of it in one data set and derives every figure — net worth, budgets, card billing cycles, upcoming renewals — from the same model, so different pages do not disagree. Everything runs on your own machine: the web UI is native ES modules with no build step, the backend is a single Node.js process, and Docker brings it up with one command. The interface is currently in Simplified Chinese.
+*The interface is in Simplified Chinese. All screenshots use a fictional household. A new ledger starts with no transactions.*
 
-## Screenshots
+## Quick start
 
-| Ledger | Network topology |
-| --- | --- |
-| ![Ledger](docs/screenshots/ledger.png) | ![Network topology](docs/screenshots/network.png) |
-
-| Phone numbers | Credit cards |
-| --- | --- |
-| ![Phone numbers](docs/screenshots/phones.png) | ![Credit cards](docs/screenshots/cards.png) |
-
-## Features
-
-- **Ledger and analysis**: categorized transactions with tags, accounts, search and bulk filters; refunds linked to the original expense; income and payroll-tax estimates; monthly and annual budgets (needs / wants / savings split); trends and period-over-period comparisons.
-- **Recurring money**: fixed income, fixed expenses and installments, posted automatically on their due date; subscriptions with renewal dates advanced automatically and annualized cost.
-- **Accounts and debt**: net worth, asset allocation, debt ratio and history; credit cards with statement date, due date, credit limit, interest-free period and annual-fee progress; debit cards, virtual accounts, physical assets, vehicles, investments, loans, insurance, social security / housing fund and lifestyle benefits.
-- **Life records**: a single calendar for transactions, statement dates, renewals and expiry reminders; phone numbers (multiple countries, carriers, physical / virtual SIM, ICCID, status, monthly rent); network topology per environment (home / office / hometown); travel with route maps; documents, health, medications, pets, donations, hobbies, games library, movies, books and visions.
-- **Statement import**: official WeChat Pay and Alipay statements (CSV; WeChat Pay also XLSX), deduplicated by transaction number and safe to re-import; a generic CSV template covers other tools. Files are read in the browser; only the confirmed entries and accounts are sent to the server.
-- **Accounts and security**: multiple users with scrypt-hashed passwords and HttpOnly session cookies, optional TOTP two-step verification, per-IP rate limiting, session / device management, an admin console and an audit log.
-- **Backups**: built-in backup and restore, scheduled daily tar backup and JSON export, a recycle bin and CSV export.
-- **Optional integrations**: AI assistant with a local Ollama model or a cloud model; natural-language chat bookkeeping through messaging channels (DingTalk, WeCom, Feishu, Telegram); DingTalk, webhook and Web Push notifications; an MCP endpoint and a REST API with scoped tokens.
-
-## Quick Start
-
-### Docker (recommended)
-
-Images are published on GHCR for `linux/amd64` and `linux/arm64`; no clone is required.
+Run this on the computer that will store your ledger. Docker images are available for `linux/amd64` and `linux/arm64`. You can start without a cloud account, an AI key or a separate database.
 
 ```bash
 docker run -d --name personal-erp \
-  -p 4173:4173 \
+  -p 127.0.0.1:4173:4173 \
   -v erp-data:/app/data \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:latest
+  ghcr.io/lcean/personal-erp:1.4.0
 ```
 
-Open <http://localhost:4173> and register the administrator account on first visit.
+1. On **that computer**, open <http://127.0.0.1:4173>. Choose **创建账本** (create ledger), enter a username and password, then click **创建账户** (create account). **The first person to register becomes the administrator.**
+2. Choose **稍后设置** (set up later) to try a transaction, or **导入已有账单** to import statements.
+3. Once everyone has an account, [close registration](docs/SELF-HOSTING.md#首次登录与关闭注册) with `ERP_DISABLE_REGISTRATION=1`. For phone or remote access, keep the port local and set up an [HTTPS reverse proxy](docs/SELF-HOSTING.md#配置与远程访问).
 
-Or use Compose — the `docker-compose.yml` in this repository already points at the published image:
+Prefer Compose or Node.js? Pick **one** of the [other installation methods](#other-installation-methods). Already running an older version? [Back up before upgrading](docs/SELF-HOSTING.md#升级与回退). The command above uses a volume called `erp-data`. Compose normally adds a project prefix to the volume name.
+
+## Record a purchase and find it again
+
+Try this in a test ledger with a ¥28 lunch. Use a real transaction if you are keeping the ledger.
+
+1. Open **收支与复盘 → 收支账本** (ledger) and choose **记一笔** (new entry). On a phone, tap **＋** at the bottom.
+2. Choose **支出** (expense). Enter `28` for the amount and `午餐` for the purpose. Choose **餐饮** (food), then **选择付款账户 → 现金账户** (cash account). Click **保存记录** (save).
+3. Refresh and search for `午餐`. You should see **−¥28.00** and the payment account. Select today in **全景日历** (calendar) to check the same transaction.
+
+Cash starts at zero. Set opening balances under **账户与保障 → 账户明细** before using the balances for reconciliation. Search **全部功能** (all features) for a missing page, or open **关于与指南 → 使用手册** for the built-in guide.
+
+## Where to go next
+
+| Goal | Find it in the app | Try this |
+| --- | --- | --- |
+| Import WeChat Pay, Alipay or CSV data | 设置 → 连接与自动化 → 数据导入 | Preview a small date range. Check account matches, duplicates and balance changes. [Supported formats](docs/statement-import-rules.md) |
+| Check spending against a budget | 收支与复盘 → 预算与分析 | Set a monthly target, then open a total to see its transactions |
+| Track payments and renewals | 账户与保障 → 支付方式 or 资产与设备 → 虚拟资产 | Add a due date or renewal and check 待办与提醒 |
+| See the cost of a trip | 兴趣与计划 → 旅行 | Add stops and link existing expenses to avoid counting a purchase twice |
+| Review the year | 收支与复盘 → 回顾 | Select 年度回顾, pick a month and export your review as Markdown |
+| Share with family | 管理控制台 | Accounts start with separate ledgers. Choose read or write access for a shared ledger |
+
+> **Already entered today’s balances?** Choose **补录历史 → 保留余额** to add past transactions while preserving those balances. Use **追加流水** to change balances when starting from the amount held before the imported period. [Import rules](docs/statement-import-rules.md#选择操作)
+
+<p>
+  <img src="docs/screenshots/trip.png" width="69%" alt="A four-stop trip with its route, total cost and expenses for the selected stop">
+  <img src="docs/screenshots/calendar-mobile.png" width="28%" alt="Mobile calendar in dark mode with daily cash flow and travel dates">
+</p>
+
+## Other installation methods
+
+<details>
+<summary>Docker Compose · prebuilt image</summary>
 
 ```bash
 git clone https://github.com/LceAn/personal-erp.git
@@ -57,149 +73,43 @@ cd personal-erp
 docker compose up -d
 ```
 
-Data is stored in the `erp-data` volume. To keep it in a host directory instead (easier to back up), change the volume in `docker-compose.yml`:
+The default image tag is `latest`. To pin a version, put `ERP_VERSION=1.4.0` in the project's `.env` file. After creating your accounts, add `ERP_DISABLE_REGISTRATION=1` and rerun `docker compose up -d`.
 
-```yaml
-volumes:
-  - ./data:/app/data
-```
+</details>
 
-To build the image yourself, replace `image:` with `build: .` in the Compose file and run `docker compose up -d --build`. To pin a release instead of following `latest`:
+<details>
+<summary>From source · Node.js 22.13+ with built-in SQLite</summary>
 
 ```bash
-docker pull ghcr.io/lcean/personal-erp:1.3.0
+git clone https://github.com/LceAn/personal-erp.git
+cd personal-erp
+npm ci
+HOST=127.0.0.1 npm start
 ```
 
-### From source
+The last command uses a POSIX shell. Keep the process running and visit <http://127.0.0.1:4173>. Node stores files in `data/` by default. Serving `Web/` alone does not start the login or ledger APIs.
 
-Requires Node.js 22 or newer (the built-in `node:sqlite` module is used).
+</details>
 
-```bash
-npm install
-npm start
-# http://localhost:4173
-```
+## Data and upgrades
 
-To preview only the UI without the backend:
+- Keep your volume. Before upgrading or moving, stop writes and back up the **whole data directory**, configuration and keys. Back up MySQL separately if enabled. A ledger export alone omits original attachments. [Backup and restore](docs/SELF-HOSTING.md#备份与恢复)
+- For manual imports the browser reads the statement file and sends confirmed structured records to your server. Maps, weather, exchange rates, cover images, cloud drives, notifications and AI features can contact external services. See **关于与指南 → 离线与外连**.
+- Check [server health](http://127.0.0.1:4173/api/health) for `"ok":true`. If a ledger appears empty after an upgrade, pause writes and check the account and volume mount first. [Troubleshooting](docs/SELF-HOSTING.md#排障)
 
-```bash
-npm run serve:web   # http://localhost:4174, falls back to the sample ledger
-```
+## Using AI
 
-This script serves `Web/` with Python's `http.server`, so Python 3 is required.
-
-### First steps
-
-1. Register the administrator account. All data stays local; there is no cloud account.
-2. Create cash, debit card and credit card accounts under 「资产与账户 → 账户与负债」 (Assets & Accounts → Accounts & Liabilities).
-3. Record your first transaction, or import a WeChat Pay / Alipay statement under 「数据与备份 → 账单导入」 (Data & Backup → Statement import).
-4. Optionally configure scheduled backups under 「数据与备份 → 备份与恢复」 (Data & Backup → Backup & restore).
-
-## Configuration
-
-Environment variables used by the server:
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `HOST` | `0.0.0.0` | Listen address. Set `127.0.0.1` to allow local access only. |
-| `PORT` | `4173` | HTTP port. |
-| `ERP_DATA_FILE` | `data/state.json` | Data file. The server stores each user's data in the directory of this path. |
-| `ERP_DATA_DIR` | directory of `ERP_DATA_FILE` | Directory for auxiliary data files. |
-| `ERP_SESSION_TTL_DAYS` | `7` (`docker-compose.yml` sets `30`) | Session lifetime in days. |
-| `ERP_STORAGE` | `json` | Storage backend: `json` or `mysql`. |
-| `MYSQL_HOST` / `MYSQL_PORT` | `127.0.0.1` / `3306` | MySQL host and port when `ERP_STORAGE=mysql`. |
-| `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | `root` / empty / `personal_erp` | MySQL credentials and database name. |
-| `DATABASE_URL` | unset | MySQL connection URL, used instead of the individual `MYSQL_*` variables when set. |
-| `ERP_DISABLE_REGISTRATION` | `0` | Set to `1` to close self-registration; accounts are then created by the administrator. |
-| `ERP_CARD_VAULT_ORIGIN` | unset | HTTPS origin (for example `https://erp.example.com`) allowed to access the full card-number vault. Local requests to `localhost` / `127.0.0.1` are always allowed. A reverse proxy must preserve `Host` and pass `X-Forwarded-Proto: https`. |
-| `ERP_BODY_LIMIT` | `2000000` | Base JSON request body limit in bytes (minimum `100000`). |
-| `ERP_ACCESS_LOG` | unset | Set to `1` to print one line per request to stdout. |
-
-For MySQL, the optional `mysql2` dependency must be installed (`npm install mysql2`). Without `ERP_STORAGE`, the storage backend can also be chosen under 「设置 → 数据与备份」 (Settings → Data & Backup).
-
-## Data and privacy
-
-- All data lives on your own machine (`data/` or a Docker volume). There is no cloud sync and no telemetry.
-- Passwords are salted scrypt hashes; sessions use HttpOnly cookies. TOTP two-step verification is optional.
-- Statement files are parsed locally; only confirmed structured entries and accounts are sent to your own server. Nothing is uploaded anywhere else.
-- Authentication is designed for a single household; multi-tenant isolation has not been audited, so do not give accounts to untrusted third parties.
-- When exposing the app beyond localhost, put it behind a reverse proxy with HTTPS. See [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md).
-
-## Open-source scope
-
-This repository contains the web application and the Docker deployment only:
-
-| Component | Status |
+| Goal | Start here |
 | --- | --- |
-| Web front end (`Web/`) | Open source |
-| Node backend (`server/`) | Open source |
-| Docker deployment (`Dockerfile`, `docker-compose.yml`) | Open source |
-| iOS / macOS native clients | Not open source |
-| WeChat mini program | Not open source |
-| Desktop client | Not open source |
+| Have an assistant install the app | [Deployment prompt](docs/AI.md#帮我部署). No ledger access is needed |
+| Query your ledger from a trusted client | [Read-only MCP and REST setup](docs/AI.md#让助手只读查账). Read access can reveal sensitive information |
+| Ask questions inside the app | Open **工作台助手**. Configure optional models under **设置 → 连接与自动化 → AI 模型** |
+| Change the code with an agent | Read [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md) and the [API reference](docs/API.md) |
 
-The closed-source clients share the data format and HTTP API of the web app. If you need a native client, you can build one against the API documented in [docs/API.md](docs/API.md).
+## Project and license
 
-## Project Structure
+This repository includes the browser app, Node.js server, Docker configuration and tests. Use the web interface on desktop or mobile. Native clients, mini programs and standalone third-party bridges are outside this distribution.
 
-```
-Web/            Zero-dependency front end: native ES modules and CSS, no framework, no build step
-server/         Node backend: HTTP server, auth, storage, notifications and integrations
-  persistence.js  Multi-user JSON store (one file per user) and optional MySQL store
-  schema.sql      MySQL schema
-docs/           Architecture, API, self-hosting and statement import rules
-scripts/        Regression probes, screenshot and layout audit tools
-tests/          Unit and integration tests, run with node --test
-```
+[Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/LceAn/personal-erp/issues) · [Report security issues privately](SECURITY.md)
 
-- **Front end**: no bundler, no framework. `Web/model.js` is the single implementation of the domain model and is shared by the browser and the Node tests.
-- **Backend**: Node's native `http` module with hand-written routing; the only runtime dependency is `@xmldom/xmldom`, plus optional `mysql2`.
-- **Storage**: a JSON file per user by default; MySQL can be enabled with `ERP_STORAGE=mysql`.
-- **Testing**: `node --test` covers the domain model and the HTTP API; `scripts/probe-*.mjs` drives a real browser for interaction regressions.
-
-## Development
-
-```bash
-npm install
-
-npm run test:all      # domain model + API tests (node --test)
-npm run probe         # browser interaction regression (needs playwright-core and Chromium)
-npm run release:check # pre-release check: tests + smoke + probes
-```
-
-The first probe run needs a browser:
-
-```bash
-npx playwright install chromium
-```
-
-To run only selected probes:
-
-```bash
-PROBE_ONLY=network,statement npm run probe
-```
-
-CI runs `npm run test:all` on Node 22 and checks that the server starts and answers `GET /api/health`. See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions.
-
-## Documentation
-
-- [Architecture](docs/ARCHITECTURE.md) — data model, projections and the front-end / back-end boundary
-- [HTTP API](docs/API.md) — authentication, state read / write and business endpoints
-- [Self-hosting guide](docs/SELF-HOSTING.md) — deployment, backups, upgrades and reverse proxy
-- [Statement import rules](docs/statement-import-rules.md) — field mapping and posting rules for WeChat Pay / Alipay statements
-- [Contributing guide](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
-
-## Versioning
-
-Public releases start at **1.0.0** and follow semantic versioning: fixes bump `1.0.x`, features bump `1.x.0`, breaking changes bump `2.0.0`. Internal development builds use a separate numbering that does not map to these versions.
-
-## Contributing
-
-Issues and pull requests are welcome. Run `npm run test:all` before submitting; for interface changes, attach a screenshot. See [CONTRIBUTING.md](CONTRIBUTING.md) for details. Report security issues privately as described in [SECURITY.md](SECURITY.md).
-
-## License
-
-GNU Affero General Public License v3.0 — see [LICENSE](LICENSE). © 2026 LceAn
-
-This is a **copyleft** license: you are free to use, modify and self-host the software, but if you make this program or a modified version available to others as a network service, you must offer those users the complete corresponding source code. Private, personal use adds no extra obligations.
+[AGPL-3.0-only](LICENSE). If you modify the program and let users interact with it over a network, offer those users the corresponding source of your modified version under section 13. See also the [vendored libraries](Web/vendor/), [icon license](Web/objects/LICENSE.txt) and [object credits](Web/props/CREDITS.txt).

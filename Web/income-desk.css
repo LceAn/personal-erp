@@ -1,0 +1,161 @@
+/* 年度及月度共用实发、入账和缴费标识。 */
+#income-year {container:income/inline-size;font-variant-numeric:tabular-nums}
+#income-year :is(h2,h3,h4,p) {margin:0;line-height:1.55;color:var(--text)}
+#income-year h2 {font-size:19px}
+#income-year .income-annual-heading,#income-year .income-annual-heading>div,.iy-chart header,.iy-chart header span,.iy-total h3,.iy-total>div,.iy-stats h4,.iy-sources,.iy-sources :is(button,a) {display:flex;align-items:center;gap:8px}
+#income-year .income-annual-heading {margin:0 0 15px;justify-content:space-between;flex-wrap:wrap}
+#income-year .income-annual-heading :is(select,button) {width:auto;min-height:36px;font-size:13px;padding:6px 12px}
+#income-year-data {display:grid;gap:14px}
+#income-year-data :is(h3,h4) {font-size:14px;font-weight:560}
+#income-year-data :is(p,small) {font-size:12.5px;font-weight:440;color:var(--muted);line-height:1.6}
+#income-year-data .ui-icon {width:16px;height:16px;flex:none}
+.iy-overview {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:14px}
+.iy-total,.iy-chart,.iy-stats>article,#income-year-data details {min-width:0;padding:20px;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-panel)}
+.iy-total {display:grid;align-content:space-between;gap:10px;background:linear-gradient(115deg,color-mix(in srgb,var(--gilt) 8%,var(--surface)),var(--surface));border-color:color-mix(in srgb,var(--gilt) 35%,var(--line))}
+.iy-total strong,.iy-stats strong {font-size:clamp(25px,3cqi,41px);line-height:1.28;font-weight:640;letter-spacing:-.03em;overflow-wrap:anywhere}
+.iy-total h3,.iy-total>div,.iy-chart header {justify-content:space-between;flex-wrap:wrap}
+.iy-total>div {font-size:13px;color:var(--text-soft);gap:6px}
+.iy-total b {color:var(--text);font-weight:590}
+.iy-chart header span {font-size:12px;color:var(--text-soft)}
+.iy-chart header i {width:9px;height:9px;border-radius:3px;background:var(--primary)}
+.iy-chart header i:first-child {background:var(--green)}
+.iy-chart>div {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));margin-top:17px}
+.iy-chart>div button {display:grid;gap:6px;align-items:end;text-align:center;min-width:0;cursor:pointer;border:none;padding:0;background:none;color:var(--muted);font-size:12px}
+.iy-chart>div button:hover,.iy-chart>div button:focus-visible {background:var(--surface-soft);border-radius:9px}
+.iy-chart>div button.is-current {font-weight:700;color:var(--primary)}
+.iy-chart button>span {display:flex;justify-content:center;align-items:end;height:94px;border-bottom:1px solid var(--line);padding-inline:1px}
+.iy-chart b {width:67%;max-width:34px;min-height:3px;background:var(--green);overflow:hidden;border-radius:5px 5px 0 0}
+.iy-chart b i {display:block;background:var(--primary)}
+.iy-chart em {width:4px;height:4px;border-radius:50%;background:var(--muted);margin-bottom:6px}
+.iy-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.iy-stats>article {display:grid;align-content:start;gap:6px;padding:16px 20px;border-radius:var(--radius-card)}
+#income-year-data .iy-stats h4 {color:var(--text-soft);font-size:13px}
+.iy-stats .ui-icon {color:var(--primary)}
+.iy-stats strong {font-size:clamp(20px,2.3cqi,32px)}
+.iy-sources {flex-wrap:wrap;font-size:13px;color:var(--text-soft)}
+.iy-sources .secondary-button {min-height:34px;font-size:13px;gap:5px}
+.iy-sources a {margin-left:auto;color:var(--primary);text-decoration:none;font-weight:540}
+#income-year-data p {margin-top:-6px}
+#income-year-data details {padding:0 19px}
+#income-year-data summary {padding:16px 0;margin:0;font-size:14px;cursor:pointer;font-weight:600;list-style-position:inside;color:var(--text)}
+#income-year-data summary small {float:right}
+.iy-line,.iy-labels {display:grid;grid-template-columns:50px repeat(6,minmax(0,1fr)) 82px 16px;gap:9px;text-align:right;align-items:center;min-height:48px;padding:9px 0;width:100%;border:0;border-top:1px solid var(--line);font-size:13px;line-height:1.5;color:var(--text);background:none;overflow-wrap:anywhere}
+.iy-line b,.iy-labels b {text-align:left}
+.iy-line em,.iy-labels {color:var(--muted);font-size:12px;font-style:normal}
+.iy-line .needs-check {color:var(--primary)}
+.iy-line:hover,.iy-line:focus-visible {background:var(--surface-soft);cursor:pointer}
+.iy-line small {display:none}
+#income-year-contributions .contribution-table {padding-bottom:12px}
+#view-income-monthly :is(.income-ledger-card,#income-kpis>article,.income-workspace>article) {padding:clamp(16px,1.5vw,23px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-panel);min-width:0}
+#view-income-monthly .income-overview,#view-income-monthly #income-kpis,#view-income-monthly .income-workspace {gap:14px;margin:15px 0}
+#view-income-monthly .income-overview {grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+#view-income-monthly .income-ledger-link {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#view-income-monthly #income-kpis>article {padding:15px 17px}
+#view-income-monthly #income-kpis strong {display:block;overflow-wrap:anywhere;font-size:clamp(19px,1.8vw,27px);margin:7px 0}
+#view-income-monthly #income-kpis :is(p,small) {font-size:12.5px;margin:0;line-height:1.55;color:var(--muted)}
+#income-entry-context {margin:0 0 9px;color:var(--text-soft);font-size:13px}
+@container income (max-width:870px) {
+  .iy-line,.iy-labels {grid-template-columns:37px repeat(6,minmax(0,1fr)) 65px 14px;gap:5px;font-size:12px}
+  .iy-overview {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .iy-stats>article,.iy-total,.iy-chart {padding:16px}
+}
+@container income (max-width:750px){
+  .iy-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .iy-overview {grid-template-columns:minmax(0,1fr)}
+  .iy-labels {display:none}
+  .iy-line {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;text-align:left;font-size:13px;padding:14px 0}
+  .iy-line small {display:block}
+  .iy-line em {grid-area:1/2/2/4;justify-self:end;padding-right:22px}
+  .iy-line svg {grid-area:1/3/2/4;justify-self:end}
+  .iy-line[data-empty=true] span {display:none}
+}
+@container income (max-width:460px){
+  #income-year .income-annual-heading>div {width:100%;justify-content:space-between}
+  #income-year-data,.iy-overview,.iy-stats {gap:9px}
+  .iy-stats>article {padding:12px;gap:4px}
+  .iy-chart button>span {height:68px}
+  .iy-stats strong {font-size:18px}
+  #income-year-data .iy-stats h4 {font-size:12.5px;gap:5px}
+  #income-year-data details {padding:0 12px}
+  .iy-sources a {margin:6px 0}
+}
+@media(max-width:940px){
+  #view-income-monthly .income-overview {grid-template-columns:minmax(0,1fr)}
+  #view-income-monthly #income-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #view-income-monthly #income-kpis>article {padding:12px}
+}
+
+/* 五险一金和薪税共用月份与金额层级 */
+#view-assets.is-security .asset-module-nav {margin:0 0 15px}
+#view-assets.is-security .asset-period-control:not([hidden]) {display:flex;gap:8px;width:100%;align-items:center;flex-wrap:wrap}
+#view-assets.is-security .asset-period-control input {padding:7px 10px;max-width:150px;font-size:13px;min-height:38px}
+#view-assets.is-security .asset-period-control button {min-height:38px;padding-inline:12px;font-size:13px}
+#view-assets.is-security .asset-period-control [data-security-export] {margin-left:auto}
+#view-assets.is-security #asset-overview {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:14px}
+#view-assets.is-security #asset-directory-layout {display:block}
+#view-assets.is-security #asset-content {display:block;padding:0;border:none;background:none;overflow:visible;container:security/inline-size}
+#asset-overview .mr-strip {margin:0;padding:5px 0;border:none;align-items:center}
+#asset-overview .security-core-metrics {margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#asset-overview .security-core-card,.sc-year,#view-assets .security-month-panel,#view-assets .security-settings-panel,#pension-card {min-width:0;display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);padding:19px;box-shadow:none}
+#asset-overview .security-core-card>div:first-child {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px}
+#asset-overview .security-core-card>div:first-child span {font-size:13px;color:var(--text-soft);font-weight:600}
+#asset-overview .security-core-card small {margin:0;font-size:12px}
+#asset-overview .security-core-card>strong {font-size:clamp(22px,2.1vw,31px);line-height:1.3;letter-spacing:-.03em;margin:13px 0 10px}
+#asset-overview .security-core-card .sc-part {display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+#view-assets .security-workspace {display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:14px;align-items:start}
+#view-assets .security-workspace :is(h2,h3),#pension-card h2,.sc-year h3 {margin:0;font-size:16px;font-weight:640}
+#view-assets .security-workspace h3 {font-size:14px}
+.sc-year header,.sc-pension-row {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sc-year>div {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;margin-top:12px}
+.sc-year button[data-security-month] {display:grid;gap:4px;padding:10px 2px;border:1px solid transparent;font-size:12px;line-height:1.45;border-radius:10px;background:var(--surface-soft);color:var(--muted);font-variant-numeric:tabular-nums}
+.sc-year button b {font-weight:620;color:var(--text)}
+.sc-year button[data-state="已记"] span {color:var(--success,var(--text))}
+.sc-year button:is([data-state="待补"],[data-state="待确认"]) span {color:var(--primary)}
+.sc-year button[data-security-month]:hover,.sc-year [data-security-month][aria-current] {border-color:var(--primary);background:color-mix(in srgb,var(--primary) 8%,var(--surface))}
+.sc-year button[aria-current] b {color:var(--primary)}
+#view-assets .security-summary-note {margin:10px 2px 14px;font-size:12px}
+#view-assets .security-panel-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#view-assets .security-base-summary strong {overflow-wrap:anywhere;font-size:15px}
+#view-assets .security-month-panel .security-contribution-row strong {overflow-wrap:anywhere}
+#view-assets .sc-guide p,#pension-card .security-panel-caption {margin:12px 0;color:var(--muted);font-size:13px;line-height:1.7}
+#view-assets .sc-guide button {font-size:13px}
+#pension-card {margin-top:15px}
+#pension-card summary {font-size:13px;cursor:pointer;margin-top:20px}
+.sc-pension-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:16px}
+.sc-pension-metrics>div {display:grid;gap:6px;align-content:start;overflow-wrap:anywhere}
+.sc-pension-metrics strong {font-size:20px;line-height:1.3}
+.sc-pension-metrics :is(span,small),.sc-pension-row p {color:var(--muted);font-size:12px}
+.sc-pension-row {border-top:1px solid var(--line);padding:12px 0;font-size:13px}
+.sc-pension-row p {flex:1;margin:0;overflow-wrap:anywhere}
+body[data-readonly-ledger] #view-assets.is-security :is([data-security-settings],[data-create-record],[data-edit-record],[data-life-add],[data-life-edit]) {display:none}
+@container security (max-width:840px) {
+ .sc-year>div {grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+ #view-assets .security-workspace {grid-template-columns:minmax(0,1fr)}
+ .sc-pension-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1010px){
+ #asset-overview .security-core-card {padding:15px}
+ #asset-overview .security-core-metrics {gap:10px}
+ #asset-overview .security-core-card>strong {font-size:21px}
+}
+@media(max-width:790px){
+ #asset-overview .security-core-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #asset-overview .security-core-card:first-child {grid-column:1/-1}
+ #asset-overview .security-core-card:first-child>strong {font-size:26px}
+ #asset-overview .security-core-card:not(:first-child)>strong {font-size:clamp(15px,4.3vw,22px)}
+ #asset-overview .security-core-card .sc-part {gap:4px 12px;font-size:12px}
+ #asset-overview .security-core-card small {font-size:11px}
+ #view-assets.is-security .asset-period-control input {max-width:140px;min-width:0;flex:1}
+ #view-assets.is-security .asset-period-control button {padding:7px 10px;font-size:12px}
+ #view-assets .security-month-panel,#view-assets .security-settings-panel,#pension-card,.sc-year {padding:14px}
+ .sc-year>div {gap:4px}
+ .sc-year h3 {font-size:15px}
+ .sc-year button[data-security-month] {padding:8px 1px;font-size:12px}
+ .sc-year .link-button {font-size:12px;padding:0}
+ .sc-pension-metrics strong {font-size:17px}
+}
+@media(max-width:365px){
+ #asset-overview .security-core-card {padding:12px}
+ #asset-overview .security-core-card:not(:first-child) .sc-part {display:grid;grid-template-columns:minmax(0,1fr);font-size:11px;overflow-wrap:anywhere}
+ .sc-year>div {grid-template-columns:repeat(4,minmax(0,1fr))}
+}

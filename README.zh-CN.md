@@ -1,205 +1,86 @@
-# Personal ERP
+# 家底册 · Personal ERP
 
-> 自托管的个人财务与生活管理面板 —— 一本账，管住收支、资产、负债、订阅与设备。
+[English](README.md)　·　**简体中文**　　[开始使用](#开始使用)　·　[升级与备份](docs/SELF-HOSTING.md#升级与回退)　·　[让 AI 帮忙](docs/AI.md)　·　[开发指南](AGENTS.md)　·　[llms.txt](llms.txt)
 
-[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases)
-[![CI](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml)
+**一个可以自己部署的家庭账本。** 记一笔午餐钱，月底看看餐饮花了多少，年底还能从图表点回那天的流水。信用卡还款、会员续费和旅行开销也可以一起管。
+
+[![最新版本](https://img.shields.io/github/v/release/LceAn/personal-erp)](https://github.com/LceAn/personal-erp/releases/latest)
+[![测试](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/ci.yml)
 [![Docker](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml/badge.svg)](https://github.com/LceAn/personal-erp/actions/workflows/docker.yml)
-[![Node 22+](https://img.shields.io/badge/node-%E2%89%A522-2f7d5b)](https://nodejs.org)
+[![许可 AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 
-[English](README.md) · 简体中文
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/year-dark.png">
+  <img src="docs/screenshots/year.png" alt="年度回顾。左侧选中回顾，右侧显示月度收支对比、分类排行和查看月度回顾的入口。">
+</picture>
 
-Personal ERP 是一个自托管的家庭财务与生活记录 Web 应用。记账软件通常只管流水，资产留在表格里，信用卡还款日靠在日历上，订阅续费全凭记忆。Personal ERP 把这些放进同一份数据，用同一个模型算出净资产、预算、信用卡账期、即将到来的续费，避免每页各算一遍、互相对不上。所有东西都跑在你自己的机器上：前端是原生 ES 模块，没有构建步骤；后端是一个 Node.js 进程；用 Docker 一条命令即可启动。界面目前为简体中文。
+*图中为虚构的示例家庭。新建账本没有示例流水。*
 
-## 截图
+## 开始使用
 
-| 收支账本 | 网络拓扑 |
-| --- | --- |
-| ![收支账本](docs/screenshots/ledger.png) | ![网络拓扑](docs/screenshots/network.png) |
-
-| 手机号 | 信用卡 |
-| --- | --- |
-| ![手机号](docs/screenshots/phones.png) | ![信用卡](docs/screenshots/cards.png) |
-
-## 功能特性
-
-- **账本与分析**：流水支持分类、标签、账户、搜索与批量筛选；退款可关联原消费；收入与薪税测算；月度与年度预算（必要 / 生活 / 储蓄三分法）；收支趋势与同比环比。
-- **周期收支**：固定收入、固定支出与分期到期自动入账；订阅自动推进续期日期并计算年化成本。
-- **账户与负债**：净资产、资产构成、负债率与历史走势；信用卡支持账单日、还款日、额度、免息期与年费进度；另含储蓄卡、虚拟账户、实物资产、车辆、投资理财、贷款、保险、社保公积金与生活权益。
-- **生活记录**：把流水、账单日、续费日与到期提醒汇总到一条日历时间线；手机号（多国号码、运营商、实体卡 / 虚拟卡、ICCID、状态、月租）；按环境（家 / 公司 / 老家）绘制的网络拓扑；带路线地图的旅行；以及证件、健康、药物、宠物、捐赠、兴趣爱好、游戏库、影视、书架与愿景。
-- **账单导入**：支持微信支付（CSV / XLSX）与支付宝（CSV）官方账单，按交易单号去重，可重复导入；通用 CSV 模板可用于其他记账工具。原始文件在浏览器里读取，只把确认后的收支和账户提交到服务端。
-- **账号与安全**：多用户，密码用 scrypt 加盐哈希，会话走 HttpOnly Cookie；可选 TOTP 两步验证；按 IP 限流；会话 / 设备管理；管理控制台与审计日志。
-- **备份**：内置备份与恢复，每日定时 tar 备份与 JSON 导出，回收站与 CSV 导出。
-- **可选集成**：AI 助手（本地 Ollama 或云端模型）；通过聊天渠道（钉钉、企业微信、飞书、Telegram）的自然语言记账；钉钉、Webhook 与 Web Push 通知；带权限范围令牌的 MCP 端点与 REST API。
-
-## 快速开始
-
-### Docker（推荐）
-
-镜像已发布在 GHCR，支持 `linux/amd64` 与 `linux/arm64`，不用克隆代码：
+装好 Docker 后，在准备存放账本的电脑上运行下面的命令。支持 Intel、AMD 和 ARM64 设备。**无需云账号、API 密钥或额外数据库。**
 
 ```bash
 docker run -d --name personal-erp \
-  -p 4173:4173 \
+  -p 127.0.0.1:4173:4173 \
   -v erp-data:/app/data \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:latest
+  ghcr.io/lcean/personal-erp:1.4.0
 ```
 
-打开 <http://localhost:4173>，首次访问注册管理员账号即可。
+1. 在**同一台电脑**打开 <http://127.0.0.1:4173>。点 **创建账本**，填用户名和密码，点 **创建账户**。首位注册者是管理员。
+2. 想先试一笔，点 **稍后设置**。已有历史账单，可以直接选 **导入已有账单**。
+3. 建好所需账号后[关闭自助注册](docs/SELF-HOSTING.md#首次登录与关闭注册)。要用手机或从别处访问，请先配置 [HTTPS 反向代理](docs/SELF-HOSTING.md#配置与远程访问)。
 
-或者用 Compose —— 仓库里的 `docker-compose.yml` 已经指向这个镜像：
+用 [Docker Compose](docs/SELF-HOSTING.md#docker-compose) 或 [Node.js](docs/SELF-HOSTING.md#nodejs-源码) 也可以启动，选一种即可。已有实例请先[备份并升级](docs/SELF-HOSTING.md#升级与回退)。上面的命令使用 `erp-data` 卷，Compose 通常会在卷名上加项目前缀。
 
-```bash
-git clone https://github.com/LceAn/personal-erp.git
-cd personal-erp
-docker compose up -d
-```
+## 记下第一笔，再查回来
 
-数据保存在 `erp-data` 卷里。想换成宿主机目录（方便备份），改 `docker-compose.yml`：
+以一笔 **28 元的午餐** 为例。正式使用时请填真实发生的收支。
 
-```yaml
-volumes:
-  - ./data:/app/data
-```
+1. 打开 **收支与复盘 → 收支账本 → 记一笔**。手机上点底部的 **＋**。
+2. 选 **支出**，金额填 `28`，用途填 `午餐`，分类选 **餐饮**。点 **选择付款账户 → 现金账户**，再点 **保存记录**。
+3. 刷新后在收支账本搜索 `午餐`。应看到 **−¥28.00** 和对应的付款账户。再从 **全景日历** 点今天，核对同一笔记录。
 
-想自己构建镜像，把 Compose 文件里的 `image:` 换成 `build: .`，再执行 `docker compose up -d --build`。要固定版本而不是跟随 `latest`：
+现金账户的期初余额默认为零。准备长期用时，到 **账户与保障 → 账户明细** 核对起始余额。找不到某个入口，点 **全部功能** 搜索，或打开 **关于与指南 → 使用手册**。
 
-```bash
-docker pull ghcr.io/lcean/personal-erp:1.3.0
-```
+## 你想做什么？
 
-### 从源码运行
-
-需要 Node.js 22 或更高版本（用到了内置的 `node:sqlite`）。
-
-```bash
-npm install
-npm start
-# http://localhost:4173
-```
-
-只想看界面、不启后端：
-
-```bash
-npm run serve:web   # http://localhost:4174，自动回退到示例账本
-```
-
-该脚本用 Python 的 `http.server` 托管 `Web/`，所以需要 Python 3。
-
-### 首次使用
-
-1. 注册管理员账号。数据全部保存在本地，没有云端账号。
-2. 在「资产与账户 → 账户与负债」建立现金、储蓄卡、信用卡账户。
-3. 记第一笔收支，或在「数据与备份 → 账单导入」导入微信 / 支付宝账单。
-4. 需要的话，在「数据与备份 → 备份与恢复」配置定时备份。
-
-## 配置
-
-服务端使用的环境变量：
-
-| 变量 | 默认 | 说明 |
+| 想做的事 | 在哪里操作 | 第一步 |
 | --- | --- | --- |
-| `HOST` | `0.0.0.0` | 监听地址，只想本机访问改成 `127.0.0.1` |
-| `PORT` | `4173` | HTTP 端口 |
-| `ERP_DATA_FILE` | `data/state.json` | 数据文件；服务端按此路径所在目录存放每个用户的数据 |
-| `ERP_DATA_DIR` | `ERP_DATA_FILE` 所在目录 | 辅助数据文件的目录 |
-| `ERP_SESSION_TTL_DAYS` | `7`（`docker-compose.yml` 设为 `30`） | 会话有效期（天） |
-| `ERP_STORAGE` | `json` | 存储后端：`json` 或 `mysql` |
-| `MYSQL_HOST` / `MYSQL_PORT` | `127.0.0.1` / `3306` | `ERP_STORAGE=mysql` 时的 MySQL 地址和端口 |
-| `MYSQL_USER` / `MYSQL_PASSWORD` / `MYSQL_DATABASE` | `root` / 空 / `personal_erp` | MySQL 账号、密码与库名 |
-| `DATABASE_URL` | 未设置 | MySQL 连接 URL；设置后优先于上面的 `MYSQL_*` 变量 |
-| `ERP_DISABLE_REGISTRATION` | `0` | 设为 `1` 关闭自助注册，账号改由管理员创建 |
-| `ERP_CARD_VAULT_ORIGIN` | 未设置 | 允许访问完整卡号保险箱的 HTTPS 来源（如 `https://erp.example.com`）；本机访问 `localhost` / `127.0.0.1` 始终允许。反向代理需保留 `Host` 并传递 `X-Forwarded-Proto: https` |
-| `ERP_BODY_LIMIT` | `2000000` | JSON 请求体基础上限（字节，最小 `100000`） |
-| `ERP_ACCESS_LOG` | 未设置 | 设为 `1` 时每个请求向标准输出打印一行访问日志 |
+| 搬入微信、支付宝或表格账单 | 设置 → 连接与自动化 → 数据导入 | 先导入小段明细，预览账户、重复项和余额变化。[查看文件格式](docs/statement-import-rules.md) |
+| 看这个月还能花多少 | 收支与复盘 → 预算与分析 | 设月度预算，点开支出查看明细 |
+| 记信用卡还款、管理续费 | 账户与保障 → 支付方式，或资产与设备 → 虚拟资产 | 登记账单日、还款日或续费时间，在待办与提醒中核对 |
+| 看一趟旅行花了多少 | 兴趣与计划 → 旅行 | 新增行程和站点，关联已有支出，避免重复记账 |
+| 回看过去一年 | 收支与复盘 → 回顾 | 选年度回顾，点某月的柱形查看当月收支，可导出 Markdown |
+| 和家人一起用 | 管理控制台 | 默认每个账号独立，按需设置共享账本和只读或读写权限 |
 
-使用 MySQL 需要先安装可选依赖 `mysql2`（`npm install mysql2`）。不设 `ERP_STORAGE` 时，也可以在「设置 → 数据与备份」里切换存储后端。
+> **已经填好今天的余额？** 补以前的账单时选「补录历史 → 保留余额」。如果手里是这批交易发生前的余额，选「追加流水」。两种方式对余额的影响见[导入规则](docs/statement-import-rules.md#选择操作)。
 
-## 数据与隐私
+<p>
+  <img src="docs/screenshots/trip.png" width="69%" alt="旅行工作台显示四个站点、路线及全程和当前站的开销">
+  <img src="docs/screenshots/calendar-mobile.png" width="28%" alt="手机深色模式下的全景日历，逐日显示收支与行程">
+</p>
 
-- 所有数据都保存在你自己的机器上（`data/` 目录或 Docker 卷），没有云端同步，没有遥测。
-- 密码用加盐 scrypt 哈希保存，会话通过 HttpOnly Cookie 维持；可开启 TOTP 两步验证。
-- 账单文件在本地解析，只把确认后的结构化收支和账户发送到自己的服务器，不会上传到其他地方。
-- 内置认证面向单个家庭使用，未做多租户隔离审计，请不要给不信任的第三方开账号。
-- 对外暴露时请放在带 HTTPS 的反向代理后面，详见 [docs/SELF-HOSTING.md](docs/SELF-HOSTING.md)。
+## 数据在哪里？
 
-## 开源范围
+- 这套 Web 应用由你自己运行。上面的 Docker 命令把数据留在 `erp-data` 卷里。**不要删除数据卷**。换机或升级前按[备份与恢复](docs/SELF-HOSTING.md#备份与恢复)保存整个服务，使用 MySQL 时还要备份数据库。
+- 网页手动导入账单时，浏览器读取原文件，确认后的结构化记录交给你的服务器。地图、天气、汇率、封面、云盘、通知和云端模型等功能可能访问外部服务。可在 **关于与指南 → 离线与外连** 核对。
+- 打不开页面，先看 [健康检查](http://127.0.0.1:4173/api/health) 是否有 `"ok":true`。升级后出现空账本，先停止录入，核对账号和原数据卷。[排障指南](docs/SELF-HOSTING.md#排障)
 
-这个仓库只包含 Web 应用与 Docker 部署：
+## 和 AI 一起用
 
-| 部分 | 状态 |
+| 目标 | 从这里开始 |
 | --- | --- |
-| Web 前端（`Web/`） | 开源 |
-| Node 后端（`server/`） | 开源 |
-| Docker 部署（`Dockerfile`、`docker-compose.yml`） | 开源 |
-| iOS / macOS 原生客户端 | 暂不开源 |
-| 微信小程序 | 暂不开源 |
-| 桌面端 | 暂不开源 |
+| 帮我在电脑上装好 | 把[部署提示词](docs/AI.md#帮我部署)交给助手。部署不需要读取账本 |
+| 让外部助手帮我查账 | [创建只读令牌，连接 MCP 或 HTTP API](docs/AI.md#让助手只读查账)。只读仍能看到敏感数据 |
+| 我想在网页里问问题 | 打开 **工作台助手**。要接入模型，去 **设置 → 连接与自动化 → AI 模型** |
+| 请编程助手改项目 | 先读 [AGENTS.md](AGENTS.md)，再看[架构](docs/ARCHITECTURE.md)和[接口](docs/API.md) |
 
-未开源的客户端与 Web 版共用同一份数据格式和 HTTP 接口。如果需要原生客户端，可以基于 [docs/API.md](docs/API.md) 中的接口自行实现。
+## 参与项目
 
-## 项目结构
+公开版包含浏览器端、Node.js 服务、Docker 配置和测试。界面为简体中文，桌面和手机均可用浏览器访问。此仓库不提供原生客户端、小程序或独立的第三方连接器。
 
-```
-Web/            零依赖前端：原生 ES 模块 + CSS，无框架、无构建步骤
-server/         Node 后端：HTTP 服务、认证、存储、通知与集成
-  persistence.js  多用户 JSON 存储（每用户一个文件）与可选 MySQL 存储
-  schema.sql      MySQL 表结构
-docs/           架构、API、自托管与账单解析规则
-scripts/        回归探针、截图与布局审计工具
-tests/          node --test 单元与集成测试
-```
+[贡献指南](CONTRIBUTING.md) · [反馈问题](https://github.com/LceAn/personal-erp/issues) · [私下报告安全问题](SECURITY.md)
 
-- **前端**：没有打包器，没有框架。`Web/model.js` 是领域模型的唯一实现，浏览器和 Node 测试共用。
-- **后端**：使用 Node 原生 `http` 模块，路由手写；运行时依赖只有 `@xmldom/xmldom`，另有可选的 `mysql2`。
-- **存储**：默认每个用户一个 JSON 文件；设置 `ERP_STORAGE=mysql` 可切换到 MySQL。
-- **测试**：`node --test` 覆盖领域模型与 HTTP 接口；`scripts/probe-*.mjs` 用真实浏览器跑交互回归。
-
-## 开发
-
-```bash
-npm install
-
-npm run test:all      # 领域模型 + 接口测试（node --test）
-npm run probe         # 浏览器交互回归（需要 playwright-core 与 Chromium）
-npm run release:check # 发布前体检：测试 + 冒烟 + 探针
-```
-
-首次跑探针需要浏览器：
-
-```bash
-npx playwright install chromium
-```
-
-只跑某几个探针：
-
-```bash
-PROBE_ONLY=network,statement npm run probe
-```
-
-CI 在 Node 22 上运行 `npm run test:all`，并检查服务能启动且响应 `GET /api/health`。更多约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
-## 文档
-
-- [架构说明](docs/ARCHITECTURE.md) —— 数据模型、投影与前后端边界
-- [HTTP 接口](docs/API.md) —— 认证、状态读写与业务接口
-- [自托管指南](docs/SELF-HOSTING.md) —— 部署、备份、升级与反向代理
-- [账单解析规则](docs/statement-import-rules.md) —— 微信 / 支付宝账单的字段映射与入账判定
-- [贡献指南](CONTRIBUTING.md)
-- [安全策略](SECURITY.md)
-
-## 版本号
-
-公开版从 **1.0.0** 起按语义化版本递增：修复 → `1.0.x`，新功能 → `1.x.0`，破坏性变更 → `2.0.0`。内部开发构建另有编号，与这里的版本号不一一对应。
-
-## 贡献
-
-欢迎提 Issue 与 Pull Request。提交前请先跑 `npm run test:all`；涉及界面的改动建议附一张截图。详细约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全问题请按 [SECURITY.md](SECURITY.md) 私下反馈。
-
-## 许可证
-
-GNU Affero General Public License v3.0 —— 见 [LICENSE](LICENSE)。© 2026 LceAn
-
-这是一个 **copyleft** 协议：你可以自由使用、修改和自托管，但如果把本程序（或修改版）作为网络服务提供给他人使用，必须向这些使用者提供完整的对应源代码。个人自用不受额外约束。
+采用 [AGPL-3.0-only](LICENSE)。如果你修改程序并通过网络提供给用户，请按许可证第 13 条向这些用户提供修改版对应源码。第三方资源见 [前端库](Web/vendor/)、[图标](Web/objects/LICENSE.txt)和[道具图署名](Web/props/CREDITS.txt)。

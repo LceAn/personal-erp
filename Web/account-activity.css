@@ -1,0 +1,167 @@
+/* 储蓄卡和钱包共用同一套账本口径，余额始终独立于所选月份。 */
+.pa-directory {container:pay-book / inline-size;min-width:0}
+.pa-directory [hidden],#record-form label[hidden] {display:none}
+.pa-strip {
+  --pa-positive:#9bdac6;--pa-negative:#ff9c67;
+  display:grid;grid-template-columns:1.1fr 1.2fr minmax(200px,.94fr);align-items:center;
+  gap:clamp(18px,3cqi,46px);padding:24px clamp(18px,2.25cqi,32px);
+  background:var(--hero-bg);color:var(--hero-text);border-radius:var(--radius-card);
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.pa-directory .pa-strip :is(small,p) {font-size:12px;color:var(--hero-muted);line-height:1.5;margin:0}
+.pa-directory .pa-strip strong {display:block;color:inherit;font-size:clamp(25px,3.3cqi,40px);letter-spacing:-.035em;line-height:1.25;margin:9px 0 12px}
+.pa-strip .pa-period {display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.pa-period select {
+  width:auto;max-width:100%;min-width:0;min-height:31px;height:31px;border-radius:9px;font-size:13px;
+  border:1px solid #ffffff30;background-color:#ffffff13;color:var(--hero-text);padding:0 9px;
+  color-scheme:dark;appearance:none;background-image:none;cursor:pointer
+}
+.pa-period select option {background-color:var(--hero-bg);color:var(--hero-text)}
+.pa-stats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 0 8px}
+.pa-stats b {display:block;margin-top:3px;color:inherit;font-size:clamp(15px,1.65cqi,21px);font-weight:620;line-height:1.25}
+.pa-stats small::before {content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--pa-positive);margin-right:6px}
+.pa-stats>div+div small::before {background:var(--pa-negative)}
+.pa-chart {display:flex;gap:6px;min-height:105px;align-items:end}
+.pa-strip .pa-pair {display:grid;border:0;background:none;color:inherit;padding:0;font:inherit;opacity:1}
+.pa-strip .pa-pair:not(:disabled):hover {background:#ffffff0e;border-radius:6px}
+.pa-strip .pa-pair {min-width:0;flex:1;text-align:center;gap:7px}
+.pa-pair>div {display:flex;align-items:end;gap:3px;height:88px;background-image:linear-gradient(to top,#fff2 1px,transparent 1px);background-size:100% 33.333%;justify-content:center}
+.pa-pair i {width:min(32%,13px);background:var(--pa-positive);border-radius:4px 4px 1px 1px;transition:height .22s var(--out)}
+.pa-pair i+i {background:var(--pa-negative)}
+.pa-directory .pa-pair:last-child small {font-weight:650;color:var(--hero-text)}
+.pa-directory .pay-tools {padding:20px 0 14px;gap:12px}
+.pa-directory .pay-tools>div {gap:8px;flex-wrap:wrap}
+.pa-directory .pay-tools h2 {font-size:17px;letter-spacing:-.02em}
+.pa-grid {display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.pa-card {
+  position:relative;min-width:0;display:flex;flex-direction:column;isolation:isolate;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);
+  box-shadow:0 3px 14px rgba(18,21,35,.035);padding:20px 20px 11px;color:var(--text);
+  font-variant-numeric:tabular-nums;transition:border-color .2s var(--out),box-shadow .2s var(--out)
+}
+.pa-card:is(:hover,:focus-within) {border-color:var(--line-strong);box-shadow:0 6px 16px rgba(18,21,35,.065)}
+.pa-card:has(.pa-more[open]) {z-index:2}
+.pa-head {display:flex;align-items:center;gap:12px;padding-right:26px;min-width:0;overflow-wrap:anywhere}
+.pa-head h3 {display:flex;flex-wrap:wrap;align-items:baseline;font-size:16px;line-height:1.45;font-weight:650;gap:4px 9px;margin:0 0 3px}
+.pa-head .pay-tail {font-size:13px;letter-spacing:.02em;color:var(--text-soft);font-weight:560;white-space:nowrap}
+.pa-head .pay-mini {height:auto;width:76px;aspect-ratio:1.585;border-radius:8px}
+.pa-head .pay-mini:has(.is-portrait) {width:43px;aspect-ratio:5/8}
+.pa-wallet {width:46px;height:46px;display:grid;flex:none;place-items:center;color:var(--primary);background:var(--primary-soft);border-radius:15px}
+.pa-wallet .ui-icon {width:24px;height:24px}
+[data-brand=wechat] .pa-wallet {color:var(--green);background-color:var(--green-soft)}
+[data-brand=ali] .pa-wallet {color:#2366ba;background:#e6f1ff}
+[data-theme=dark] [data-brand=ali] .pa-wallet {color:#add4ff;background:#183254}
+.pa-balance {display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:22px 0 13px;overflow-wrap:anywhere}
+.pa-balance strong {font-size:24px;line-height:1.25;letter-spacing:-.035em;font-weight:670;max-width:100%}
+.pa-moves,.pa-latest {border:0;background:none;color:var(--text);font:inherit;text-align:left;display:grid;align-items:center;gap:10px;width:100%;min-width:0}
+.pa-moves {grid-template-columns:1fr 1fr auto;padding:13px 14px;border-radius:12px;background:var(--surface-soft);margin-top:auto}
+.pa-moves b {display:block;font-weight:610;font-size:14px;line-height:1.4;margin-top:3px;overflow-wrap:anywhere}
+.pa-moves .pa-count {display:flex;align-items:center;gap:3px;font-size:12px;color:var(--text-soft);white-space:nowrap}
+.pa-count .ui-icon {width:13px;height:13px}
+.pa-moves:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--primary) 7%,var(--surface-soft))}
+.pa-latest,.pa-quiet {min-height:52px;font-size:12px;color:var(--muted);padding:8px 0;line-height:1.5;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;margin:0}
+.pa-latest span {color:var(--text-soft);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.pa-latest b {font-weight:570;color:var(--text-soft)}
+.pa-latest:hover :is(span,b) {color:var(--primary)}
+.pa-card footer {display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.pa-card footer .link-button {min-height:33px;padding:0;color:var(--text-soft);font-size:13px}
+.pa-card footer .link-button:first-child {margin-right:auto;color:var(--primary);font-weight:620}
+.pa-more {position:absolute;right:12px;top:16px}
+.pa-more summary {list-style:none;cursor:pointer;border-radius:9px;display:grid;place-items:center;width:34px;height:34px;letter-spacing:1px;color:var(--muted)}
+.pa-more summary::-webkit-details-marker {display:none}
+.pa-more summary:hover,.pa-more[open] summary,.pa-more button:hover {background-color:var(--surface-soft)}
+.pa-more>div {position:absolute;top:calc(100% + 3px);right:0;display:grid;gap:2px;width:138px;border:1px solid var(--line);background:var(--surface);border-radius:13px;padding:5px;box-shadow:0 10px 26px #11121b24}
+.pa-more button {text-align:left;font-size:13px;font-weight:540;padding:10px 12px;min-height:38px;background:none;border:0;border-radius:9px;color:var(--text)}
+.pa-more button.danger-text {color:var(--red)}
+.pa-directory .payment-archive {border-top:1px solid var(--line);margin:20px 0;padding-top:12px;color:var(--text-soft)}
+.pa-directory .payment-archive summary {font-size:13px;cursor:pointer;padding-block:10px}
+#account-ledger-dialog {width:min(670px,calc(100vw - 30px));overscroll-behavior:contain}
+#account-ledger-dialog .detail-content>.close-button {position:absolute;top:15px;right:15px}
+.al-head {display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-right:34px;overflow-wrap:anywhere}
+.al-head .detail-kind {font-size:12px;color:var(--muted)}
+#account-ledger-body .al-head h2 {font-size:18px;line-height:1.5;letter-spacing:-.02em;margin:3px 0 0}
+.al-head strong {font-size:24px;letter-spacing:-.035em}
+#account-ledger-body .account-ledger-scope {display:flex;align-items:center;gap:18px;justify-content:flex-start;margin:10px 0 18px;flex-wrap:wrap}
+.al-tools {display:grid;grid-template-columns:minmax(120px,1fr) 113px 119px auto;align-items:center;gap:8px}
+.al-tools :is(input,select,button) {font-size:13px;min-width:0;min-height:40px;height:40px;width:100%;padding-block:5px}
+.al-range {display:flex;align-items:center;justify-content:flex-start;gap:6px 18px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:13px 0}
+.al-range b {font-size:13px;color:var(--text);font-weight:610}
+#account-ledger-body .entry-list {display:grid;gap:0}
+#account-ledger-body .entry-row {display:flex;align-items:center;gap:14px;justify-content:space-between;min-width:0;padding:12px 2px;border:0;border-radius:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--text)}
+#account-ledger-body .entry-row:hover {background:var(--surface-soft)}
+#account-ledger-body .entry-row span {display:grid;gap:4px;overflow-wrap:anywhere}
+#account-ledger-body .entry-row b {font-size:14px;font-weight:570}
+#account-ledger-body .entry-row small {color:var(--muted);font-size:12px}
+#account-ledger-body .entry-row strong {font-size:14px;font-weight:620;max-width:48%;white-space:normal;text-align:right;overflow-wrap:anywhere}
+#account-ledger-body .al-pages {display:flex;align-items:center;gap:14px;font-size:13px;justify-content:center;padding-top:16px}
+@container pay-book (max-width:850px) {
+  .pa-strip {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .pa-chart {grid-column:1/-1;min-height:auto}
+  .pa-pair>div {height:50px}
+}
+@container pay-book (max-width:610px){
+  .pa-strip {grid-template-columns:minmax(0,1fr);gap:13px;padding:17px}
+  .pa-period {justify-content:space-between}
+  .pa-period select {height:36px}
+  .pa-directory .pa-strip strong {margin:4px 0}
+  .pa-main {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 6px}
+  .pa-main>strong {order:3;width:100%}
+  .pa-directory .pa-main>p {text-align:left}
+  .pa-stats {padding-block:6px}
+  .pa-directory .pay-tools>div {width:100%;flex-wrap:nowrap}
+  .pa-directory .pay-tools .pay-search {flex:1;min-width:0}
+  .pa-directory .pay-tools>.pay-search input,.pa-directory .pay-search input {min-width:0}
+  .pa-directory .pay-tools select {max-width:41%;padding-inline-start:9px}
+  .pa-card {padding:16px 15px 8px}
+  .pa-more {right:9px;top:10px}
+  .pa-more summary {width:40px;height:40px}
+  .pa-card footer {gap:0 11px}
+  .pa-card footer .link-button {min-height:39px}
+}
+@media (max-width:620px){
+  #account-ledger-dialog {width:100%;max-width:100%}
+  .al-tools {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .al-tools input {grid-column:1/-1}
+  .al-tools button {grid-column:1/-1}
+  .al-tools :is(input,select) {font-size:16px}
+  .al-head {display:grid;gap:5px}
+}
+
+
+.pa-strip .pa-chart-note {display:grid;justify-items:center;gap:8px;color:var(--hero-muted);text-align:center}
+.pa-chart-note .ui-icon {width:26px;height:26px}
+.pa-chart-note .link-button {color:var(--hero-text);text-decoration:underline;text-underline-offset:3px}
+.pa-grid:has(.pa-recent) {grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.pa-grid:has(.pa-card[hidden]) .pa-recent {display:none}
+.pa-grid:has(.pa-card[hidden]) {grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.pa-recent {padding:12px 20px 9px;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);min-width:0}
+.pa-recent header {display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;min-height:36px}
+.pa-recent h3 {font-size:15px;margin:0;font-weight:630}
+.pa-recent .link-button {display:flex;gap:4px;font-size:13px;align-items:center}
+.pa-recent .ui-icon {width:13px;height:13px}
+.pa-recent .pa-latest {min-height:49px;font-size:13px;border-top:1px solid var(--line);gap:16px}
+.pa-recent time {font-size:12px;font-variant-numeric:tabular-nums}
+.pa-recent b {font-weight:625;font-variant-numeric:tabular-nums;max-width:36cqi}
+#account-ledger-body .entry-row {padding-inline:12px}
+#account-ledger-body .entry-row span {color:var(--text)}
+@container pay-book (max-width:760px){.pa-grid:has(.pa-recent){grid-template-columns:minmax(0,1fr)}.pa-recent{padding-inline:14px}.pa-recent .pa-latest{gap:9px}}
+@container pay-book (max-width:610px){.pa-strip .pa-chart-note{display:none}}
+
+
+/* 六个状态都留在当前卡组上方，窄屏也可以直接切换。 */
+@media (max-width:780px){
+  #view-cards-manage #card-portfolio-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;padding:6px 0 14px;overflow:visible}
+  #view-cards-manage #card-portfolio-filters .filter {justify-content:center;min-height:36px;min-width:0;font-size:12px;border-radius:10px;padding:5px 4px;gap:4px;white-space:normal}
+  #view-cards-manage #card-portfolio-filters .filter b {padding:0 2px;font-weight:600}
+}
+@media (max-width:350px) {
+  #view-cards-manage #card-portfolio-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:620px){
+  #workspace-subnav[data-navigation=payments],#workspace-subnav-detail {justify-content:space-between;gap:5px;max-width:100%;width:100%;padding-inline:0;margin-inline:0}
+  #workspace-subnav[data-navigation=payments] button,#workspace-subnav-detail button {font-size:clamp(12px,3.25vw,14px);min-height:36px;letter-spacing:-.02em}
+}
+@media(max-width:350px){
+  #workspace-subnav[data-navigation=payments] [data-view=payments] span {display:none}
+}

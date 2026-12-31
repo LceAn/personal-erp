@@ -1,0 +1,11 @@
+{
+  "format": "jiadice.plugin/v1",
+  "id": "bot-list",
+  "kind": "bot-list",
+  "version": "1.0.0",
+  "name": "元器件库存",
+  "author": "家底册",
+  "description": "通过独立的 BOT_list 服务管理元器件、项目 BOM 和出入库。",
+  "icon": "chip",
+  "pageSize": 40
+}

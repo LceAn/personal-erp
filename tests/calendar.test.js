@@ -290,3 +290,190 @@ test('official holiday blocks span month and year boundaries and include only pu
  assert.equal(hasChinaHolidaySchedule('2027'),true);
  assert.equal(hasChinaHolidaySchedule('2028'),false);
 });
+
+test('跨天行程落在每一天的头、中间和尾，取消的不画',async()=>{
+ const {calendarTrips}=await import('../Web/calendar.js');
+ const state={trips:[{id:'a',title:'自驾',startDate:'2026-09-29',endDate:'2026-10-01'},{id:'b',title:'取消了',startDate:'2026-09-20',endDate:'2026-09-22',status:'cancelled'},{id:'c',title:'当天',startDate:'2026-10-05'}]};
+ const spans=calendarTrips(state,['2026-09-21','2026-09-28','2026-09-29','2026-09-30','2026-10-01','2026-10-02','2026-10-05']);
+ assert.deepEqual([...spans.keys()],['2026-09-29','2026-09-30','2026-10-01','2026-10-05']);
+ assert.deepEqual([spans.get('2026-09-29').first,spans.get('2026-09-30').first,spans.get('2026-09-30').last,spans.get('2026-10-01').last],[true,false,false,true]);
+ assert.deepEqual([spans.get('2026-10-05').first,spans.get('2026-10-05').last],[true,true]);
+});
+test('花销深浅按当月最高一天折算，没有花销就是零',async()=>{
+ const {calendarHeat}=await import('../Web/calendar.js');
+ assert.deepEqual(calendarHeat({a:0,b:25,c:100,d:-5}),{a:0,b:.5,c:1,d:0});
+ assert.deepEqual(calendarHeat({a:0}),{a:0});assert.deepEqual(calendarHeat({}),{});
+});
+
+test('时间地形：一年每天各占一格，互不重叠',async()=>{
+ const {dayCell,plateOf,yearDays,monthDays,rise}=await import('../Web/terrain-model.js');
+ for(const [year,count] of [[2026,365],[2028,366]])for(const weekStart of [0,1])for(const columns of [3,4]){
+  const days=yearDays(year);assert.equal(days.length,count);
+  const spots=new Set(days.map(day=>{const p=plateOf(Number(day.slice(5,7))-1,columns),c=dayCell(day,weekStart);assert.ok(c.col<7&&c.row<6);return (p.x+c.col).toFixed(2)+','+(p.z+c.row).toFixed(2);}));
+  assert.equal(spots.size,count);
+ }
+ assert.equal(monthDays('2028-02'),29);assert.deepEqual(dayCell('2026-09-01',1),{col:1,row:0});
+ assert.equal(rise(0,100),0);assert.equal(rise(50,0),0);assert.equal(rise(100,100),1);assert.ok(rise(200,5000)>rise(100,5000));
+});
+test('双环：有的减欠的等于净资产，两环同一把尺',async()=>{
+ const {sectionRows,foldRows,ringLayout}=await import('../Web/section-model.js');
+ const account=(id,kind,cny)=>({item:{id,kind,name:id},cny,isDebt:['liability','creditCard'].includes(kind)});
+ const report={accounts:[account('活期','cash',5000),account('透支','cash',-300),account('公积金','restrictedAsset',20000),account('房贷','liability',90000),account('卡','creditCard',1200),account('溢缴','creditCard',-80),account('空','cash',0)],possessions:[{item:{id:'x',name:'电脑'},value:9000},{item:{id:'y',name:'没估值'},value:0}]};
+ const {above,below}=sectionRows(report),sum=rows=>rows.reduce((all,row)=>all+row.value,0);
+ assert.equal(sum(above)-sum(below),5000-300+20000-90000-1200+80+9000);
+ assert.deepEqual(below.map(row=>row.group).sort(),['card','loan','overdrawn']);
+ const many=Array.from({length:12},(_,i)=>({id:'n'+i,label:'n'+i,value:i+1,group:'thing'})),folded=foldRows(many,7);
+ assert.equal(folded.length,7);assert.equal(sum(folded),sum(many));
+ const plan=ringLayout({above,below}),all=[...plan.above,...plan.below],per=all[0].whole/all[0].value;
+ for(const row of all){assert.ok(Math.abs(row.whole-row.value*per)<1e-6);assert.ok(row.sweep>0&&row.sweep<=Math.max(.5,row.whole));}
+ assert.ok(Math.abs(plan.below.reduce((n,row)=>n+row.whole,0)-352)<1e-6);assert.ok(plan.above.reduce((n,row)=>n+row.whole,0)<352);
+ for(const side of [plan.above,plan.below]){assert.ok(Math.abs(side.reduce((n,row)=>n+row.share,0)-1)<1e-9);side.reduce((a,b)=>{assert.ok(Math.abs(a.start+a.whole-b.start)<1e-6);return b;});}
+ assert.deepEqual(ringLayout({above:[],below:[]}),{above:[],below:[],up:0,down:0});
+});
+
+test('流水的河：每笔账一只箱子，同一天不重叠、不出河道',async()=>{
+ const {packDay,cargoSide,cargoTop}=await import('../Web/scene-models.js');
+ const rows=Array.from({length:14},(_,i)=>({id:String(i),value:(i%3?-1:1)*(i+1)*300})),top=cargoTop(rows.map(row=>row.value)),packed=packDay(rows,top);
+ assert.equal(packed.length,14);for(const row of packed)assert.ok(Math.abs(row.z)+row.side/2<=2.1+1e-9);
+ for(const a of packed)for(const b of packed)if(a!==b)assert.ok(Math.abs(a.z-b.z)>=(a.side+b.side)/2-1e-9||a.up+a.side<=b.up+1e-9||b.up+b.side<=a.up+1e-9);
+ assert.equal(cargoSide(0,10),0);assert.ok(cargoSide(-500,1000)<cargoSide(900,1000));assert.equal(cargoSide(1000,1000),cargoSide(99999,1000));assert.equal(cargoTop([]),1);
+});
+test('抽屉墙：欠款凹进、余额凸出，互不占格',async()=>{
+ const {drawerWall,DRAWER}=await import('../Web/scene-models.js');
+ const rows=[['存','cash',5000],['透支','cash',-10],['房贷','liability',90000,1],['卡','creditCard',800,1],['溢缴','creditCard',-50,1],['零','cash',0]].map(([id,kind,cny,isDebt])=>({id,kind,cny,isDebt:Boolean(isDebt)}));
+ for(const columns of [1,2,4,5]){
+  const wall=drawerWall(rows,columns),by=Object.fromEntries(wall.drawers.map(row=>[row.id,row]));
+  assert.equal(new Set([...wall.drawers,...wall.blanks].map(row=>row.x+','+row.y)).size,wall.rows*columns);
+  assert.ok(by.存.out>0&&by.溢缴.out>0&&by.零.out===0&&by.房贷.out<by.卡.out&&by.透支.out<0&&by.房贷.out>-DRAWER.back);
+  assert.ok(Math.min(by.房贷.y,by.卡.y,by.透支.y)>Math.max(by.存.y,by.溢缴.y));
+ }
+});
+test('玻璃缸：缸宽等于分到的钱，水位等于花掉的比例；拖隔板合计不变',async()=>{
+ const {budgetTanks,TANK_H,moveDivider,daysGone}=await import('../Web/scene-models.js');
+ const items=[{id:'savings',label:'储蓄',amount:3000,spent:1500},{id:'essential',label:'必需',amount:2000,spent:2500,over:true},{id:'lifestyle',label:'娱乐',amount:0,spent:80,over:true}];
+ const plan=budgetTanks({items,income:8000,spending:{居住:2000,餐饮:500,没见过:80},map:{居住:'essential',餐饮:'essential'}},{width:8});
+ assert.deepEqual(plan.tanks.map(tank=>+tank.w.toFixed(6)),[3,2,0]);assert.ok(Math.abs(plan.spare-3)<1e-9);
+ assert.ok(Math.abs(plan.tanks[0].level-TANK_H*.5)<1e-9&&Math.abs(plan.tanks[1].level-TANK_H*1.25)<1e-9);assert.equal(plan.tanks[1].layers[0].label,'居住');assert.equal(plan.tanks[2].layers.length,0);
+ for(const delta of [-9999,-130,0,77,9999]){const [a,b]=moveDivider(1234.56,800,delta);assert.ok(a>=0&&b>=0&&Math.abs(a+b-2034.56)<.006);}
+ assert.equal(daysGone('2026-11','2026-12-05'),null);assert.equal(daysGone('2026-12','2026-12-31'),1);
+});
+
+test('陈列台：贵的台子更高，互不重叠；购买计划不挤掉已有物品',async()=>{
+ const {showroomLayout}=await import('../Web/scene-models.js');
+ const items=Array.from({length:26},(_,i)=>({id:String(i),value:i*100,planned:i>20}));
+ const rows=showroomLayout(items,{columns:7,limit:18});assert.equal(rows.length,18);assert.ok(rows.every(row=>!row.planned));
+ assert.equal(new Set(rows.map(row=>row.x.toFixed(2)+','+row.z.toFixed(2))).size,18);
+ for(let i=1;i<rows.length;i++)assert.ok(rows[i-1].h>=rows[i].h);
+ for(const a of rows)for(const b of rows)if(a!==b)assert.ok(Math.abs(a.x-b.x)>=1.36||Math.abs(a.z-b.z)>=1.36);
+ assert.deepEqual(showroomLayout([]),[]);assert.equal(showroomLayout([{id:'a',value:0}])[0].h,.62);
+});
+test('物品图标：按名字认东西，尊重自选图标，图片都在',async()=>{
+ const {objectFor,accountObject,taskObject,objectOfKind}=await import('../Web/objects.js'),{existsSync}=await import('node:fs');
+ const is=(name,key,extra={})=>{assert.equal(objectFor({name,...extra}),key,name);};
+ is('人体工学椅','@chair');is('MacBook Pro','@laptop');is('登山靴','@boot');is('索尼相机','@camera');is('索尼运动相机','@videocam');is('不认识的东西','@box');is('椅子','@phone',{displayIcon:'phone'});is('手机壳','@power');
+ assert.equal(accountObject('creditCard'),'card');assert.equal(accountObject('liability','住房贷款'),'house');
+ const source=(await import('node:fs')).readFileSync(new URL('../Web/objects.js',import.meta.url),'utf8'),named=[...source.slice(source.indexOf('const NAMES'),source.indexOf('const KINDS')).matchAll(/^\s*\[|\['([a-zA-Z0-9]+)',\//g)].map(m=>m[1]).filter(Boolean).map(key=>'@'+key);assert.ok(named.length>80);
+ const {deviceObject,rarityOf}=await import('../Web/objects.js');assert.equal(rarityOf({purchasePrice:8600}),'epic');assert.equal(rarityOf({}),'common');
+ const keys=[...named,...['internet','router','switch','ap','firewall','nas','server','pc','phone','camera','tv','printer','iot','other'].map(kind=>deviceObject(kind)),deviceObject('pc','书房主机'),'camera','box','card','house','bank','coin','lock','receipt','moneybag','pill',taskObject('没有这个'),taskObject('travel'),...['device','memory','router','speaker','accessory','home','book','target'].map(objectOfKind)];
+ for(const key of keys)assert.ok(existsSync(new URL(key.startsWith('@')?`../Web/props/${key.slice(1)}.webp`:`../Web/objects/${key}.webp`,import.meta.url)),key);
+});
+
+test('助手：斜杠指令按字筛选；占比条只比同类金额',async()=>{
+ const {matchCommands,rowShares}=await import('../Web/finance-assistant.js');
+ assert.equal(matchCommands('午餐 36').length,0);assert.equal(matchCommands('/').length,10);assert.deepEqual(matchCommands('/旅行').map(row=>row.label),['旅行计划']);assert.equal(matchCommands('/没有这个').length,0);
+ assert.deepEqual(rowShares([{value:'¥1,200.00'},{value:'¥300.00'},{value:'¥1.00'}]),[100,25,2]);
+ assert.deepEqual(rowShares([{value:'¥25.00',date:'2026-12-28'},{value:'¥68.00',date:'2027-01-08'}]),[0,0]);
+ assert.deepEqual(rowShares([{value:'3 本'},{value:'5 本'}]),[0,0]);assert.deepEqual(rowShares([{value:'¥9.00'}]),[0]);
+});
+
+test('calendar ink stays legible throughout both spending ramps and on special dates', async () => {
+  const {tileInks}=await import('../Web/scene-tones.js');
+  const {blend,hex}=await import('../Web/relief.js');
+  function luminance(rgb) {
+    const [r,g,b]=rgb.map(v=>v<=0.04045 ? v/12.92 : ((v+0.055)/1.055)**2.4);
+    return 0.2126*r+0.7152*g+0.0722*b;
+  }
+  for(const ramp of [
+    ['#46464b','#77777e','#b4b4bb','#ffffff'],
+    ['#e3e3e7','#b2b2b9','#6c6c74','#1f1f23']
+  ]) {
+    const colors=ramp.map(hex);
+    const samples=Array.from({length:101},(_,i)=>blend(colors,i/100));
+    samples.push(...['#24262c','#ff7a2e','#6c6c74','#9a9aa2','#f0641c'].map(hex));
+    for(const bg of samples)for(const enhanced of [false,true]){
+      for(const ink of Object.values(tileInks(bg,enhanced))){
+        const a=luminance(bg)+.05, b=luminance(hex(ink))+.05;
+        assert.ok(Math.max(a/b,b/a)>=4.5,ink+' on '+bg);
+      }
+    }
+  }
+});
+
+test('月份窗口按年月限制可选区间，空值不替换账本已存的选择', async()=>{
+  const {monthRange}=await import('../Web/month-picker.js');
+  const input={value:'',min:'2025-06',max:'2027-03'};
+  assert.equal(monthRange(input,'2024-12').year,2025);
+  assert.equal(monthRange(input,'2028-02').year,2027);
+  assert.equal(monthRange({...input,value:'2026-11'},'2025-06').year,2026);
+  assert.equal(monthRange({...input,value:'2026-13'},'2025-06').current,'');
+  assert.equal(input.value,'');
+});
+
+test('月份选择保留原生控件，在不支持的浏览器下支持动态字段、跨年和取消', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const {installMonthPicker}=await import('../Web/month-picker.js');
+  const {window}=new JSDOM('<input id="log-month-filter" type="month" value="2026-10">');
+  const doc=window.document,find=selector=>doc.querySelector(selector);
+  const input=find('#log-month-filter');
+  try{
+    installMonthPicker(doc);
+    assert.equal(find('#month-chooser'),null);
+    // 模拟不识别 month 类型的桌面浏览器。原有 HTML 属性仍然是 month。
+    const proto=window.HTMLInputElement.prototype;
+    const prop=Object.getOwnPropertyDescriptor(proto,'type');
+    Object.defineProperty(proto,'type',{...prop,get(){
+      return this.getAttribute('type')==='month'?'text':prop.get.call(this);
+    }});
+    window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+    window.HTMLDialogElement.prototype.close=function(){
+      this.open=false;
+      this.dispatchEvent(new window.Event('close'));
+    };
+    installMonthPicker(doc);
+    let changes=0;
+    input.onchange=()=>changes++;
+    input.click();
+    const dialog=find('#month-chooser');
+    assert(dialog.open);
+    assert.equal(find('[data-pick-month="2026-10"]').getAttribute('aria-pressed'),'true');
+    find('[data-move-year="1"]').click();
+    find('[data-month-close]').click();
+    assert.equal(input.value,'2026-10');
+    assert.equal(changes,0);
+    input.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+    find('[data-move-year="-1"]').click();
+    find('[data-pick-month="2025-05"]').click();
+    assert.equal(input.value,'2025-05');
+    assert.equal(changes,1);
+    input.click();
+    find('[data-month-reset]').click();
+    assert.equal(input.value,'');
+    assert.equal(changes,2);
+
+    const dynamic=doc.createElement('input');
+    dynamic.type='month';
+    dynamic.min='2025-05';
+    dynamic.max='2025-07';
+    dynamic.required=true;
+    doc.body.append(dynamic);
+    dynamic.click();
+    assert(find('[data-month-reset]').hidden);
+    assert(find('[data-pick-month="2025-04"]').disabled);
+    assert(find('[data-pick-month="2025-08"]').disabled);
+    assert.equal(dialog.querySelectorAll('[data-pick-month]:enabled').length,3);
+    find('[data-pick-month="2025-06"]').click();
+    assert.equal(dynamic.value,'2025-06');
+    assert.equal(dynamic.getAttribute('aria-expanded'),'false');
+    assert.equal(changes,2);
+  }finally{window.close();}
+});

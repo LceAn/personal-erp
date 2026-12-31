@@ -1,4 +1,4 @@
-import {inferCarrier} from './phone-carrier.js?v=20261220.6';
+import {inferCarrier} from './phone-carrier.js?v=20261231.6';
 
 export const PHONE_CYCLES={monthly:'月付',quarterly:'季付',yearly:'年付',once:'一次性'};
 export const PHONE_PERIODS={monthly:'月',quarterly:'季',yearly:'年',once:'次'};
@@ -8,6 +8,14 @@ export const phoneCountry=row=>String(row.country||'').trim()||'国家或地区�
 export const phoneCity=row=>String(row.region||'').trim();
 export function phonePrice(row){
   return {amount:Number(row.billingAmount??row.monthlyCost)||0,cycle:row.billingCycle||'monthly',currency:row.billingCurrency||'CNY'};
+}
+// A membership login number by itself is not evidence of phone service.
+export function phoneSubscriptionPrice(row,member){
+  if(!member?.id||row?.membershipID!==member.id||!Array.isArray(member.linkedNumbers))return null;
+  const key=value=>String(value||'').normalize('NFKC').replace(/\D/g,'').replace(/^(?:00)?86(?=1\d{10}$)/,'');
+  const number=key(row.number);
+  if(!number||!member.linkedNumbers.some(n=>key(n)===number))return null;
+  return {billingAmount:Number(member.price)||0,billingCycle:member.billingCycle,billingCurrency:'CNY'};
 }
 export function phoneMonthly({amount,cycle,currency}){
   return currency==='CNY'&&months[cycle]?amount/months[cycle]:0;

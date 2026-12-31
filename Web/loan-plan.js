@@ -1,4 +1,4 @@
-import {financeDay} from './recurrence.js?v=20261220.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
 
 // 全国银行间同业拆借中心 5 年期以上 LPR，表中只保留发生变化的报价日，单位 BP。
 export const lprSource='https://www.boc.cn/fimarkets/lilv/fd32/201310/t20131031_2591219.html';

@@ -5,22 +5,22 @@
 // 2. 收入为空时是空态引导，不是一排填不动的输入框
 // 3. 金额 → 占比、占比 → 金额双向联动
 // 4. 一键套用 20/60/20 与复制上月
-// 5. 顶部汇总（收入 / 三项合计 / 剩余可分配 / 结余）跟着走
+// 5. 顶部可花额度、分配合计及剩余额度同步变化
 // 6. 超分配时提示拦得住，负数就地拦下
 // 7. 保存后重新进页面能读到配置
 // 8. 窄屏不破版
 //
-// 用法：先起静态服务（python3 -m http.server 4173 --directory Web），再
-//   node scripts/probe-budget.mjs
+// 用法：PROBE_ONLY=budget npm run probe（使用临时测试账本）。
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 const SHOT_DIR = process.env.SHOT_DIR || "";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
 
 const problems = [];
@@ -42,7 +42,7 @@ async function fresh(hash) {
   await page.waitForTimeout(450);
 }
 
-const readSummary = () => page.evaluate(() => [...document.querySelectorAll("#budget-summary .budget-kpi")].map((item) => ({
+const readSummary = () => page.evaluate(() => [...document.querySelectorAll("#budget-summary .bg-fact")].map((item) => ({
   label: item.querySelector("small")?.textContent?.trim() || "",
   value: item.querySelector("strong")?.textContent?.trim() || "",
 })));
@@ -75,14 +75,14 @@ check("页面标题是月度预算", pageTitle.trim() === "月度预算", pageTi
 
 // 2. 空态
 const emptyState = await page.evaluate(() => ({
-  empty: Boolean(document.querySelector("#budget-alloc-list .budget-empty")),
+  empty: Boolean(document.querySelector("#budget-summary .bg-hero-card.is-empty [data-budget-focus-income]")),
   rows: document.querySelectorAll("#budget-alloc-list .budget-alloc-row").length,
   hasIncomeInput: Boolean(document.querySelector("#budget-income")),
 }));
-check("收入为空时显示空态引导", emptyState.empty && emptyState.rows === 0);
+check("收入为空时显示空态引导", emptyState.empty && emptyState.rows === 3);
 check("空态下收入输入框仍然可见", emptyState.hasIncomeInput);
 const emptySummary = await readSummary();
-check("空态汇总显示占位", emptySummary.length === 4 && emptySummary[0].value === "—", emptySummary.map((item) => `${item.label}=${item.value}`).join(" | "));
+check("未配置时先用实际收支和历史预算作参考", emptySummary.map(r=>r.label).join(" ")==="本月已花 本月实际收入 本月结余 最近预算"&&emptySummary.every(r=>r.value), emptySummary.map((item) => `${item.label}=${item.value}`).join(" | "));
 
 // 3. 填收入 → 出现三行
 await page.fill("#budget-income", "12000");
@@ -106,8 +106,9 @@ const money = (text) => {
   if (!Number.isFinite(value)) return NaN;
   return raw.includes("万") ? value * 10000 : value;
 };
-check("三项合计等于收入", money(summaryAfter[1].value) === 12000, summaryAfter[1].value);
-check("剩余可分配为 0", money(summaryAfter[2].value) === 0, summaryAfter[2].value);
+check("顶部可花额度不含储蓄",money(summaryAfter[1]?.value)===9600 && money(summaryAfter[3]?.value)===2400);
+check("三项合计等于收入", money(await page.textContent('[data-budget-allocated]')) === 12000);
+check("剩余可分配为 0", money(await page.textContent('[data-budget-unallocated]')) === 0);
 
 // 5. 金额 → 占比联动
 await page.fill('#budget-alloc-list [data-budget-field="savings"][data-budget-mode="amount"]', "3600");
@@ -124,8 +125,7 @@ check("改占比后金额自动换算", byPercent[2].amount === "1200", `金额 
 // 7. 超分配校验
 await page.fill('#budget-alloc-list [data-budget-field="essential"][data-budget-mode="amount"]', "9000");
 await page.waitForTimeout(240);
-const overSummary = await readSummary();
-check("超分配时剩余可分配为负", overSummary[2].value.includes("-"), overSummary[2].value);
+check("超分配时明确展示超额金额",await page.locator('[data-budget-unallocated].tone-red').isVisible() && money(await page.textContent('[data-budget-unallocated]'))===1800);
 await page.click("#budget-save");
 await page.waitForTimeout(320);
 const overError = await page.textContent("#budget-form-error");
@@ -151,10 +151,12 @@ await page.waitForTimeout(460);
 const saved = await readRows();
 check("保存后立刻回读到落库值", saved.map((item) => item.amount).join(",") === "3600,6600,1200", saved.map((item) => `${item.name}=${item.amount}`).join(" | "));
 // 视图来回切一次：草稿被丢弃后必须能从 state 重建，否则说明压根没写进去。
-await page.click('.nav-sub-item[data-view="insights"]');
+await page.click('#workspace-subnav [data-view="insights"]');
 await page.waitForTimeout(320);
-await page.click('.nav-sub-item[data-view="budget"]');
+await page.click('#workspace-subnav [data-view="budget"]');
 await page.waitForTimeout(320);
+await page.reload({waitUntil:'networkidle'});
+await page.waitForSelector('#workspace[data-ledger-status="ready"]');
 const persisted = await readRows();
 check("切换视图后仍读到落库配置", persisted.map((item) => item.amount).join(",") === "3600,6600,1200", persisted.map((item) => `${item.name}=${item.amount}`).join(" | "));
 const persistedIncome = await page.inputValue("#budget-income");
@@ -184,7 +186,7 @@ await fresh("budget");
 await page.waitForTimeout(300);
 const mobile = await page.evaluate(() => ({
   overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  rows: document.querySelectorAll("#budget-alloc-list .budget-alloc-row, #budget-alloc-list .budget-empty").length,
+  rows: document.querySelectorAll("#budget-alloc-list .budget-alloc-row, #budget-summary .bg-hero-card.is-empty [data-budget-focus-income]").length,
 }));
 check("窄屏无横向溢出", mobile.overflow <= 0, `溢出 ${mobile.overflow}px`);
 check("窄屏仍渲染预算区", mobile.rows > 0, `${mobile.rows} 块`);

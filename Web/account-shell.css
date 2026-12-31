@@ -47,7 +47,7 @@
   border: 1px solid var(--line-strong);
   border-radius: 17px;
   background: color-mix(in srgb,var(--surface-raised) 95%,transparent);
-  box-shadow: 0 16px 48px rgb(12 25 35 / .22);
+  box-shadow: 0 16px 48px rgb(23 23 24 / .22);
   backdrop-filter: blur(18px);
 }
 .account-menu-header {
@@ -62,7 +62,7 @@
 .account-menu-header > div { min-width: 0; }
 .account-menu-header strong,.account-menu-header small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-menu-header strong { font-size: 14px; }
-.account-menu-header small { margin-top: 3px; color: var(--muted); font-size: 11px; }
+.account-menu-header small { margin-top: 3px; color: var(--muted); font-size: 12px; }
 .account-menu-items { display: grid; gap: 2px; }
 .account-shell-menu button {
   display: flex;
@@ -82,7 +82,7 @@
 .account-shell-menu button:hover,.account-shell-menu button:focus-visible { background: var(--surface-soft); }
 .account-shell-menu button > [data-shell-icon] { display: grid; flex: none; place-items: center; color: var(--muted); }
 .account-shell-menu button svg { width: 16px; height: 16px; }
-.account-shell-menu button small { margin-inline-start: auto; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.account-shell-menu button small { margin-inline-start: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 .account-shell-menu #app-version { max-width: 124px; overflow: hidden; text-overflow: ellipsis; }
 .account-shell-menu .account-menu-logout {
   border-top: 1px solid var(--line);
@@ -100,11 +100,11 @@
 #avatar-form header p { margin: 5px 0 0; color: var(--text-soft); font-size: 12px; }
 .avatar-preview-row { justify-content: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
 .avatar-preview-image { width: 72px; height: 72px; border-radius: 18px; font-size: 23px; }
-.avatar-preview-row small { display: block; margin-top: 6px; color: var(--text-soft); font-size: 11px; }
+.avatar-preview-row small { display: block; margin-top: 6px; color: var(--text-soft); font-size: 12px; }
 #avatar-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 #avatar-form legend { margin: 0 0 8px; color: var(--text-soft); font-size: 12px; }
 .avatar-presets { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; }
-.avatar-presets button { display: grid; place-items: center; gap: 5px; min-width: 0; padding: 4px 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text-soft); font-size: 10px; white-space: nowrap; }
+.avatar-presets button { display: grid; place-items: center; gap: 5px; min-width: 0; padding: 4px 0; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text-soft); font-size: 12px; white-space: nowrap; }
 .avatar-presets button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 .avatar-presets button:hover { background: var(--surface-soft); }
 .avatar-presets .account-avatar { width: clamp(29px, 9vw, 41px); height: clamp(29px, 9vw, 41px); }
@@ -120,7 +120,7 @@ body.auth-active :is(.account-shell-menu,.mobile-nav) { display: none; }
   body.sidebar-collapsed .sidebar .sidebar-user { justify-content: center; padding-inline: 3px; }
 }
 @media (max-width: 768px) {
-  .mobile-nav .mobile-account-avatar { width: 21px; height: 21px; font-size: 9px; border-radius: 7px; }
+  .mobile-nav .mobile-account-avatar { width: 21px; height: 21px; font-size: 12px; border-radius: 7px; }
   .mobile-nav .mobile-account-avatar svg { width: 70%; height: 70%; fill: none; }
   .account-shell-menu.is-mobile button { min-height: 42px; }
 }

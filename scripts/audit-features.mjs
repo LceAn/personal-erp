@@ -9,6 +9,7 @@ import fs from "node:fs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
+const CHROME = process.env.CHROMIUM_PATH;
 
 const ROUTES = (() => {
   const html = fs.readFileSync(new URL("../Web/index.html", import.meta.url), "utf8");
@@ -26,7 +27,7 @@ const USER = arg("user", process.env.AUDIT_USER || "");
 const PASSWORD = arg("password", process.env.AUDIT_PASSWORD || "");
 const REGISTER = process.argv.includes("--register");
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: CHROME });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 if (USER) {

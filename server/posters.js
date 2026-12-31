@@ -1,4 +1,4 @@
-// 豆瓣媒体服务：移动端 rexxar 接口是这台 NAS 上唯一还通的入口。
+// 豆瓣媒体服务使用移动端接口。
 // 桌面站与 subject_suggest 一律 302 到验证页，所以固定用 iPhone UA + m 站 Referer。
 // 只做读取：封面按「类型+名称+年份」缓存，渲染时直接 <img src="/api/poster?...">。
 import { request as httpsRequest } from "node:https";
@@ -94,13 +94,14 @@ export async function subjectDetail(id, type = "movie") {
   return {
     doubanID: String(data.id || id),
     title: data.title || "",
+    aliases: [data.original_title, ...(Array.isArray(data.aka) ? data.aka : [])].filter(v=>typeof v==="string"),
     year: String(data.year || (data.pubdate || "").slice(0, 4) || ""),
     cover: data.cover_url || data.pic?.large || data.pic?.normal || "",
     rating: Number(data.rating?.value) || 0,
     directors: (data.directors || []).map((row) => row.name).filter(Boolean),
     genres: data.genres || [],
     runtime: minutes,
-    author: (data.author || []).join(" / "),
+    author: Array.isArray(data.author) ? data.author.join(" / ") : String(data.author || ""),
     pages: Number(data.pages) || 0,
     pubdate: data.pubdate || "",
   };
@@ -110,6 +111,7 @@ export async function subjectDetail(id, type = "movie") {
 const DATA_DIR = dirname(process.env.ERP_DATA_FILE || join(process.cwd(), "data/state.json"));
 const store = createPosterStore(join(DATA_DIR, "posters"));
 const posterCache = new Map();
+const inFlight = new Map();
 
 function remember(key, value) {
   if (posterCache.size >= CACHE_LIMIT) posterCache.delete(posterCache.keys().next().value);
@@ -117,50 +119,66 @@ function remember(key, value) {
   return value;
 }
 
-/**
- * 取封面：先按名称搜条目，再抓图。年份命中优先，避免《沙丘》匹配到续集。
- * 命中顺序：内存 → 磁盘 → 上游。失败按退避重试，不再永久记住失败。
- * 返回 { body, type, detail } 或 null。
- */
+function dedupe(key, task) {
+  if (inFlight.has(key)) return inFlight.get(key);
+  const run = Promise.resolve().then(task).finally(() => {
+    if (inFlight.get(key) === run) inFlight.delete(key);
+  });
+  inFlight.set(key, run);
+  return run;
+}
+
+const mediaName = value => String(value || "").normalize("NFKC").trim()
+  .replace(/^《(.+)》$/u, "$1").replace(/\s+/gu, " ").toLowerCase();
+
+// 标题、原名或正式别名要完全匹配。片名前缀、续集和单独年份都不能证明是同一作品。
+export function mediaMatches(detail, title, year) {
+  const wanted=mediaName(title);
+  if (!wanted || !detail) return false;
+  const yearKey=String(year || "").trim();
+  if (/^\d{4}$/u.test(yearKey) && String(detail.year || "") !== yearKey) return false;
+  const names=[detail.title, ...(Array.isArray(detail.aliases) ? detail.aliases : [])];
+  return names.some(name => mediaName(name) === wanted);
+}
+
 export async function posterFor(title, year, type = "movie") {
   const key = `${type}|${String(title || "").trim()}|${String(year || "").trim()}`;
   if (posterCache.has(key)) return posterCache.get(key);
 
   const meta = await store.readMeta(key);
-  if (meta && !store.shouldTry(meta)) {
-    // 还没到重试时间：有旧图先用旧图，没有就快速返回空，不打扰豆瓣。
+  // 旧缓存可能是相关条目甚至不相关的第一条，重用前也校验。
+  if (meta && mediaMatches(meta.detail,title,year)) {
     const disk = await store.read(key);
-    return disk ? remember(key, { body: disk.body, type: disk.type, detail: disk.detail }) : null;
-  }
-  const cached = await store.read(key);
-  if (cached && meta?.ok) return remember(key, { body: cached.body, type: cached.type, detail: cached.detail });
-
-  try {
-    const ids = await searchSubjects(title, type);
-    if (!ids.length) { await store.markFailure(key, "豆瓣未收录该条目"); return null; }
-    const want = String(title || "").trim();
-    let best = null, bestScore = -1;
-    for (const id of ids) {
-      try {
-        const detail = await subjectDetail(id, type);
-        if (!detail.cover) continue;
-        // 标题完全一致 > 标题开头一致 > 年份命中 > 取第一条。
-        const name = String(detail.title || "").trim();
-        let score = name === want ? 30 : name.startsWith(want) ? 20 : 0;
-        if (year && detail.year === String(year).trim()) score += 5;
-        if (score > bestScore) { best = detail; bestScore = score; }
-        if (score >= 35) break;
-      } catch (_) { /* 单条失败不影响其他候选 */ }
+    if (disk && mediaMatches(disk.detail,title,year)) {
+      return remember(key, { body: disk.body, type: disk.type, detail: disk.detail });
     }
-    if (!best) { await store.markFailure(key, "候选条目都没有封面"); return null; }
-    const image = await fetchBuffer(best.cover);
-    if (image.status !== 200 || !image.body.length) { await store.markFailure(key, `封面 HTTP ${image.status}`); return null; }
-    await store.write(key, image.body, image.type || "image/jpeg", best);
-    return remember(key, { body: image.body, type: image.type || "image/jpeg", detail: best });
-  } catch (error) {
-    await store.markFailure(key, error.message);
-    throw error;
   }
+  if (meta && !meta.ok && !store.shouldTry(meta)) return null;
+
+  return dedupe(key, async () => {
+    if (posterCache.has(key)) return posterCache.get(key);
+    try {
+      const ids = await searchSubjects(title, type);
+      if (!ids.length) { await store.markFailure(key, "豆瓣未收录该条目"); return null; }
+      let best = null;
+      for (const id of ids) {
+        try {
+          const detail = await subjectDetail(id, type);
+          if (!detail.cover || !mediaMatches(detail,title,year)) continue;
+          best=detail;
+          break;
+        } catch (_) { /* 单条失败不影响其他候选 */ }
+      }
+      if (!best) { await store.markFailure(key, "没有名称和年份匹配的封面"); return null; }
+      const image = await fetchBuffer(best.cover);
+      if (image.status !== 200 || !image.body.length) { await store.markFailure(key, `封面 HTTP ${image.status}`); return null; }
+      await store.write(key, image.body, image.type || "image/jpeg", best);
+      return remember(key, { body: image.body, type: image.type || "image/jpeg", detail: best });
+    } catch (error) {
+      await store.markFailure(key, error.message);
+      throw error;
+    }
+  });
 }
 
 /**
@@ -194,17 +212,20 @@ export async function posterById(id, type = "movie") {
   }
   const cached = await store.read(key);
   if (cached && meta?.ok) return remember(key, { body: cached.body, type: cached.type, detail: cached.detail });
-  try {
-    const detail = await subjectDetail(id, type);
-    if (!detail.cover) { await store.markFailure(key, "条目没有封面"); return null; }
-    const image = await fetchBuffer(detail.cover);
-    if (image.status !== 200 || !image.body.length) { await store.markFailure(key, `封面 HTTP ${image.status}`); return null; }
-    await store.write(key, image.body, image.type || "image/jpeg", detail);
-    return remember(key, { body: image.body, type: image.type || "image/jpeg", detail });
-  } catch (error) {
-    await store.markFailure(key, error.message);
-    throw error;
-  }
+  return dedupe(key, async () => {
+    if (posterCache.has(key)) return posterCache.get(key);
+    try {
+      const detail = await subjectDetail(id, type);
+      if (!detail.cover) { await store.markFailure(key, "条目没有封面"); return null; }
+      const image = await fetchBuffer(detail.cover);
+      if (image.status !== 200 || !image.body.length) { await store.markFailure(key, `封面 HTTP ${image.status}`); return null; }
+      await store.write(key, image.body, image.type || "image/jpeg", detail);
+      return remember(key, { body: image.body, type: image.type || "image/jpeg", detail });
+    } catch (error) {
+      await store.markFailure(key, error.message);
+      throw error;
+    }
+  });
 }
 
 /** 海报缓存状态：成功多少、失败多少、其中多少到了该重试的时间。 */

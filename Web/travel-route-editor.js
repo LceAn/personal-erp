@@ -1,4 +1,4 @@
-import {formatTravelStops,MAX_TRAVEL_STOPS,normalizeTravelStops,travelRoute} from './travel-route.js?v=20261220.6';
+import {editableVisits,formatTravelStops,MAX_TRAVEL_STOPS,normalizeTravelStops,travelRoute} from './travel-route.js?v=20261231.6';
 
 export function createTravelRouteEditor({dialog,save,onSaved}){
   const form=dialog.querySelector('form');
@@ -8,7 +8,8 @@ export function createTravelRouteEditor({dialog,save,onSaved}){
   const submit=form.querySelector('[type=submit]');
   const add=form.querySelector('[data-route-editor=add]');
   const closeLoop=form.querySelector('[data-route-editor=return]');
-  let tripID='';
+  let tripID='',expectedVersion=0;
+  const originals=new WeakMap();
 
   const fields=()=>[...list.querySelectorAll('input')];
   function refreshActions(){
@@ -23,12 +24,14 @@ export function createTravelRouteEditor({dialog,save,onSaved}){
       for(const [action,label,disabled] of [['up','上移',index===0],['down','下移',number===inputs.length],['remove','删除',false]]){
         const button=row.querySelector(`[data-route-editor=${action}]`);
         button.setAttribute('aria-label',`${label}第 ${number} 站`);
-        button.disabled=disabled;
+        const neighbor=action==='up'?row.previousElementSibling:row.nextElementSibling;
+        const own=originals.get(row),other=originals.get(neighbor);
+        button.disabled=disabled||!!own?.locked||(action!=='remove'&&(!!other?.locked||!!(own?.day&&other?.day&&own.day!==other.day)));
       }
     });
   }
 
-  function addRow(value=''){
+  function addRow(value='',original={}){
     const row=document.createElement('li');
     row.innerHTML=`<span class="travel-editor-number" aria-hidden="true"></span>
       <input type="text" maxlength="130" autocomplete="off" placeholder="输入城市、车站或景点" required />
@@ -36,6 +39,12 @@ export function createTravelRouteEditor({dialog,save,onSaved}){
       <button type="button" data-route-editor="down" title="下移">↓</button>
       <button type="button" data-route-editor="remove" title="删除">×</button>`;
     const input=row.querySelector('input');
+    originals.set(row,original);
+    if(original.day||original.locked){
+      input.title=[original.day,original.time,original.locked?'已锁定':''].filter(Boolean).join(' · ');
+      row.dataset.day=input.title;
+    }
+    input.readOnly=!!original.locked;
     input.value=value;
     list.append(row);
     return input;
@@ -73,12 +82,17 @@ export function createTravelRouteEditor({dialog,save,onSaved}){
     if(submit.disabled)return;
     error.textContent='';
     try{
-      const routeStops=normalizeTravelStops(fields().map(input=>input.value));
+      const routeStops=normalizeTravelStops(fields().map(input=>input.value)).map((point,i)=>{
+        const previous=originals.get(fields()[i].closest('li'))||{};
+        const {name,lng,lat,confirmedPin,...metadata}=previous;
+        return {...metadata,...point,visitID:metadata.visitID||globalThis.crypto?.randomUUID?.()||'visit-'+Date.now()+'-'+i,
+          confirmedPin:!!confirmedPin&&point.lng===lng&&point.lat===lat&&point.name===name};
+      });
       if(!routeStops.length)throw new Error('请至少填一个路线站点。');
       const id=tripID;
       fieldset.disabled=true;
       submit.disabled=true;
-      await save({recordType:'tripRoute',id,routeStops});
+      await save({recordType:'tripRoute',id,routeStops,expectedVersion});
       dialog.close();
       onSaved(id);
     }catch(e){error.textContent=e.message||'保存路线失败';}
@@ -92,8 +106,9 @@ export function createTravelRouteEditor({dialog,save,onSaved}){
       dialog.querySelector('#travel-editor-trip').textContent=trip.title;
       list.replaceChildren();
       error.textContent='';
-      const stops=travelRoute(trip).stops;
-      for(const stop of stops)addRow(formatTravelStops([stop]));
+      const stops=editableVisits(trip);
+      expectedVersion=trip.planVersion||0;
+      for(const stop of stops)addRow(formatTravelStops([stop]),stop);
       if(!stops.length)addRow();
       refreshActions();
       dialog.showModal();

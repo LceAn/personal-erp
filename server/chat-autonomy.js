@@ -6,6 +6,7 @@ import { applyLog, cardInstallmentAmounts, logDisplayAmount } from '../Web/model
 import { ingestTransaction } from './integrations.js';
 import { explicitCreditWallet, explicitWalletBalance, normalizePaymentText, utilityExpenseName } from './chat-ollama.js';
 import { matchingClassificationRule } from '../Web/assistant-rules.js';
+import { visitSourceKey } from './hobby-workflow.js';
 import { usePass } from '../Web/hobby-pass.js';
 import { linkExpensePurchase } from '../Web/purchase-automation.js';
 
@@ -196,19 +197,76 @@ function eligibleChoices(state,row){
   return accounts;
 }
 function cardChoices(state,row){
-  const recent=new Map();
+  const recent=new Map(),merchant=norm(row.preview.merchant);
   for(const l of state.logs.slice(0,250))if(l.kind===row.entry.kind&&l.entries.length===1){
     const id=l.entries[0].accountID;
-    recent.set(id,(recent.get(id)||0)+1);
+    // Merchant history ranks suggestions only. It cannot authorize payment.
+    const sameStore=merchant&&[l.counterparty,l.memo,l.merchant,l.title].some(v=>norm(v).includes(merchant));
+    recent.set(id,(recent.get(id)||0)+(sameStore?12:1));
   }
-  const weight=a=>(a.id===row.preview.accountID?500:0)+(recent.get(a.id)||0);
-  const choices=eligibleChoices(state,row).filter(a=>!isMealCard(a)||row.entry.mealCardID)
-    .sort((a,b)=>weight(b)-weight(a)).map(a=>({key:optionKey(row,a),label:paymentAccountLabel(a).replace(/(?:\d[ -]?){8,}/gu,'••••').slice(0,44)}));
-  return choices.filter(c=>choices.filter(other=>other.label===c.label).length===1).slice(0,6);
+  const weight=a=>(a.id===row.preview.accountID?5000:0)+(recent.get(a.id)||0);
+  const choices=eligibleChoices(state,row)
+    .sort((a,b)=>weight(b)-weight(a)).map(a=>({key:optionKey(row,a),label:cardLabel(a),
+      ...(a.id===row.preview.accountID?{current:true}:{})}));
+  const counts=new Map();
+  for(const {label} of choices)counts.set(label,(counts.get(label)||0)+1);
+  return choices.filter(c=>c.label&&counts.get(c.label)===1).slice(0,64);
+}
+
+const cardLabel=account=>paymentAccountLabel(account).normalize('NFKC')
+  .replace(/[\p{C}]/gu,'').replace(/(?:\d[ -]?){8,}/gu,'••••').trim().slice(0,80);
+const editableDraft=row=>Boolean(row.entry&&!row.workflow&&!row.entry.mealCardID&&!row.entry.commitmentID&&
+  !row.entry.cardInstallmentTerms&&!row.installmentSourceID&&!row.preview.unlinkedInstallment);
+
+// Re-check the exact draft under the store lock. A delayed click must not confirm
+// a corrected price, a different account, or a newly detected duplicate.
+function cardRevision(state,row){
+  const account=row.entry&&eligibleChoices(state,row).find(a=>a.id===row.preview.accountID);
+  const p=row.preview;
+  return createHash('sha256').update(JSON.stringify([row.id,p.kind,p.title,p.amount,p.category,p.date,p.accountID,p.account,
+    p.merchant,p.cardRef?.bank,p.cardRef?.kind,p.cardRef?.suffix,p.cardInstallmentTerms,p.mealCharge,p.commitment,
+    row.reason,row.accountEvidence,row.installmentSourceID,row.workflow?.receipt?.id,row.workflow?.passID,
+    row.workflow?.count,row.workflow?.day,account&&optionKey(row,account),row.cardEditedAt]))
+    .digest('base64url').slice(0,22);
+}
+
+function similarPayment(state,row,accountID){
+  const {entry,preview}=row;
+  return state.logs.some(log=>entry.mealCharge?sameMealCharge(log,entry.mealCardID,accountID,preview.date,entry.amount):
+    log.kind===entry.kind&&financeDay(log.occurredAt)===preview.date&&log.entries.length===1&&log.entries[0].accountID===accountID&&
+    Math.abs(Math.abs(logDisplayAmount(state,log))-entry.amount)<0.005&&matchesPurchaseTitle(log.title,entry.title));
+}
+
+function checkEditedPayment(state,before,after){
+  const p=after.preview, account=p.accountID;
+  if(!account||!editableDraft(after)||after.channel!=='dingtalk'||
+      !['date','title','amount','accountID'].some(key=>before.preview[key]!==p[key]))return after;
+  if(similarPayment(state,after,account))return {...after,reason:'duplicate'};
+  return after.reason==='duplicate'?{...after,reason:after.accountEvidence}:after;
+}
+
+export function inspectChatCard(state,id,token){
+  const row=events(state).find(item=>item.id===id&&item.channel==='dingtalk'&&item.tokenId===token.id&&
+    item.owner===token.userID&&item.senderId===token.senderId);
+  if(!row)fail('找不到这张卡片关联的草稿',404);
+  return eventReply(row,state,row.status==='recorded');
+}
+
+export function pendingChatCards(state,token,conversationId){
+  const rows=events(state).filter(row=>row.status==='pending'&&row.owner===token.userID&&row.channel==='dingtalk'&&
+    row.tokenId===token.id&&row.senderId===token.senderId&&row.conversationId===conversationId).reverse();
+  return {ok:true,status:'drafts',total:rows.length,items:rows.slice(0,30).map(({id,preview})=>({
+    id,title:preview.title,kind:preview.kind,amount:preview.amount,date:preview.date,mealCharge:preview.mealCharge,
+  }))};
 }
 
 function eventReply(row,state,duplicate){
-  const workflow=row.workflow?{workflow:visibleWorkflow(row.workflow)}:{};
+  const displayed=row.channel==='dingtalk'&&row.status!=='pending'&&row.preview.accountID&&
+    state.accounts.find(a=>a.id===row.preview.accountID&&a.name===row.preview.account);
+  const workflow={...(row.workflow?{workflow:visibleWorkflow(row.workflow)}:{}),
+    ...(row.screenshotID?{fromImage:true,imageId:row.screenshotID}:{}),
+    ...(row.channel==='dingtalk'&&row.status!=='pending'?{draftId:row.id}:{}),
+    ...(displayed?{accountLabel:cardLabel(displayed)}:{})};
   if(row.status==='recorded'&&!row.entry)return {ok:true,status:'recorded',id:row.id,duplicate,preview:omitAccountID(row.preview),...workflow};
   if(row.status==='recorded'){
     const log=state.logs.find(log=>log.id===row.recordId);
@@ -220,11 +278,18 @@ function eventReply(row,state,duplicate){
     return {ok:true,status:'recorded',id:row.recordId,duplicate,operation:row.operation,
       ...workflow,preview:{...omitAccountID(row.preview),...(purchase?{purchase}:{}),...(log.cardInstallmentTerms?{cardInstallmentTerms:log.cardInstallmentTerms}:{})}};
   }
-  if(row.status==='cancelled')return {ok:true,status:'cancelled',...workflow};
+  if(row.status==='cancelled')return {ok:true,status:'cancelled',...workflow,
+    ...(row.channel==='dingtalk'?{preview:omitAccountID(row.preview)}:{})};
   const {id,preview,reason}=row;
-  const requiresAccount=Boolean(row.entry&&(!preview.accountID||['paymentRail','possible','onlyAccount'].includes(row.accountEvidence)));
+  const ding=row.channel==='dingtalk';
+  const accounts=ding&&row.entry?cardChoices(state,row):[];
+  const selected=accounts.find(a=>a.current);
+  const requiresAccount=Boolean(row.entry&&(!preview.accountID||['paymentRail','possible','onlyAccount'].includes(row.accountEvidence)
+    ||ding&&!selected));
   return {ok:true,status:'pending_confirmation',confirmationId:id,preview:omitAccountID(preview),reason,requiresAccount,
-    ...(requiresAccount&&row.channel==='dingtalk'?{accountChoices:cardChoices(state,row)}:{}),...workflow};
+    ...(ding?{cardRevision:cardRevision(state,row),editable:editableDraft(row),
+      ...(row.entry?{accountChoices:accounts}:{}),
+      ...(requiresAccount&&row.offerPayment&&reason!=='duplicate'&&!row.cardEditedAt?{offerPayment:true}:{})}:{}),...workflow};
 }
 
 function omitAccountID(preview){
@@ -245,6 +310,17 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
   await store.update(current=>{
     reply=existingChat(current,id,token,fingerprint);
     if(reply)return current;
+    // A retry may carry a new platform ID. Only reuse an unresolved, identical
+    // message in this private thread. Never silently merge separate posted expenses.
+    const when=Date.parse(input.messageAt);
+    const repeated=token.channel==='dingtalk'&&!brief.screenshotID&&events(current).findLast(r=>r.status==='pending'&&r.owner===token.userID&&r.tokenId===token.id&&
+      r.senderId===token.senderId&&r.channel===token.channel&&r.conversationId===input.conversationId&&
+      r.preview?.amount===brief.amount&&r.preview?.kind===brief.kind&&norm(r.originalText)===norm(input.text)&&
+      Date.parse(r.messageAt)<=when&&when-Date.parse(r.messageAt)<=(brief.workflow?3*3600000:600000));
+    if(repeated&&(repeated.preview.date===brief.date||brief.workflow&&repeated.workflow?.passID===brief.workflow.passID)){
+      reply=eventReply(repeated,current,true);
+      return current;
+    }
     const sameExpense=(log,account)=>account&&financeDay(log.occurredAt)===brief.date&&log.kind===brief.kind
       &&log.entries.length===1&&log.entries[0].accountID===account.id
       &&Math.abs(Math.abs(logDisplayAmount(current,log))-brief.amount)<0.005&&matchesPurchaseTitle(log.title,brief.title);
@@ -278,8 +354,12 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
       return {...changed,chatCaptures:[...events(current),row]};
     }
     const plan=brief.installment?findInstallment(current,brief):null;
-    const selected=brief.workflow?explicitVisitAccount(current,brief,input.text):
-      decideAccount(current,{...brief,commitmentID:plan?.id},normalizePaymentText(input.text));
+    // A title on a receipt may contain arbitrary text or numbers. Only a
+    // separate payment method can provide an account hint for these drafts.
+    const evidence=brief.screenshotID?brief.paymentMethod||'':input.text;
+    let selected=brief.workflow?explicitVisitAccount(current,brief,input.text):
+      decideAccount(current,{...brief,commitmentID:plan?.id},normalizePaymentText(evidence));
+    if(brief.screenshotID&&selected.reason==='cardUnmatched')selected={reason:'imageMethod'};
     const occurredAt=brief.date===financeDay(input.messageAt)?new Date(input.messageAt).toISOString():brief.date+'T09:00:00+08:00';
     const {amount,kind,title,category,date,categorySource}=brief;
     const terms=brief.cardInstallmentTerms;
@@ -289,9 +369,15 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
       (log.recurrencePeriod||recurrencePeriod(plan,log.occurredAt))===recurrencePeriod(plan,date));
     if(previous&&!samePayment(previous))fail('这笔分期在同一周期已有流水，请核对原流水的金额和账户。',409);
     if(plan&&!previous&&(!plan.isActive||Number(plan.totalTerms)>0&&Number(plan.paidTerms)>=Number(plan.totalTerms)))fail('这个分期档案已结清或停用，请先到周期收支核对。',409);
+    // Model revisions can name the same purchase differently. Only flag a
+    // matching, still-posted payment, never a cancelled or deleted receipt.
+    const priorIDs=new Set(token.channel==='dingtalk'&&input.text?events(current).filter(r=>
+      r.status==='recorded'&&r.recordId&&r.owner===token.userID&&r.tokenId===token.id&&r.senderId===token.senderId&&
+      r.channel===token.channel&&r.conversationId===input.conversationId&&r.preview?.date===date&&
+      r.preview?.amount===amount&&norm(r.originalText)===norm(input.text)).map(r=>r.recordId):[]);
     const recentDuplicate=brief.mealCharge?current.logs.some(log=>sameMealCharge(log,brief.mealCardID,account?.id,date,amount)):
       !previous&&current.logs.some(log=>financeDay(log.occurredAt)===date&&samePayment(log)&&
-      (log.kind===kind&&log.entries.length===1&&(matchesPurchaseTitle(log.title,title)||
+      (log.kind===kind&&log.entries.length===1&&(priorIDs.has(log.id)||matchesPurchaseTitle(log.title,title)||
         brief.verifiedWalletBill&&[log.title,log.statementMemo,log.counterparty].some(label=>utilityExpenseName(label)===title))||brief.installment&&
         ['expense','fixedAssetPurchase','commitmentTrigger'].includes(log.kind)&&installmentKey(log.title)===installmentKey(title)));
     const orders=terms?matchingCardPurchases(current,brief,account):[];
@@ -309,7 +395,8 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
     const reason=installmentSourceID?'installmentExisting':recentDuplicate?'duplicate':brief.installment&&!plan?'installmentUnlinked':selected.reason;
     let row={id,owner:token.userID,tokenId:token.id,scope:token.scope,senderId:token.senderId,channel:token.channel,conversationId:input.conversationId,
       fingerprint,status:'pending',reason,accountEvidence:selected.reason,createdAt:new Date().toISOString(),messageAt:input.messageAt,model,preview,originalText:input.text,
-      installmentSourceID,...(brief.workflow?{workflow:brief.workflow}:{}),
+      ...(action==='capture'&&token.captureMode==='auto'&&token.channel==='dingtalk'&&!brief.workflow&&!brief.mealCardID&&!terms&&!brief.installment&&kind==='expense'&&['unspecified','onlyAccount','possible','paymentRail'].includes(reason)?{offerPayment:true}:{}),
+      installmentSourceID,...(brief.workflow?{workflow:brief.workflow}:{}),...(brief.screenshotID?{screenshotID:brief.screenshotID}:{}),
       entry:{externalId:id,kind,title,amount,...(brief.mealCardID?{mealCardID:brief.mealCardID,mealCharge:brief.mealCharge}:{}),category:preview.category,occurredAt,cardInstallmentTerms:terms,purchaseHint:brief.purchaseHint,
         ...(brief.merchant?{memo:brief.merchant}:{}),...(brief.workflow?{hobbyID:brief.workflow.hobbyID,hobbyCostType:brief.hobbyCostType}:{}),...(plan?{commitmentID:plan.id}:{})}};
     let changed=current;
@@ -321,6 +408,7 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
         {description:input.text,hint:brief.purchaseHint,merchant:brief.merchant,rule:rule?.link});
     }
     else if(action==='capture'&&token.captureMode==='auto'&&(model||plan||brief.workflow||brief.mealCardID||brief.verifiedCardPurchase&&selected.reason==='cardSuffix'||
+      brief.verifiedPurchase&&['walletBalance','mentioned','history'].includes(selected.reason)||
       brief.verifiedWalletBill&&selected.reason==='walletBalance'||brief.verifiedCreditSubscription&&selected.reason==='creditWallet')&&
       selected.confident&&!recentDuplicate&&reason!=='installmentUnlinked'){
       ({state:changed,row}=record(changed,row,account,token,'auto'));
@@ -331,9 +419,16 @@ export async function saveAutonomousChat(store,{id,input,token,fingerprint,brief
   return reply;
 }
 
-export function chatActivity(state,userId,{status,offset=0,limit=25}={}){
+export function chatActivity(state,userId,{status,offset=0,limit=25,query=''}={}){
   const all=events(state).filter(row=>row.owner===userId).reverse();
-  const rows=status?all.filter(row=>row.status===status):all;
+  const needle=query.normalize('NFKC').toLowerCase().trim();
+  const rows=all.filter(row=>{
+    if(status&&row.status!==status)return false;
+    if(!needle)return true;
+    const proposal=row.preview||{};
+    return [row.originalText,proposal.title,proposal.amount,proposal.category,proposal.account,proposal.memo,row.model]
+      .some(value=>String(value??'').normalize('NFKC').toLowerCase().includes(needle));
+  });
   return {pending:all.filter(row=>row.status==='pending').length,more:rows.length>offset+limit,items:rows.slice(offset,offset+limit).map(row=>({
     ...describe(row),removed:row.status==='recorded'&&Boolean(row.recordId)&&!state.logs.some(log=>log.id===row.recordId),
   }))};
@@ -344,10 +439,17 @@ export function chatActivityItem(state,id,owner){
   return row?{...describe(row),removed:row.status==='recorded'&&Boolean(row.recordId)&&!state.logs.some(log=>log.id===row.recordId)}:null;
 }
 
+export function receiptForTurn(state,token,input,id){
+  const [recent]=recentConversationDrafts(state,token,input.conversationId,input.messageAt);
+  if(!recent||(recent.id!==id&&recent.recordId!==id)||recent.status==='cancelled'||!recent.entry)return null;
+  if(recent.status==='recorded'&&!state.logs.some(l=>l.id===recent.recordId))return null;
+  return eventReply(recent,state,true);
+}
+
 export function recentConversationDrafts(state,token,conversationId,messageAt){
   const cutoff=Date.now()-30*60_000;
   return events(state).filter(row=>row.owner===token.userID&&row.tokenId===token.id
-    &&row.conversationId===conversationId&&Date.parse(row.createdAt)>=cutoff
+    &&row.senderId===token.senderId&&row.channel===token.channel&&row.conversationId===conversationId&&Date.parse(row.createdAt)>=cutoff
     &&Date.parse(row.messageAt)<=Date.parse(messageAt)).reverse();
 }
 
@@ -363,17 +465,72 @@ function applyDraftEdits(row,edits){
   const occurredAt=date===row.preview.date?row.entry.occurredAt:date+'T09:00:00+08:00';
   const fields={title:title.trim(),amount:Number(amount),category};
   if(date===row.preview.date&&Object.entries(fields).every(([key,value])=>value===row.preview[key]))return row;
-  return {...row,initialPreview:row.preview,preview:{...row.preview,...fields,date,
+  return {...row,initialPreview:row.initialPreview||row.preview,preview:{...row.preview,...fields,date,
     ...(category!==row.preview.category?{categorySource:'explicit',classificationRule:undefined}:{})},entry:{...row.entry,...fields,occurredAt}};
 }
 
-export async function reviewChat(store,{id,accountID,accountName,accountChoice,edits,rememberCard,action,token,user,conversationId}){
+// A date correction changes only this draft and its own visit. Do not replay
+// usePass, post a cancelled charge, or implicitly edit a settled transaction.
+export function correctDraftDay(current,row,day){
+  if(!day||quickDate(day,new Date())!==day)fail('请选择已发生的日期。',422);
+  const w=row.workflow;
+  if(row.status!=='pending'&&!(row.status==='cancelled'&&w?.receipt))fail('此记录已结束，未更改日期。',409);
+  if(!row.entry||row.entry.commitmentID||row.installmentSourceID||row.entry.cardInstallmentTerms)
+    fail('此草稿涉及分期或独立核销，请在对应档案中核对。',409);
+  if(row.preview.date===day)return {state:current,row};
+  let updated=applyDraftEdits(row,{date:day});
+  let state=current;
+  if(w){
+    const pass=current.hobbies.find(h=>h.id===w.hobbyID)?.passes?.find(p=>p.id===w.passID);
+    const start=pass?.startsAt||pass?.purchasedAt;
+    if(!pass||start&&financeDay(start)>day||pass.expiresAt&&financeDay(pass.expiresAt)<day)
+      fail('这天不在次卡有效期内，未修改。',409);
+    const sourceKey=visitSourceKey(w.hobbyID,w.passID,day,w.count,row.entry.amount);
+    const uses=current.hobbyPassUses||[];
+    if(uses.some(r=>r.sourceKey===sourceKey&&r.id!==w.receipt?.id)
+      ||events(current).some(r=>r.id!==row.id&&r.status!=='cancelled'&&r.workflow?.sourceKey===sourceKey))
+      fail('这天已有相同次卡安排，未重复核销。',409);
+    const workflow={...w,day,sourceKey};
+    if(w.receipt){
+      const saved=uses.find(r=>r.id===row.id);
+      if(!saved||saved.id!==w.receipt.id||saved.passID!==w.passID||saved.day!==w.day||saved.sourceKey!==w.sourceKey)
+        fail('原核销记录已变化，请先核对次卡。',409);
+      workflow.receipt={...saved,day,sourceKey};
+      state={...state,hobbyPassUses:uses.map(r=>r===saved?workflow.receipt:r)};
+    }
+    updated={...updated,workflow};
+  }
+  updated={...updated,dateCorrectedAt:new Date().toISOString()};
+  return {state:{...state,chatCaptures:events(state).map(r=>r.id===row.id?updated:r)},row:updated};
+}
+
+export async function reviewChat(store,{id,accountID,accountName,accountChoice,edits,rememberCard,action,token,user,conversationId,date,expectedRevision}){
   let reply;
   await store.update(current=>{
     const row=events(current).find(item=>item.id===id);
     if(!row)fail('找不到这笔待确认记录',404);
-    if(token?(row.tokenId!==token.id||row.conversationId!==conversationId||row.owner!==token.userID):row.owner!==user.id)fail('无法处理这笔记录',403);
+    if(token?(row.tokenId!==token.id||row.conversationId!==conversationId||row.owner!==token.userID||
+      row.senderId!==token.senderId||row.channel!==token.channel):row.owner!==user.id)fail('无法处理这笔记录',403);
     if(user?.sharedRole==='read')fail('共享账本只读权限',403);
+    if(expectedRevision!==undefined){
+      if(token?.channel!=='dingtalk'||token.scope==='chat-read')fail('当前连接不能处理这张卡片',403);
+      if(row.status!=='pending'||expectedRevision!==cardRevision(current,row)){
+        reply={...eventReply(row,current,row.status==='recorded'),staleCard:true};
+        return current;
+      }
+    }
+    if(action==='revise'){
+      if(!expectedRevision||!editableDraft(row)||!edits)fail('这笔请在记账日志里核对，未修改草稿。',409);
+      const updated={...checkEditedPayment(current,row,applyDraftEdits(row,edits)),cardEditedAt:new Date().toISOString()};
+      reply=eventReply(updated,current,false);
+      return {...current,chatCaptures:events(current).map(item=>item===row?updated:item)};
+    }
+    if(action==='reschedule'){
+      if(token?.channel!=='dingtalk'||token.senderId!==row.senderId||token.scope==='chat-read')fail('当前连接不能修改日期。',403);
+      const result=correctDraftDay(current,row,date);
+      reply=eventReply(result.row,result.state,false);
+      return result.state;
+    }
     if(action==='cancel'&&row.status==='recorded')fail('已入账的记录请在收支流水中处理',409);
     if(row.status==='cancelled'&&action==='confirm')fail('草稿已取消',410);
     if(row.status!=='pending'){
@@ -389,13 +546,17 @@ export async function reviewChat(store,{id,accountID,accountName,accountChoice,e
       const chosen=token?'':accountID;
       const matches=token?.channel==='dingtalk'&&accountChoice?accounts.filter(a=>optionKey(row,a)===accountChoice):
         token&&accountName?accountMatches(accounts,accountName):accounts.filter(account=>account.id===(chosen||(needsAccount?'':row.preview.accountID)));
+      if(matches.length!==1&&token?.channel==='dingtalk'&&needsAccount&&!accountName&&!accountChoice&&accounts.length){
+        reply=eventReply(row,current,false);
+        return current;
+      }
       if(matches.length!==1)fail('请明确选择实际使用的人民币账户',422);
       const card=matches[0],ref=row.preview.cardRef;
       if(ref && (!cardFitsReference(card,ref)||card.lastFour && card.lastFour!==ref.suffix))fail('所选账户与消息中的银行卡不一致，请核对卡片资料。');
       const sameSuffix=ref ? accounts.filter(a=>cardFitsReference(a,ref)&&a.lastFour===ref.suffix) : [];
       if(sameSuffix.length && !sameSuffix.includes(card))fail('这个尾号现在已有匹配档案，请重新核对所选账户。',409);
       if(action==='account'){
-        const updated={...row,accountEvidence:'manual',preview:{...row.preview,account:card.name,accountID:card.id}};
+        const updated=checkEditedPayment(current,row,{...row,accountEvidence:'manual',preview:{...row.preview,account:card.name,accountID:card.id}});
         reply={...eventReply(updated,current,false),accountUpdated:true};
         return {...current,chatCaptures:events(current).map(item=>item===row?updated:item)};
       }
@@ -409,17 +570,15 @@ export async function reviewChat(store,{id,accountID,accountName,accountChoice,e
           if(reviewed.reason==='installmentExisting'||original.cardInstallmentTerms===reviewed.entry.cardInstallmentTerms){
             reviewed={...reviewed,installmentSourceID:original.id};
           }else{
-            const linked={...reviewed,reason:'installmentExisting',installmentSourceID:original.id,preview:{...reviewed.preview,account:card.name,accountID:card.id}};
+            const linked={...reviewed,reason:'installmentExisting',installmentSourceID:original.id,accountEvidence:'manual',preview:{...reviewed.preview,account:card.name,accountID:card.id}};
             reply=eventReply(linked,current,false);
             return {...current,chatCaptures:events(current).map(item=>item===row?linked:item)};
           }
         }else if(matches.length>1)fail('找到多笔相同消费，请先在账本核对原流水。',409);
       }
-      if((ref||row.accountEvidence==='manual'||!row.preview.accountID) && !reviewed.installmentSourceID && row.reason!=='duplicate' && current.logs.some(log=>
-        reviewed.entry.mealCharge?sameMealCharge(log,reviewed.entry.mealCardID,card.id,reviewed.preview.date,reviewed.entry.amount):log.kind===reviewed.entry.kind &&
-        financeDay(log.occurredAt)===reviewed.preview.date && log.entries.length===1 && log.entries[0].accountID===card.id &&
-        Math.abs(Math.abs(logDisplayAmount(current,log))-reviewed.entry.amount)<0.005 && matchesPurchaseTitle(log.title,reviewed.entry.title))){
-        const duplicate={...reviewed,reason:'duplicate',preview:{...reviewed.preview,account:card.name,accountID:card.id}};
+      if((row.channel==='dingtalk'||ref||row.dateCorrectedAt||row.accountEvidence==='manual'||!row.preview.accountID) &&
+          !reviewed.installmentSourceID&&row.reason!=='duplicate'&&similarPayment(current,reviewed,card.id)){
+        const duplicate={...reviewed,reason:'duplicate',accountEvidence:'manual',preview:{...reviewed.preview,account:card.name,accountID:card.id}};
         reply=eventReply(duplicate,current,false);
         return {...current,chatCaptures:events(current).map(item=>item===row?duplicate:item)};
       }

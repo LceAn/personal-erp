@@ -1,0 +1,21 @@
+# Personal ERP (家底册)
+
+> Self-hosted household finance. Simplified Chinese browser UI, Node.js backend, optional MySQL and a Docker image for amd64 and arm64. First signup gets administrator rights. Start on loopback and preserve the data volume. No external AI is required.
+
+## Run and use
+
+- [English quick start](https://github.com/LceAn/personal-erp/blob/main/README.md)
+- [中文使用说明](https://github.com/LceAn/personal-erp/blob/main/README.zh-CN.md)
+- [Deployment, backups and upgrades](https://github.com/LceAn/personal-erp/blob/main/docs/SELF-HOSTING.md)
+- [Statement import and balance rules](https://github.com/LceAn/personal-erp/blob/main/docs/statement-import-rules.md)
+
+## Integrate
+
+- [AI client setup](https://github.com/LceAn/personal-erp/blob/main/docs/AI.md) — read-only first. Use a scoped bearer token stored in the client. Never paste credentials or personal records into prompts.
+- [HTTP and MCP reference](https://github.com/LceAn/personal-erp/blob/main/docs/API.md) — discover capabilities via GET /api/v1/catalog or Streamable HTTP /mcp. Check allowed actions before operations.
+
+## Develop
+
+- [Agent instructions and tests](https://github.com/LceAn/personal-erp/blob/main/AGENTS.md)
+- [Architecture](https://github.com/LceAn/personal-erp/blob/main/docs/ARCHITECTURE.md)
+- [Security reports](https://github.com/LceAn/personal-erp/blob/main/SECURITY.md)

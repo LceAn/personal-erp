@@ -5,7 +5,7 @@ export function logSnapshot(row) {
   return JSON.stringify([
     row.id,row.kind,row.occurredAt,row.title,row.category,row.memo,row.counterparty,row.tags,
     row.hobbyID,row.hobbyCostType,row.tripID,row.commitmentID,row.recurrencePeriod,row.refundOfID,
-    row.mealCardID,row.mealDepositDelta,row.mealPending,row.purchaseAutomation?.profileID,row.purchaseAutomation?.kind,row.installmentTerms,
+    row.mealCardID,row.mealDepositDelta,row.mealPending,row.purchaseAutomation?.profileID,row.purchaseAutomation?.kind,row.cardInstallmentTerms ?? row.installmentTerms,
     row.entries.map(line=>[line.id,line.accountID,line.benefitID,line.monetaryDelta,line.quantityDelta,line.note])
   ]);
 }

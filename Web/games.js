@@ -1,12 +1,14 @@
-import {paymentHTML,platformBar,platformDirectory,gameTopups,mountPayments} from './game-payment-view.js?v=20261220.6';
-import {steamInfo} from './steam-history.js?v=20261220.6';
-import {steamMatches,receiptPanel,receiptGameInfo,sumText,mountReceipts} from './steam-receipts.js?v=20261220.6';
-import {purchasePanel} from './purchase-views.js?v=20261220.6';
-import {GAME_PLATFORMS,GAME_STATUSES,GAME_OWNERSHIP,GAME_COST_KINDS} from './game-model.js?v=20261220.6';
-import {formatMoney,spendingAmount,incomeAmount,refundAmount} from './model.js?v=20261220.6';
-import {financeDay} from './recurrence.js?v=20261220.6';
-import {previewGameImport,GAME_CSV_TEMPLATE} from './game-import.js?v=20261220.6';
-import {uiIcon} from './icons.js?v=20261220.6';
+import {starterHTML} from './record-scenes.js?v=20261231.6';
+import {collectionArt} from './collection-art.js?v=20261231.6';
+import {paymentHTML,platformBar,platformDirectory,gameTopups,mountPayments} from './game-payment-view.js?v=20261231.6';
+import {steamInfo} from './steam-history.js?v=20261231.6';
+import {steamMatches,receiptPanel,receiptGameInfo,sumText,mountReceipts} from './steam-receipts.js?v=20261231.6';
+import {purchasePanel} from './purchase-views.js?v=20261231.6';
+import {GAME_PLATFORMS,GAME_STATUSES,GAME_OWNERSHIP,GAME_COST_KINDS} from './game-model.js?v=20261231.6';
+import {formatMoney,spendingAmount,incomeAmount,refundAmount} from './model.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
+import {previewGameImport,GAME_CSV_TEMPLATE} from './game-import.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,value)=>Object.entries(items).map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('');
 const hours=v=>new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1}).format(v||0);
@@ -58,16 +60,9 @@ const consoleArt=`<svg class="library-art" viewBox="0 0 240 140" fill="none" ari
   </g>
   <path d="M42 27v14M35 34h14m164-10v9m-4-5h8" stroke="#ffda8f" stroke-width="2.5" stroke-linecap="round"/>
 </svg>`;
-const fallbackArt=`<svg viewBox="0 0 230 108" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
- <circle cx="166" cy="39" r="22" fill="#ffe8bc"/><path d="M0 76 54 33l48 33 35-22 33 22 32-14 28 9v47H0Z" fill="#fff" opacity=".22"/>
- <path d="M0 84 71 56l29 20 34-18 32 14 64-36v72H0" fill="#132839" opacity=".45"/>
- <path d="M0 64 90 89l43-14 46 8 51-19v44H0Z" fill="#0c2034" opacity=".64"/>
- <path d="M0 82 78 95l53-4 99-8v25H0Z" fill="#0b1f2f" opacity=".72"/>
-</svg>`;
 function cover(game,enabled){
- const hue=Array.from(game.title||'').reduce((n,ch)=>(n*31+ch.codePointAt(0))%360,146);
  const load=enabled&&game.platform==='steam'&&/^[1-9]\d{0,9}$/.test(game.externalID);
- return `<span class="game-cover" aria-hidden="true" style="--sky:${hue}">${fallbackArt}<b>${esc(Array.from(game.title).slice(0,2).join('').toUpperCase())}</b>${load?`<img src="/api/steam/art?appid=${game.externalID}" alt="" loading="lazy" decoding="async">`:''}</span>`;
+ return `<span class="game-cover" aria-hidden="true">${collectionArt(game.title,'game',GAME_PLATFORMS[game.platform]||'')}${load?`<img src="/api/steam/art?appid=${game.externalID}" alt="" loading="lazy" decoding="async">`:''}</span>`;
 }
 function priceText(g){
  if(g.missing)return '待核对';
@@ -102,7 +97,7 @@ function headline(d){
  return `<section class="library-head" aria-label="收藏概况">${consoleArt}
   <div><span>已收藏</span><strong>${shortNumber(d.owned)} <small>款</small></strong></div>
   <div><span>累计游玩</span><strong>${hours(d.hours)} <small>小时</small></strong></div>
-  <button data-game-tab="purchases" type="button"><span>人民币净开销 ↗</span><strong>${amountKnown(d)?formatMoney(d.total):'<small>待补充</small>'}</strong></button>
+  <button data-game-tab="purchases" type="button"><span>人民币净开销</span><strong>${amountKnown(d)?formatMoney(d.total):'<small>待补充</small>'}</strong></button>
  </section>`;
 }
 const statuses={all:'全部',playing:'正在玩',backlog:'待开玩',completed:'已通关',wishlist:'愿望单',paused:'暂放',dropped:'已搁置',archived:'已归档',unknown:'待补价格'};
@@ -141,6 +136,12 @@ function libraryResults(d,filters){
 }
 export function gamesHTML(state,filters={}){
  const d=gameLibrarySummary(state),{platform='all',sort='recent',layout='grid'}=filters;
+ if(!d.details.length)return starterHTML({tone:'game',title:'建立你的游戏库',note:'按平台收好游戏、游玩进度与购买记录。之后可以把内购或订单关联到账本。',
+   heading:'选择收录方式',options:[
+     {icon:'game',label:'手动添加',hint:'主机、电脑和移动游戏',attrs:'data-game-add'},
+     {icon:'incoming',label:'导入已有清单',hint:'上传 CSV 或粘贴清单',attrs:'data-game-import'},
+     {icon:'globe',label:'连接游戏平台',hint:'查看 Steam、Epic 同步选项',attrs:'data-game-tab="accounts"'}
+   ]});
  return headline(d)+platformBar(d,platform)+`<div class="library-controls">
   <label class="game-search">${uiIcon('search')}<input type="search" data-game-search placeholder="搜游戏、类型、笔记或 ID" aria-label="搜索游戏" value="${esc(filters.query)}"></label>
   <select data-game-platform aria-label="游戏平台">${options({all:'全部平台',...GAME_PLATFORMS},platform)}</select>
@@ -161,7 +162,7 @@ function spendingHTML(state,writable){
  return `<section class="game-money card"><div class="game-money-totals">
    <div><small>人民币净开销</small><strong>${amountKnown(d)?formatMoney(d.total):'待补充'}</strong></div>
    <div><small>本年已记录</small><strong>${d.included.some(c=>c.date)?formatMoney(d.year):'—'}</strong></div>
-   <button data-game-missing><small>待补价格 ↗</small><strong>${d.unknown} 款</strong></button></div>
+   <button data-game-missing><small>待补价格</small><strong>${d.unknown} 款</strong></button></div>
    <p>统计已归入游戏的人民币成交金额，扣除退款。外币和送礼单列，已关联的流水只算一次。</p></section>
    ${gameTopups(d)}
    ${receiptPanel(state,writable)}
@@ -218,7 +219,7 @@ export function gameFormHTML(item={},platform='steam'){
     <small>自动同步需要在服务器保留凭据。移除账号后已导入的游戏仍会保留。</small><p id="acc-status" class="form-error" role="alert"></p></details>`;
  }
 
-export function createGamesUI({getDefaultSort=()=>'recent',getLayout=()=>'grid',getCovers=()=>true,saveLayout=()=>{},refresh=async()=>{},writable=()=>true,getState,getOwner,isReady,commitRecord,onChange,notify,viewLog}){
+export function createGamesUI({confirmAction,getDefaultSort=()=>'recent',getLayout=()=>'grid',getCovers=()=>true,saveLayout=()=>{},refresh=async()=>{},writable=()=>true,getState,getOwner,isReady,commitRecord,onChange,notify,viewLog}){
  const $=s=>document.querySelector(s);
  let paymentGroup='',owner='',filters={},selected='',preview=null,busy=false,searchTimer,tab='library';
  const reset=()=>{
@@ -238,8 +239,8 @@ export function createGamesUI({getDefaultSort=()=>'recent',getLayout=()=>'grid',
   else if(tab==='accounts')body=platformDirectory(getState())+(writable()?'<div id="games-accounts" class="accounts-panel"><p class="muted">正在读取账号…</p></div>':'<p>当前账本只读。</p>');
   else if(tab==='purchases')body=spendingHTML(getState(),writable());
   else body=gamesHTML(getState(),viewFilters());
-  $('#games-content').innerHTML=`<header class="game-nav"><div role="group" aria-label="游戏分区">${tabs}</div>
-    ${writable()&&tab!=='purchases'?`<button type="button" data-game-import class="secondary-button">${uiIcon('incoming')}导入清单</button>`:''}</header>`+body;
+  $('#games-content').innerHTML=`<header class="game-nav"><div class="view-subtabs" role="group" aria-label="游戏分区">${tabs}</div>
+    ${writable()&&tab!=='purchases'&&(tab!=='library'||getState().games?.length)?`<button type="button" data-game-import class="secondary-button">${uiIcon('incoming')}导入清单</button>`:''}</header>`+body;
   if(tab==='accounts'&&writable())loadAccounts();
  };
  const results=()=>{
@@ -255,7 +256,7 @@ export function createGamesUI({getDefaultSort=()=>'recent',getLayout=()=>'grid',
  document.addEventListener('click',e=>{if(e.target.closest('#steam-sync-run')){e.preventDefault();runSteamSync();}});
  const open=(id)=>{if(!isReady()){notify('账本尚未载入，请先重试连接','error');return false;}$('#'+id).showModal();return true;};
  mountPayments({getState,writable,notify,commitRecord,done(){onChange();render();}});
- mountReceipts({getState,writable,open,commitRecord,notify,done(){tab='purchases';onChange();render();}});
+ mountReceipts({confirmAction,getOwner,getState,writable,open,commitRecord,notify,done(){tab='purchases';onChange();render();}});
  const renderDetail=()=>{
   const state=getState(),g=state.games.find(g=>g.id===selected);if(!g){$('#game-detail-dialog').close();return;}
   const d=gameLibrarySummary(state),row=d.details.find(r=>r.id===selected),costs=d.costs.filter(c=>c.gameID===selected&&(c.source!=='steam'||c.refunded||c.costKind==='refund')),removed=(state.gameCosts||[]).filter(c=>c.gameID===selected&&c.archived);
@@ -367,9 +368,13 @@ export function createGamesUI({getDefaultSort=()=>'recent',getLayout=()=>'grid',
   }catch(err){notify(err.message,'error');}
  }
  async function removeAccount(id){
-  if(!confirm('移除后不再自动同步，已导入的游戏会保留。确定？'))return;
-  const res=await fetch(`/api/accounts?id=${encodeURIComponent(id)}`,{method:'DELETE'});
-  if(res.ok){await loadAccounts();notify('已移除账号');}else{notify('移除失败','error');}
+  const scope=getOwner();
+  if(!writable()||!await confirmAction({title:'移除游戏平台账号？',text:'移除后会停止自动同步，已导入的游戏会保留。',confirmLabel:'移除账号',danger:true})||scope!==getOwner()||!writable())return;
+  try{
+    const res=await fetch(`/api/accounts?id=${encodeURIComponent(id)}`,{method:'DELETE'});
+    if(!res.ok)throw Error();
+    if(scope===getOwner()){await loadAccounts();notify('已移除账号');}
+  }catch{notify('移除失败，请检查连接后重试','error');}
  }
  document.addEventListener('change',async e=>{
   const auto=e.target.closest('[data-acc-auto]'),interval=e.target.closest('[data-acc-interval]');
@@ -399,7 +404,9 @@ export function createGamesUI({getDefaultSort=()=>'recent',getLayout=()=>'grid',
   try{
    const res=await fetch('/api/epic/login-url',{cache:'no-store'});
    const data=await res.json();
-   if(data.url)$('#epic-login-link').href=data.url;
+   if(!res.ok)return notify('暂时无法连接 Epic 同步服务','error');
+   if(!data.url)return notify('请管理员先设置 EPIC_CLIENT_SECRET 并重启服务','error');
+   $('#epic-login-link').href=data.url;
   }catch(_){}
   open('epic-sync-dialog');
  }

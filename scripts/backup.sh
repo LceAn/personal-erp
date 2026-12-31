@@ -12,11 +12,13 @@ if [ ! -d "$SOURCE_DIR" ]; then
   exit 1
 fi
 
+[[ "$KEEP" =~ ^[1-9][0-9]*$ ]] || { echo "保留份数必须是正整数" >&2; exit 1; }
+umask 077
 mkdir -p "$DEST_DIR"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 ARCHIVE="$DEST_DIR/erp-data-$STAMP.tar.gz"
 tar -czf "$ARCHIVE" "$SOURCE_DIR"
 
 # 只保留最近 KEEP 份，避免备份盘被无声填满。
-ls -1t "$DEST_DIR"/erp-data-*.tar.gz 2>/dev/null | tail -n +"$((KEEP + 1))" | xargs -r rm --
-echo "已备份到 $ARCHIVE（保留最近 $KEEP 份）"
+ls -1t "$DEST_DIR"/erp-data-*.tar.gz 2>/dev/null | tail -n +"$((KEEP + 1))" | while IFS= read -r old; do rm -- "$old"; done
+echo "已备份到 ${ARCHIVE}（保留最近 ${KEEP} 份）"

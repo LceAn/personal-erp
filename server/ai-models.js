@@ -56,7 +56,12 @@ export function createModelRunner({provider,base,model,key,journal,owner,keepAli
     }catch(cause){
       failure=cause.statusCode?cause.message:cause.name==='TimeoutError'?'模型请求超时。':'无法连接模型服务。';
       throw cause.statusCode?cause:error(failure,502);
-    }finally{running--;finish?.(http,raw,failure);}
+    }finally{
+      running--;
+      // A vision response can contain stray text from a receipt (full card
+      // numbers, a phone number or a delivery address), even on a parse error.
+      finish?.(http,images?.length&&raw?'[图片识别原文不写入调用日志]':raw,failure);
+    }
   };
 }
 
@@ -189,7 +194,7 @@ export class AIModels {
     return {provider:'ollama',model,label:this.local.label,cloud:false,backup:true,run:async request=>{
       if(this.backupRunning)throw error('本地备用模型正在处理另一条消息。',429);
       this.backupRunning=true;
-      try{return await runner({...request,stage:vision?'vision':'fallback',timeout:vision?60000:30000,context:vision?4096:8192,
+      try{return await runner({...request,stage:vision?'vision':'fallback',timeout:vision?60000:Math.min(request.timeout||30000,30000),context:vision?4096:8192,
         ...(vision?{think:false}:{}),tokens:Math.max(request.tokens||0,vision?320:650)});}
       finally{this.backupRunning=false;}
     }};

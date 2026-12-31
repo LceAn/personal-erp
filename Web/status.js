@@ -1,5 +1,5 @@
-import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261220.6';
-import { uiIcon } from './icons.js?v=20261220.6';
+import { PRODUCT, VERSION_LABEL } from './product-config.js?v=20261231.6';
+import { uiIcon } from './icons.js?v=20261231.6';
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -13,7 +13,6 @@ export const EXTERNAL_SERVICES = [
   { name: '钉钉 / 飞书', use: '消息通知与 MCP 集成', where: 'open.dingtalk.com · open.feishu.cn', trigger: '配置后主动推送' },
   { name: '云端 AI', use: '在线模型查询与推理', where: '当前配置的模型服务商', trigger: '使用云端模型或手动测试时' },
   { name: 'Ollama', use: '本地大模型', where: '已配置的 Ollama 地址', trigger: '模型选「本地」时' },
-  { name: '家底册云服务', use: '小程序数据同步', where: 'mp-api.app.workbuddy.host', trigger: '小程序用「云同步」时' },
 ];
 
 const formatter = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -37,7 +36,7 @@ function device(agent = '') {
 }
 
 function facts(rows) {
-  return `<dl class="runtime-facts">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value || '—')}</dd></div>`).join('')}</dl>`;
+  return `<dl class="runtime-facts">${rows.map(([label,value,key])=>`<div><dt>${esc(label)}</dt><dd id="runtime-${key}">${esc(value||'—')}</dd></div>`).join('')}</dl>`;
 }
 
 async function request(path, signal, options) {
@@ -95,7 +94,7 @@ function template() {
     <article class="card runtime-panel"><header><h2>服务端信息</h2></header><div id="runtime-server"></div></article>
   </div>
   <article class="card runtime-panel">
-    <header><div><h2>登录设备 <span class="runtime-count" id="runtime-session-count" hidden></span></h2><p>当前账户仍然有效的会话</p></div>
+    <header><div><h2>登录设备 <span class="runtime-count" id="runtime-session-count" hidden></span></h2><p id="runtime-note">这里只读显示当前会话，可在「账号与安全」中退出其他设备。</p></div>
     <button class="link-button" id="runtime-manage-sessions" type="button">管理设备</button></header>
     <div id="runtime-sessions"></div>
   </article>
@@ -112,17 +111,20 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, getPend
   function drawDetails(data) {
     const listen = data?.listen;
     const address = listen?.address?.includes(':') ? '[' + listen.address + ']' : listen?.address;
+    const browserPort=location.port||({ 'https:':'443','http:':'80' })[location.protocol];
     $('#runtime-connection').innerHTML = facts([
-      ['访问地址', location.origin === 'null' ? '本机文件' : location.origin],
-      ['浏览器连接', window.isSecureContext ? '安全上下文' : '普通 HTTP'],
-      ['服务端监听', address && listen.port ? address + ':' + listen.port : address],
+      ['访问地址',location.origin==='null'?'本机文件':location.origin,'origin'],
+      ['浏览器端点',browserPort?`${location.hostname} · ${browserPort} 端口 · ${location.protocol.slice(0,-1).toUpperCase()}`:'','host'],
+      ['浏览器环境',window.isSecureContext?'安全上下文':'普通 HTTP · 非安全上下文','secure'],
+      ['服务端监听',address&&listen.port?[address+':'+listen.port,listen.family].filter(Boolean).join(' · '):address,'listen'],
+      ['运行时长',uptime(data?.uptimeSeconds),'uptime'],
     ]);
     $('#runtime-server').innerHTML = facts([
-      ['构建版本', VERSION_LABEL],
-      ['服务运行时', data ? [data.node, data.platform].filter(Boolean).join(' · ') : ''],
-      ['主机名', data?.hostname],
-      ['服务端时间（北京时间）', data?.serverTime ? moment(data.serverTime) : ''],
-      ['服务端进程时区', data?.timeZone],
+      ['构建版本',`前端 ${VERSION_LABEL} · 服务端 ${data?.version?'v'+data.version:'待连接'}`,'version'],
+      ['服务运行时',data?[data.node,data.platform,data.timeZone].filter(Boolean).join(' · '):'','runtime'],
+      ['主机名',data?.hostname,'hostname'],
+      ['服务器时钟（北京时间）',data?.serverTime?moment(data.serverTime):'','clock'],
+      ['启动时间（北京时间）',data?.startedAt?moment(data.startedAt):'','started'],
     ]);
     const sessions = Array.isArray(data?.sessions?.list) ? data.sessions.list : [];
     const badge = $('#runtime-session-count');
@@ -130,7 +132,7 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, getPend
     badge.textContent = data?.sessions ? `${sessions.length} 台` : '';
     $('#runtime-manage-sessions').hidden = !getUser();
     $('#runtime-sessions').innerHTML = sessions.length
-      ? `<ul class="runtime-device-list">${sessions.map(session => `<li><span class="runtime-icon">${uiIcon('device')}</span><div><strong>${esc(device(session.userAgent))}</strong><small>登录于 ${moment(session.createdAt)} · 有效期至 ${moment(session.expiresAt)}</small></div>${session.current ? '<span class="runtime-count">本设备</span>' : ''}</li>`).join('')}</ul>`
+      ? `<ul class="runtime-device-list">${sessions.map(session => `<li${session.current?' aria-current="true"':''}><span class="runtime-icon">${uiIcon('device')}</span><div><strong>${esc(device(session.userAgent))}</strong><small>登录于 ${moment(session.createdAt)} · 有效期至 ${moment(session.expiresAt)}</small></div>${session.current ? '<span class="runtime-count">本设备</span>' : ''}</li>`).join('')}</ul>`
       : `<p class="runtime-empty">${data?.sessions ? '当前没有有效会话。' : '暂时无法读取登录设备。'}</p>`;
   }
 
@@ -150,7 +152,7 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, getPend
       items.push(step('server','MySQL 副本',status,note,sync?.lastError||!sync?'warn':sync?.enabled&&!sync.pending?'good':'neutral'));
     }
     const footer=sync?.nextAt?'下次'+(sync.lastError?'重试':'同步')+' · '+moment(sync.nextAt)+'（北京时间）':'';
-    $('#runtime-route').innerHTML=`<div class="runtime-path">${items.join('<span class="runtime-arrow" aria-hidden="true">→</span>')}</div>
+    $('#runtime-route').innerHTML=`<div class="runtime-path">${items.join('<span class="runtime-arrow" aria-hidden="true"></span>')}</div>
       <footer><span>${esc([sync?.lastError,footer].filter(Boolean).join(' · '))}</span>${storageLink}</footer>`;
   }
 
@@ -164,8 +166,9 @@ export function createRuntimeStatus({ root, getUser, getState, isOnline, getPend
     const info=replica.ok?replica.data:null;
     paintRoute(storage,info,healthy);
     const hero = $('.runtime-hero');
+    const mismatch=runtime?.version&&runtime.version!==PRODUCT.version;
     const warning=service.migrating?'正在切换存储后端':!healthy?'暂时连不上服务':!runtime?'运行详情暂不可用':
-      getPending()?'有本机操作待上传':info?.sync?.lastError?'MySQL 副本同步异常':'';
+      mismatch?'前端与服务端版本不一致，保存后请刷新':getPending()?'有本机操作待上传':info?.sync?.lastError?'MySQL 副本同步异常':'';
     hero.dataset.tone = warning ? 'warn' : 'good';
     $('#runtime-headline').textContent = warning || '应用服务在线';
     $('#runtime-check-time').textContent = `${PRODUCT.name} v${PRODUCT.version} · ${moment(Date.now())} 检查`;

@@ -15,9 +15,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 const SHOT_DIR = process.env.SHOT_DIR || "";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
 
 const problems = [];
@@ -46,7 +47,7 @@ const CARDS = [
 
 await fresh("cards");
 for (const item of CARDS) {
-  await page.click("#add-card-button");
+  await page.click("[data-view-primary][data-new-credit-card]:visible");
   await page.waitForTimeout(220);
   await page.fill("#card-name", item.name);
   await page.fill("#card-bank", item.bank);
@@ -56,7 +57,8 @@ for (const item of CARDS) {
   await page.fill("#card-last-four", item.last4);
   await page.fill("#card-statement-day", item.statementDay);
   await page.fill("#card-due-day", item.dueDay);
-  await page.fill("#card-limit", "50000");
+  if (await page.locator("#card-limit").isEditable()) await page.fill("#card-limit", "50000");
+  else if(!(Number(await page.inputValue("#card-limit"))>0 && /同银行/.test(await page.textContent("#card-limit-hint")))) throw new Error("同银行没有正确沿用共享额度");
   await page.click("#submit-card");
   await page.waitForTimeout(260);
 }

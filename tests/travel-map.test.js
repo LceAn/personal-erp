@@ -146,7 +146,7 @@ test('changing just the route preserves trip details and overrides inferred stop
   const routeStops=[{name:'上海'},{name:'宁波',lng:121.54,lat:29.87}];
   const edited=applyRecord(state,{recordType:'tripRoute',id:old.id,routeStops});
   const {updatedAt,createdAt,...saved}=edited.trips[0];
-  assert.deepEqual(saved,{...old,routeStops});
+  assert.deepEqual(saved,{...old,routeStops,planVersion:1});
   assert.equal(travelRoute(edited.trips[0]).loop,false);
   assert.throws(()=>applyRecord(state,{recordType:'tripRoute',id:'missing',routeStops}),/已不存在/);
   assert.throws(()=>applyRecord(state,{recordType:'tripRoute',id:old.id,routeStops:[]}),/至少/);
@@ -174,7 +174,14 @@ test('the route workspace renders one selected detail and supports navigation to
   assert.match(html,/data-route-stop="2"/);
   assert.match(html,/data-travel-detail="first"/);
   assert.doesNotMatch(html,/data-travel-detail="second"|关联流水/);
-  assert.match(tripDetailHTML(state,state.trips[0],'info'),/编辑行程资料/);
+  const overview=tripsHTML(state);
+  assert.doesNotMatch(overview.split('</aside>')[0],/data-open-atlas/);
+  assert.match(overview,/id="travel-map-heading"[\s\S]*data-open-atlas/);
+  assert.doesNotMatch(overview,/class="[^"]*trip-return"|data-life-edit="trip"/);
+  assert.match(html,/class="secondary-button trip-return" data-map-trip="" aria-label="返回全部足迹"/);
+  assert.match(html,/data-life-edit="trip" data-life-id="first"/);
+  assert.doesNotMatch(html,/data-open-atlas|data-life-edit="trip" data-life-id="second"/);
+  assert.match(tripDetailHTML(state,state.trips[0],'info'),/归档行程/);
   assert.match(tripDetailHTML(state,state.trips[0],'expenses'),/关联流水/);
   assert.match(lifeFormHTML('trip',state.trips[0],state),/基本信息.*出行与权益.*安排与笔记/s);
 });
@@ -236,4 +243,88 @@ test('the trip card and day groups include cross-day refunds and exclude unrelat
   assert.match(expenses,/2026-11-22.*净退款 .*10.00.*2026-11-21.*小计 .*100.00/s);
   assert.match(expenses,/&lt;晚餐&gt;/);
   assert.doesNotMatch(expenses,/data-log-id="other"|data-trip-unlink="partial"/);
+});
+
+import {journey,travelCosts,boardHTML,legKey} from '../Web/travel-board.js';
+import {calendarMonth} from '../Web/calendar.js';
+import {attentionEvents} from '../Web/attention-model.js';
+import {directionsService} from '../server/travel-directions.js';
+
+const schedule=()=>trip({startDate:'2027-04-01',endDate:'2027-04-04',status:'booked',routeStops:[
+ {name:'杭州',visitID:'depart',day:'2027-04-01',time:'12:00',stay:60},
+ {name:'绍兴',lng:120.58,lat:30.01,visitID:'tour',day:'2027-04-01',time:'12:30',mode:'rail',remind:true},
+ {name:'临时停靠',visitID:'other'},
+ {name:'宁波',visitID:'sleep',day:'2027-04-02'},
+ {name:'杭州',visitID:'return',day:'2027-04-02'},
+]});
+test('day switching retains visit identity, does not bridge gaps, and shows empty days and time conflicts',()=>{
+ const t=schedule(),all=journey(t,{}),second=journey(t,{day:'2027-04-02'});
+ assert.equal(all.route.loop,true);
+ assert.equal(all.route.lines.length,2);
+ assert.equal(all.dates.length,5);
+ const open={...t,endDate:'',routeStops:[t.routeStops[0],{...t.routeStops[1],day:'2027-04-04'}]};
+ assert.deepEqual(journey(open,{}).dates,['2027-04-01','2027-04-02','2027-04-03','2027-04-04']);
+ assert.equal(open.endDate,'');
+ assert.deepEqual(second.route.stops.map(s=>s.number),[4,5]);
+ assert.equal(second.route.lines.length,1);
+ assert.equal(journey(t,{day:'pending'}).current.visitID,'other');
+ assert.equal(journey(t,{day:'2027-04-03'}).route.stops.length,0);
+ assert.match(boardHTML({logs:[]},t,{}),/时间冲突/);
+ assert.deepEqual(workspaceRoute('#travel?trip=t&day=2027-04-02').context.day,'2027-04-02');
+});
+test('the calendar and attention list link to one reminder each and ignore cancelled trips',()=>{
+ const t=schedule(),s={...seededState(),trips:[t]},reference=new Date('2027-04-01T01:00:00Z');
+ const visits=()=>calendarMonth(s,'2027-04',reference).days.get('2027-04-01')?.filter(e=>e.title.includes('绍兴'))||[];
+ const reminders=()=>attentionEvents(s,{from:'2027-04-01',to:'2027-04-02',reference}).filter(e=>e.id.startsWith('travel-visit:'));
+ assert.equal(visits().length,1);
+ assert.equal(reminders().length,1);
+ assert.equal(reminders()[0].sourceID,t.id);
+ t.status='cancelled';
+ assert.equal(visits().length+reminders().length,0);
+});
+test('schedule edits validate dates, versions, and unique visits',()=>{
+ const t=schedule(),s={...seededState(),trips:[t]},action={recordType:'tripRoute',id:t.id,expectedVersion:0,routeStops:t.routeStops};
+ const change=patch=>({...action,routeStops:[...t.routeStops.slice(0,-1),{...t.routeStops.at(-1),...patch}]});
+ assert.throws(()=>applyRecord(s,change({day:'2027-04-05'})),/超出行程/);
+ assert.throws(()=>applyRecord(s,change({day:'2027-04-01'})),/顺序/);
+ assert.throws(()=>applyRecord(s,change({visitID:'tour'})),/重复/);
+ assert.throws(()=>applyRecord(s,change({day:'',remind:true})),/提醒/);
+ const updated=applyRecord(s,{...action,tripIdeas:[{name:'舟山',memo:'备选'}]});
+ assert.equal(updated.trips[0].tripIdeas[0].memo,'备选');
+ assert.throws(()=>applyRecord(updated,action),/刷新/);
+});
+test('a prepayment can move to a second visit with its refund without changing cash flow',()=>{
+ const t=schedule();let s={...seededState(),accounts:[{id:'cash',name:'现金',kind:'cash',openingBalance:500}],trips:[t],logs:[]};
+ s=applyLog(s,{kind:'expense',id:'fare',title:'车票',accountID:'cash',amount:100,occurredAt:'2027-03-30T10:00:00+08:00'});
+ s=applyLog(s,{kind:'purchaseRefund',id:'refund',refundOfID:'fare',amount:10,occurredAt:'2027-04-07T10:00:00+08:00'});
+ const link={recordType:'tripLogLink',tripID:t.id,logID:'fare',visitID:'return',expectedTrip:''};
+ const first=applyRecord(s,link);
+ assert.throws(()=>applyRecord(first,link),/归属/);
+ const [item]=travelCosts(first,first.trips[0]);
+ assert.equal(item.amount,90);assert.equal(item.day,'2027-04-02');assert.equal(item.paid,'2027-03-30');
+ const next=applyRecord(first,{...link,expectedTrip:t.id,visitID:'other'});
+ assert.deepEqual(next.logs,first.logs);
+ assert.equal(travelCosts(next,next.trips[0])[0].day,'pending');
+ const detached=applyRecord(next,{...link,expectedTrip:t.id,visitID:'',tripID:''});
+ assert.equal(detached.trips[0].spendLinks.length,0);
+ assert.equal(travelCosts(detached,detached.trips[0]).length,0);
+});
+test('routing requires adjacent confirmed pins and sends only coordinates to the fixed service',async()=>{
+ const a={name:'私密站点',number:1,lng:13,lat:52,confirmedPin:true}, b={number:2,lng:13.1,lat:52.1,confirmedPin:true,mode:'walk'};
+ assert.ok(legKey(a,b));
+ assert.ok(!legKey({...a,confirmedPin:false},b));
+ assert.ok(!legKey(a,{...b,number:3}));
+ assert.ok(!legKey(a,{...b,mode:'rail'}));
+ const coords=[[13,52],[13.1,52.1]];
+ const route=directionsService(async url=>{
+   assert.equal(new URL(url).hostname,'routing.openstreetmap.de');
+   assert.match(url,/routed-foot/);assert.ok(!url.includes('私密'));
+   return Response.json({code:'Ok',routes:[{geometry:{coordinates:coords},distance:44,duration:31}]});
+ });
+ const valid={from:coords[0],to:coords[1],mode:'walk',memo:'私密'};
+ await assert.rejects(route({...valid,mode:'constructor'}),/有效坐标/);
+ await assert.rejects(route({...valid,to:[1,200]}),/有效坐标/);
+ assert.deepEqual((await route(valid)).geometry,coords);
+ await assert.rejects(route(valid),/频繁/);
+ await assert.rejects(directionsService(async()=>Response.json({code:'NoRoute'}))(valid),/没有匹配/);
 });

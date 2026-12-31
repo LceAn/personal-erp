@@ -1,83 +1,114 @@
-import {createAccountCenter} from './account-center.js?v=20261220.6';
-import {termRow} from './member-terms.js?v=20261220.6';
-import {createCloudPanel} from './cloud.js?v=20261220.6';
-import {createAppleInbox} from './apple-inbox.js?v=20261220.6';
-import {paydayBreakdown} from './payday.js?v=20261220.6';
-import { mealCardUI,mealCardsHTML } from './meal-cards.js?v=20261220.6';
-import { mealCardSummary,paymentAccountRemoval } from './model.js?v=20261220.6';
-import { digitalCenterHTML, filterDigitalCards } from './digital-center.js?v=20261220.6';
-import {PRODUCT,VERSION_LABEL} from './product-config.js?v=20261220.6';
-import {SHORTCUTS,SHORTCUT_IDS,normalizeShortcut,formatShortcut,effectiveShortcut,shortcutMatches,conflictingShortcut} from './shortcuts.js?v=20261220.6';
-import {createWebPlatform,installationState} from './platform.js?v=20261220.6';
-import {createSidebar} from './sidebar.js?v=20261220.6';
-import {createFeatureDirectory} from './app-shell.js?v=20261220.6';
-import {createAttentionUI,benefitRuleFormHTML} from './attention.js?v=20261220.6';
-import {createSecuritySettingsUI} from './security-settings.js?v=20261220.6';
-import {createMonthlyUI} from './monthly-review-ui.js?v=20261220.6';
-import {reviewFor,monthlySecurityDraft,salaryCandidates} from './monthly-review.js?v=20261220.6';
-import {securityHTML} from './security.js?v=20261220.6';
-import {reviewHTML,reviewMarkdown} from './review.js?v=20261220.6';
-import {reviewPeriod,shiftReviewPeriod,reviewMatches} from './review-period.js?v=20261220.6';
-import {personalViews,navigationSelection,sidebarNavigationHTML,mobileNavigationHTML,navigationDestinations,navigationCatalog,dailyHomeView,NAVIGATION_ITEM_IDS,NAVIGATION_PRESETS,presetHidden,PROFILE_ROLES,recommendedPreset} from './navigation.js?v=20261220.6';
-import {attentionSnapshot} from './attention-model.js?v=20261220.6';
-import {steamMatches} from './steam-receipts.js?v=20261220.6';
-import {createGamesUI} from './games.js?v=20261220.6';
-import {GAME_COST_KINDS} from './game-model.js?v=20261220.6';
-import {reminderEvents} from './alerts.js?v=20261220.6';
-import {createMessageEditor} from './message-editor.js?v=20261220.6';
-import {createReminderSettings} from './reminder-settings.js?v=20261220.6';
-import {createFacePicker,faceHTML,isPrintedFace} from './card-faces.js?v=20261220.6';
-import {createCreditLimitDialog,cardJournalHTML} from './credit-limit.js?v=20261220.6';
-import {filterPaymentRows,paymentOverviewHTML,paymentAccountsHTML,recurringView,cardInstallmentListHTML} from './payment-views.js?v=20261220.6';
-import {logEditorHTML,categoryOptions} from './log-editor.js?v=20261220.6';
-import {INCOME_CATEGORIES,expenseCategoryGroups,expensePaymentChoices,frequentExpenseCategories,matchesExpenseCategory,dailyPayment,paymentRegion,ACCOUNT_REGIONS,isRecordTag,recordTagChoices,TAG_GROUPS,paymentType,nativeAmount,isWalletBalanceAccount,paymentAccountLabel,isBankCard,bankCardSuffix} from './record-options.js?v=20261220.6';
-import {isQuickAccount,matchesQuickAccount,parseQuickEntry} from './quick-entry.js?v=20261220.6';
-import {financeDay,addFinanceDays,recurrenceLabel,recurrenceFrequency,pendingOccurrences,recurringMonthAmount,upcomingPeriodEntries} from './recurrence.js?v=20261220.6';
-import { createConnectionsUI } from './connections.js?v=20261220.6';
-import { createChatActivityUI } from './chat-activity.js?v=20261220.6';
-import { createFinanceAssistantUI } from './finance-assistant.js?v=20261220.6';
-import { createRuleSettings } from './rule-settings.js?v=20261220.6';
-import {createBackupCenter,clearBackupCache} from './backup.js?v=20261220.6';
-import { createStorageSettings } from './storage-settings.js?v=20261220.6';
-import {createStatementCenter} from "./statement-center.js?v=20261220.6";
-import { STATEMENT_SOURCES, statementSource } from './statement-import.js?v=20261220.6';
-import { createModelHistory } from './model-history.js?v=20261220.6';
-import { createScreenshotArchive } from './screenshot-archive.js?v=20261220.6';
-import { createApiSettings } from './api-settings.js?v=20261220.6';
-import { createBotHistory, deliveryHistoryHTML } from './activity-log.js?v=20261220.6';
-import { createCardNumberDialog } from './card-number.js?v=20261220.6';
-import { createAIModelSettings } from './ai-model-settings.js?v=20261220.6';
-import { travelPoints } from './geo-places.js?v=20261220.6';
-import { travelRoute } from './travel-route.js?v=20261220.6';
-import { renderTravelChart } from './travel-echarts.js?v=20261220.6';
-import {purchaseSnapshot,linkedProfile} from './purchase-links.js?v=20261220.6';
-import {purchaseLogControls,purchasePanel} from './purchase-views.js?v=20261220.6';
-import {chinaHoliday,hasChinaHolidaySchedule,chinaHolidayYears} from './china-holidays.js?v=20261220.6';
-import { calendarScene } from "./calendar-scene.js?v=20261220.6";
-import { calendarDateLabel } from "./calendar-labels.js?v=20261220.6";
-import { INVENTORY_SORTS, VIEW_SETTING_GROUPS, VIEW_SETTING_IDS, settingsForView, viewSettingsHTML, viewSetting, readViewSettings, setViewSetting, resetViewSettings } from './view-settings.js?v=20261220.6';
-import { hobbyCardHTML, hobbyOverviewHTML, hobbyWalletHTML, hobbyActivitiesHTML } from './hobby-card.js?v=20261220.6';
-import { booksHTML,moviesHTML,movieMetricsHTML,tripsHTML,travelListContent,tripMapHeadingHTML,tripRoutePanelHTML,tripMapLegendHTML,tripDetailHTML,travelMapDestinationsHTML,visionsHTML,lifeFormHTML,networkParentOptions,insuranceHTML,investmentsHTML,documentsHTML,healthHTML,medicationsHTML,loansHTML,petsHTML,donationsHTML,pensionCardHTML,bumpPosterVersion } from './life.js?v=20261220.6';
-import { createNetworkUI } from './network-ui.js?v=20261220.6';
-import {vehiclesHTML} from './vehicles.js?v=20261220.6';
-import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, suggestedHobbyCardEnd } from './hobby-profile.js?v=20261220.6';
-import {progressHTML} from './progress.js?v=20261220.6';
-import {achievementReport} from './achievements.js?v=20261220.6';
-import {achievementsHTML,achievementGalleryHTML,achievementDetailHTML} from './achievement-view.js?v=20261220.6';
-import {platformHTML} from './platform-info.js?v=20261220.6';
-import { createRuntimeStatus } from './status.js?v=20261220.6';
-import { createAccountAvatar } from './account-avatar.js?v=20261220.6';
-import {connectivityHTML} from './connectivity.js?v=20261220.6';
-import {createCharacterUI,SLOTS,characterOf,LEVEL_LABELS} from './character.js?v=20261220.6';
-import { ledgerSearchRows, recordMatches, searchWords, searchProfiles, searchWorkspace, visibleTag } from './workspace-search.js?v=20261220.6';
-import { logSnapshot } from './ledger-activity.js?v=20261220.6';
-import { createLedgerUpdates } from './ledger-updates.js?v=20261220.6';
-import {phoneFee,phoneRegionName,phonesHTML} from './phones.js?v=20261220.6';
-import {phoneCity,phonePlanFormModel} from './phone-plans.js?v=20261220.6';
-import {createTravelRouteEditor} from './travel-route-editor.js?v=20261220.6';
-import { calendarDate, calendarMonth, calendarCells, calendarDayLedger, calendarSelection, shiftCalendarDay, shiftCalendarMonth } from './calendar.js?v=20261220.6';
-import { weatherLabel, healthExportStream, hasHealthMetrics, dailyMetricsOf, hasWeather, vitalItems, vitalDetails, formatTemperature, HealthExportParser, mergeDailyMetrics, monthDayKeys } from './daily-metrics.js?v=20261220.6';
-import { uiIcon, logIcon } from './icons.js?v=20261220.6';
+import {installMonthPicker} from './month-picker.js?v=20261231.6';
+import {createBotListPlugin} from './bot-list-plugin.js?v=20261231.6';
+import {movieDetailHTML} from './movie-library.js?v=20261231.6';
+import {showAccountMovements,knownPaymentRate} from './account-activity.js?v=20261231.6';
+import {bindRecordEditor} from './record-editor.js?v=20261231.6';
+import {DESK_VIEWS,recordSelection,recordCSV,csvCell} from './record-tools.js?v=20261231.6';
+import { createAdminConsole, adminTime } from "./admin.js?v=20261231.6";
+import {createAccountCenter} from './account-center.js?v=20261231.6';
+import {termRow} from './member-terms.js?v=20261231.6';
+import {journey,boardHTML,boardDetails} from './travel-board.js?v=20261231.6';
+import {createTravelActions} from './travel-actions.js?v=20261231.6';
+import {createCloudPanel} from './cloud.js?v=20261231.6';
+import {createDocumentFiles} from './document-files.js?v=20261231.6';
+import {createAppleInbox} from './apple-inbox.js?v=20261231.6';
+import {paydayBreakdown} from './payday.js?v=20261231.6';
+import { mealCardUI,mealCardsHTML } from './meal-cards.js?v=20261231.6';
+import { mealCardSummary,paymentAccountRemoval } from './model.js?v=20261231.6';
+import { bindReceiptCenter, receiptLocation } from './digital-receipts.js?v=20261231.6';
+import { digitalCenterHTML, filterDigitalCards, bindAISpending } from './digital-center.js?v=20261231.6';
+import { aiSpending } from './ai-spending.js?v=20261231.6';
+import {PRODUCT,VERSION_LABEL} from './product-config.js?v=20261231.6';
+import {SHORTCUTS,SHORTCUT_IDS,normalizeShortcut,formatShortcut,effectiveShortcut,shortcutMatches,conflictingShortcut} from './shortcuts.js?v=20261231.6';
+import {createWebPlatform,installationState} from './platform.js?v=20261231.6';
+import {createSidebar} from './sidebar.js?v=20261231.6';
+import {createFeatureDirectory} from './app-shell.js?v=20261231.6';
+import {createAttentionUI,benefitRuleFormHTML} from './attention.js?v=20261231.6';
+import {createSecuritySettingsUI} from './security-settings.js?v=20261231.6';
+import {createMonthlyUI} from './monthly-review-ui.js?v=20261231.6';
+import {reviewFor,monthlySecurityDraft,salaryCandidates} from './monthly-review.js?v=20261231.6';
+import {securityHTML,securityCSV,securityReport} from './security.js?v=20261231.6';
+import {reviewHTML,refreshReviewInvitations,bindReviewChart} from './review.js?v=20261231.6';
+import {createReviewExport} from './review-card.js?v=20261231.6';
+import {reviewPeriod,suggestedReviewPeriod,shiftReviewPeriod,reviewMatches} from './review-period.js?v=20261231.6';
+import {personalViews,navigationSelection,sidebarNavigationHTML,mobileNavigationHTML,navigationDestinations,navigationCatalog,dailyHomeView,NAVIGATION_ITEM_IDS,NAVIGATION_PRESETS,presetHidden,PROFILE_ROLES,recommendedPreset} from './navigation.js?v=20261231.6';
+import {attentionSnapshot} from './attention-model.js?v=20261231.6';
+import {steamMatches} from './steam-receipts.js?v=20261231.6';
+import {createGamesUI} from './games.js?v=20261231.6';
+import {GAME_COST_KINDS} from './game-model.js?v=20261231.6';
+import {reminderEvents} from './alerts.js?v=20261231.6';
+import {createMessageEditor} from './message-editor.js?v=20261231.6';
+import {createReminderSettings} from './reminder-settings.js?v=20261231.6';
+import {createFacePicker,faceHTML,isPrintedFace} from './card-faces.js?v=20261231.6';
+import {createCreditLimitDialog,cardJournalHTML} from './credit-limit.js?v=20261231.6';
+import {recurringReport,recurringCSV} from './recurring-desk.js?v=20261231.6';
+import {filterPaymentRows,paymentOverviewHTML,stackCards,paymentAccountsHTML,recurringView,cardInstallmentListHTML} from './payment-views.js?v=20261231.6';
+import {termPicker,bindTerms,updateTerms,repaymentOptions} from './credit-entry.js?v=20261231.6';
+import {logEditorHTML,categoryOptions,bindPaymentEditor,paymentPatch} from './log-editor.js?v=20261231.6';
+import {AI_SPEND_TAG,AI_SKIP_TAG,INCOME_CATEGORIES,isMealCard,expenseCategoryGroups,expensePaymentChoices,frequentExpenseCategories,matchesExpenseCategory,dailyPayment,paymentRegion,ACCOUNT_REGIONS,isRecordTag,recordTagChoices,TAG_GROUPS,paymentType,nativeAmount,isWalletBalanceAccount,paymentAccountLabel,isBankCard,bankCardSuffix} from './record-options.js?v=20261231.6';
+import {isQuickAccount,matchesQuickAccount,parseEntrySentence,entryTitle,titleCategory,recentEntryTitles,entryParties} from './quick-entry.js?v=20261231.6';
+import {financeDay,addFinanceDays,recurrenceLabel,recurrenceFrequency,pendingOccurrences,recurringMonthAmount,upcomingPeriodEntries} from './recurrence.js?v=20261231.6';
+import { createConnectionsUI } from './connections.js?v=20261231.6';
+import { createChatActivityUI } from './chat-activity.js?v=20261231.6';
+import { createFinanceAssistantUI } from './finance-assistant.js?v=20261231.6';
+import { createRuleSettings } from './rule-settings.js?v=20261231.6';
+import {createBackupCenter,clearBackupCache} from './backup.js?v=20261231.6';
+import { createStorageSettings } from './storage-settings.js?v=20261231.6';
+import {createStatementCenter} from "./statement-center.js?v=20261231.6";
+import { STATEMENT_SOURCES, statementSource } from './statement-import.js?v=20261231.6';
+import { createModelHistory } from './model-history.js?v=20261231.6';
+import { createScreenshotArchive } from './screenshot-archive.js?v=20261231.6';
+import { createApiSettings } from './api-settings.js?v=20261231.6';
+import { createBotHistory, renderDelivery } from './activity-log.js?v=20261231.6';
+import { createCardNumberDialog } from './card-number.js?v=20261231.6';
+import { createAIModelSettings } from './ai-model-settings.js?v=20261231.6';
+import { travelPoints } from './geo-places.js?v=20261231.6';
+import { travelRoute } from './travel-route.js?v=20261231.6';
+import { renderTravelChart } from './travel-echarts.js?v=20261231.6';
+import {purchaseSnapshot,linkedProfile} from './purchase-links.js?v=20261231.6';
+import {purchaseLogControls,purchasePanel} from './purchase-views.js?v=20261231.6';
+import {chinaHoliday,hasChinaHolidaySchedule,chinaHolidayYears} from './china-holidays.js?v=20261231.6';
+import { calendarScene } from "./calendar-scene.js?v=20261231.6";
+import { calendarDateLabel } from "./calendar-labels.js?v=20261231.6";
+import { INVENTORY_SORTS, VIEW_SETTING_GROUPS, VIEW_SETTING_IDS, settingsForView, bindViewPreferences, viewSettingsHTML, viewSetting, readViewSettings, setViewSetting, resetViewSettings } from './view-settings.js?v=20261231.6';
+import { HOBBY_STARTS, hobbyStartHTML, hobbyFocusHTML, hobbyCardHTML, hobbyOverviewHTML, hobbyWalletHTML, hobbyActivitiesHTML } from './hobby-card.js?v=20261231.6';
+import { createBookshelfUI } from './bookshelf.js?v=20261231.6';
+import { plannedBooks,booksHTML,moviesHTML,movieMetricsHTML,tripsHTML,travelListContent,tripMapHeadingHTML,tripMapLegendHTML,tripDetailHTML,travelMapDestinationsHTML,visionsHTML,lifeFormHTML,networkParentOptions,insuranceHTML,investmentsHTML,documentsHTML,healthHTML,medicationsHTML,loansHTML,petsHTML,donationsHTML,pensionCardHTML,bumpPosterVersion } from './life.js?v=20261231.6';
+import { createNetworkUI } from './network-ui.js?v=20261231.6';
+import {vehiclesHTML} from './vehicles.js?v=20261231.6';
+import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, suggestedHobbyCardEnd } from './hobby-profile.js?v=20261231.6';
+import {createProgressUI} from './progress.js?v=20261231.6';
+import {createAchievementUI} from './achievement-ui.js?v=20261231.6';
+import {platformHTML} from './platform-info.js?v=20261231.6';
+import { createRuntimeStatus } from './status.js?v=20261231.6';
+import { createAccountAvatar } from './account-avatar.js?v=20261231.6';
+import {connectivityHTML} from './connectivity.js?v=20261231.6';
+import {createCharacterUI,SLOTS,characterOf,LEVEL_LABELS} from './character.js?v=20261231.6';
+import { ledgerSearchRows, recordMatches, searchWords, searchProfiles, searchWorkspace, visibleTag } from './workspace-search.js?v=20261231.6';
+import { logSnapshot } from './ledger-activity.js?v=20261231.6';
+import { createLedgerUpdates } from './ledger-updates.js?v=20261231.6';
+import {bindPhoneDeck,phoneFee,phoneRegionName} from './phones.js?v=20261231.6';
+import {phoneCity,phonePlanFormModel,phoneSubscriptionPrice} from './phone-plans.js?v=20261231.6';
+import {createTicketEditor} from './tickets.js?v=20261231.6';
+import {createTravelRouteEditor} from './travel-route-editor.js?v=20261231.6';
+import { calendarTrips, calendarHeat, calendarDate, calendarMonth, calendarCells, calendarDayLedger, calendarSelection, shiftCalendarDay, shiftCalendarMonth } from './calendar.js?v=20261231.6';
+import { weatherLabel, healthExportStream, hasHealthMetrics, dailyMetricsOf, hasWeather, vitalItems, vitalDetails, formatTemperature, HealthExportParser, mergeDailyMetrics, monthDayKeys } from './daily-metrics.js?v=20261231.6';
+import { uiIcon, logIcon } from './icons.js?v=20261231.6';
+import { nudgeHTML,starterHTML } from './record-scenes.js?v=20261231.6';
+import { calm, settle, installSegments, flyObject, tossCoin, installDepth, turnLeaf, glideTo, moveNavPill, installScrubbing, installSheets, installSwipe, slideIn, rollText, tick } from './motion.js?v=20261231.6';
+import { mountCardStack } from './card-stack.js?v=20261231.6';
+import { mountShowroom } from './showroom.js?v=20261231.6';
+import { objectImg, objectFor, objectURL } from './objects.js?v=20261231.6';
+import { mountCargoRiver, mountDrawers, mountTanks } from './scenes.js?v=20261231.6';
+import { daysGone } from './scene-models.js?v=20261231.6';
+import { cashFlowLabels, inCashFlow, dashboardMonth, dashboardFigures } from './dashboard.js?v=20261231.6';
+import { mountRings } from './worth-rings.js?v=20261231.6';
+import { sectionRows } from './section-model.js?v=20261231.6';
+import { mountTerrain } from './terrain.js?v=20261231.6';
+import { yearDays } from './terrain-model.js?v=20261231.6';
+import { mountWater } from './water.js?v=20261231.6';
+import { riverModel, mountRiver, categorySlot } from './river.js?v=20261231.6';
+import { rulerDays, rulerHTML, mountRuler } from './day-ruler.js?v=20261231.6';
 import {
   LOG_KINDS,
   SCHEMA_VERSION,
@@ -87,12 +118,14 @@ import {
   applyLog,
   applyRecord,
   bankProfileOf, creditLine, creditPoolKey,
-  benefitQuantity,
+  redeemableBenefit,
   DEFAULT_BUDGET_RATIOS,
   monthlyBudgetPlan,
-  previousMonthBudget,
+  BUDGET_CATEGORY_MAP,
+  previousMonthBudget, budgetCopySource, suggestedBudget,
   roundMoney,
   evaluateAmountExpression,
+  spendingCategory,
   cashFlowSeries,
   creditAnnualFeeSchedule,
   creditCardSnapshots,
@@ -129,11 +162,15 @@ import {
   cardUsageAnalytics,
   portfolioHealthReport,
   updateLogMeta,
+  logAmountPolicy,
+  logAccountFields,
+  ledgerCurrency,
   cashFlowForecast,
   annualReport,
   rangeReport,
   taxSummary,
   logDisplayAmount,
+  internalMovement,
   purchaseRefundStatus,
   monthlyStats,
   incomeAmount,
@@ -151,18 +188,21 @@ import {
   setCompactMoneyEnabled,
   totals,
   upgradeState,
-} from "./model.js?v=20261220.6";
-import { SETTINGS_SECTIONS, SETTINGS_SUBSECTIONS, WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspacePrimaryAction, workspacePage, workspaceSectionKey, ABOUT_LABELS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "./workspace.js?v=20261220.6";
-import { annualBudgetSummary } from "./model.js?v=20261220.6";
-import { prepaymentSimulation } from "./life-model.js?v=20261220.6";
-import {aboutGroup,aboutOverview,featureMapHTML,manualPage,manualDefault,manualDirectoryHTML,manualNavigationHTML,releaseListHTML,roadmapHTML} from './about.js?v=20261220.6';
+} from "./model.js?v=20261231.6";
+import { SETTINGS_SECTIONS, SETTINGS_SUBSECTIONS, WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspacePrimaryAction, workspacePage, workspaceSectionKey, ABOUT_LABELS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "./workspace.js?v=20261231.6";
+import {benefitDesk,benefitReport,benefitCSV} from './benefit-desk.js?v=20261231.6';
+import { incomePreset,incomeYearCSV,incomeYearHTML } from './income-desk.js?v=20261231.6';
+import { annualPlanHTML,annualPlanCSV,setupAnnualEditor } from './annual-plan.js?v=20261231.6';
+import { annualBudgetSummary } from "./model.js?v=20261231.6";
+import { prepaymentSimulation } from "./life-model.js?v=20261231.6";
+import {aboutGroup,aboutOverview,featureMapHTML,manualPage,manualDefault,manualDirectoryHTML,manualNavigationHTML,releaseListHTML,roadmapHTML} from './about.js?v=20261231.6';
 
-import { accountChecksHTML, assetAccountsHTML, assetPossessionsHTML, assetPossessionDetailHTML } from "./assets.js?v=20261220.6";
-import { moneyViewHTML } from "./money-view.js?v=20261220.6";
-import { INVENTORY_ICON_GROUPS, inventoryIcon, inventoryIconLabel } from "./inventory-icons.js?v=20261220.6";
-import { inventoryArt } from "./inventory-art.js?v=20261220.6";
+import { accountChecksHTML, assetDirectoryCSV, conversionFields, assetAccountsHTML, assetPossessionsHTML, assetPossessionDetailHTML } from "./assets.js?v=20261231.6";
+import { moneyViewHTML } from "./money-view.js?v=20261231.6";
+import { INVENTORY_ICON_GROUPS, inventoryIcon, inventoryIconLabel } from "./inventory-icons.js?v=20261231.6";
+import { inventoryArt } from "./inventory-art.js?v=20261231.6";
 
-import { blankLedger, readCachedLedger, LocalLedgerCache } from "./session.js?v=20261220.6";
+import { blankLedger, readCachedLedger, LocalLedgerCache } from "./session.js?v=20261231.6";
 
 const APP_BUILD = PRODUCT.build;
 const clientPlatform = createWebPlatform({window,document});
@@ -170,7 +210,6 @@ const clientPlatform = createWebPlatform({window,document});
 const STORAGE_KEY = "personal-erp.web.v1";
 const PENDING_KEY = "personal-erp.pending-operations.v1";
 const PRE_IMPORT_BACKUP_KEY = "personal-erp.pre-import-backup.v1";
-const THEME_KEY = "personal-erp.theme";
 const SIDEBAR_KEY = "personal-erp.sidebar-collapsed";
 const NOTIFICATION_READ_KEY = "personal-erp.notifications.read.v1";
 const NOTIFICATION_SENT_KEY = "personal-erp.notifications.sent.v1";
@@ -199,29 +238,32 @@ function rememberLastUser() {
   else localStorage.removeItem(LAST_USER_KEY);
 }
 const PREFERENCES_KEY = "personal-erp.preferences.v1";
-const DEFAULT_PREFERENCES = { theme: "system", pageSize: 120, moneyStyle: "compact", daysAhead: 7, accent: "forest", fontScale: "standard", reduceMotion: false, weekStart: 1, defaultHome: "calendar", hiddenNav: [], shortcuts: {}, recentAmounts: [], recentCategories: [], weather: null };
-const ACCENT_OPTIONS = ["forest", "blue", "amber", "plum", "slate"];
+const DEFAULT_PREFERENCES = { theme: "system", contrast: "system", pageSize: 120, moneyStyle: "compact", daysAhead: 7, accent: "mono", fontScale: "standard", reduceMotion: false, weekStart: 1, defaultHome: "calendar", hiddenNav: [], shortcuts: {}, recentAmounts: [], recentCategories: [], weather: null };
+const ACCENT_OPTIONS = ["mono", "forest", "blue", "amber", "plum", "slate"];
 
+// Optional entries can disappear when the user changes or a plugin is disabled.
+const allCoreHidden = hidden => NAVIGATION_ITEM_IDS.every(id=>id==='bot-list'||hidden.includes(id));
 function loadPreferences() {
   try {
     const stored = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "{}");
     const daysAhead = Math.min(90, Math.max(1, Number(stored.daysAhead) || DEFAULT_PREFERENCES.daysAhead));
     const recentAmounts = []; // Financial input history is loaded after account identity is known.
     const recentCategories = [];
-    const legacyTheme = localStorage.getItem(THEME_KEY);
-    const theme = [ "light", "dark", "system" ].includes(stored.theme) ? stored.theme
-      : legacyTheme === "dark" || legacyTheme === "light" ? legacyTheme : DEFAULT_PREFERENCES.theme;
+    const theme = ["light", "dark", "system"].includes(stored.theme) ? stored.theme : "system";
     // 返回值必须把读出来的每一项都带上：漏掉 daysAhead 会让 /api/prompts 请求
     // 变成 days=undefined，漏掉 recentAmounts 会让提交时 .filter 抛错。
     return {
       theme,
+      contrast: ["standard", "more"].includes(stored.contrast) ? stored.contrast : "system",
       pageSize: Number(stored.pageSize) || DEFAULT_PREFERENCES.pageSize,
       moneyStyle: stored.moneyStyle === "full" ? "full" : "compact",
       // B-10: 导出时间持久化——刷新后 30 天备份提醒才有依据。
       lastExportAt: typeof stored.lastExportAt === "string" ? stored.lastExportAt : null,
       sidebar: ["expanded", "collapsed"].includes(stored.sidebar) ? stored.sidebar : "adaptive",
       lastBackupReminderDay: typeof stored.lastBackupReminderDay === "string" ? stored.lastBackupReminderDay : null,
-      accent: ACCENT_OPTIONS.includes(stored.accent) ? stored.accent : DEFAULT_PREFERENCES.accent,
+      // 森林绿是旧版默认值，大多不是用户自己挑的：换新配色时统一过渡一次，之后尊重选择。
+      accent: ACCENT_OPTIONS.includes(stored.accent)&&(stored.accent!=="forest"||stored.palette===2) ? stored.accent : DEFAULT_PREFERENCES.accent,
+      palette: 2,
       fontScale: ["compact", "standard", "large"].includes(stored.fontScale) ? stored.fontScale : DEFAULT_PREFERENCES.fontScale,
       reduceMotion: stored.reduceMotion === true,
       weekStart: Number(stored.weekStart) === 0 ? 0 : 1,
@@ -255,7 +297,7 @@ function loadPreferences() {
       hiddenNav: (() => {
         const raw = Array.isArray(stored.hiddenNav) ? stored.hiddenNav.filter((id) => NAVIGATION_ITEM_IDS.includes(id)) : [];
         const unique = [...new Set(raw)];
-        return unique.length >= NAVIGATION_ITEM_IDS.length ? [] : unique;
+        return allCoreHidden(unique) ? [] : unique;
       })(),
       daysAhead,
       recentAmounts,
@@ -304,10 +346,11 @@ function goDefaultHome(){
 function applyNavigationVisibility(){
   // 渲染函数解构的是 {hidden}，而偏好里的字段叫 hiddenNav——
   // 直接传 preferences 会让隐藏列表永远是空的：勾掉入口后侧边栏不动，刷新才生效。
-  const hidden=preferences.hiddenNav||[];
+  const hidden=activeNavHidden();
   rail.close();
   $(".nav-list").innerHTML=sidebarNavigationHTML({hidden});
   $(".mobile-more-content").innerHTML=mobileNavigationHTML({hidden});
+  botList.renderShortcuts();
   updateDailyEntryDestination();
   renderNavigationState(true);
   refreshRailBadges();
@@ -334,7 +377,7 @@ function updateDailyEntryDestination(){
 function applyNavChange(nextHidden, message){
   const before=[...(preferences.hiddenNav||[])];
   const next=[...new Set(nextHidden.filter((id)=>NAVIGATION_ITEM_IDS.includes(id)))];
-  if(next.length>=NAVIGATION_ITEM_IDS.length){
+  if(allCoreHidden(next)){
     toast("至少保留一个入口，否则侧边栏会空掉","error");
     renderNavVisibilitySettings();
     return;
@@ -375,13 +418,14 @@ function renderNavVisibilitySettings(){
   const list=$("#nav-visibility-list");
   if(!list)return;
   const hidden=new Set(preferences.hiddenNav||[]);
+  if(!botList.enabled)hidden.delete('bot-list');
 
   // 场景预设：当前隐藏集合与某个预设完全一致时高亮它
   const presets=$("#nav-presets");
   if(presets){
     const current=[...hidden].sort().join();
     presets.innerHTML=NAVIGATION_PRESETS.map((preset)=>{
-      const target=[...presetHidden(preset)].sort().join();
+      const target=presetHidden(preset).filter(id=>botList.enabled||id!=='bot-list').sort().join();
       const active=current===target;
       return `<button type="button" class="nav-preset ${active?"is-active":""}" data-nav-preset="${preset.id}" aria-pressed="${active}"><strong>${escapeHTML(preset.label)}</strong><small>${escapeHTML(preset.description)}</small></button>`;
     }).join("");
@@ -391,6 +435,7 @@ function renderNavVisibilitySettings(){
   const expanded=new Set(previousGroups.filter(group=>group.dataset.beforeSearch===undefined?group.open:group.dataset.beforeSearch==="open").map(group=>group.dataset.navGroup));
   const focused=document.activeElement?.dataset;
   list.innerHTML=navigationCatalog().map((group,index)=>{
+    if(!botList.enabled)group.items=group.items.filter(item=>item.id!=='bot-list');
     const visible=group.items.filter(item=>!hidden.has(item.id)).length;
     const open=previousGroups.length?expanded.has(group.id):index===0;
     const rows=group.items.map(item=>`<label class="nav-visibility-item ${hidden.has(item.id)?"is-hidden":""}" data-nav-row="${item.id}"><div><strong>${escapeHTML(item.label)}</strong>${item.description?`<small>${escapeHTML(item.description)}</small>`:""}</div><input type="checkbox" data-nav-toggle-item="${item.id}" ${hidden.has(item.id)?"":"checked"} aria-label="${escapeHTML(item.label)}" /></label>`).join("");
@@ -398,7 +443,7 @@ function renderNavVisibilitySettings(){
       <div class="appearance-nav-tools"><button type="button" class="link-button" data-nav-group-toggle="${group.id}" data-nav-group-hide="${visible?"1":"0"}">${visible?"整组隐藏":"整组显示"}</button></div>${rows}</details>`;
   }).join("");
   const count=$("#nav-visibility-count");
-  count.textContent=hidden.size?`已隐藏 ${hidden.size} 项`:`已显示全部 ${NAVIGATION_ITEM_IDS.length} 项`;
+  count.textContent=hidden.size?`已隐藏 ${hidden.size} 项`:`已显示全部 ${NAVIGATION_ITEM_IDS.length-(botList.enabled?0:1)} 项`;
   // 没有任何隐藏项时「全部显示」是空操作，收起来少一个视觉噪音
   const showAll=$("#nav-visibility-show-all");
   if(showAll)showAll.hidden=hidden.size===0;
@@ -445,7 +490,7 @@ document.addEventListener("input",(event)=>{
 // 用捕获阶段监听，避免给每个 <img> 挂内联 onerror（CSP 不允许内联脚本）。
 document.addEventListener("error", (event) => {
   const img = event.target;
-  if (img instanceof HTMLImageElement && img.closest(".movie-poster")) img.remove();
+  if (img instanceof HTMLImageElement && img.closest(".movie-poster,.book-cover,.bk-cover")) img.remove();
 }, true);
 document.addEventListener("click",(event)=>{
   const preset=event.target.closest("[data-nav-preset]");
@@ -614,8 +659,32 @@ const $ = (selector) => {
   return element;
 };
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-$(".nav-list").innerHTML=sidebarNavigationHTML({hidden:preferences.hiddenNav});
-$(".mobile-more-content").innerHTML=mobileNavigationHTML({hidden:preferences.hiddenNav});
+const botList = createBotListPlugin({
+  root:$('#bot-list-content'), settings:$('#bot-list-settings'), confirmAction, platform:clientPlatform,
+  expire:handleAuthExpired, notify:toast, esc:value=>escapeHTML(value),
+  ready:()=>appReady && activeView==='bot-list',
+  defaultTab:()=>viewSetting(preferences,'bot-list','defaultTab'),
+  tabOptions:VIEW_SETTING_GROUPS.find(group=>group.id==='bot-list').fields.find(field=>field.key==='defaultTab').options,
+  saveTab(value) {
+    setViewSetting(preferences,'bot-list','defaultTab',value);
+    savePreferences();
+    renderViewPreferences();
+  },
+  onChange(enabled) {
+    if (enabled && navItemHidden('bot-list')) {
+      preferences.hiddenNav=preferences.hiddenNav.filter(id=>id!=='bot-list');
+      savePreferences();
+    }
+    applyNavigationVisibility();
+    renderNavVisibilitySettings();
+  },
+});
+function activeNavHidden(){
+  const hidden=preferences.hiddenNav||[];
+  return botList.enabled ? hidden : [...hidden,'bot-list'];
+}
+$(".nav-list").innerHTML=sidebarNavigationHTML({hidden:activeNavHidden()});
+$(".mobile-more-content").innerHTML=mobileNavigationHTML({hidden:activeNavHidden()});
 
 // 版本号只有一个来源（product-config），侧边栏、设置与关于页都读它。
 // 用户报问题时最常见的第一个问题就是「你用的哪个版本」。
@@ -653,7 +722,7 @@ $("#check-update").addEventListener("click", async () => {
 
 const rail=createSidebar();
 updateDailyEntryDestination();
-const featureDirectory=createFeatureDirectory({dialog:$("#mobile-more-sheet"),getAdmin:()=>authUser?.role==='admin',getHidden:()=>preferences.hiddenNav||[]});
+const featureDirectory=createFeatureDirectory({dialog:$("#mobile-more-sheet"),getAdmin:()=>authUser?.role==='admin',getHidden:activeNavHidden});
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
 const kind = (id) => LOG_KINDS.find((item) => item.id === id) || LOG_KINDS[0];
 const localDateValue = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
@@ -675,19 +744,31 @@ let calendarMonthValue = calendarDate().slice(0,7);
 let calendarDay = calendarDate();
 let calendarFilter = viewSetting(preferences,"calendar","defaultFilter");
 let movieYearFilter='all';
-let movieKindFilter='all';
+let movieKindFilter='all',movieOrder='latest',moviePage=1,movieTab='library';
+let documentQuery='',documentOrder='newest';
+let healthYear='';// 健康医疗正在查看的年份，空值代表今年
 let lifeFilters={books:"all",movies:"all",travel:"all",visions:"all",insurance:"all",investments:"all",documents:"all",health:"all",medications:"all",loans:"all",vehicles:"all",phones:"all",pets:"all",donations:"all",digital:"all"};
 let focusedLoanID="";
 let billingSection="", billingCardID="", billingInstallmentID="", billingAnchorActive="";
 // 视图设置里的默认筛选要等 lifeFilters 声明后再应用，否则会踩 TDZ。
 for(const id of Object.keys(lifeFilters)){const filter=viewSetting(preferences,id,'defaultFilter');if(filter)lifeFilters[id]=filter;}
-let lifeSearch={books:"",travel:"",visions:"",phones:""};
-let reviewSelection=reviewPeriod({period:viewSetting(preferences,'review','period')});
-let reviewDrafts=new Map();
+let lifeSearch={movies:"",books:"",travel:"",visions:"",phones:"",...Object.fromEntries(DESK_VIEWS.map(view=>[view,'']))};
+const deskFilters=Object.fromEntries(DESK_VIEWS.map(view=>[view,{}]));
+function deskOptions(view){
+  return {...deskFilters[view],query:lifeSearch[view],...(view==='health'?{year:healthYear}:view==='vehicles'?{period:garagePeriod}:{})};
+}
+function clearDesk(view){
+  deskFilters[view]={};
+  lifeSearch[view]='';
+  if(view==='vehicles')garagePeriod='all';
+}
+let reviewSelection=suggestedReviewPeriod(viewSetting(preferences,'review','period'));
+const reviewDrafts=new Map(),savingReviews=new Set();
 let activeLogKind = "expense";
 let activeLogFilter = "all";
 let activeAssetTab = "accounts";
 let assetFilterOwner = null;
+let benefitFilter={};
 function defaultAssetFilters(tab,kind="all") {
   return {query:"",kind,sort:viewSetting(preferences,"assets",tab==="possessions"?"inventorySort":"accountSort"),nonzero:false};
 }
@@ -695,6 +776,7 @@ let assetFilters = {accounts:defaultAssetFilters("accounts"), possessions:defaul
 let securityMonth = "";
 let logSearch = "";
 let logMonth = "";
+let logFlow = "", logCategory = "";
 let logSource = "";
 let logDateScope = null;
 let logAccount = "";
@@ -892,8 +974,48 @@ function persistLocal({ flash = true } = {}) {
   }
 }
 
+// 某些浏览器在离线重开标签页后不会触发 online。只在断线状态下探测，
+// 网络恢复且不打断编辑时，沿用 boot 的账户核验与待同步队列。
+let reconnectTimer, reconnectDelay = 5000, probingConnection = false;
+function scheduleReconnect() {
+  clearTimeout(reconnectTimer);
+  if ($("#workspace").dataset.ledgerStatus !== "offline") return;
+  reconnectTimer = setTimeout(recoverConnection, reconnectDelay);
+}
+async function recoverConnection() {
+  if (probingConnection || $("#workspace").dataset.ledgerStatus !== "offline") return;
+  const safeToReload = () => document.visibilityState === "visible" && canRefreshLedger()
+    && !document.activeElement?.matches("input, textarea, select, [contenteditable=true]");
+  if (!navigator.onLine || !safeToReload()) return scheduleReconnect();
+  probingConnection = true;
+  const generation = bootGeneration;
+  const request = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 6000);
+  try {
+    const response = await fetch("/api/health", {cache:"no-store",signal:request.signal});
+    if (!response.ok) throw new Error("服务尚未恢复");
+    if (generation !== bootGeneration || !safeToReload() || $("#workspace").dataset.ledgerStatus !== "offline") return;
+    if (apiAvailable && !pendingOperations().length) {
+      setSyncStatus("server", "网络已恢复");
+      setLedgerStatus("ready");
+      refreshPrompts();
+    } else {
+      // 健康端点可达时账本仍可能暂不可读。成功进入 ready 才将重试间隔复原。
+      reconnectDelay = Math.min(60000, reconnectDelay * 2);
+      await boot();
+    }
+  } catch {
+    reconnectDelay = Math.min(60000, reconnectDelay * 2);
+  } finally {
+    clearTimeout(timeout);
+    probingConnection = false;
+    if (generation === bootGeneration) scheduleReconnect();
+  }
+}
 function setLedgerStatus(status, text = "") {
   $("#workspace").dataset.ledgerStatus = status;
+  if (status === "ready") reconnectDelay = 5000;
+  scheduleReconnect();
   $("#workspace").setAttribute("aria-busy", String(status === "loading"));
   const notice = $("#ledger-status-notice");
   notice.hidden = status === "ready";
@@ -960,6 +1082,7 @@ async function commitRecord(input) {
 }
 
 function handleAuthExpired() {
+  documentFiles.clear();
   connections.clear();
   apiSettings.clear();
   financeAssistantUI.reset();
@@ -972,12 +1095,13 @@ function handleAuthExpired() {
   reminders.clear(); messageEditor.clear(); monthlyUI.close();
   gamesUI.clear();
   securitySettings.clear();
+  clearAdminData();
   const expired=Boolean(authUser?.id);
   showAuthScreen({directLogin:expired});
   if(expired)$("#auth-error").textContent="登录已过期，请重新登录";
 }
 
-const gamesUI=createGamesUI({getLayout:()=>viewSetting(preferences,'games','layout'),getCovers:()=>viewSetting(preferences,'games','covers'),
+const gamesUI=createGamesUI({confirmAction,getLayout:()=>viewSetting(preferences,'games','layout'),getCovers:()=>viewSetting(preferences,'games','covers'),
   saveLayout:value=>{setViewSetting(preferences,'games','layout',value);savePreferences();},refresh:()=>syncChatLedger(undefined,{required:true}),
   writable:()=>appReady&&authUser?.sharedRole!=='read',getDefaultSort:()=>viewSetting(preferences,'games','sort'),getState:()=>state,getOwner:()=>scopedKeys().state,isReady:()=>appReady,commitRecord,onChange:renderAfterMutation,notify:toast,viewLog:openLogDetail});
 $("#game-cost-form select[name=costKind]").innerHTML=Object.entries(GAME_COST_KINDS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
@@ -1074,11 +1198,12 @@ const chatActivity = createChatActivityUI({getState:()=>state,getUser:()=>authUs
   notify:toast,onExpired:handleAuthExpired,onOpen:openLatestChatLog,onRecorded:syncChatLedger});
 const financeAssistantUI = createFinanceAssistantUI({getState:()=>state,getUser:()=>authUser,isReady:()=>appReady&&apiAvailable,
   getContext:()=>({view:activeView,tab:activeView==='assets'?activeAssetTab:activeView==='settings'?activeSettingsTab:''}),
-  onExpired:handleAuthExpired,onOpen:openLatestChatLog,onRecorded:syncChatLedger,onActivity:chatActivity.refresh});
+  onExpired:handleAuthExpired,onOpen:openLatestChatLog,onRecorded:syncChatLedger,onActivity:chatActivity.refresh,notify:toast,
+  commit:async input=>{if(input)await commitRecord(input);else await syncChatLedger();renderAfterMutation();}});
 const ruleSettings = createRuleSettings({getState:()=>state,getUser:()=>authUser,isReady:()=>appReady,commitRecord,
   reload:()=>syncChatLedger(undefined,{required:true}),onSaved:renderAfterMutation,notify:toast});
 const modelHistory=createModelHistory({getUser:()=>authUser,isReady:()=>appReady&&apiAvailable,onExpired:handleAuthExpired,confirmAction});
-const screenshotArchive=createScreenshotArchive({getUser:()=>authUser,isReady:()=>appReady&&apiAvailable,onExpired:handleAuthExpired,confirmAction});
+const screenshotArchive=createScreenshotArchive({notify:toast,onRecorded:syncChatLedger,getUser:()=>authUser,isReady:()=>appReady&&apiAvailable,onExpired:handleAuthExpired,confirmAction});
 const botHistory=createBotHistory({getUser:()=>authUser,isReady:()=>appReady&&apiAvailable,onExpired:handleAuthExpired});
 let activeActivityTab='bots',activeActivityChannel='',activeActivityDraft='';
 
@@ -1110,16 +1235,22 @@ function remindAboutBackup() {
 }
 
 function showAuthScreen({directLogin=false}={}) {
+  if(botList.syncUser(null))applyNavigationVisibility();
   ledgerUpdates.clear();
   resetLogFilters();
   rail.close();
   attentionUI.clear();
   networkUI.clear();
   securitySettings.clear();
+  clearAdminData();
   closeAccountMenu();
   accountCenter.clear();
   cloudPanel.render("");
   statementCenter.clear();
+  travelActions.close();travelMapSelection.routes.clear();
+  Object.assign(travelMapSelection,{day:'',tripID:'',stop:0,undo:null});
+  documentFiles.clear();
+  documentQuery='';documentOrder='newest';lifeFilters.documents='all';
   accountAvatar.clear();
   runtimeView.clear();
   bootGeneration += 1;
@@ -1342,6 +1473,7 @@ accountMenu.addEventListener("focusout",event=>{
 window.addEventListener("resize", () => closeAccountMenu());
 
 function updateUserChip() {
+  if(botList.syncUser(authUser))applyNavigationVisibility();
   const label = authUser?.displayName || authUser?.username || "本机账本";
   const identity = authUser?.username && authUser.username !== label ? "@" + authUser.username : authUser?.id ? "账户与设置" : "本机模式";
   document.body.toggleAttribute('data-readonly-ledger',authUser?.sharedRole==='read');
@@ -1434,6 +1566,7 @@ async function submitAuth(event) {
 
 async function boot() {
   const generation = ++bootGeneration;
+  botList.unmount();
   ledgerUpdates.clear();
   const isCurrent = () => generation === bootGeneration;
   flushLocalCache();
@@ -1520,6 +1653,10 @@ async function boot() {
       hideAuthScreen();
       const count = pendingOperations().length;
       setLedgerStatus("offline", count ? `有 ${count} 条记录待同步，连接恢复后重试；同步完成前请保留此设备的数据。` : "当前为上次保存在此设备的账本副本，联网后重试以获取最新数据。");
+      if (error instanceof ValidationError) {
+        clearTimeout(reconnectTimer);
+        $("#ledger-status-message").textContent = error.message+"。待同步记录已保留，请核对后重试。";
+      }
       setSyncStatus("local", "本机账本副本 · 等待连接恢复");
       updateUserChip();
     } else {
@@ -1616,7 +1753,13 @@ $("#confirm-dialog").addEventListener("close", () => {
 
 function toast(message, type = "success", action = null) {
   const region = $("#toast-region");
-  while (region.children.length >= 4) region.firstElementChild.remove();
+  // Keep undo and error messages while collapsing repeated save receipts.
+  if(!action && type==='success'){
+    for(const previous of region.querySelectorAll('.toast.success:not(.has-action)')){
+      if(window.matchMedia('(max-width: 760px)').matches||previous.querySelector('span')?.textContent===String(message))previous.remove();
+    }
+  }
+  while (region.children.length >= 4) (region.querySelector('.success:not(.has-action)')||region.firstElementChild).remove();
   const item = document.createElement("div");
   item.className = `toast ${type}${action ? " has-action" : ""}`;
   item.innerHTML = `<i>${type === "error" ? "!" : "✓"}</i><span>${escapeHTML(message)}</span>`;
@@ -1640,8 +1783,8 @@ function toast(message, type = "success", action = null) {
 
 function exportLogsCSV() {
   const rows = filteredLogs();
-  const header = ["日期", "类型", "标题", "分类", "往来对象", "金额", "账户", "备注", "标签"];
-  const escapeCell = (cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`;
+  const header = ["日期", "类型", "标题", "分类", "往来对象", "收支金额（人民币）", "账户", "备注", "标签", "转账或还款金额（原币）", "原币币种", "信用卡分期期数"];
+  const escapeCell = csvCell;
   const lines = [header.map(escapeCell).join(",")];
   for (const item of rows) {
     const value = logDisplayAmount(state, item);
@@ -1655,6 +1798,9 @@ function exportLogsCSV() {
       logAccounts(item),
       item.memo || "",
       (item.tags || []).join(" "),
+      internalMovement(state,item)?.amount.toFixed(2)||'',
+      item.entries[0]?.accountID?ledgerCurrency(account(state,item.entries[0].accountID)):'',
+      item.cardInstallmentTerms||'',
     ].map(escapeCell).join(","));
   }
   try{clientPlatform.downloadFile({content:`\uFEFF${lines.join("\r\n")}`,type:"text/csv;charset=utf-8",name:`personal-erp-logs-${authUser?.username||"local"}-${localDateValue()}.csv`});toast(`已发起 ${rows.length} 条日志的下载`);}
@@ -1677,20 +1823,6 @@ const accountCenter=createAccountCenter({
   expire:handleAuthExpired,notify:toast,esc:escapeHTML,confirm:confirmAction,copy:value=>clientPlatform.copyText(value)
 });
 
-document.addEventListener("change", async (event) => {
-  const roleSelect = event.target.closest("[data-shared-role]");
-  if (roleSelect) {
-    try {
-      const response = await fetch(`/api/admin/users/${encodeURIComponent(roleSelect.dataset.sharedRole)}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ sharedRole: roleSelect.value }) });
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || "设置失败");
-      toast(roleSelect.value === "read" ? "已设为只读" : "已设为可写");
-      loadAdminData().then(renderAdmin);
-    } catch (error) {
-      toast(error.message, "error");
-    }
-  }
-});
-
 document.addEventListener("click", async (event) => {
   const incomeMonthLink = event.target.closest("[data-income-month]");
   if (incomeMonthLink) return openIncomeMonth(incomeMonthLink.dataset.incomeMonth);
@@ -1701,7 +1833,14 @@ document.addEventListener("click", async (event) => {
     return openIncomeMonth(`${Math.floor(index / 12)}-${String(index % 12 + 1).padStart(2, "0")}`);
   }
   if (event.target.closest("[data-income-current-month]")) return openIncomeMonth(monthValue());
-  if (event.target.closest("[data-income-salary]")) { openLogDialog("income"); $("#log-income-category").value="工资"; return; }
+  if(event.target.closest('[data-income-export]')&&appReady){
+    const year=$('#income-year-select').value;
+    try{
+      clientPlatform.downloadFile({content:incomeYearCSV(incomeYearSummary(state,year)),type:'text/csv;charset=utf-8',name:`年度薪税-${year}.csv`});
+    }catch{toast('导出失败，请稍后重试','error');}
+    return;
+  }
+  if(event.target.closest('[data-income-salary]'))return openIncomeEntry(true);
   const editPayslip = event.target.closest("[data-edit-payslip]");
   if (editPayslip) return openPayslip(editPayslip.dataset.editPayslip);
   if (event.target.closest("[data-open-payslip]")) return openPayslip();
@@ -1888,6 +2027,7 @@ function syncPreferencesFields() {
     ["#preference-money", preferences.moneyStyle],
     ["#preference-days", String(preferences.daysAhead)],
     ["#preference-font-scale", preferences.fontScale],
+    ["#preference-contrast", preferences.contrast],
     ["#preference-home", preferences.defaultHome],
     ["#preference-sidebar", preferences.sidebar],
   ];
@@ -1921,7 +2061,7 @@ function loadAboutRuntime(){
 }
 
 function renderAboutFeatures(){
-  const {html,count}=featureMapHTML(navigationDestinations({admin:authUser?.role==='admin',hidden:preferences.hiddenNav}),$("#about-feature-search").value);
+  const {html,count}=featureMapHTML(navigationDestinations({admin:authUser?.role==='admin',hidden:activeNavHidden()}),$("#about-feature-search").value);
   $("#about-map").innerHTML=html;
   $("#about-map-count").textContent=`${count} 个功能入口`;
 }
@@ -2119,7 +2259,8 @@ function syncQuietHoursFields() {
 async function saveQuietHours() {
   const start = $("#notification-quiet-start")?.value ?? "";
   const end = $("#notification-quiet-end")?.value ?? "";
-  if ((start === "") !== (end === "")) return toast("免打扰的开始与结束需要同时设置", "error");
+  if ((start === "") !== (end === "")) return toast(start === "" ? "再选一个开始时间，免打扰才会生效" : "再选一个结束时间，免打扰才会生效");
+  if (start !== "" && start === end) return toast("开始与结束不能相同，请换一个时间", "error");
   try {
     await persistNotificationSettings({ quietStart: start === "" ? null : Number(start), quietEnd: end === "" ? null : Number(end) }, true);
     toast(start === "" ? "已关闭免打扰" : `免打扰 ${start.padStart(2, "0")}:00–${end.padStart(2, "0")}:00 已生效`);
@@ -2133,6 +2274,7 @@ async function loadSecurityEvents(page = 1) {
   const box = $("#security-events");
   if (!box||!authUser||activeView!=="activity"||activeActivityTab!=="security") return;
   const owner=authUser.id,request=++securityEventsRequest;
+  box.setAttribute('aria-busy','true');
   try {
     const resp = await fetch(`/api/auth/events?page=${page}&pageSize=10`, { headers: { accept: "application/json" } });
     if (!resp.ok) throw new Error();
@@ -2149,7 +2291,10 @@ async function loadSecurityEvents(page = 1) {
       return `<article class="doc-row"><div class="doc-row-main"><strong>${escapeHTML(label)}</strong><small>${time}${detail ? " · " + escapeHTML(detail) : ""}</small></div><span class="status-tag ${risky ? "tone-red" : "is-muted"}">${risky ? "注意" : "正常"}</span></article>`;
     }).join("") : `<p class="muted" style="font-size:12px">暂无记录。</p>`;
   } catch (_) { if(owner===authUser?.id&&request===securityEventsRequest)box.textContent="暂时无法读取安全记录。"; }
+  finally{if(request===securityEventsRequest)box.removeAttribute('aria-busy');}
 }
+$('#refresh-security-log').onclick=()=>loadSecurityEvents(securityEventsPage);
+bindViewPreferences($('#settings-views-content'),()=>preferences);
 function renderViewPreferences(focusKey) {
   const host=$("#settings-views-content");
   host.innerHTML=viewSettingsHTML(preferences,settingsSubpages.get('views'));
@@ -2206,8 +2351,16 @@ function saveLogTemplates(templates) {
 
 function fillLogFromTemplate(template) {
   activeLogKind = template.kind || "expense";
-  openLogDialog(activeLogKind);
+  openLogDialog(activeLogKind,template);
   $("#log-title").value = template.title || "";
+  $("#log-merchant").value=template.merchant||"";
+  $("#log-note").value=template.memo||"";
+  entryCategoryManual=!!template.category;
+  if(template.category&&activeLogKind==='income'){
+    const select=$('#log-income-category');
+    if(![...select.options].some(o=>o.value===template.category))select.add(new Option(template.category,template.category));
+    select.value=template.category;
+  }
   $("#log-amount").value = template.amount || "";
   if (template.tags) $("#log-tags").value = template.tags.filter(isRecordTag).slice(0,8).join(",");
   if(template.category&&activeLogKind==="expense"){
@@ -2219,7 +2372,11 @@ function fillLogFromTemplate(template) {
     }
     updateNewCategory();
   }
-  $("#entry-details").open=Boolean(template.title);
+  if(template.merchant)$('#log-merchant').dataset.custom='1';
+  if(template.hobbyCostType)$('#log-hobby-cost-type').value=template.hobbyCostType;
+  if(template.cardInstallmentTerms&&account(state,$('#log-account').value)?.kind==='creditCard')
+    $('#log-installment-terms').value=template.cardInstallmentTerms;
+  $("#entry-details").open=Boolean(template.memo||template.tripID||template.hobbyID);
 
   renderLogTagChoices();
   updateFormPreview();
@@ -2241,12 +2398,13 @@ const statementCenter=createStatementCenter({
 // 「数据与备份」分区的动态内容。原先挤在一个 430px 宽的弹窗里，
 // 现在作为设置页的常驻面板：进入该分区、恢复回收站或重置账本后都会刷新。
 const backupCenter=createBackupCenter({
-  context:()=>({state,readOnly:authUser?.sharedRole==='read',online:apiAvailable,storage:apiStorage,queued:pendingOperations().length,snapshots:netWorthSnapshots}),
+  download:options=>clientPlatform.downloadFile(options),
+  context:()=>({state,serverLedger:!!authUser?.id,readOnly:authUser?.sharedRole==='read',online:apiAvailable,storage:apiStorage,queued:pendingOperations().length,snapshots:netWorthSnapshots}),
   commit:next=>{state=next;persistLocal();render();loadNetWorthSnapshots();},keys:scopedKeys,
   notify:toast,confirm:confirmAction,escapeHTML,nativeAmount,loading:setLoading,refresh:refreshDataPanel,
 });
 const storageSettings=createStorageSettings({
-  root:$('[data-settings-subpage-panel="storage"]'),getUser:()=>authUser,isOnline:()=>apiAvailable,
+  downloadReplica:()=>backupCenter.download(true),root:$('[data-settings-subpage-panel="storage"]'),getUser:()=>authUser,isOnline:()=>apiAvailable,
   getPending:()=>pendingOperations().length,syncDevice:boot,confirm:confirmAction,notify:toast,onExpired:handleAuthExpired,
 });
 
@@ -2258,8 +2416,8 @@ function refreshDataPanel() {
   if (exportHint) exportHint.textContent = `约 ${formatBytes(new Blob([JSON.stringify(state,null,2)]).size)}`;
   $("#data-server-version").textContent = serverVersion ? `版本 v${serverVersion} · ${apiStorage}` : "离线模式（数据仅保存在本机浏览器）";
   $("#data-auto-backup").textContent=apiStorage==="mysql"
-    ?"数据库备份由 MySQL 服务负责。也可以在「备份与恢复」导出账本 JSON。"
-    :"服务器按部署配置执行文件备份，也可以随时导出账本 JSON。";
+    ?"MySQL 保存账本与附件。可在「备份与恢复」下载独立副本。"
+    :"服务器按日导出账本与附件，保留最近 7 份。";
   backupCenter.render();
   renderLedgerAudit();
   const queuedOps = pendingOperations();
@@ -2268,8 +2426,13 @@ function refreshDataPanel() {
     queueHost.innerHTML = queuedOps.length
       ? `<div class="settings-row"><div><strong>待同步操作</strong><small>${queuedOps.length} 条离线记录，恢复连接后自动合并</small></div><button class="asset-action secondary-action" id="clear-queue">清空</button></div><div class="mom-list">${queuedOps.slice(0, 8).map((op) => `<div class="mom-row"><span>${op.type === "log" ? "记账" : op.type === "account" ? "账户" : "档案"}</span><small>${escapeHTML(String(op.input?.title || op.input?.name || op.input?.recordType || "—"))}</small><b>${op.queuedAt ? formatDate(op.queuedAt) : ""}</b></div>`).join("")}</div>`
       : `<div class="settings-row"><div><strong>待同步操作</strong><small>没有离线队列，全部已同步</small></div></div>`;
-    $("#clear-queue")?.addEventListener("click", () => {
-      if (queuedOps.length && window.confirm(`确定丢弃 ${queuedOps.length} 条离线操作？此操作不可撤销。`)) {
+    $("#clear-queue")?.addEventListener("click", async () => {
+      const scope=scopedKeys().state;
+      if (queuedOps.length && await confirmAction({title:"丢弃待同步的操作？",text:`${queuedOps.length} 条本机操作将不再上传。清空后无法撤回。`,confirmLabel:"确认丢弃",danger:true})) {
+        if(scope!==scopedKeys().state||JSON.stringify(queuedOps)!==JSON.stringify(pendingOperations())){
+          refreshDataPanel();
+          return toast("待同步的内容已变化，请重新核对","error");
+        }
         savePendingOperations([]);
         refreshDataPanel();
         toast("离线队列已清空");
@@ -2325,8 +2488,15 @@ function commandIndex(scope, query) {
     }
   }
   if (scope === 'all' || scope === 'view') {
-    const views = navigationDestinations({admin:authUser?.role==='admin',hidden:preferences.hiddenNav});
+    const views = navigationDestinations({admin:authUser?.role==='admin',hidden:activeNavHidden()});
     for (const view of views) items.push({...view,type:'view',context:view.tab?{tab:view.tab}:{},hint:view.group});
+    if(query&&!navItemHidden('review')){
+      for(const period of ['year','month']){
+        const p=suggestedReviewPeriod(period);
+        items.push({type:'view',view:'review',label:p.label,icon:'archive',hint:p.title,
+          keywords:period==='year'?'年报 年终总结':'月报 月末总结',context:{period,[period]:p[period]}});
+      }
+    }
   }
   if (!appReady || (scope === 'all' && !query)) return items;
   if (scope === 'account' || scope === 'all') {
@@ -2425,7 +2595,7 @@ function runCommandMatch(item) {
     else if (item.id === "open-settings") openSettings("account");
     else if (item.id === "open-data") openSettings("data");
     else if (item.id === "open-navigation") openSettings("navigation");
-    else if (item.id === "toggle-theme") $("#theme-toggle").click();
+    else if (item.id === "toggle-theme") setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
   }
 }
 
@@ -2452,6 +2622,7 @@ let notificationFilter = "all";
 let netWorthSnapshots = [];
 let serverVersion = "";
 let statsMode = "month";
+let insightFlow=viewSetting(preferences,'insights','showFlow');
 let logTagFilter = "all";
 
 const WEEKDAY_FORMATTER = new Intl.DateTimeFormat("zh-CN", { weekday: "short", timeZone:"Asia/Shanghai" });
@@ -2473,6 +2644,11 @@ function logDirection(value, adjustment) {
 // 一条长句。摘要是第一视觉，备注退到第二行，其余各归其列。
 // maxExtras 控制额外徽章数：大盘面板只有 684px，展开 2 个会把徽章挤成省略号，
 // 所以那里只展开 1 个并用「+N」交代剩余；全部记录页有 1036px，可以展开 2 个。
+const CATEGORY_ICONS={餐饮:'fork',购物:'bag',交通:'car',出行:'car',居住:'home',房租:'home',医疗:'health',健康:'health',娱乐:'film',数码:'device',旅行:'travel',宠物:'paw',会员:'ticket',通讯:'phone',学习:'book',工资:'coins',奖金:'coins',利息:'trend'};
+function categoryIcon(item) {
+  const name=CATEGORY_ICONS[item.category];
+  return name?uiIcon(name):logIcon(item.kind);
+}
 function renderLogRow(item, maxExtras = 2) {
   const metadata = kind(item.kind);
   const value = logDisplayAmount(state, item);
@@ -2482,8 +2658,11 @@ function renderLogRow(item, maxExtras = 2) {
     : null;
   const amount = value !== null ? value : adjustment;
   const direction = logDirection(value, adjustment);
+  const movement=internalMovement(state,item);
   const valueMarkup = amount !== null
     ? `<span class="log-value is-${direction}">${amount > 0 ? "+" : ""}${formatMoney(amount)}</span>`
+    : movement
+      ? `<span class="log-value is-neutral">${escapeHTML(nativeAmount(movement.amount,movement.currency))}</span>`
     : `<span class="log-value is-neutral">${quantity ? `${Math.abs(quantity)} 次` : "内部变动"}</span>`;
 
   const occurredAt = new Date(item.occurredAt);
@@ -2491,14 +2670,15 @@ function renderLogRow(item, maxExtras = 2) {
   const hobby = item.hobbyID ? (state.hobbies || []).find((candidate) => candidate.id === item.hobbyID) : null;
   // 徽章最多 4 个（类型 + 2 个额外 + 溢出计数），再多就把这一列撑爆了。
   const tags = (item.tags || []).map(visibleTag).filter(tag => tag && ![metadata.title,item.category].includes(tag));
-  const extras = [...new Set([item.category, hobby?.name, ...tags.map(tag => `#${tag}`)].filter(Boolean))];
+  const extras = [...new Set([item.cardInstallmentTerms?Number(item.cardInstallmentTerms)+' 期分期':'',item.category, hobby?.name, ...tags.map(tag => `#${tag}`)].filter(Boolean))];
   const shown = extras.slice(0, maxExtras);
   const overflow = extras.length - shown.length;
   const badge = (text, modifier) => `<span class="log-tag${modifier}">${escapeHTML(text)}</span>`;
 
   return `<button class="log-row" data-log-id="${escapeHTML(item.id)}" title="${escapeHTML(`${logAccounts(item)} · ${formatDate(item.occurredAt)} · ${extras.join(" ")}`)}">`
     + `<span class="log-date"><b>${day.slice(5)}</b><small>${day.slice(0,4)}<span class="log-weekday"> · ${WEEKDAY_FORMATTER.format(occurredAt)}</span></small></span>`
-    + `<span class="log-copy"><span class="log-title">${highlightText(item.title, logSearch)}</span><span class="log-memo">${highlightText(item.memo || "已记账", logSearch)}</span></span>`
+    + `<span class="log-icon" data-tone="${direction}" data-river-slot="${direction==='out'?categorySlot(item.category||'其他'):''}" aria-hidden="true">${categoryIcon(item)}</span>`
+    + `<span class="log-copy"><span class="log-title">${highlightText(item.title, logSearch)}</span><span class="log-memo">${highlightText([...new Set([item.counterparty&&!item.title?.includes(item.counterparty)?item.counterparty:"",item.memo].filter(Boolean))].join(" · ")||"已记账", logSearch)}</span><span class="log-sub">${highlightText([item.cardInstallmentTerms?Number(item.cardInstallmentTerms)+' 期分期':'',item.category&&item.category!==item.title?item.category:metadata.title,logAccounts(item,2)].filter(Boolean).join('，'),logSearch)}</span></span>`
     + `<span class="log-tags">${badge(metadata.title, ` is-${direction}`)}${shown.map((text) => badge(text, text.startsWith("#") ? " is-hash" : "")).join("")}${overflow > 0 ? badge(`+${overflow}`, " is-more") : ""}</span>`
     + `<span class="log-account">${escapeHTML(logAccounts(item, 2))}</span>`
     + valueMarkup
@@ -2512,7 +2692,7 @@ function emptyState(title = "还没有记录", hint = null, action = null) {
   const actionMarkup = actionAttribute ? `<button class="secondary-button" ${actionAttribute}>${escapeHTML(action.label)}</button>` : "";
   // 这里原本是一个 28px 的 "⌁" 字符，渲染出来像一处游离的杂点。
   // 空状态是插画槽位而非图标槽位，用线性 SVG 更稳，也跨平台一致。
-  return `<div class="empty-state"><div><span class="empty-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 12h6.8"/></svg></span><strong>${escapeHTML(title)}</strong><p>${escapeHTML(text)}</p>${actionMarkup}</div></div>`;
+  return `<div class="empty-state"><div>${objectImg({account:"bank",possession:"box",benefit:"ticket",membership:"calendar"}[action?.record]||(action?.card?"card":action?.kind?"receipt":"box"),"empty-object")}<strong>${escapeHTML(title)}</strong><p>${escapeHTML(text)}</p>${actionMarkup}</div></div>`;
 }
 
 function renderLogList(selector, logs) {
@@ -2612,32 +2792,110 @@ async function loadNetWorthSnapshots() {
   } catch (_) { /* chart falls back to the cash-flow projection */ }
 }
 
-function movieViewOptions(){return {posterSource:viewSetting(preferences,'movies','posterSource'),showDoubanRating:viewSetting(preferences,'movies','showDoubanRating')};}
-function renderMovies(){
-  // 指标铺满整行；下面是「电影库 | 购票记录」两栏。
-  // 购票记录是从账单流水归并出来的，和电影库不是一回事，所以并排而不是叠在卡片下面。
-  const groups=purchaseSnapshot(state).groups.filter(g=>g.kind==='movie');
-  const ticketTotal=groups.reduce((sum,g)=>sum+g.net,0);
-  const side=purchasePanel(state,'movie')||'<section class="purchase-panel"><header><div><h3>购票记录</h3><small>按原始流水汇总</small></div><div><small>累计实付</small><strong>¥0.00</strong></div></header><p class="purchase-empty">账单里出现电影类消费后，这里会按片子归并显示。</p></section>';
-  $("#movies-content").innerHTML=movieMetricsHTML(state,{ticketTotal})
-    +`<div class="movie-split"><div class="movie-main">${moviesHTML(state,lifeFilters.movies,lifeSearch.movies,movieYearFilter,{...movieViewOptions(),kind:movieKindFilter})}</div><aside class="movie-side">${side}</aside></div>`;
+function movieViewOptions(){
+  return {posterSource:viewSetting(preferences,'movies','posterSource'),showDoubanRating:viewSetting(preferences,'movies','showDoubanRating'),
+    edit:authUser?.sharedRole!=='read',layout:viewSetting(preferences,'movies','layout'),page:moviePage,order:movieOrder,kind:movieKindFilter};
 }
-function renderBooks(){ $("#books-content").innerHTML=booksHTML(state,lifeFilters.books,lifeSearch.books,{posterSource:viewSetting(preferences,'books','posterSource')}); }
+const movieDialog=$("#movie-detail-dialog");
+const movieTickets=()=>purchaseSnapshot(state).groups.filter(g=>g.kind==='movie');
+function renderMovies(){
+  const groups=movieTickets();
+  const ticketTotal=groups.length?groups.reduce((sum,g)=>sum+g.net,0):null;
+  const opts=movieViewOptions();
+  const hasRecords=state.movies?.length||groups.length;
+  const tabs=hasRecords?`<div class="mv-head"><nav class="view-subtabs" aria-label="影视分区">
+    <button type="button" data-movie-tab="library" aria-pressed="${movieTab==='library'}">我的片单</button>
+    <button type="button" data-movie-tab="tickets" aria-pressed="${movieTab==='tickets'}">购票记录 ${groups.reduce((n,g)=>n+g.rows.length,0)}</button>
+  </nav>${movieTab==='library'&&opts.posterSource!=='off'&&state.movies?.length&&opts.edit?'<button type="button" class="link-button" data-poster-refresh>更新海报</button>':''}</div>`:'';
+  if(!hasRecords)movieTab='library';
+  const body=movieTab==='tickets'?
+    (purchasePanel(state,'movie')||`<section class="mv-empty">${uiIcon('ticket')}<h3>还没有购票记录</h3><p>在片单中打开一部电影，点击「记票款」保存支出。已有「电影票《片名》」的流水也会在这里汇总。</p><button class="secondary-button" data-movie-tab="library">回到片单</button></section>`):
+    moviesHTML(state,lifeFilters.movies,lifeSearch.movies,movieYearFilter,opts);
+  $("#movies-content").innerHTML=tabs+movieMetricsHTML(state,{ticketTotal})+body;
+}
+$("#movies-content").addEventListener('change',event=>{
+  const control=event.target.dataset.movieControl;
+  if(!control)return;
+  if(control==='kind')movieKindFilter=event.target.value;
+  if(control==='year')movieYearFilter=event.target.value;
+  if(control==='order')movieOrder=event.target.value;
+  moviePage=1;
+  renderMovies();
+  $("#movies-content [data-movie-control="+control+"]")?.focus({preventScroll:true});
+});
+$("#movies-content").addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  const {movieTab:tab,moviePage:page,movieLayout:layout,movieDetail:id}=button.dataset;
+  if(id){
+    const row=state.movies.find(r=>r.id===id);
+    if(!row)return;
+    movieDialog.innerHTML=movieDetailHTML(state,row,movieTickets(),movieViewOptions());
+    movieDialog.showModal();movieDialog.scrollTop=0;
+    return;
+  }
+  if(tab){movieTab=tab;renderMovies();return;}
+  if(page){
+    moviePage=Number(page);renderMovies();
+    $('#movies-content .mv-tiles')?.scrollIntoView({block:'start'});
+    $('#movies-content .mv-open')?.focus({preventScroll:true});return;
+  }
+  if(layout){setViewSetting(preferences,'movies','layout',layout);savePreferences();renderMovies();}
+});
+movieDialog.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.hasAttribute('data-close-movie'))return movieDialog.close();
+  if(button.dataset.movieTicket){
+    const row=state.movies.find(r=>r.id===button.dataset.movieTicket);
+    if(!row)return;
+    movieDialog.close();
+    return openLogDialog('expense',{title:`电影票《${row.title}》`});
+  }
+  if(button.matches('[data-log-id],[data-life-edit],[data-movie-finish]'))movieDialog.close();
+});
+movieDialog.addEventListener('close',()=>{if(!movieDialog.open)movieDialog.replaceChildren();});
+const bookshelfUI=createBookshelfUI({root:$("#books-content"),getState:()=>state,commit:commitRecord,notify:toast,render:renderBooks,
+  getWishlist:()=>plannedBooks(state,lifeSearch.books),
+  afterSave:status=>{if(lifeFilters.books!=='all')lifeFilters.books=status;}
+});
+document.addEventListener('click',event=>{
+  const layout=event.target.closest('[data-book-layout]')?.dataset.bookLayout;
+  if(!layout)return;
+  setViewSetting(preferences,'books','layout',layout);savePreferences();bookshelfUI.reset();renderBooks();syncTopbarTools();
+});
+function renderBooks(){ $("#books-content").innerHTML=booksHTML(state,lifeFilters.books,lifeSearch.books,{posterSource:viewSetting(preferences,'books','posterSource'),selected:bookshelfUI?.selected(),cacheVersion:'v2',layout:viewSetting(preferences,'books','layout'),pages:bookshelfUI.pages(),edit:authUser?.sharedRole!=='read'}); }
 let travelChart=null;
 let travelMapCoverage=null;
 let travelMapRequest=null;
 let travelMapSource=viewSetting(preferences,'travel','mapSource');
 let travelMapMessage="";
-const travelMapSelection={world:false,mapMode:"all",mapRegion:"",tripID:"",stop:0};
+const travelMapSelection={day:"",routes:new Map(),undo:null,world:false,mapMode:"all",mapRegion:"",tripID:"",stop:0};
 let activeTravelRoute=null;
 
 const selectedTravel=()=>(state.trips||[]).find(trip=>trip.id===travelMapSelection.tripID);
+const travelActions=createTravelActions({
+  ui:travelMapSelection,selected:selectedTravel,getState:()=>state,commit:commitRecord,
+  refresh:()=>{renderAfterMutation();syncWorkspaceRoute();},changeDay:changeTravelDay,notify:toast,
+  editable:()=>appReady&&authUser?.sharedRole!=='read',editTrip:id=>openLifeDialog('trip',id)
+});
 const travelDetails=$("#travel-detail-dialog");
 let travelDetailPanel='info';
+// 大屏用到的渲染器和地图数据较大，点开时才加载。
+async function openTravelAtlas(button,{play=''}={}) {
+  button.disabled=true;
+  try{
+    const {openAtlas}=await import('./atlas.js?v=20261231.6');
+    const atlas=openAtlas({state,play,onOpenTrip:id=>{selectTravelTrip(id);openTravelDetails();},onAddTrip:()=>openLifeDialog('trip')});
+    atlas.element.addEventListener('close',()=>button.isConnected&&button.focus({preventScroll:true}));
+  }catch(error){console.error(error);toast('足迹大屏没有打开，请检查网络后重试','error');}
+  finally{button.disabled=false;}
+}
 function renderTravelDetails(){
   const trip=selectedTravel();
   if(!trip){if(travelDetails.open)travelDetails.close();return;}
   $("#travel-detail-title").textContent=trip.title;
+  travelDetails.querySelector('[data-life-edit="trip"]').dataset.lifeId=trip.id;
   travelDetails.querySelectorAll('[data-travel-panel]').forEach(button=>{
     const selected=button.dataset.travelPanel===travelDetailPanel;
     button.setAttribute('aria-selected',String(selected));
@@ -2659,6 +2917,9 @@ function openTravelDetails(panel='info'){
 }
 travelDetails.addEventListener('click',event=>{
   if(event.target===travelDetails||event.target.closest('[data-close-travel-detail]'))return travelDetails.close();
+  if(event.target.closest('[data-ticket-add]'))return openTicketEditor();
+  const ticketEdit=event.target.closest('[data-ticket-edit]');if(ticketEdit)return openTicketEditor(ticketEdit.dataset.ticketEdit);
+  const ticketPlay=event.target.closest('[data-ticket-play]');if(ticketPlay){const id=travelMapSelection.tripID;travelDetails.close();openTravelAtlas(ticketPlay,{play:id});return;}
   const tab=event.target.closest('[data-travel-panel]');
   if(!tab||travelDetailPanel===tab.dataset.travelPanel)return;
   travelDetailPanel=tab.dataset.travelPanel;
@@ -2668,15 +2929,31 @@ travelDetails.addEventListener('click',event=>{
 travelDetails.addEventListener('keydown',event=>{
   if(!event.target.matches('[data-travel-panel]')||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   event.preventDefault();
-  const panel=event.key==='Home'?'info':event.key==='End'?'expenses':travelDetailPanel==='info'?'expenses':'info';
+  const panels=['info','tickets','expenses'],panel=event.key==='Home'?panels[0]:event.key==='End'?panels.at(-1):panels[(panels.indexOf(travelDetailPanel)+(event.key==='ArrowRight'?1:-1)+panels.length)%panels.length];
   const tab=travelDetails.querySelector(`[data-travel-panel=${panel}]`);
   tab.click();tab.focus();
 });
+const ticketEditor=createTicketEditor({
+  save:commitRecord,
+  choices(trip,ticket){
+    const used=new Set((state.trips||[]).flatMap(row=>row.tickets||[]).filter(item=>item.id!==ticket?.id).map(item=>item.logID));
+    const rows=state.logs.filter(log=>log.kind==='expense'&&(!log.tripID||log.tripID===trip.id)&&!used.has(log.id)).map(log=>({log,day:financeDay(log.occurredAt),own:log.tripID===trip.id||log.id===ticket?.logID}));
+    // 票常常提前买：先列已归到这趟旅行的，再列出发前后两个月内的。
+    const near=row=>row.own||!trip.startDate||Math.abs(Date.parse(row.day)-Date.parse(trip.startDate))<60*864e5;
+    return '<option value="">暂不关联</option>'+rows.filter(near).sort((a,b)=>b.own-a.own||b.day.localeCompare(a.day)).slice(0,120).map(({log,day})=>`<option value="${escapeHTML(log.id)}">${escapeHTML(log.title)}，${day}，${formatMoney(Math.abs(logDisplayAmount(state,log)||0))}</option>`).join('');
+  },
+  onSaved(message){renderAfterMutation();renderTravelDetails();toast(message);},
+});
+function openTicketEditor(id='') {
+  const trip=selectedTravel();if(!trip)return;
+  if(authUser?.sharedRole==='read')return toast('当前为只读账本','error');
+  ticketEditor.open(trip,(trip.tickets||[]).find(row=>row.id===id)||null);
+}
 const travelRouteEditor=createTravelRouteEditor({
   dialog:$("#travel-route-editor"),
   save:commitRecord,
   onSaved(id){
-    if(travelMapSelection.tripID===id)travelMapSelection.stop=0;
+    if(travelMapSelection.tripID===id)Object.assign(travelMapSelection,{day:'',stop:0,undo:null});
     renderAfterMutation();
     $("[data-edit-route]")?.focus({preventScroll:true});
     toast('路线已保存');
@@ -2740,49 +3017,99 @@ function selectTravelRegion(name,moveFocus=false){
   }
 }
 
+function syncTravelDayPosition(){
+  const day=$('.tp-days [aria-pressed=true]'),rail=$('.tp-scroller'),row=$('.tp-step[aria-pressed=true]');
+  if(day){
+    const nav=day.parentElement;
+    if(day.offsetLeft<nav.scrollLeft||day.offsetLeft+day.offsetWidth>nav.scrollLeft+nav.clientWidth)
+      nav.scrollLeft=day.offsetLeft-(nav.clientWidth-day.offsetWidth)/2;
+  }
+  if(rail&&row){
+    if(rail.scrollWidth>rail.clientWidth+2)rail.scrollLeft=row.offsetLeft-rail.offsetLeft-5;
+    if(rail.scrollHeight>rail.clientHeight+2){
+      const y=row.getBoundingClientRect().top-rail.getBoundingClientRect().top;
+      if(y<0||y+row.offsetHeight>rail.clientHeight)rail.scrollTop+=y-rail.clientHeight/3;
+    }
+  }
+}
+function changeTravelDay(day,keep=false){
+  const trip=selectedTravel();if(!trip)return;
+  travelMapSelection.day=day;
+  if(!keep)travelMapSelection.stop=0;
+  const model=journey(trip,travelMapSelection);
+  activeTravelRoute=model.route;
+  travelMapSelection.day=model.day;
+  travelMapSelection.stop=model.current?.number||0;
+  $("#travel-route-content").innerHTML=boardHTML(state,trip,travelMapSelection);
+  $("#travel-map-legend").innerHTML=tripMapLegendHTML(activeTravelRoute);
+  travelChart?.setRoute(activeTravelRoute);
+  if(model.current)travelChart?.focusStop(model.current.number,false);
+  syncTravelDayPosition();
+  syncWorkspaceRoute();
+}
 function selectTravelStop(number,moveMap=true){
-  if(!activeTravelRoute?.located.some(stop=>stop.number===number))return;
+  if(!activeTravelRoute?.stops.some(stop=>stop.number===number))return;
   travelMapSelection.stop=number;
   $$("[data-route-stop]").forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.routeStop)===number)));
-  if(!moveMap)$('#travel-route-content [aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'center'});
-  travelChart?.focusStop(number,moveMap);
+  const trip=selectedTravel(),panel=$('.tp-right');
+  if(panel&&trip){
+    panel.innerHTML=boardDetails(state,trip,journey(trip,travelMapSelection),travelMapSelection);
+    panel.scrollTop=0;
+  }
+  if(!moveMap)syncTravelDayPosition();
+  if(activeTravelRoute.located.some(s=>s.number===number))travelChart?.focusStop(number,moveMap);
 }
 
 function selectTravelTrip(id,{scrollMap=false}={}){
   if(id&&!(state.trips||[]).some(trip=>trip.id===id))return;
   if(travelMapSelection.tripID===id&&!travelMapSelection.mapRegion)return;
+  Object.assign(travelMapSelection,{day:'',undo:null});
   travelMapSelection.tripID=id;
+  $('#travel-content .travel-workspace').classList.toggle('tp-active',!!id);
   travelMapSelection.mapRegion="";
   travelMapSelection.stop=0;
   const trip=selectedTravel();
-  activeTravelRoute=travelRoute(trip);
-  $("#travel-map-heading").innerHTML=tripMapHeadingHTML(trip,activeTravelRoute,travelMapCoverage,state);
+  const plan=trip?journey(trip,travelMapSelection):null;
+  activeTravelRoute=plan?.route||null;
+  travelMapSelection.stop=plan?.current?.number||0;
+  $("#travel-map-summary").innerHTML=tripMapHeadingHTML(trip,activeTravelRoute,travelMapCoverage,state);
   const world=$('[data-map-world]');if(world)world.hidden=Boolean(trip);
   $('.atlas-back').hidden=!trip;
   if(trip)$('.travel-place-index').open=false;
   $("#travel-map-layers").hidden=Boolean(trip);
   $("#travel-map-legend").innerHTML=tripMapLegendHTML(activeTravelRoute,travelMapSource==="street");
-  $("#travel-route-content").innerHTML=tripRoutePanelHTML(trip,activeTravelRoute,0);
+  $("#travel-route-content").innerHTML=trip?boardHTML(state,trip,travelMapSelection):"";
   const picker=$("#travel-trip-picker");
   if(id&&![...picker.options].some(option=>option.value===id)){
     const option=document.createElement('option');
     option.value=id;option.textContent=trip.title;picker.add(option);
   }
   picker.value=id;
-  $$("[data-map-trip]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.mapTrip===id)));
+  $$(".travel-trip-button[data-map-trip]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.mapTrip===id)));
   travelChart?.setRoute(activeTravelRoute);
+  if(travelMapSelection.stop)travelChart?.focusStop(travelMapSelection.stop,false);
   syncTravelOverview();
+  syncTravelDayPosition();
   syncWorkspaceRoute();
-  if(scrollMap&&window.matchMedia("(max-width: 768px)").matches)$("#travel-map-heading").scrollIntoView({block:"nearest"});
+  if(scrollMap&&!$('#travel-content .atlas-stage[open]')){
+    const heading=$("#travel-map-heading");
+    heading.querySelector('h2').focus({preventScroll:true});
+    heading.scrollIntoView({block:"nearest"});
+  }
 }
 
 const phoneDirectory=$("#phones-content");
 const collapsedPhoneRegions=new Set();
-let phoneRegion="",phoneCityFilter="",phoneDirectoryTab="numbers";
+let phoneRegion="",phoneCityFilter="",phoneDirectoryTab="numbers",phoneMasked;
 function renderPhones(){
   if(appReady&&phoneRegion&&!(state.phones||[]).some(row=>phoneRegionName(row)===phoneRegion)){phoneRegion="";phoneCityFilter="";}
   if(phoneCityFilter&&!(state.phones||[]).some(row=>phoneRegionName(row)===phoneRegion&&phoneCity(row)===phoneCityFilter))phoneCityFilter="";
-  phoneDirectory.innerHTML=phonesHTML(state,lifeFilters.phones,lifeSearch.phones,{region:phoneRegion,city:phoneCityFilter,tab:phoneDirectoryTab,collapsed:collapsedPhoneRegions,writable:authUser?.sharedRole!=="read"});
+  const selected=phoneDirectory.querySelector('.sim-deck')?.dataset.current;
+  phoneDirectory.innerHTML=digitalCenterHTML(state,'phones',{readOnly:authUser?.sharedRole==="read",directory:{
+    filter:lifeFilters.phones,query:lifeSearch.phones,region:phoneRegion,city:phoneCityFilter,tab:phoneDirectoryTab,
+    collapsed:collapsedPhoneRegions,mask:phoneMasked??viewSetting(preferences,'phones','maskNumbers')
+  }});
+  bindPhoneDeck(phoneDirectory,selected);
   if(activeView==='phones')renderPrimaryAction();
 }
 phoneDirectory.addEventListener('toggle',event=>{
@@ -2800,6 +3127,31 @@ phoneDirectory.addEventListener('change',event=>{
   phoneCityFilter=event.target.value;renderPhones();$("#phone-city-filter")?.focus({preventScroll:true});
 });
 phoneDirectory.addEventListener('click',async event=>{
+  const mask=event.target.closest('[data-phone-mask]');
+  if(mask){
+    phoneMasked=mask.getAttribute('aria-pressed')!=='true';
+    if(phoneMasked)lifeSearch.phones='';
+    renderPhones();
+    phoneDirectory.querySelector('[data-phone-mask]')?.focus({preventScroll:true});
+    return;
+  }
+  if(event.target.closest('[data-phone-schedule]')){
+    phoneDirectory.querySelector('.sim-schedule')?.showModal();return;
+  }
+  const target=event.target.closest('[data-phone-target]');
+  if(target){
+    const {phoneTarget,phoneId}=target.dataset;
+    phoneDirectory.querySelector('.sim-schedule[open]')?.close();
+    if(phoneTarget==='number'){
+      phoneDirectoryTab='numbers';phoneRegion='';phoneCityFilter='';lifeSearch.phones='';lifeFilters.phones='all';
+      const row=state.phones.find(r=>r.id===phoneId);
+      if(row)collapsedPhoneRegions.delete(phoneRegionName(row));
+      renderPhones();syncWorkspaceRoute();
+      const line=[...phoneDirectory.querySelectorAll('[data-phone-row]')].find(el=>el.dataset.phoneRow===phoneId);
+      line?.focus({preventScroll:true});line?.scrollIntoView({block:'center'});
+      return;
+    }
+  }
   const tab=event.target.closest('[data-phone-tab]');
   if(tab){
     phoneDirectoryTab=tab.dataset.phoneTab;renderPhones();syncWorkspaceRoute();
@@ -2824,22 +3176,27 @@ phoneDirectory.addEventListener('click',async event=>{
     phoneDirectory.querySelector('.ph-fee-dialog')?.showModal();return;
   }
   const planLink=event.target.closest('[data-phone-view-plan]');
-  if(planLink){
+  if(planLink||target?.dataset.phoneTarget==='plan'){
+    const planID=planLink?.dataset.phoneViewPlan||target.dataset.phoneId;
     phoneDirectoryTab='plans';renderPhones();syncWorkspaceRoute();
-    const card=[...phoneDirectory.querySelectorAll('[data-phone-plan-card]')].find(item=>item.dataset.phonePlanCard===planLink.dataset.phoneViewPlan);
-    card?.focus();return;
+    const card=[...phoneDirectory.querySelectorAll('[data-phone-plan-card]')].find(item=>item.dataset.phonePlanCard===planID);
+    card?.focus({preventScroll:true});card?.scrollIntoView({block:'center'});return;
   }
   const copy=event.target.closest('[data-phone-copy]');
   if(copy){
     const number=copy.querySelector('.phone-number');
-    try{await clientPlatform.copyText(number.textContent);toast('号码已复制');}
-    catch{const range=document.createRange();range.selectNodeContents(number);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast('号码已选中，可手动复制');}
+    const full=state.phones.find(r=>r.id===copy.dataset.phoneCopy)?.number;
+    if(!full)return;
+    try{await clientPlatform.copyText(full);toast('号码已复制');}
+    catch{if(number.textContent!==full){toast('未能复制，请先显示号码再手动复制');return;}
+      const range=document.createRange();range.selectNodeContents(number);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);toast('号码已选中，可手动复制');}
     return;
   }
   const filter=event.target.closest('[data-phone-filter]');
-  if(filter||event.target.closest('[data-phone-attention]')){
+  const missing=event.target.closest('[data-phone-missing]');
+  if(filter||missing||event.target.closest('[data-phone-attention]')){
     if(!filter){phoneRegion="";phoneCityFilter="";lifeSearch.phones="";phoneDirectoryTab="numbers";syncWorkspaceRoute();}
-    lifeFilters.phones=filter?.dataset.phoneFilter||'attention';
+    lifeFilters.phones=filter?.dataset.phoneFilter||(missing?'missing':'attention');
     renderPhones();
     phoneDirectory.querySelector('[data-phone-filter][aria-pressed=true]')?.focus({preventScroll:true});
     return;
@@ -2856,10 +3213,17 @@ function renderTravel(){
   travelChart?.destroy();
   travelChart=null;
   if(appReady&&travelMapSelection.tripID&&!selectedTravel())travelMapSelection.tripID="";
-  activeTravelRoute=travelRoute(selectedTravel());
+  const trip=selectedTravel();
+  const model=trip?journey(trip,travelMapSelection):null;
+  activeTravelRoute=model?.route||null;
+  if(appReady)Object.assign(travelMapSelection,{day:model?.day||'',stop:model?.current?.number||0});
   const {points,coverage}=travelPoints(state);
   travelMapCoverage=coverage;
   $("#travel-content").innerHTML=tripsHTML(state,lifeFilters.travel,lifeSearch.travel,{...travelMapSelection,mapSource:travelMapSource,mapMessage:travelMapMessage,coverage});
+  if(activeTravelRoute){
+    $("#travel-map-legend").innerHTML=tripMapLegendHTML(activeTravelRoute);
+    syncTravelDayPosition();
+  }
   if(travelDetails.open)renderTravelDetails();
   mountTravelMapIfNeeded(points,coverage);
 }
@@ -2871,7 +3235,7 @@ async function mountTravelMapIfNeeded(points,coverage){
   try{
     const config={points,coverage,onRegion:selectTravelRegion,onStop:number=>selectTravelStop(number,false),signal:request.signal,initialRegion:travelMapSelection.mapRegion};
     const rendered=travelMapSource==="street"
-      ? await (await import("./travel-streets.js?v=20261220.6")).renderStreetMap(container,config)
+      ? await (await import("./travel-streets.js?v=20261231.6")).renderStreetMap(container,config)
       : await renderTravelChart(container,config);
     if(!rendered)return;
     if(request.signal.aborted||activeView!=="travel"||container!==$("#travel-map-canvas")){rendered.destroy();return;}
@@ -2892,7 +3256,21 @@ async function mountTravelMapIfNeeded(points,coverage){
   }
 }
 
+$("#travel-content").addEventListener("wheel",event=>{
+  const days=event.target.closest('.tp-days');
+  if(!days||event.ctrlKey||event.deltaX||!event.deltaY||days.scrollWidth<=days.clientWidth)return;
+  const before=days.scrollLeft;
+  days.scrollLeft+=event.deltaY*(event.deltaMode===1?16:1);
+  if(before!==days.scrollLeft)event.preventDefault();
+},{passive:false});
+
 $("#travel-content").addEventListener("click", event=>{
+  const atlasButton=event.target.closest('[data-open-atlas]');
+  if(atlasButton){openTravelAtlas(atlasButton);return;}
+  const pickDay=event.target.closest('[data-tp-day]');
+  if(pickDay)return changeTravelDay(pickDay.dataset.tpDay);
+  const action=event.target.closest('[data-tp]');
+  if(action)return travelActions.action(action.dataset.tp);
   if(event.target.closest('[data-map-maximize]'))return toggleMapStage();
   if(event.target.closest('[data-map-world]')){
     travelMapSelection.world=!travelMapSelection.world;
@@ -2938,33 +3316,130 @@ $("#travel-content").addEventListener("click", event=>{
   }
 });
 $("#travel-content").addEventListener("change",event=>{
-  if(event.target.id==="travel-trip-picker")selectTravelTrip(event.target.value);
+  if(event.target.id==="travel-trip-picker")selectTravelTrip(event.target.value,{scrollMap:true});
   if(event.target.matches("[data-travel-status]")){
     lifeFilters.travel=event.target.value;
     refreshTripList();
     $("[data-travel-status]")?.focus({preventScroll:true});
   }
 });
-function renderVisions(){ $("#visions-content").innerHTML=visionsHTML(state,lifeFilters.visions,lifeSearch.visions); }
-function reviewDraftKey(p=reviewSelection){return `${scopedKeys().state}:${p.key}`;}
-function reviewState(){const draft=reviewDrafts.get(reviewDraftKey());return draft?{...state,annualReviews:[...(state.annualReviews||[]).filter(r=>!reviewMatches(r,reviewSelection)),{...draft,periodKey:reviewSelection.key,period:reviewSelection.period,year:reviewSelection.year}]}:state;}
+function renderVisions(){ $("#visions-content").innerHTML=visionsHTML(state,lifeFilters.visions,lifeSearch.visions,deskOptions("visions")); }
+function reviewScope(){return scopedKeys().state+(authUser?.sharedLedger?':shared':':personal');}
+function reviewDraftKey(p=reviewSelection){return `${reviewScope()}:${p.key}`;}
+function hasUnsavedReviewDrafts(){
+  if(!appReady||authUser?.sharedRole==='read')return false;
+  const prefix=reviewScope()+':';
+  return [...reviewDrafts.keys()].some(key=>key.startsWith(prefix));
+}
+function trackReviewDraft(form){
+  if(authUser?.sharedRole==='read')return;
+  const key=reviewDraftKey(),draft=Object.fromEntries(new FormData(form));
+  const saved=state.annualReviews?.find(row=>reviewMatches(row,reviewSelection));
+  const changed=savingReviews.has(key)||Object.keys(draft).some(field=>draft[field]!==String(saved?.[field]??''));
+  if(changed)reviewDrafts.set(key,draft);
+  else reviewDrafts.delete(key);
+  $("#review-save-status").textContent=changed?'有未保存的文字':saved?.updatedAt?'本期文字已保存':'本期还没有保存文字';
+}
+function renderReviewInvitations(){
+  refreshReviewInvitations($("#review-invitations"),{
+    view:activeView,enabled:appReady&&!navItemHidden('review'),scope:reviewScope(),today:financeDay()
+  });
+}
+function refreshReviewDay(){
+  if(!appReady||document.hidden)return;
+  renderReviewInvitations();
+  if(activeView==='review'&&reviewSelection.today!==financeDay()&&!document.activeElement?.matches('#period-review-form textarea'))renderReview();
+}
+function reviewState(){
+  const p=reviewSelection,draft=authUser?.sharedRole!=='read'&&reviewDrafts.get(reviewDraftKey());
+  if(!draft)return state;
+  const otherNotes=(state.annualReviews||[]).filter(row=>!reviewMatches(row,p));
+  return {...state,annualReviews:[...otherNotes,{...draft,periodKey:p.key,period:p.period,year:p.year}]};
+}
 function renderReview(){
+  reviewSelection=reviewPeriod(reviewSelection);
   const p=reviewSelection;
+  $('[data-review-current]').textContent={year:'今年',month:'本月',week:'本周'}[p.period];
   $("#review-year").value=p.year;$("#review-month").value=p.month||p.start.slice(0,7);$("#review-week").value=p.week||p.start;
   for(const period of ['year','month','week'])$("#review-"+period+"-field").hidden=p.period!==period;
   $$('[data-review-period]').forEach(button=>{const on=button.dataset.reviewPeriod===p.period;button.classList.toggle('active',on);button.setAttribute('aria-pressed',String(on));});
-  $("#review-content").innerHTML=reviewHTML(reviewState(),p);
-  if(reviewDrafts.has(reviewDraftKey()))$("#review-save-status").textContent='有未保存的文字';
+  const readOnly=authUser?.sharedRole==='read',root=$("#review-content");
+  const changed=root.firstElementChild?.dataset.reviewKey!==p.key;
+  const editor=!changed&&root.querySelector('textarea:focus');
+  root.innerHTML=reviewHTML(reviewState(),p,p.today,{readOnly});
+  if(changed&&activeView==='review')window.scrollTo({top:0});
+  bindReviewChart(root);
+  if(editor){
+    const field=$("#period-review-form").elements.namedItem(editor.name);
+    field.focus({preventScroll:true});
+    field.setSelectionRange(editor.selectionStart,editor.selectionEnd,editor.selectionDirection);
+    field.scrollTop=editor.scrollTop;
+  }
+  if(!readOnly&&reviewDrafts.has(reviewDraftKey()))$("#review-save-status").textContent='有未保存的文字';
+  if(!readOnly&&savingReviews.has(reviewDraftKey()))$("#period-review-form [type=submit]").disabled=true;
 }
 function selectReview(input){try{reviewSelection=reviewPeriod(input);renderReview();syncWorkspaceRoute();}catch(e){toast(e.message,'error');renderReview();}}
-function renderInsurance(){ $("#insurance-content").innerHTML=insuranceHTML(state,lifeFilters.insurance); }
-function renderInvestments(){ $("#investments-content").innerHTML=investmentsHTML(state,lifeFilters.investments); }
-function renderDocuments(){ $("#documents-content").innerHTML=documentsHTML(state,lifeFilters.documents); }
+const openReviewExport=createReviewExport($("#review-export-dialog"),clientPlatform);
+function renderInsurance(){ $("#insurance-content").innerHTML=insuranceHTML(state,lifeFilters.insurance,deskOptions('insurance')); }
+function renderInvestments(){ $("#investments-content").innerHTML=investmentsHTML(state,lifeFilters.investments,deskOptions('investments')); }
+const documentFiles=createDocumentFiles({
+  context:()=>({state,user:authUser,online:apiAvailable,active:activeView==='documents'}),
+  render:renderDocuments,confirm:confirmAction,notify:toast
+});
+function renderDocuments(resultsOnly=false){
+  const target=$("#documents-content");
+  const html=documentsHTML(state,lifeFilters.documents,documentQuery,documentOrder,documentFiles.options());
+  if(resultsOnly!==true||!target.querySelector('[data-archive-results]')){target.innerHTML=html;return;}
+  const next=document.createElement('template');
+  next.innerHTML=html;
+  target.querySelector('[data-archive-results]').replaceWith(next.content.querySelector('[data-archive-results]'));
+  target.querySelector('.df-commands')?.replaceWith(next.content.querySelector('.df-commands'));
+}
+$('#documents-content').addEventListener('input',event=>{
+  if(event.target.matches('[data-archive-search]')){documentQuery=event.target.value;renderDocuments(true);}
+});
+$('#documents-content').addEventListener('change',event=>{
+  if(event.target.matches('[data-archive-order]')){documentOrder=event.target.value;renderDocuments(true);}
+});
+$('#documents-content').addEventListener('click',event=>{
+  if(event.target.closest('[data-archive-reset]')){documentFiles.reset();lifeFilters.documents='all';documentQuery='';renderDocuments();}
+});
+let digitalReceiptOptions={}, showReceiptID='';
 function renderDigital(){
   const root=$("#digital-content"),tab=lifeFilters.digital;
   const owner=authUser?.id||'';
-  const previous=root.dataset.owner===owner&&root.dataset.tab===tab?root.querySelector('[data-dc-search]')?.value:'';
-  root.innerHTML=digitalCenterHTML(state,tab);
+  const same=root.dataset.owner===owner&&root.dataset.tab===tab;
+  const previous=same?root.querySelector('[data-dc-search]')?.value:'';
+  if(!same)digitalReceiptOptions={};
+  if(tab==='purchases'&&showReceiptID)digitalReceiptOptions=receiptLocation(state,showReceiptID);
+  showReceiptID='';
+  const options={
+    receipts:digitalReceiptOptions,
+    ai:tab==='all'||tab==='subscriptions'?aiSpending(state):null,
+    readOnly:authUser?.sharedRole==='read',
+    period:same?root.querySelector('[data-ai-period][aria-pressed=true]')?.dataset.aiPeriod:undefined,
+    openServices:same?[...root.querySelectorAll('[data-ai-service][open]')].map(d=>d.dataset.aiService):[],
+  };
+  root.innerHTML=digitalCenterHTML(state,tab,options);
+  if(tab==='purchases')bindReceiptCenter(root,state,digitalReceiptOptions,{
+    readOnly:options.readOnly,
+    exportCSV(content){
+      try{clientPlatform.downloadFile({content,type:'text/csv;charset=utf-8',name:`数字购买-${financeDay()}.csv`});}
+      catch(error){toast(error.message||'导出失败','error');}
+    },
+    onEdit(id){
+      openLogDetail(id);
+      const selector=$('#detail-dialog [data-purchase-kind]');
+      if(!selector)return;
+      selector.closest('details').open=true;
+      selector.focus();
+      selector.closest('details').scrollIntoView({block:'nearest'});
+    },
+  });
+  if(options.ai)bindAISpending(root,options,()=>{
+    openLogDialog('expense');
+    if($("#log-dialog").open)chooseEntryTag(AI_SPEND_TAG,true);
+  });
   root.dataset.tab=tab;
   root.dataset.owner=owner;
   const field=root.querySelector('[data-dc-search]');
@@ -2974,17 +3449,17 @@ function renderDigital(){
     field.oninput=()=>filterDigitalCards(root,field.value);
   }
 }
-function renderHealth(){ $("#health-content").innerHTML=healthHTML(state,lifeFilters.health); }
-function renderMedications(){ $("#medications-content").innerHTML=medicationsHTML(state,lifeFilters.medications); }
-function renderLoans(){ $("#loans-content").innerHTML=loansHTML(state,lifeFilters.loans,focusedLoanID); }
+function renderHealth(){ $("#health-content").innerHTML=healthHTML(state,lifeFilters.health,new Date(),deskOptions('health')); }
+function renderMedications(){ $("#medications-content").innerHTML=medicationsHTML(state,lifeFilters.medications,deskOptions('medications')); }
+function renderLoans(){ $("#loans-content").innerHTML=loansHTML(state,lifeFilters.loans,focusedLoanID,deskOptions('loans')); }
 const garage=$("#vehicles-content");
 let garagePeriod=viewSetting(preferences,'vehicles','defaultPeriod')||"all";
 function renderVehicles(){
   if(appReady&&lifeFilters.vehicles!=="all"&&!(state.vehicles||[]).some(vehicle=>vehicle.id===lifeFilters.vehicles))lifeFilters.vehicles="all";
   const scroll=garage.querySelector('.garage-vehicle-list')?.scrollLeft||0;
-  garage.innerHTML=vehiclesHTML(state,lifeFilters.vehicles,garagePeriod);
+  garage.innerHTML=vehiclesHTML(state,lifeFilters.vehicles,garagePeriod,financeDay(),deskOptions('vehicles'));
   const list=garage.querySelector('.garage-vehicle-list');
-  if(list)list.scrollLeft=scroll;
+  if(list){list.scrollLeft=scroll;revealTab(list);}
 }
 garage.addEventListener('click',event=>{
   const vehicle=event.target.closest('[data-garage-vehicle]');
@@ -2995,53 +3470,83 @@ garage.addEventListener('click',event=>{
   renderVehicles();
   garage.querySelector(vehicle?'[data-garage-vehicle][aria-pressed=true]':'[data-garage-period][aria-pressed=true]')?.focus({preventScroll:true});
 });
-function renderPets(){ $("#pets-content").innerHTML=petsHTML(state,lifeFilters.pets); }
-function renderDonations(){ $("#donations-content").innerHTML=donationsHTML(state,lifeFilters.donations); }
+function renderPets(){ $("#pets-content").innerHTML=petsHTML(state,lifeFilters.pets,deskOptions('pets')); }
+function renderDonations(){ $("#donations-content").innerHTML=donationsHTML(state,lifeFilters.donations,deskOptions('donations')); }
 function renderNetwork(){ networkUI.render(); }
 // 录入电影 / 书籍时边打字边问豆瓣：只填空字段，手工改过的不会被覆盖。
 // 搜不到就静默放过，让用户自定义——不阻断录入。
-let doubanTimer=0,doubanLast='';
+let lookupController;
 function attachDoubanAutofill(type,isEditing){
+  lookupController?.abort();
   if(isEditing||!['movie','book'].includes(type)||viewSetting(preferences,type==='movie'?'movies':'books','posterSource')==='off')return;
-  const inputObj=$("#life-title");if(!inputObj)return;
+  const title=$("#life-title"),year=type==='movie'?$("#life-year"):null;
+  const automatic=new Map(),panel=$("#life-dialog");
+  const controller=lookupController=new panel.ownerDocument.defaultView.AbortController();
+  const {signal}=controller;
+  let timer,sequence=0;
   const fill=(key,value)=>{
-    if(value===undefined||value===null||value===''||Number.isNaN(value))return;
+    if(!value||!Number.isFinite(value)&&typeof value!=='string')return;
     const el=document.getElementById(`life-${key}`);
-    if(!el||String(el.value||'').trim())return;
-    el.value=String(value);el.dispatchEvent(new Event('input',{bubbles:true}));
+    if(!el||el.value.trim())return;
+    el.value=String(value);
+    if(!el.validity.valid){el.value='';return;}
+    automatic.set(el,el.value);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
   };
-  inputObj.addEventListener('input',()=>{
-    clearTimeout(doubanTimer);
-    const q=inputObj.value.trim();
-    if(q.length<2)return;
-    doubanTimer=setTimeout(async()=>{
-      if(q===doubanLast&&doubanLast)return;
-      doubanLast=q;
+  const schedule=event=>{
+    if(!event.isTrusted&&event.target===year&&automatic.has(year))return;
+    clearTimeout(timer);
+    // 只移除上次由查询带入且从未手改的值。
+    for(const [el,value] of automatic){
+      if(el!==event.target&&el.value===value)el.value='';
+    }
+    automatic.clear();
+    const q=title.value.trim(),requestedYear=year?.value||'',key=++sequence;
+    if(q.length<2||requestedYear&&!/^\d{4}$/u.test(requestedYear))return;
+    const current=()=>!signal.aborted&&key===sequence&&title.isConnected&&title.value.trim()===q&&panel.open;
+    timer=setTimeout(async()=>{
+      if(!current())return;
       try{
-        const res=await fetch(`/api/lookup?type=${type}&title=${encodeURIComponent(q)}`,{cache:'no-store'});
+        const params=new URLSearchParams({type,title:q,year:requestedYear});
+        const res=await fetch('/api/lookup?'+params,{cache:'no-store',signal});
         if(!res.ok)return;
         const d=await res.json();
-        if(type==='movie'){fill('year',d.year);fill('director',d.director);fill('genre',d.genre);fill('runtime',d.runtime||'');}
-        else{fill('author',d.author);fill('totalPages',d.pages||'');}
-        fill('doubanRating',d.rating||'');
-        if(d.rating)toast(`豆瓣已补全：${d.title}${d.year?' '+d.year:''} · ${d.rating} 分`);
-      }catch(_){/* 豆瓣不可用时静默失败，手工填写即可 */}
+        if(!current()||requestedYear&&String(d.year)!==requestedYear)return;
+        if(type==='movie'){fill('year',d.year);fill('director',d.director);fill('genre',d.genre);fill('runtime',d.runtime);}
+        else{fill('author',d.author);fill('totalPages',d.pages);}
+        fill('doubanRating',d.rating);
+        if(automatic.size)toast(`已补充《${d.title}》的作品资料`);
+      }catch(_){/* 离线仍可手工填写 */}
     },700);
-  });
+  };
+  title.addEventListener('input',schedule,{signal});
+  year?.addEventListener('input',schedule,{signal});
+  panel.addEventListener('input',event=>{if(event.isTrusted)automatic.delete(event.target);},{signal});
+  panel.addEventListener('close',()=>{clearTimeout(timer);controller.abort();},{once:true,signal});
 }
 function openLifeDialog(type,id='',preset={}){
   if(!appReady)return toast('账本尚未载入，请先重试连接','error');
   const keys={book:'books',movie:'movies',trip:'trips',vision:'visions',policy:'insurancePolicies',holding:'investments',document:'documents',healthRecord:'healthRecords',medication:'medications',loan:'loans',vehicle:'vehicles',vehicleCost:'vehicleCosts',pet:'pets',petCost:'petCosts',donation:'donations',pensionRecord:'pensions',networkDevice:'networkDevices',networkSite:'networkSites',phone:'phones',digitalAsset:'digitalAssets'};
-  if(['phone','phonePlan','networkDevice','networkSite'].includes(type)&&authUser?.sharedRole==='read')return toast('当前账本权限为只读','error');
+  if(authUser?.sharedRole==='read')return toast('当前账本权限为只读','error');
   if(!keys[type]&&type!=='phonePlan')return;
   const item=type==='phonePlan'?phonePlanFormModel(state,id):(state[keys[type]]||[]).find(r=>r.id===id);
   $("#life-dialog").dataset.lifeType=type;
   $("#life-form").reset();$("#life-type").value=type;$("#life-id").value=item?.id||'';
   $("#life-dialog-title").textContent=`${item?'编辑':'新增'}${{book:'书籍',movie:'电影',trip:'旅行',vision:'愿景',policy:'保单',holding:'持仓',document:'证件档案',healthRecord:'健康记录',medication:'药品',loan:'贷款档案',vehicle:'车辆档案',vehicleCost:'用车费用',pet:'宠物档案',petCost:'宠物开销',donation:'捐赠',pensionRecord:'养老金缴存',networkDevice:'网络设备',networkSite:'网络区域',phone:'手机号',phonePlan:'手机套餐',digitalAsset:'虚拟资产'}[type]}`;
   const defaults={};
+  if(type==='movie'&&!item){
+    if(movieKindFilter!=='all')defaults.kind=movieKindFilter;
+    if(lifeFilters.movies==='watched'){defaults.status='watched';defaults.watchedAt=financeDay();}
+    else defaults.format='undecided';
+  }
+  if(type==='vision'&&!item&&['goal','experience','subscription'].includes(lifeFilters.visions))defaults.kind=lifeFilters.visions;
+  if(type==='document'&&['qualification','competition','honor','appointment'].includes(lifeFilters.documents))defaults.docType=lifeFilters.documents;
   if(type==='phone'){
     defaults.country=phoneRegion==='国家或地区待补'?'中国':phoneRegion||'中国';
     defaults.region=phoneCityFilter;
+  }else if(type==='petCost'){
+    defaults.petID=lifeFilters.pets==='all'?'':lifeFilters.pets;
+    defaults.date=financeDay();
   }else if(type==='vehicleCost'){
     defaults.vehicleID=lifeFilters.vehicles==='all'?'':lifeFilters.vehicles;
     defaults.date=financeDay();
@@ -3050,16 +3555,59 @@ function openLifeDialog(type,id='',preset={}){
     if(selectedSite)defaults.location=selectedSite;
   }
   $("#life-fields").innerHTML=lifeFormHTML(type,item||{...defaults,...preset},state);$("#life-form").dataset.purchaseGroup=preset.purchaseGroupKey||'';$("#life-error").textContent='';
+  if(type==='document')$('#life-fields').insertAdjacentHTML('beforeend',documentFiles.form());
   attachDoubanAutofill(type,Boolean(item));
+  if(type==='movie'){
+    $('#life-doubanRating').max=10;
+    $('#life-doubanRating').step='0.1';
+    $('#life-runtime').max=1000;
+    $('#life-runtime').step='1';
+  }
+  if(type==='document'){
+    const toggle=()=>{
+      const field=k=>$('#life-'+k);
+      const isCertificate=['qualification','competition','appointment','honor'].includes(field('docType').value);
+      for(const key of ['eventYear','result','evidence']){
+        field(key).disabled=!isCertificate;
+        field(key).closest('label').hidden=!isCertificate;
+      }
+      const dated=!!field('expiresAt').value;
+      field('expiresAt').required=!isCertificate;
+      field('remindBefore').disabled=isCertificate&&!dated;
+      field('remindBefore').closest('label').hidden=isCertificate&&!dated;
+      field('remindBefore').placeholder='默认提前 30 天';
+      field('number').maxLength=80;
+      field('result').maxLength=90;
+      field('issuer').maxLength=120;
+      $('#life-fields [data-document-hint]').textContent=isCertificate?'无明确期限可留空，只有填写到期日才会提醒。':'请填写到期日，以便在日历和待办中提醒。';
+    };
+    $('#life-docType').onchange=toggle;
+    $('#life-expiresAt').oninput=toggle;
+    toggle();
+  }
   if(type==='phone'){
     const selector=$('#life-planID'), summary=$('#life-fields .ph-shared-billing');
+    const member=item?.membershipID?state.memberships?.find(m=>m.id===item.membershipID):null;
+    const source=phoneSubscriptionPrice(item,member);
     const showBilling=()=>{
       const plan=phonePlanFormModel(state,selector.value);
       for(const key of ['billingCycle','billingAmount','billingCurrency','nextBillingDate']){
         $('#life-'+key).closest('label').hidden=Boolean(plan);
       }
-      summary.hidden=!plan;
+      summary.hidden=!plan&&!source;
       summary.textContent=plan?[plan.title,'全组 '+(phoneFee(plan)||'费用待补'),plan.nextBillingDate&&'下次付款 '+plan.nextBillingDate].filter(Boolean).join(' · '):'';
+      if(!plan&&source){
+        summary.textContent='关联订阅「'+member.name+'」 · '+(phoneFee(source)||'费用待补')+'。通信费按订阅计算。';
+        if(phoneFee(source)&&phoneFee(source)!==phoneFee(item)&&['monthly','yearly','once'].includes(source.billingCycle)){
+          const adopt=document.createElement('button');
+          adopt.type='button';adopt.className='ph-adopt';adopt.textContent='填入订阅费用';
+          adopt.onclick=()=>{
+            for(const [key,value] of Object.entries(source))$('#life-'+key).value=value;
+            adopt.textContent='已填入，保存后生效';
+          };
+          summary.append(adopt);
+        }
+      }
     };
     selector.addEventListener('change',showBilling);
     showBilling();
@@ -3070,6 +3618,7 @@ function openLifeDialog(type,id='',preset={}){
     billing.value='';
     billing.required=true;
   }
+  bindRecordEditor($("#life-fields"),type,item,state);
   $("#life-dialog").showModal();
 }
 
@@ -3083,7 +3632,8 @@ const PLAN_SHORT_LABELS = {
   保修到期: "保修", 证件到期: "证件", 年费核对: "年费", 出行准备: "出行", 用药提醒: "用药",
 };
 function planShortLabel(label) {
-  return PLAN_SHORT_LABELS[label] || String(label || "").slice(0, 2);
+  const time=/^\d{1,2}:\d{2}/.exec(label||'');
+  return PLAN_SHORT_LABELS[label] || (time ? time[0] : String(label || "").slice(0, 2));
 }
 
 const CALENDAR_MOVEMENTS = {transfer:'转账',repayment:'还款',adjustment:'余额校准',other:'其他记录'};
@@ -3173,8 +3723,9 @@ function calendarOtherPlans(report,href) {
 function calendarDayHeading(day,today) {
   const date=new Date(day+'T12:00:00+08:00');
   const weekday=date.toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',weekday:'long'});
+  const label=calendarDateLabel(day,'solar',true),lunar=label.spoken||'';
   return `<div class="calendar-agenda-heading">
-    <h2 aria-live="polite"><time datetime="${day}">${Number(day.slice(5,7))}月${Number(day.slice(8))}日</time> <span>${weekday}</span></h2>
+    <h2 aria-live="polite"><time datetime="${day}"><b>${Number(day.slice(8))}</b><span>${Number(day.slice(5,7))}月<i>${Number(day.slice(8))}日</i></span></time> <span class="calendar-leaf-week">${weekday}${lunar?`<small>${escapeHTML(lunar)}</small>`:''}</span></h2>
     ${day===today?'<span class="calendar-agenda-status is-current">今天</span>':day>today?'<span class="calendar-agenda-status">未来</span>':''}
     <div class="calendar-day-nav">
       <button type="button" data-calendar-day-step="-1" aria-label="前一天" ${day==='1900-01-01'?'disabled':''}>${uiIcon('chevron')}</button>
@@ -3214,12 +3765,15 @@ function renderCalendar() {
   const lifeCount=[...report.days.values()].flat().filter(e=>e.type==="info"&&e.source!=="cardStatement").length;
   const {net,income,expense,refunded}=report.summary;
   const season=['winter','spring','summer','autumn'][Math.floor(Number(calendarMonthValue.slice(5))%12/3)];
+  const tripDays=calendarTrips(state,cells.map(cell=>cell.day).filter(Boolean));
+  const spentOn=day=>calendarDayLedger(state,(report.days.get(day)||[]).filter(e=>e.type==='record').map(e=>e.log)).summary.expense;
+  const heat=calendarHeat(Object.fromEntries(cells.filter(cell=>cell.inMonth&&cell.day).map(cell=>[cell.day,spentOn(cell.day)])));
   const landscape=$(".calendar-landscape");
   landscape.dataset.season=season;
   if(!landscape.querySelector('.calendar-scene'))landscape.insertAdjacentHTML('afterbegin',calendarScene);
   $("#calendar-legend").innerHTML=`<span><i class="is-record"></i>流水 <b>${report.logs.length}</b></span>
     <span><i class="is-plan"></i>待办 <b>${report.plans.length}</b></span><span><i class="is-info"></i>生活档案 <b>${lifeCount}</b></span>
-    <a class="link-button" href="${workspaceHash('logs',{month:calendarMonthValue})}">整月流水 ↗</a>`;
+    <a class="link-button" href="${workspaceHash('logs',{month:calendarMonthValue})}">整月流水</a>`;
   $("#calendar-summary").innerHTML=`
     <div class="calendar-summary-money is-net"><span>月结余</span><strong title="${formatMoney(net)}">${formatCompact(net)}</strong></div>
     <div class="calendar-summary-money"><span>${uiIcon('incoming')}月收入</span><strong class="tone-green" title="${formatMoney(income)}">${formatCompact(income)}</strong></div>
@@ -3237,7 +3791,7 @@ function renderCalendar() {
     const ledger=calendarDayLedger(state,records.map(e=>e.log));
     const amounts=calendarDayAmounts(ledger);
     const plans=events.filter(e=>e.type==='plan'),other=events.filter(e=>e.type==='info');
-    const selected=day===calendarDay,today=day===report.today;
+    const selected=day===calendarDay,today=day===report.today,trip=tripDays.get(day);
     const todayTag=today?'<small class="calendar-today-label" aria-hidden="true">今天</small>':'';
     const dateLabel=calendarDateLabel(day,dateStyle,showLunar);
     const holiday=showHolidays?chinaHoliday(day):null;
@@ -3249,7 +3803,7 @@ function renderCalendar() {
     const tempTitle=[condition,weatherHigh?`最高 ${weatherHigh}`:'',weatherLow?`最低 ${weatherLow}`:''].filter(Boolean).join(' · ');
     const cellVitals=calendarDayVitalsHTML(dayMetric);
     const label=[day+(today?' 今天':''),dateLabel.spoken,holidayLabel,tempTitle,`${records.length} 条已记账`,...amounts.map(item=>`${item.label} ${formatMoney(item.amount)}`),
-      ledger.movements.length?`${ledger.movements.length} 笔资金往来或其他记录`:'',`${plans.length} 项待办与预计`,...vitalItems(dayMetric).map(item=>item.label),...events.slice(0,3).map(event=>event.title)].filter(Boolean).join('，');
+      ledger.movements.length?`${ledger.movements.length} 笔资金往来或其他记录`:'',`${plans.length} 项待办与预计`,...vitalItems(dayMetric).map(item=>item.label),trip?`${trip.title}行程中`:'',...events.slice(0,3).map(event=>event.title)].filter(Boolean).join('，');
     const flows=amounts.map(item=>{
       const value=item.prefix+formatCompact(item.amount);
       // Currency is already shown in the heading. Keep the sign and precision
@@ -3260,7 +3814,7 @@ function renderCalendar() {
     }).join('');
     const extra=Math.max(0,plans.length-2)+Math.max(0,other.length-1);
     const weekend=[0,6].includes(new Date(day+'T12:00:00Z').getUTCDay());
-    return `<button class="calendar-day ${weekend?'is-weekend':''} ${!inMonth?'is-outside':''} ${selected?'is-selected':''} ${today?'is-today':''}" data-calendar-day="${day}" data-date-style="${dateStyle}" aria-label="${escapeHTML(label)}" aria-pressed="${selected}" ${today?'aria-current="date"':''} tabindex="${selected?0:-1}"><span class="calendar-day-head"><span class="calendar-day-number"><span class="calendar-date-digit">${escapeHTML(dateLabel.primary)}</span>${todayTag}${weatherBadge?`<span class="calendar-day-temp" title="${escapeHTML(tempTitle)}"><span>${escapeHTML(condition)}</span>${escapeHTML(weatherBadge)}</span>`:''}</span>${holiday?`<span class="calendar-holiday" data-kind="${holiday.kind}" title="${holidayLabel}"><span>${holiday.mark}</span><small>${holiday.name}</small></span>`:''}</span>${dateLabel.secondary?`<span class="cal-secondary-date">${escapeHTML(dateLabel.secondary)}</span>`:''}<span class="calendar-day-flows">${flows}${ledger.movements.length?`<span class="calendar-movement-count">${ledger.movements.length} 笔往来</span>`:''}</span>${cellVitals}<span class="calendar-day-plans">${plans.slice(0,2).map(e=>`<span class="calendar-plan-chip ${e.overdue?'is-overdue':''}" title="${escapeHTML(`${e.title} · ${e.label}`)}"><i>${escapeHTML(e.title)}</i><b data-short="${escapeHTML(planShortLabel(e.label))}">${escapeHTML(e.label)}</b></span>`).join('')}${other.slice(0,1).map(e=>`<span class="calendar-plan-chip is-info" title="${escapeHTML(`${e.title} · ${e.label}`)}"><i>${escapeHTML(e.title)}</i><b data-short="${escapeHTML(planShortLabel(e.label))}">${escapeHTML(e.label)}</b></span>`).join('')}${extra?`<small>另 ${extra} 项</small>`:''}</span><span class="calendar-day-dots" aria-hidden="true">${records.length?'<i class="is-record"></i>':''}${plans.length?'<i class="is-plan"></i>':''}${other.length?'<i class="is-info"></i>':''}</span></button>`;
+    return `<button class="calendar-day ${weekend?'is-weekend':''} ${!inMonth?'is-outside':''} ${selected?'is-selected':''} ${today?'is-today':''}" data-calendar-day="${day}" data-date-style="${dateStyle}" aria-label="${escapeHTML(label)}" aria-pressed="${selected}" ${today?'aria-current="date"':''} tabindex="${selected?0:-1}" style="--heat:${heat[day]||0}"><span class="calendar-day-head"><span class="calendar-day-number"><span class="calendar-date-digit">${escapeHTML(dateLabel.primary)}</span>${todayTag}${weatherBadge?`<span class="calendar-day-temp" title="${escapeHTML(tempTitle)}"><span>${escapeHTML(condition)}</span>${escapeHTML(weatherBadge)}</span>`:''}</span>${holiday?`<span class="calendar-holiday" data-kind="${holiday.kind}" title="${holidayLabel}"><span>${holiday.mark}</span><small>${holiday.name}</small></span>`:''}</span>${dateLabel.secondary?`<span class="cal-secondary-date">${escapeHTML(dateLabel.secondary)}</span>`:''}<span class="calendar-day-flows">${flows}${ledger.movements.length?`<span class="calendar-movement-count">${ledger.movements.length} 笔往来</span>`:''}</span>${cellVitals}<span class="calendar-day-plans">${plans.slice(0,2).map(e=>`<span class="calendar-plan-chip ${e.overdue?'is-overdue':''}" title="${escapeHTML(`${e.title} · ${e.label}`)}"><i>${escapeHTML(e.title)}</i><b data-short="${escapeHTML(planShortLabel(e.label))}">${escapeHTML(e.label)}</b></span>`).join('')}${other.slice(0,1).map(e=>`<span class="calendar-plan-chip is-info" title="${escapeHTML(`${e.title} · ${e.label}`)}"><i>${escapeHTML(e.title)}</i><b data-short="${escapeHTML(planShortLabel(e.label))}">${escapeHTML(e.label)}</b></span>`).join('')}${extra?`<small>另 ${extra} 项</small>`:''}</span>${trip?`<span class="calendar-trip ${trip.first?'is-first':''} ${trip.last?'is-last':''}" aria-hidden="true">${trip.first||new Date(day+'T12:00:00Z').getUTCDay()===weekStart||inMonth&&day.endsWith('-01')?`<span>${escapeHTML(trip.title)}</span>`:''}</span>`:''}<span class="calendar-day-dots" aria-hidden="true">${records.length?'<i class="is-record"></i>':''}${plans.length?'<i class="is-plan"></i>':''}${other.length?'<i class="is-info"></i>':''}</span></button>`;
   }).join("");
   const selectedHoliday=showHolidays?chinaHoliday(calendarDay):null;
   const dayEvents=report.days.get(calendarDay)||[];
@@ -3270,18 +3824,80 @@ function renderCalendar() {
   const monthReminders=workspaceHash('notifications',{period:'month',day:calendarDay});
   const agenda=$("#calendar-agenda");
   const dayChanged=agenda.dataset.day!==calendarDay || agenda.dataset.filter!==calendarFilter;
+  const leaving=agenda.dataset.day&&agenda.dataset.day!==calendarDay?agenda.querySelector('.calendar-agenda-heading'):null,forward=calendarDay>(agenda.dataset.day||'');
   agenda.dataset.filter=calendarFilter;
   agenda.dataset.day=calendarDay;
-  agenda.innerHTML=`<button type="button" class="calendar-return link-button" data-calendar-return>${uiIcon('calendar')} 返回月历</button><article class="card calendar-day-detail">${calendarDayHeading(calendarDay,report.today)}${selectedHoliday?`<div class="calendar-holiday-agenda" data-kind="${selectedHoliday.kind}"><span>${selectedHoliday.mark}</span><strong>${selectedHoliday.name} · ${selectedHoliday.label}</strong><a class="link-button" href="${selectedHoliday.source}" target="_blank" rel="noopener noreferrer">放假通知 ↗</a></div>`:''}${calendarDaySummary(dayLedger)}${calendarVitalsAgendaHTML(visibleMetrics(metricsByDay[calendarDay]))}<div class="calendar-day-actions"><button class="primary-button" data-calendar-add="expense">${uiIcon('outgoing')}记支出</button><button class="secondary-button" data-calendar-add="income">${uiIcon('incoming')}记收入</button></div>${!state.accounts.length?'<p class="calendar-empty-hint">先添加账户，再开始记录每天的收支。</p><button class="link-button" data-create-record="account" data-primary-inline>添加第一个账户 →</button>':''}
+  agenda.innerHTML=`<button type="button" class="calendar-return link-button" data-calendar-return>${uiIcon('calendar')} 返回月历</button><article class="card calendar-day-detail">${calendarDayHeading(calendarDay,report.today)}${selectedHoliday?`<div class="calendar-holiday-agenda" data-kind="${selectedHoliday.kind}"><span>${selectedHoliday.mark}</span><strong>${selectedHoliday.name} · ${selectedHoliday.label}</strong><a class="link-button" href="${selectedHoliday.source}" target="_blank" rel="noopener noreferrer">放假通知</a></div>`:''}${calendarDaySummary(dayLedger)}${calendarVitalsAgendaHTML(visibleMetrics(metricsByDay[calendarDay]))}<div class="calendar-day-actions"><button class="primary-button" data-calendar-add="expense">${uiIcon('outgoing')}记支出</button><button class="secondary-button" data-calendar-add="income">${uiIcon('incoming')}记收入</button></div>${!state.accounts.length?'<p class="calendar-empty-hint">先添加账户，再开始记录每天的收支。</p><button class="link-button" data-create-record="account" data-primary-inline>添加第一个账户</button>':''}
     ${dayLedger.records.length?`<a class="ledger-day-link" href="${workspaceHash('logs',{from:calendarDay,to:calendarDay})}">${uiIcon('file')}查看当天流水<span>${dayLedger.records.length} 笔 ${uiIcon('chevron')}</span></a>`:''}
     ${calendarSelectedPlans(planEvents)}
     ${calendarFilter==='plans'?'':calendarLedgerHTML(dayLedger,report.today)}
-    ${infos.length?`<section class="calendar-agenda-section"><h3>档案与行程</h3>${infos.map(e=>`<button class="calendar-event" data-calendar-target="${e.target}" data-calendar-record="${escapeHTML(e.sourceID||'')}" data-calendar-open-month="${escapeHTML(e.month||'')}"><span class="calendar-event-icon">${uiIcon(e.source==='movie'?'film':e.source==='book'?'book':e.source==='healthVisit'?'health':e.source==='petBirthday'?'heart':e.source==='gameFinish'?'game':e.source==='donation'?'incoming':e.target==='travel'?'travel':e.source==='cardStatement'?'card':'shield')}</span><span class="calendar-event-copy"><strong>${escapeHTML(e.title)}</strong><small>${e.label}</small><em>${escapeHTML(e.note)}</em></span><span>›</span></button>`).join('')}</section>`:''}
+    ${infos.length?`<section class="calendar-agenda-section"><h3>档案与行程</h3>${infos.map(e=>`<button class="calendar-event" data-calendar-target="${e.target}" data-trip-day="${e.target==='travel'?escapeHTML(e.day||''):''}" data-calendar-record="${escapeHTML(e.sourceID||'')}" data-calendar-open-month="${escapeHTML(e.month||'')}"><span class="calendar-event-icon">${uiIcon(e.source==='movie'?'film':e.source==='book'?'book':e.source==='healthVisit'?'health':e.source==='petBirthday'?'heart':e.source==='gameFinish'?'game':e.source==='donation'?'incoming':e.target==='travel'?'travel':e.source==='cardStatement'?'card':'shield')}</span><span class="calendar-event-copy"><strong>${escapeHTML(e.title)}</strong><small>${e.label}</small><em>${escapeHTML(e.note)}</em></span><span>›</span></button>`).join('')}</section>`:''}
     ${!events.length?`<div class="calendar-day-empty">${uiIcon('calendar')}<span>${calendarFilter==='all'?'当天暂无记录':'当前筛选下无记录'}</span></div>`:''}
 
     </article>${calendarOtherPlans(report,monthReminders)}`;
   if(dayChanged)agenda.scrollTop=0;
+  if(leaving)turnLeaf(leaving,agenda.querySelector('.calendar-agenda-heading'),forward);
+  glideTo($('#calendar-pick'),$('#calendar-grid [aria-pressed=true]'));
   scheduleCalendarWeather();
+  renderTerrain({weekStart,showHolidays,showLunar,today:report.today});
+}
+
+// ── 时间地形：和下面的日期格用同一份数据，只读不改账 ──
+const SHAPE_KEY='personal-erp.calendar-shape';
+let calendarShape='month',terrain=null,terrainFailed=false,terrainYear={};
+try{const saved=localStorage.getItem(SHAPE_KEY);if(['year','month','flat'].includes(saved))calendarShape=saved;}catch{/* 存不了就用默认 */}
+function terrainData({weekStart,showHolidays,showLunar,today}){
+  const year=calendarMonthValue.slice(0,4),key=JSON.stringify([year,calendarFilter,showHolidays,showLunar,weekStart,today,state.logs.length]);
+  if(terrainYear.key===key&&terrainYear.state===state&&terrainYear.stamp===terrainStamp())return terrainYear.value;
+  const days={},months={},whole={income:0,expense:0,net:0},list=yearDays(year),trips=calendarTrips(state,list);
+  for(let m=1;m<=12;m++){
+    const month=`${year}-${String(m).padStart(2,'0')}`,report=calendarMonth(state,month);
+    for(const name of Object.keys(whole))whole[name]=roundMoney(whole[name]+report.summary[name]);
+    for(const [day,events] of report.days){
+      if(!day.startsWith(month))continue;
+      const {income,expense}=calendarFilter==='plans'?{income:0,expense:0}:calendarDayLedger(state,events.filter(e=>e.type==='record').map(e=>e.log)).summary;
+      const brief=(event,late)=>({title:event.title,short:planShortLabel(event.label),late});
+      days[day]={income,expense,plans:calendarFilter==='records'?[]:events.filter(e=>e.type==='plan').map(e=>brief(e,!!e.overdue)),infos:calendarFilter==='all'?events.filter(e=>e.type==='info').map(e=>brief(e)):[]};
+      months[month]=roundMoney((months[month]||0)+expense);
+    }
+  }
+  for(const day of list){
+    const trip=trips.get(day),holiday=showHolidays?chinaHoliday(day):null,lunar=showLunar?calendarDateLabel(day,'digits',true).secondary:'';
+    if(!trip&&!holiday&&!lunar)continue;
+    const row=days[day]||={income:0,expense:0,plans:[],infos:[]};
+    if(trip)row.trip={name:trip.first||day.endsWith('-01')||new Date(day+'T12:00:00Z').getUTCDay()===weekStart?trip.title:''};
+    if(holiday)row.holiday=`${holiday.mark} ${holiday.name}`;if(lunar)row.lunar=lunar;
+  }
+  const value={year:Number(year),days,months,whole,top:Math.max(0,...Object.values(days).map(row=>row.expense)),weekStart,today};
+  terrainYear={key,state,stamp:terrainStamp(),value};return value;
+}
+// 流水、旅行、待办任何一项改过都要重算。
+const terrainStamp=()=>[state.updatedAt,state.logs.at(0)?.id,state.logs.at(-1)?.id,state.trips?.length,state.commitments?.length,state.memberships?.length,Math.round(state.logs.reduce((sum,row)=>sum+(Number(row.amount)||0)+(Date.parse(row.occurredAt)||0)%1e7,0))].join('|');
+function renderTerrain(options=null){
+  const host=$('#calendar-terrain'),sheet=$('.calendar-sheet');
+  if(options)renderTerrain.options=options;
+  if(!appReady||!renderTerrain.options)return;
+  const wide=sheet.clientWidth>0,use=calendarShape!=='flat'&&!terrainFailed&&wide;
+  for(const button of $$('[data-calendar-shape]')){button.setAttribute('aria-pressed',String(button.dataset.calendarShape===(terrainFailed?'flat':calendarShape)));if(terrainFailed)button.disabled=button.dataset.calendarShape!=='flat';}
+  if(!wide)return;
+  host.hidden=!use;sheet.classList.toggle('has-terrain',use);$('.calendar-board').dataset.shape=use?calendarShape:'flat';
+  if(!use){glideTo($('#calendar-pick'),$('#calendar-grid [aria-pressed=true]'),true);return;}
+  $('#calendar-month-title').textContent=calendarShape==='year'?`${calendarMonthValue.slice(0,4)}年`:$('#calendar-month-title').textContent;
+  if(!terrain){
+    terrain=mountTerrain(host,{format:formatCompact,onDay:openCalendarDay,
+      onMonth:(month,view,day)=>{setCalendarShape(view,false);selectCalendarDate(day||(calendarDay.startsWith(month)?calendarDay:`${month}-01`));},
+      onLost:()=>{terrainFailed=true;terrain=null;host.textContent='';renderCalendar();}});
+    if(!terrain){terrainFailed=true;return renderTerrain();}
+    new ResizeObserver(()=>{if(activeView==='calendar'&&terrain?.data)renderTerrain();}).observe(host);
+  }
+  const data=terrainData(renderTerrain.options);
+  if(calendarShape==='year')$('#calendar-summary').innerHTML=[['全年结余',data.whole.net,'is-net',''],['全年收入',data.whole.income,'','tone-green'],['全年净支出',data.whole.expense,'','tone-red']].map(([label,value,kind,tone])=>`<div class="calendar-summary-money ${kind}"><span>${label}</span><strong class="${tone}" title="${formatMoney(value)}">${formatCompact(value)}</strong></div>`).join('');
+  terrain.show({...data,view:calendarShape,month:calendarMonthValue,selected:calendarDay});
+}
+function setCalendarShape(shape,render=true){
+  if(shape==='flat'&&terrain?.data&&calendarShape!=='flat'){terrain.flatten().then(()=>{if(calendarShape==='flat')renderCalendar();});render=false;}
+  calendarShape=shape;try{localStorage.setItem(SHAPE_KEY,shape);}catch{/* 只影响下次打开 */}
+  if(render)renderCalendar();
 }
 
 // ── 日历叠加层：天气与健康（数据在 state.dailyMetrics） ──────────────
@@ -3450,6 +4066,127 @@ function setFundsExpanded(open){
 $('#funds-panel').addEventListener('click',event=>{
   if(event.target.closest('[data-funds-toggle]'))setFundsExpanded($('#funds-detail').hidden);
 });
+// ── 流水、账户、预算的立体场景：都只读现成的数据；显卡不可用时整块收起，页面其余部分照旧 ──
+const sceneOptions={logs:['logs','showScene'],budget:['budget','showScene'],assets:['assets','showAccountScene'],possessions:['assets','showInventoryScene']};
+const scenes={logs:{host:'#ledger-scene',mount:mountCargoRiver},assets:{host:'#accounts-scene',mount:mountDrawers},budget:{host:'#budget-scene',mount:mountTanks},possessions:{host:'#possessions-scene',mount:mountShowroom}};
+function renderScene(name,data,handlers){
+  const entry=scenes[name],host=$(entry.host);entry.data=data;entry.handlers=handlers;
+  if(!data||entry.failed||!viewSetting(preferences,...sceneOptions[name])){host.hidden=true;entry.data=null;return;}
+  // 所在页面还没显示时量不到尺寸，等入场时再画。
+  if(!host.parentElement.clientWidth)return;
+  host.hidden=false;
+  if(!entry.scene){
+    const lost=()=>{entry.failed=true;entry.scene=null;host.textContent='';host.hidden=true;};
+    entry.scene=entry.mount(host,{...Object.fromEntries(Object.keys(handlers).map(key=>[key,(...args)=>entry.handlers[key](...args)])),onLost:lost});
+    if(!entry.scene)return lost();
+    let width=host.clientWidth;new ResizeObserver(()=>{if(host.clientWidth&&host.clientWidth!==width){width=host.clientWidth;if(entry.data)entry.scene?.show(entry.data);}}).observe(host);
+  }
+  entry.scene.show(data);
+}
+function arriveScene(name){
+  if(name==='assets')arriveScene('possessions');
+  const entry=scenes[name];if(!entry?.data)return;if(entry.scene&&!$(entry.host).hidden)entry.scene.replay();else renderScene(name,entry.data,entry.handlers);}
+
+// ── 双环：和净资产同一套余额；拖动下面的时间线，两个环回到那一天 ──
+let worth=null,worthDay='';
+function renderWorth(day=''){
+  if(!appReady)return;
+  const now=new Date(),date=day&&day!==financeDay(now)?new Date(day+'T23:59:59.999+08:00'):now,summary=assetCenterSnapshot(state,date),rows=sectionRows(summary),cash=waterMetric==='cash';
+  if(cash){rows.above=rows.above.filter(row=>row.group==='cash');rows.below=rows.below.filter(row=>row.group==='overdrawn');}
+  worth||=mountRings({dial:$('#worth-dial'),have:$('#worth-have'),owe:$('#worth-owe')},{format:formatCompact,exact:formatMoney,onOpen:row=>{
+    if(row.id.startsWith('a:'))openAccountLedger(row.ref);
+    else if(row.id.startsWith('p:'))openInventoryDetail(row.ref);
+    else {worthExpanded=true;renderWorth(worthDay);}
+  }});
+  const sum=list=>roundMoney(list.reduce((all,row)=>all+row.value,0));
+  // 看现金或回到过去时，两栏合计跟着当前这组走；平时用账本口径的总数。
+  $('#total-assets').textContent=formatMoney(cash?sum(rows.above):summary.grossAssets);$('#total-debt-inline').textContent=formatMoney(cash?sum(rows.below):summary.totalLiabilities);
+  $('.worth-group.is-owe').hidden=!rows.below.length;$('.worth-group.is-have').hidden=!rows.above.length;
+  $('.worth-group.is-have h3 span').textContent=cash?'可用余额':'资产';
+  $('.worth-group.is-owe h3 span').textContent=cash?'负余额':'负债';
+  $('#worth-list-label').textContent=(day?day.slice(5).replace('-',' / ')+' ':'当前')+(cash?'现金构成':'资产与负债');
+  const count=rows.above.length+rows.below.length;
+  const toggle=$('#worth-expand');
+  toggle.hidden=rows.above.length<=3&&rows.below.length<=2;
+  toggle.textContent=worthExpanded?'收起明细':`展开全部 ${count} 项`;
+  toggle.setAttribute('aria-expanded',String(worthExpanded));
+  $('#worth-empty').hidden=Boolean(count);
+  $('.worth-foot > span').hidden=cash;
+  const up=sum(rows.above),down=sum(rows.below);
+  const rate=up?Math.round(down/up*100):null;
+  $('.ring-ratio').innerHTML=cash?`<b>${count}</b><small>有余额账户</small>`:`<b>${rate==null?'—':rate>999?'999%+':rate+'%'}</b><small>负债率</small>`;
+  worthDay=day;worth.show(rows,worthExpanded);
+}
+let waterMetric=viewSetting(preferences,'dashboard','metric'),waterDays=Number(viewSetting(preferences,'dashboard','days'))||30,waterDrawn='';
+let worthExpanded=false,showFlow=viewSetting(preferences,'dashboard','showFlow');
+// 逐日重建余额：与「净资产趋势」同一个 totals()，只是取点更密。
+function waterSeries(now) {
+  const field=waterMetric==='cash'?'liquidAssets':'trueNetWorth';
+  const today=financeDay(now);
+  return Array.from({length:waterDays},(_,index)=>{
+    const day=addFinanceDays(today,index-waterDays+1);
+    const end=new Date(day+'T23:59:59.999+08:00'),date=end>now?now:end;
+    const [month,d]=day.slice(5).split('-').map(Number);
+    return {day,label:day===today?'今天':`${month}月${d}日`,value:roundMoney(totals(state,date)[field]),mark:d===1||new Date(day).getUTCDay()===1};
+  });
+}
+function renderWater(now=new Date()) {
+  const stage=$('#water-stage'),name=waterMetric==='cash'?'现金':'净资产',points=waterSeries(now);
+  const drawn=JSON.stringify([waterMetric,waterDays,points.at(-1).day,points.map(point=>point.value)]);
+  for(const button of $$('[data-water-metric]'))button.setAttribute('aria-pressed',String(button.dataset.waterMetric===waterMetric));
+  for(const button of $$('[data-water-days]'))button.setAttribute('aria-pressed',String(Number(button.dataset.waterDays)===waterDays));
+  const first=points[0].value;
+  // 手指拖动时数字紧跟手指，不做滚动；松手回到今天时再滚回去。
+  const read=(point,atRest,index)=>{
+    const value=$('#net-worth'),before=value.textContent;
+    value.textContent=formatMoney(point.value);
+    if(atRest&&stage.__water&&before!==value.textContent)rollText(value,before);
+    $('#water-title').textContent=atRest?(waterMetric==='cash'?'现金余额':'账面净资产'):`${point.label}的${name}`;
+    const change=roundMoney(point.value-first);
+    $('#water-caption').textContent=`较 ${points[0].label} ${Math.abs(change)<.005?'持平':(change>0?'+':'−')+formatCompact(Math.abs(change))}`;
+  };
+  read(points.at(-1),true);
+  if(drawn===waterDrawn&&stage.__water)return;
+  waterDrawn=drawn;
+  mountWater(stage,{points,format:formatCompact,describe:point=>`${point.label}，${name} ${formatMoney(point.value)}`,onPick:(point,index,atRest)=>{read(point,atRest);const day=atRest?'':point.day;if(day!==worthDay)renderWorth(day);}});
+}
+function renderRiver(month,report,previous,{host=$('#dashboard-river'),note=$('#river-note')}={}) {
+  const incomes=new Map();
+  for(const item of state.logs){
+    const time=Date.parse(item.occurredAt);
+    if(!(time>=report.startDate&&time<=report.endDate))continue;
+    const value=summarizeLogs(state,[item]).income;
+    if(value)incomes.set(item.category||kind(item.kind).title,(incomes.get(item.category||kind(item.kind).title)||0)+value);
+  }
+  const model=riverModel({income:[...incomes].map(([label,value])=>({label,value})),categories:report.categories});
+  const before=previous&&new Map(previous.categories.map(row=>[row.label,row.value]));
+  host.hidden=note.hidden=!model.total;
+  if(!model.total)return;
+  const rest=`收入 ${formatCompact(report.income)}，花掉 ${formatCompact(report.expense)}，${report.net>=0?'留下':'超出'} ${formatCompact(Math.abs(report.net))}。点一条支流看细节。`;
+  note.textContent=rest;
+  mountRiver(host,{model,format:formatCompact,
+    explain:row=>{
+      const share=value=>value<.01?'不到 1%':Math.round(value*100)+'%';
+      if(row.kind==='keep')return `留下 ${formatMoney(row.value)}，占进来的 ${share(row.value/model.inflow)}。`;
+      if(row.kind==='draw')return `花的比进来的多 ${formatMoney(row.value)}，这部分动用了存款或借款。`;
+      if(row.kind==='refund')return `退款 ${formatMoney(row.value)}，已冲减对应支出。`;
+      if(row.kind==='income')return `${row.label} ${formatMoney(row.value)}，占进来的 ${share(row.value/Math.max(1,model.inflow))}。`;
+      if(row.kind==='rest')return `${row.names.join('、')}，合计 ${formatMoney(row.value)}。`;
+      if(!before)return `${row.label} ${formatMoney(row.value)}，占支出 ${share(row.value/Math.max(1,model.outflow))}。`;
+      const change=roundMoney(row.value-(before.get(row.label)||0));
+      return `${row.label} ${formatMoney(row.value)}，占支出 ${share(row.value/Math.max(1,model.outflow))}，${before.has(row.label)?Math.abs(change)<.005?'与上月持平':`比上月${change>0?'多':'少'} ${formatCompact(Math.abs(change))}`:'上月没有这项'}。`;
+    },
+    onSelect:(row,text)=>{
+      tick(6);note.textContent=text||rest;
+      if(row&&!row.grouped&&['spend','income'].includes(row.kind)){
+        const anchor=document.createElement('a');
+        const scope=month?{month}:{from:financeDay(report.startDate),to:financeDay(report.endDate)};
+        anchor.className='link-button';
+        anchor.href=workspaceHash('logs',{...scope,flow:row.kind==='spend'?'expense':'income',category:row.label});
+        anchor.textContent='看这些流水';note.append(' ',anchor);
+      }
+    }});
+}
 function renderDashboard() {
   const now = new Date();
   const summary = assetCenterSnapshot(state,now);
@@ -3463,7 +4200,6 @@ function renderDashboard() {
   const greeting = now.getHours() < 11 ? "早上好" : now.getHours() < 18 ? "下午好" : "晚上好";
   $("#welcome-title").textContent = `${greeting}${authUser?.displayName ? `，${authUser.displayName}` : ""}`;
   $("#today-label").textContent = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "long", day: "numeric", weekday: "long" }).format(now);
-  $("#net-worth").textContent = formatMoney(summary.trueNetWorth);
   const futureLogs = state.logs.filter((item) => Date.parse(item.occurredAt) > now.getTime()).length;
   $(".net-worth-card .worth-foot > span").textContent = futureLogs ? `已排除 ${futureLogs} 条未来流水` : "实物按估值或购入原价计入";
   const positiveAssets = Math.max(0, summary.liquidAssets) + Math.max(0, summary.restrictedAssets) + Math.max(0, summary.fixedAssets);
@@ -3484,6 +4220,8 @@ function renderDashboard() {
   // 财务页面里这种"算不平"比数字长更难受，所以这里统一用精确金额。
   $("#total-assets").textContent = formatMoney(assets);
   $("#total-debt-inline").textContent = formatMoney(summary.totalLiabilities);
+  renderWater(now);
+  renderWorth();
   renderNetWorthGoal(summary.trueNetWorth);
   $("#debt-ratio-ring").textContent = assets > 0 ? `${ratio}%` : "—";
   $("#debt-ring").style.setProperty("--ratio", `${Math.min(100, ratio)}%`);
@@ -3527,7 +4265,7 @@ function renderDashboard() {
   const setupStartedKey = `${scopedKeys().state}:setup-started`;
   if (state.logs.length < 3 && setup.completed < 3 && localStorage.getItem(setupKey) !== "true") localStorage.setItem(setupStartedKey, "true");
   const showOnboarding = (state.logs.length < 3 || localStorage.getItem(setupStartedKey) === "true") && setup.completed < 3 && localStorage.getItem(setupKey) !== "true";
-  $("#onboarding-slot").innerHTML = showOnboarding ? `<article class="card setup-card"><div class="setup-heading"><div><p class="eyebrow">开始使用</p><h2>三步建立你的家庭账本</h2><p>先整理账户，再记录收支；有旧账单也可以直接导入。</p></div><button class="text-button" data-dismiss-setup>稍后设置</button></div><div class="setup-progress" aria-label="已完成 ${setup.completed} 项，共 3 项"><i style="width:${setup.completed / 3 * 100}%"></i></div><div class="setup-steps"><button class="setup-step ${setup.balances ? "is-done" : ""}" data-open-calibrate><span>${setup.balances ? "✓" : "1"}</span><div><strong>设置账户余额</strong><small>录入各账户当前余额</small></div><b>↗</b></button><button class="setup-step ${setup.records ? "is-done" : ""}" data-quick-kind="expense"><span>${setup.records ? "✓" : "2"}</span><div><strong>记录第一笔收支</strong><small>选择账户和分类</small></div><b>↗</b></button><button class="setup-step ${setup.budget ? "is-done" : ""}" data-view="budget"><span>${setup.budget ? "✓" : "3"}</span><div><strong>制定月度预算</strong><small>安排储蓄和日常支出</small></div><b>↗</b></button></div><div class="setup-foot"><span>${setup.completed} / 3 项已完成</span><button class="link-button" data-import-statement>导入已有账单 →</button></div></article>` : "";
+  $("#onboarding-slot").innerHTML = showOnboarding ? `<article class="card setup-card"><div class="setup-heading"><div><p class="eyebrow">开始使用</p><h2>三步建立你的家庭账本</h2><p>先整理账户，再记录收支；有旧账单也可以直接导入。</p></div><button class="text-button" data-dismiss-setup>稍后设置</button></div><div class="setup-progress" aria-label="已完成 ${setup.completed} 项，共 3 项"><i style="width:${setup.completed / 3 * 100}%"></i></div><div class="setup-steps"><button class="setup-step ${setup.balances ? "is-done" : ""}" data-open-calibrate><span>${setup.balances ? "✓" : "1"}</span><div><strong>设置账户余额</strong><small>录入各账户当前余额</small></div><b></b></button><button class="setup-step ${setup.records ? "is-done" : ""}" data-quick-kind="expense"><span>${setup.records ? "✓" : "2"}</span><div><strong>记录第一笔收支</strong><small>选择账户和分类</small></div><b></b></button><button class="setup-step ${setup.budget ? "is-done" : ""}" data-view="budget"><span>${setup.budget ? "✓" : "3"}</span><div><strong>制定月度预算</strong><small>安排储蓄和日常支出</small></div><b></b></button></div><div class="setup-foot"><span>${setup.completed} / 3 项已完成</span><button class="link-button" data-import-statement>导入已有账单</button></div></article>` : "";
   // 四张指标卡的右上角原来混杂着「账户数 / 业务分类 / 件数 / 负债率」四种语义，
   // 横排扫视时无法相互比较。这里统一为「较上月末的变动率」：同一个量纲、
   // 同一个方向含义（资产涨为绿、负债涨为红），副信息退到 title 里。
@@ -3562,7 +4300,7 @@ function renderDashboard() {
   const today = financeDay(now);
   const week = attentionSnapshot(state, 'week', today, now);
   const reminders = workspaceHash('notifications', { period: 'week', day: today });
-  $("#prompt-card").innerHTML = `<div class="panel-heading"><div><h2>待办与提醒</h2><p>${week.count ? `本周关注 ${week.count} 项${week.overdue ? ` · ${week.overdue} 项待核对` : ''}` : '本周暂无待办'}${unread ? ` · ${unread} 条未读` : ''}</p></div><a class="link-button" href="${reminders}">查看清单 →</a></div>`;
+  $("#prompt-card").innerHTML = `<div class="panel-heading"><div><h2>待办与提醒</h2><p>${week.count ? `本周关注 ${week.count} 项${week.overdue ? ` · ${week.overdue} 项待核对` : ''}` : '本周暂无待办'}${unread ? ` · ${unread} 条未读` : ''}</p></div><a class="link-button" href="${reminders}">查看清单</a></div>`;
   renderDashboardPeriod();
   renderLogList("#dashboard-logs", [...state.logs].sort((a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt)).slice(0, 6));
   updateNotificationBadge(prompts);
@@ -3593,10 +4331,11 @@ function openAttentionSource(item, { historical = false } = {}) {
       return openLogDialog('commitmentTrigger', { commitmentID: commitment.id, date: item.day });
     }
   }
-  return openRelatedRecord(item.target, item.sourceID, { month: item.day?.slice(0, 7) });
+  return openRelatedRecord(item.target, item.sourceID, { month: item.day?.slice(0, 7), day:item.day });
 }
 
-function openRelatedRecord(target,id,{month}={}) {
+function openRelatedRecord(target,id,{month,day}={}) {
+  if(target==='tasks'){location.hash=workspaceHash('notifications',{day});return;}
   const recordTargets = {
     commitments:['commitments','commitment'], memberships:['memberships','membership'],
     benefits:['benefits','benefit'], security:['socialSecurity','socialSecurity'],
@@ -3632,7 +4371,7 @@ function openRelatedRecord(target,id,{month}={}) {
   if(target==='possessions')return open('possessions',()=>openInventoryDetail(id));
   if(target==='hobbies')return open('hobbies',()=>openHobbyDetail(id,'cards'));
   if(target==='games')return open('games',()=>gamesUI.showDetail(id));
-  if(target==='travel')return open('trips',()=>link('travel',{trip:id}));
+  if(target==='travel')return open('trips',()=>link('travel',{trip:id,day}));
   if(target==='loans')return open('loans',()=>link('loans',{loan:id}));
   if(target==='cards-billing')return open('accounts',()=>link('cards-billing',{card:id}));
   if(target==='cards-manage')return open('accounts',()=>openCardDialog(id));
@@ -3641,7 +4380,7 @@ function openRelatedRecord(target,id,{month}={}) {
 }
 
 function relatedRecordButton(target,id,label) {
-  return `<button type="button" class="link-button" data-related-target="${escapeHTML(target)}" data-related-record="${escapeHTML(id)}">${escapeHTML(label)} ↗</button>`;
+  return `<button type="button" class="link-button" data-related-target="${escapeHTML(target)}" data-related-record="${escapeHTML(id)}">${escapeHTML(label)}</button>`;
 }
 
 function markNotificationsRead(ids = promptItems().map((item) => item.id)) {
@@ -3672,7 +4411,7 @@ function renderNotifications() {
     : notificationFilter === 'critical' ? all.filter((item) => item.tone === 'red') : all;
   const counts = { all: all.length, unread, critical };
   const labels = { all: '全部', unread: '未读', critical: '高优先级' };
-  $$(".notification-filter .filter").forEach((chip) => {
+  $$("[data-notification-filter]").forEach((chip) => {
     const id = chip.dataset.notificationFilter;
     chip.classList.toggle("active", id === notificationFilter);
     chip.setAttribute("aria-pressed", String(id === notificationFilter));
@@ -3701,6 +4440,8 @@ function filteredLogs() {
     if (activeLogFilter !== "all" && item.kind !== activeLogFilter) return false;
     const day=financeDay(item.occurredAt);
     if (logMonth && !day.startsWith(logMonth)) return false;
+    if (logFlow && !inCashFlow(state,item,logFlow)) return false;
+    if (logCategory && (logFlow==='income'?item.category||kind(item.kind).title:spendingCategory(item))!==logCategory) return false;
     if (logSource && statementSource(item) !== logSource) return false;
     if (logAccount && !item.entries.some(line => line.accountID === logAccount)) return false;
     if (logPlan && item.commitmentID !== logPlan) return false;
@@ -3708,7 +4449,7 @@ function filteredLogs() {
     if (logTagFilter !== "all" && !(item.tags || []).includes(logTagFilter)) return false;
     if (searchIndex && !recordMatches(searchIndex.get(item.id),words)) return false;
     return true;
-  }).map((item) => ({ item, time: Date.parse(item.occurredAt), amount: Math.abs(logDisplayAmount(state, item) || 0) }));
+  }).map((item) => ({ item, time: Date.parse(item.occurredAt), amount: Math.abs(logDisplayAmount(state, item) ?? internalMovement(state,item)?.base ?? 0) }));
   return decorated.sort((a, b) => logSort === "oldest"
     ? a.time - b.time
     : logSort === "amount" ? b.amount - a.amount
@@ -3722,7 +4463,7 @@ function resetLogFilters(clearScope=true) {
   logSort = viewSetting(preferences,'logs','sort') || 'newest';
   logRenderLimit = preferences.pageSize;
   if (clearScope) {
-    logPlan = logAccount = logSource = logMonth = '';
+    logCategory = logFlow = logPlan = logAccount = logSource = logMonth = '';
     logDateScope = null;
   }
 }
@@ -3754,6 +4495,8 @@ function renderLogFilters() {
     ['account',logAccount && (selected ? paymentAccountLabel(selected) : '账户已移除')],
     ['plan',logPlan && (state.commitments.find(row=>row.id===logPlan)?.name || '周期档案已移除')],
     ['tag',logTagFilter!=='all' && visibleTag(logTagFilter)],
+    ['flow',logFlow&&cashFlowLabels[logFlow]],
+    ['category',logCategory&&'分类 · '+logCategory],
     ['kind',activeLogFilter!=='all' && kind(activeLogFilter).title]
   ].filter(([,label]) => label);
   $('#log-filter-chips').innerHTML = chips.map(([field,label]) =>
@@ -3785,7 +4528,7 @@ function renderLogs() {
     ['收支结余',formatCompact(stats.net),'wallet',''],
     ['收入',formatCompact(stats.income),'incoming','tone-green'],
     [stats.refunded?'净支出':'支出',formatCompact(stats.expense),'outgoing','tone-red'],
-    ['内部转账',stats.transfers+' 笔','transfer','']
+    logFlow==='cashChange'?['现金净变动',formatCompact(stats.cashChange),'transfer','']:['内部转账',stats.transfers+' 笔','transfer','']
   ];
   $('#log-summary').innerHTML = metrics.map(([label,amount,icon,tone]) =>
     `<div class="summary-item"><small>${uiIcon(icon)}${label}</small><strong class="${tone}">${amount}</strong></div>`
@@ -3793,34 +4536,47 @@ function renderLogs() {
   $('#log-result-count').textContent = `${logs.length.toLocaleString('zh-CN')} 笔流水 · 人民币`;
   const visible = logs.slice(0, logRenderLimit);
   const remainder = logs.length - visible.length;
-  // 日期分组横条已去掉：表格第一列就是日期，再插一条分组标题只是重复。
-  const hasFilters = logPlan || logAccount || logSearch || logMonth || logSource || logDateScope || logTagFilter !== "all" || activeLogFilter !== "all";
+  // 按天分组：日期写在分组标题上，每行就不必再重复一遍，也给时间尺提供落点。
+  const byDay=new Map();
+  if(logSort!=='amount')for(const item of logs){const key=financeDay(item.occurredAt);if(!byDay.has(key))byDay.set(key,[]);byDay.get(key).push(item);}
+  const groups=[...byDay].map(([key,items])=>{const sum=summarizeLogs(state,items);return {day:key,income:sum.income,expense:sum.expense};});
+  const hasFilters = logCategory || logFlow || logPlan || logAccount || logSearch || logMonth || logSource || logDateScope || logTagFilter !== "all" || activeLogFilter !== "all";
   const emptyWithReset = emptyState("还没有匹配的记录", hasFilters ? "试试清除筛选或换一个关键词。" : "添加收入或支出，逐步建立你的收支记录。", hasFilters || authUser?.sharedRole==="read" ? null : { kind: "expense", label: "记第一笔" }) + (hasFilters ? `<button class="load-more" data-clear-log-filters>清除全部筛选条件</button>` : "");
   // 必须写成箭头函数：直接 map(renderLogRow) 会把数组下标当成 maxExtras 传进去。
-  $("#all-logs").innerHTML = (visible.length ? LOG_TABLE_HEAD + visible.map((item) => renderLogRow(item, 2)).join("") : emptyWithReset) + (remainder > 0 ? `<button class="load-more" data-load-more-logs>显示更多（还有 ${remainder} 条）</button>` : "");
+  const totalsByDay=new Map(groups.map(group=>[group.day,group]));
+  let openDay='';
+  const rows=visible.map((item)=>{
+    const key=financeDay(item.occurredAt),group=totalsByDay.get(key);
+    if(!group||key===openDay)return renderLogRow(item,2);
+    openDay=key;
+    return `<div class="log-day" data-log-day="${key}"><h3>${ledgerDayTitle(key)}</h3><span>${group.income>0?`<b class="tone-green">+${formatCompact(group.income)}</b>`:''}${group.expense>0?`<b>-${formatCompact(group.expense)}</b>`:''}</span></div>`+renderLogRow(item,2);
+  }).join("");
+  $("#all-logs").innerHTML = (visible.length ? rows : emptyWithReset) + (remainder > 0 ? `<button class="load-more" data-load-more-logs>显示更多（还有 ${remainder} 条）</button>` : "");
+  const shown=new Set(visible.map(item=>financeDay(item.occurredAt))),days=rulerDays(groups.filter(group=>shown.has(group.day)));
+  $("#ledger-ruler").innerHTML=rulerHTML(days);
+  mountRuler($("#ledger-ruler [data-day-ruler]"),{days,titleOf:ledgerDayTitle,
+    describe:row=>row.has?[row.expense>0&&`花了 ${formatCompact(row.expense)}`,row.income>0&&`进账 ${formatCompact(row.income)}`].filter(Boolean).join('，')||'有内部变动':'没有记录',
+    listTop:()=>topbarEnd()+($("#ledger-ruler").offsetHeight||0)+10});
+  // 河和时间尺是同一根时间轴：拖哪边，另一边都跟着走。
+  const track=$("#ledger-ruler .day-ruler-track"),cargo=new Map();
+  for(const item of visible){const value=logDisplayAmount(state,item);if(!value)continue;const key=financeDay(item.occurredAt);if(!cargo.has(key))cargo.set(key,[]);cargo.get(key).push({id:item.id,value,title:item.title||item.category||kind(item.kind).title,slot:categorySlot(item.category||'其他')});}
+  // 河刚写过去的位置会原样回传，差得远才是用户在拨尺子。
+  let sent=NaN;
+  renderScene('logs',track&&cargo.size?{key:JSON.stringify([days[0].day,days.at(-1).day,logMonth,logAccount,activeLogFilter,logSearch]),days:days.map((row,i)=>({i,has:cargo.has(row.day),label:`${Number(row.day.slice(5,7))}月${Number(row.day.slice(8))}日`,items:cargo.get(row.day)||[]}))}:null,
+    {format:formatCompact,onOpen:id=>$$('#all-logs [data-log-id]').find(node=>node.dataset.logId===id)?.click(),onMove:value=>{sent=value;track.scrollLeft=value*11;}});
+  track?.addEventListener('scroll',()=>{const at=track.scrollLeft/11;if(Math.abs(at-sent)<.75)return;sent=NaN;scenes.logs.scene?.moveTo(at);},{passive:true});
+}
+// 顶栏吸顶后的下沿：时间尺要停在它下面。
+function topbarEnd() {
+  const bar=document.querySelector('.topbar'),style=bar&&window.getComputedStyle(bar);
+  return style?.position==='sticky'?(parseFloat(style.top)||0)+bar.offsetHeight:0;
+}
+function ledgerDayTitle(day) {
+  const today=financeDay(),date=new Date(`${day}T12:00:00+08:00`),name=day===today?'今天':day===addFinanceDays(today,-1)?'昨天':'';
+  return `${name?name+'，':''}${day.slice(0,4)===today.slice(0,4)?'':day.slice(0,4)+' 年 '}${Number(day.slice(5,7))} 月 ${Number(day.slice(8))} 日 ${WEEKDAY_FORMATTER.format(date)}`;
 }
 
-function assetNextDueDate(dueDay, reference = new Date(), recordedThisMonth = false) {
-  const build = (year, month) => new Date(year, month, Math.min(dueDay, new Date(year, month + 1, 0).getDate()), 9);
-  let result = build(reference.getFullYear(), reference.getMonth());
-  const today = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate());
-  // B-09: 本月已入账的承诺，下次日期推到下月——不再显示"1 天后即将处理"。
-  if (recordedThisMonth || result < today) result = build(reference.getFullYear(), reference.getMonth() + 1);
-  return result;
-}
-
-function signedDaysFromToday(value, reference = new Date()) {
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  const start = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate());
-  const target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  return Math.round((target - start) / 86_400_000);
-}
-
-function overviewCards(items) {
-  return items.map(({ label, value, note = "", tone = "", icon = "◇" }) => `<article class="overview-item ${tone ? `overview-${tone}` : ""}"><span class="overview-icon">${icon}</span><div><small>${label}</small><strong class="${tone === "red" ? "tone-red" : tone === "green" ? "tone-green" : ""}">${value}</strong>${note ? `<p>${note}</p>` : ""}</div></article>`).join("");
-}
-
+let planDesk={};
 let recurringFilter=viewSetting(preferences,'assets','recurring');
 let inventoryDetailID="";
 const inventoryDetailDialog=$("#possession-detail-dialog");
@@ -3831,7 +4587,7 @@ function renderInventoryDetail(summary){
   $("#possession-detail-title").textContent=item.name;
   $("#possession-detail-category").textContent=item.category||"未分类";
   const content=$("#possession-detail-content");
-  content.innerHTML=assetPossessionDetailHTML(state,summary,item);
+  content.innerHTML=`<div class="object-hero" data-depth>${objectImg(objectFor(item))}</div>`+assetPossessionDetailHTML(state,summary,item);
   if(authUser?.sharedRole==="read")content.querySelectorAll("[data-edit-record],[data-value-possession],[data-check-possession]").forEach(button=>button.remove());
   return true;
 }
@@ -3841,18 +4597,38 @@ for(const dialog of [inventoryDetailDialog,inventoryAddDialog])dialog.addEventLi
 inventoryAddDialog.addEventListener("click",event=>{
   if(event.target.closest(".inventory-add-options button"))inventoryAddDialog.close();
 });
-function openInventoryDetail(id) {
+function openInventoryDetail(id,image=null) {
+  const from=image||$$('.view.active [data-open-possession]').find(node=>node.dataset.openPossession===id)?.querySelector('.object');
   inventoryDetailID=id;
   if (!renderInventoryDetail(assetCenterSnapshot(state))) return;
   if (!inventoryDetailDialog.open) inventoryDetailDialog.showModal();
   inventoryDetailDialog.scrollTop=0;
+  flyObject(from,$('#possession-detail-content .object-hero .object'));
   $("#possession-detail-title").focus({preventScroll:true});
 }
 
+function syncAssetStage(tab,rendered){
+  const inventory=tab==='possessions',key=inventory?'possessions':'assets';
+  const button=$(`[data-asset-stage="${tab}"]`),enabled=viewSetting(preferences,...sceneOptions[key]);
+  const recordCount=inventory?state.possessions.length:state.accounts.length;
+  button.disabled=!rendered.ids.length;
+  button.setAttribute('aria-expanded',String(enabled&&!scenes[key].failed&&rendered.ids.length>0));
+  button.textContent=enabled&&!scenes[key].failed?'收起'+(inventory?'展架':'抽屉'):(inventory?'展示架':'立体抽屉');
+  $(`[data-asset-export="${tab}"]`).disabled=!rendered.ids.length;
+  if(!recordCount){
+    $(inventory?'#asset-inventory-heading':'#asset-ledger-heading').hidden=true;
+    $('#asset-overview').hidden=true;
+    $('#asset-directory-toolbar').hidden=true;
+    $('#asset-directory-caption').hidden=true;
+  }
+}
 function renderAssets() {
   const owner = scopedKeys().state;
   if (assetFilterOwner !== owner) {
+    $('#asset-side').replaceChildren();
     assetFilterOwner = owner;
+    benefitFilter={};
+    planDesk={month:activeAssetTab==="commitments"?locationRoute().context.month||"":""};
     assetFilters = {accounts:defaultAssetFilters("accounts",locationRoute().context.kind), possessions:defaultAssetFilters("possessions")};
     $("#asset-valuation-dialog").close();
     inventoryDetailDialog.close();inventoryAddDialog.close();
@@ -3862,13 +4638,17 @@ function renderAssets() {
   if (!appReady) {
     $("#asset-dashboard").hidden = false;
     $("#asset-dashboard").innerHTML = '<div class="card asset-loading-state" role="status">正在载入资产，请稍候…</div>';
-    ["#asset-overview", "#asset-inventory-heading", "#asset-directory-layout", "#asset-directory-toolbar", "#asset-directory-caption"].forEach(selector => { $(selector).hidden = true; });
+    ["#asset-overview", "#asset-ledger-heading", "#asset-inventory-heading", "#accounts-scene", "#possessions-scene", "#asset-directory-layout", "#asset-directory-toolbar", "#asset-directory-caption"].forEach(selector => { $(selector).hidden = true; });
     return;
   }
   const isInventory=activeAssetTab==="possessions";
+  if(activeAssetTab!=='accounts')renderScene('assets',null,{});
+  if(!isInventory)renderScene('possessions',null,{});
   $("#view-assets").classList.toggle("is-possessions",isInventory);
-  $("#view-assets .asset-module-nav").hidden=isInventory||activeAssetTab==="accounts"||activeAssetTab==="commitments";
+  $("#view-assets").classList.toggle("is-perks",activeAssetTab==='benefits');
+  $("#view-assets .asset-module-nav").hidden=isInventory||activeAssetTab==="benefits"||activeAssetTab==="accounts"||activeAssetTab==="commitments";
   $("#asset-inventory-heading").hidden=!isInventory;
+  $('#asset-ledger-heading').hidden=activeAssetTab!=='accounts';
   $("#view-assets").classList.toggle("is-recurring",activeAssetTab==="commitments");
   $("#view-assets").classList.toggle("is-security",activeAssetTab==="security");
   const summary = assetCenterSnapshot(state);
@@ -3930,85 +4710,56 @@ function renderAssets() {
   }
   if (activeAssetTab === "accounts") {
     const rendered = assetAccountsHTML(state, summary, assetFilters.accounts);
-    target.innerHTML = state.accounts.length ? rendered.content : emptyState("从第一个账户开始", "添加现金、银行卡或负债，录入期初余额。", {record:"account",label:"添加账户"});
+    target.innerHTML = state.accounts.length ? rendered.content : starterHTML({tone:'accounts',title:'从第一个账户开始',note:'录入已有余额，之后的收付会更新账户明细。',options:[
+      {icon:'wallet',label:'添加资金账户',hint:'银行卡、现金或余额',attrs:'data-create-record="account"'},
+      {icon:'card',label:'添加信用卡',hint:'放在支付方式里管理',attrs:'data-view="cards-manage"'},
+      {icon:'incoming',label:'导入历史流水',hint:'关联已有支付方式',attrs:'data-inventory-import'}
+    ]});
     $("#asset-overview").replaceChildren();
     $("#asset-directory-caption").textContent = rendered.caption;
-    const rateKeys = Object.keys(state.exchangeRates || {}).filter(key=>key!=="人民币" && key!=="CNY");
-    side.innerHTML = `${accountChecksHTML(summary,assetFilters.accounts.kind)}<details class="asset-rates-details"><summary>汇率与折算</summary><p class="muted">外币账户按这里的汇率折合人民币。更新汇率会改变资产折算值。</p><div class="rates-editor"><button class="asset-action secondary-action" data-refresh-rates>自动获取最新汇率</button>${rateKeys.map(key=>`<label class="rates-row"><span>${escapeHTML(key)}</span><input aria-label="${escapeHTML(key)}兑人民币汇率" type="number" step="0.0001" min="0" data-rate-key="${escapeHTML(key)}" value="${Number(state.exchangeRates[key])}" /></label>`).join("")}<button class="asset-action" data-save-rates>保存汇率</button></div></details><p class="asset-basis-note">账户明细展示原币，分组汇总使用人民币。</p>`;
+    const shown=new Set(rendered.ids),filtered=rendered.ids.length!==state.accounts.length;
+    renderScene('assets',rendered.ids.length?{visible:filtered?shown:null,accounts:summary.accounts.map(({item,balance,cny,isDebt})=>({id:item.id,kind:item.kind,name:item.name,cny,isDebt,
+      note:[item.institution||item.bankName,item.lastFour&&`尾号 ${item.lastFour}`].filter(Boolean).join('，')||(item.kind==='cash'?'可动用资金':item.kind==='restrictedAsset'?'受限资产':item.kind==='creditCard'?'信用卡':'贷款及其他负债'),
+      text:(isDebt?(cny>0?'欠 ':cny<0?'溢缴 ':''):'')+formatMoney(isDebt?Math.abs(cny):cny)}))}:null,{exact:formatMoney,onOpen:openAccountLedger});
+    syncAssetStage('accounts',rendered);
+    side.hidden=!state.accounts.length;
+    const ratesFocused=side.querySelector('.asset-rates-details');
+    const rates=ratesFocused?.dataset.edited==='true'?ratesFocused:null;
+    side.innerHTML=accountChecksHTML(summary,assetFilters.accounts.kind)+conversionFields(state);
+    if(rates)side.querySelector('.asset-rates-details').replaceWith(rates);
   } else if(activeAssetTab==='commitments') {
-    const rendered=recurringView(state,recurringFilter,authUser?.sharedRole!=='read');
+    const rendered=recurringView(state,recurringFilter,authUser?.sharedRole!=='read',planDesk);
+    $('#asset-overview').hidden=!rendered.metrics;
     $("#asset-overview").innerHTML=rendered.metrics;
     target.innerHTML=rendered.content;
     side.replaceChildren();
   } else if (activeAssetTab === "benefits") {
-    const benefitRows = state.benefits.map((item) => {
-      const quantity = benefitQuantity(state, item.id);
-      const expiresAt = item.expiresAt ? new Date(item.expiresAt) : null;
-      const days = expiresAt ? signedDaysFromToday(expiresAt) : null;
-      const expired = days !== null && days < 0;
-      const expiring = days !== null && days >= 0 && days <= 30;
-      const redeemedThisMonth = state.logs.filter((log) => log.kind === "benefitRedemption" && log.occurredAt.startsWith(monthValue()))
-        .flatMap((log) => log.entries).filter((line) => line.benefitID === item.id)
-        .reduce((sum, line) => sum + Math.abs(Number(line.quantityDelta || 0)), 0);
-      return { item, quantity, expiresAt, days, expired, expiring, value: quantity * item.unitValue, redeemedThisMonth };
-    }).sort((a, b) => Number(a.expired) - Number(b.expired) || (a.days ?? 99_999) - (b.days ?? 99_999));
-    const usable = benefitRows.filter((item) => !item.expired && item.quantity > 0);
-    const usableValue = usable.reduce((sum, item) => sum + item.value, 0);
-    const expiredValue = benefitRows.filter((item) => item.expired).reduce((sum, item) => sum + item.value, 0);
-    const expiring = usable.filter((item) => item.expiring);
-    target.innerHTML = benefitRows.map(({ item, quantity, expiresAt, days, expired, expiring: isExpiring, value, redeemedThisMonth }) => {
-      const linked = account(state, item.linkedAccountID);
-      const expiryText = !expiresAt ? "长期有效" : expired ? `已过期 ${Math.abs(days)} 天` : days === 0 ? "今天到期" : `${days} 天后到期`;
-      const status = expired ? `<span class="status-tag expired">已失效</span>` : isExpiring ? `<span class="status-tag expiring">即将到期</span>` : `<span class="status-tag ready">可使用</span>`;
-      return `<div class="asset-row benefit-asset-row"><span class="asset-icon benefit">🎟</span><div class="asset-copy"><div class="asset-name">${escapeHTML(item.name)} ${status}</div><div class="asset-detail">${escapeHTML(item.category)} · ${expiryText} · ${escapeHTML(item.resetCycle || "不重置")}${linked ? ` · ${escapeHTML(linked.name)}` : ""}${redeemedThisMonth ? ` · 本月已核销 ${Math.round(redeemedThisMonth)}` : ""}</div><div class="benefit-value-line"><span>单次约 ${formatCompact(item.unitValue)}</span><span>${expired ? "失效价值" : "可用价值"} ${formatCompact(value)}</span></div></div><span class="asset-value ${expired ? "tone-red" : ""}"><small>${expired ? "失效库存" : "剩余"}</small>${Math.round(quantity)} 件</span><span class="asset-actions"><button class="asset-action" data-redeem-benefit="${item.id}" ${expired || quantity <= 0 ? "disabled" : ""}>核销</button><button class="asset-action secondary-action" data-redeem-all-benefit="${item.id}" ${expired || quantity <= 0 ? "disabled" : ""} title="核销全部剩余">清零</button><button class="asset-action secondary-action" data-edit-record="${item.id}" data-record-type="benefit">编辑</button></span></div>`;
-    }).join("") || emptyState("还没有权益记录", "管理优惠券、服务次数和有效期。", { record: "benefit", label: "添加权益" });
-    $("#asset-overview").innerHTML = overviewCards([
-      { label: "可用权益", value: `${usable.reduce((sum, item) => sum + item.quantity, 0).toFixed(0)} 件`, note: `${usable.length} 个权益档案`, tone: "green", icon: "🎟" },
-      { label: "可用估值", value: formatCompact(usableValue), note: "仅作参考，不计净资产", icon: "◇" },
-      { label: "30 天内到期", value: `${expiring.length} 项`, note: expiring.length ? `涉及 ${formatCompact(expiring.reduce((sum, item) => sum + item.value, 0))}` : "暂无临期权益", tone: expiring.length ? "amber" : "green", icon: "◷" },
-      { label: "已失效价值", value: formatCompact(expiredValue), note: "建议及时清理库存", tone: expiredValue ? "red" : "green", icon: "×" },
-    ]);
-    const nextExpiry = usable.filter((item) => item.expiresAt).sort((a, b) => a.expiresAt - b.expiresAt)[0];
-    side.innerHTML = `<h3>权益使用建议</h3><p class="muted">优先使用临近到期且单次价值较高的权益，过期库存不再计入可用估值。</p>${nextExpiry ? `<div class="next-benefit"><span>下一项到期</span><strong>${escapeHTML(nextExpiry.item.name)}</strong><small>${nextExpiry.days === 0 ? "今天" : `${nextExpiry.days} 天后`} · ${formatCompact(nextExpiry.value)}</small></div>` : `<div class="next-benefit"><span>下一项到期</span><strong>暂无</strong><small>当前权益均为长期有效</small></div>`}<div class="side-stat"><span>可用估值</span><strong class="tone-green">${formatCompact(usableValue)}</strong></div><div class="side-stat"><span>临期权益</span><strong>${expiring.length} 项</strong></div><div class="side-stat"><span>已失效库存</span><strong class="tone-red">${benefitRows.filter((item) => item.expired).reduce((sum, item) => sum + item.quantity, 0).toFixed(0)} 件</strong></div><div class="side-stat"><span>已关联账户</span><strong>${state.benefits.filter((item) => item.linkedAccountID).length} 项</strong></div>`;
+    const desk=benefitDesk(state,benefitFilter,authUser?.sharedRole!=='read');
+    $('#asset-overview').hidden=!desk.metrics;
+    $('#asset-overview').innerHTML=desk.metrics;
+    target.innerHTML=desk.content;
+    side.hidden=!desk.side;
+    side.innerHTML=desk.side;
   } else if (isInventory) {
     const layout = viewSetting(preferences,"assets","inventoryLayout");
     $$("[data-inventory-layout]").forEach(button=>button.setAttribute("aria-pressed",String(layout===button.dataset.inventoryLayout)));
     const rendered = assetPossessionsHTML(state, summary, {...assetFilters.possessions,layout});
     target.innerHTML = rendered.content;
+    const values=new Map(summary.possessions.map(row=>[row.item.id,row.value])),byID=new Map(state.possessions.map(item=>[item.id,item]));
+    const stand=rendered.ids.map(id=>byID.get(id)).filter(item=>item&&(values.has(item.id)||item.purchaseStatus==='planned')).map(item=>({id:item.id,name:item.name,object:objectFor(item),planned:!values.has(item.id),value:Number(values.get(item.id)??item.purchasePrice)||0}));
+    renderScene('possessions',stand.length?{items:stand}:null,{format:formatCompact,onOpen:(id,image)=>openInventoryDetail(id,image)});
     $("#asset-overview").innerHTML = rendered.overview;
     $("#asset-inventory-count").textContent = rendered.caption;
+    syncAssetStage('possessions',rendered);
     if(inventoryDetailDialog.open)renderInventoryDetail(summary);
   } else if (activeAssetTab === "security") {
     const selectedMonth=securityMonth||financeDay().slice(0,7);securityMonth=selectedMonth;
-    const rendered=securityHTML(state,selectedMonth);$("#asset-overview").innerHTML=monthlyUI.strip(selectedMonth,'security')+rendered.overview;target.innerHTML=rendered.content+pensionCardHTML(state);side.innerHTML=rendered.side;
+    const rendered=securityHTML(state,selectedMonth);$("#asset-overview").innerHTML=rendered.overview+monthlyUI.strip(selectedMonth,'security');target.innerHTML=rendered.content+pensionCardHTML(state,Number(selectedMonth.slice(0,4)));side.innerHTML=rendered.side;
     $("#security-month-filter").value=selectedMonth;
+    $('[data-security-export]').disabled=!rendered.report.yearRows.length;
+    $('[data-security-current]').disabled=selectedMonth===financeDay().slice(0,7);
 
-  } else {
-    const items = state.commitments.map((item) => {
-      const recordedThisMonth = state.logs.some((logItem) => logItem.kind === "commitmentTrigger" && logItem.commitmentID === item.id && monthValue(new Date(logItem.occurredAt)) === monthValue());
-      const dueDate = assetNextDueDate(item.dueDay, new Date(), recordedThisMonth);
-      const hobby = item.hobbyID ? (state.hobbies || []).find((candidate) => candidate.id === item.hobbyID) : null;
-      const totalTerms = Number(item.totalTerms || 0);
-      const paidTerms = Number(item.paidTerms || 0);
-      return { item, hobby, dueDate, days: signedDaysFromToday(dueDate), recordedThisMonth, complete: totalTerms > 0 && paidTerms >= totalTerms, totalTerms, paidTerms, progress: totalTerms > 0 ? Math.min(1, paidTerms / totalTerms) : 0 };
-    }).sort((a, b) => Number(!a.item.isActive) - Number(!b.item.isActive) || a.dueDate - b.dueDate);
-    const activeItems = items.filter(({ item }) => summary.obligations.some(row => row.id === item.id));
-    const monthly = summary.fixedMonthly;
-    const monthlyDebt = activeItems.filter(({ item }) => item.kind === "debtService").reduce((sum, { item }) => sum + item.amount * rateFor(state, account(state, item.cashAccountID)?.currency), 0);
-    const monthlyFixed = monthly - monthlyDebt;
-    const nextDue = activeItems[0];
-    target.innerHTML = items.map(({ item, hobby, dueDate, days, recordedThisMonth, complete, totalTerms, paidTerms, progress }) => {
-      const canTrigger = item.isActive && !complete && (!item.startDate || new Date(item.startDate) <= new Date());
-      const termLine = totalTerms > 0 ? `<div class="commitment-progress"><span style="width:${Math.round(progress * 100)}%"></span></div><div class="commitment-meta"><span>已完成 ${paidTerms}/${totalTerms} 期</span><span>剩余 ${Math.max(0, totalTerms - paidTerms)} 期</span></div>` : `<div class="commitment-meta"><span>持续性责任</span><span>未设置总期数</span></div>`;
-      return `<div class="asset-row commitment-asset-row"><span class="asset-icon ${item.kind === "debtService" ? "debt" : "commitment"}">${item.kind === "debtService" ? "⌂" : "◷"}</span><div class="asset-copy"><div class="asset-name">${escapeHTML(item.name)} <span class="status-tag ${item.isActive ? "ready" : ""}">${complete ? "已完成" : item.isActive ? (canTrigger ? (recordedThisMonth ? "本月已入账" : "启用中") : "待开始") : "已停用"}</span>${item.autoTrigger ? `<span class="status-tag planned">自动</span>` : ""}</div><div class="asset-detail">${escapeHTML(item.category || (item.kind === "debtService" ? "分期负债" : item.kind === "income" ? "周期收入" : "固定支出"))}${item.platform ? ` · ${escapeHTML(item.platform)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}${complete ? " · 已完成全部期数" : ` · 下次 ${formatDate(dueDate)}（${days === 0 ? "今天" : `${days} 天后`}）`}</div>${termLine}</div><span class="asset-value ${item.kind === "income" ? "tone-green" : "tone-red"}"><small>${item.kind === "income" ? "每月收入" : "每月支出"}</small>${formatCompact(item.amount)}${item.kind === "debtService" ? `<em>本金 ${formatCompact(item.principalPart)}</em>` : ""}</span><span class="asset-actions"><button class="asset-action" data-trigger-commitment="${item.id}" ${canTrigger && !recordedThisMonth ? "" : "disabled"}>${complete ? "已完成" : recordedThisMonth ? "已入账" : "本月入账"}</button>${canTrigger && !recordedThisMonth ? `<button class="asset-action secondary-action" data-defer-commitment="${item.id}" title="本期不记账，下月恢复">暂缓</button>` : ""}<button class="asset-action secondary-action" data-edit-record="${item.id}" data-record-type="commitment">编辑</button></span></div>`;
-    }).join("") || emptyState("还没有固定支出", "房租、房贷和分期，按实际计划记录。", { record: "commitment", label: "添加固定支出" });
-    $("#asset-overview").innerHTML = overviewCards([
-      { label: "每月固定责任", value: formatCompact(monthly), note: `${activeItems.length} 项启用中`, tone: "red", icon: "◷" },
-      { label: "年度责任折算", value: formatCompact(monthly * 12), note: "按当前月度金额估算", icon: "▦" },
-      { label: "最近处理", value: nextDue ? `${nextDue.days} 天后` : "无", note: nextDue ? `${nextDue.item.name} · ${formatDate(nextDue.dueDate)}` : "暂无启用项目", tone: nextDue && nextDue.days <= 7 ? "amber" : "", icon: "⌁" },
-      { label: "现金覆盖", value: monthly ? `${(summary.liquidAssets / monthly).toFixed(1)} 个月` : "—", note: monthly ? "仅使用可动用资金" : "暂无每月固定支出", tone: monthly && summary.liquidAssets / monthly < 3 ? "red" : "green", icon: "▣" },
-    ]);
-    side.innerHTML = `<h3>责任结构</h3><p class="muted">月度金额用于判断现金压力；债务本金减少与费用部分仍通过日志分别记录。</p><div class="responsibility-split"><div style="--ratio:${monthly ? monthlyDebt / monthly * 100 : 0}%"><span></span></div><p><span>债务还款 <b>${formatCompact(monthlyDebt)}</b></span><span>固定支出 <b>${formatCompact(monthlyFixed)}</b></span></p></div><div class="side-stat"><span>每月责任</span><strong class="tone-red">${formatCompact(monthly)}</strong></div><div class="side-stat"><span>年度折算</span><strong>${formatCompact(monthly * 12)}</strong></div><div class="side-stat"><span>启用支出 / 其他档案</span><strong>${activeItems.length} / ${items.length - activeItems.length}</strong></div><div class="side-stat"><span>最近处理</span><strong>${nextDue ? `${escapeHTML(nextDue.item.name)}<br><small>${nextDue.days} 天后</small>` : "无"}</strong></div>`;
+
   }
 }
 
@@ -4149,7 +4900,8 @@ function creditLifecycleAlerts(cards, reference = new Date()) {
 function creditShortcuts(card) {
   const id = escapeHTML(card.id);
   const writable = authUser?.sharedRole !== 'read';
-  return (isBankCard(card) ? `<button type="button" class="pay-key" data-card-number="${id}">${writable ? '完整卡号' : '卡片资料'}</button>` : '') +
+  return `<a class="link-button" href="${escapeHTML(workspaceHash('cards-billing',{card:card.id}))}">账单与分期</a>` +
+    (isBankCard(card) ? `<button type="button" class="pay-key" data-card-number="${id}">${writable ? '完整卡号' : '卡片资料'}</button>` : '') +
     (writable && isBankCard(card) ? `<button type="button" class="pay-key" data-card-face="${id}">换卡面</button>` : '') +
     `<button type="button" class="pay-key" data-credit-limit="${id}">${writable ? '调额度' : '调额记录'}</button>`;
 }
@@ -4191,7 +4943,7 @@ function renderCards() {
     ["卡片数量", `${overview.cardCount} 张`, `${overview.poolCount} 个额度池`, "▤", ""],
     ["信用总额度", formatCompact(overview.totalLimit), "共享额度只计一次", "◇", "blue"],
     ["当前待还", formatCompact(overview.used), `使用率 ${utilization}%`, "−", "red"],
-    ["本期最低还款", formatCompact(overview.minimumPaymentDue), "按已出账金额 10% 估算", "◷", overview.minimumPaymentDue > 0 ? "amber" : "green"],
+    ["本期最低还款", formatCompact(overview.minimumPaymentDue), "含分期本金 · 账本测算", "◷", overview.minimumPaymentDue > 0 ? "amber" : "green"],
     ["年费风险", formatCompact(overview.annualFeeAtRisk), overview.annualFeeAtRiskCount > 0 ? `${overview.annualFeeAtRiskCount} 张卡未达标` : "全部免年费", "¥", overview.annualFeeAtRiskCount > 0 ? "red" : "green"],
   ];
   $("#credit-overview").innerHTML = overviewItems.map(([label, value, note, icon, tone]) => `<article class="card credit-kpi"><span class="metric-icon ${tone}">${icon}</span><div><small>${label}</small><strong class="${tone === "red" ? "tone-red" : ""}">${value}</strong><p>${note}</p></div></article>`).join("");
@@ -4211,24 +4963,24 @@ function renderCards() {
       ${creditCardHeading(card,theme)}
       <div class="credit-card-data">
       <div class="card-statement-line">
-        <span><small>当前待还</small><strong class="tone-red">${formatCompact(card.balance)}</strong></span>
-        <span><small>本期账单</small><strong>${statement.configured?formatCompact(statement.dueAmount):"待核实"}</strong></span>
-        <span><small>最低还款</small><strong>${statement.configured?formatCompact(statement.minimumPayment):"待核实"}</strong></span>
+        <span><small>总待还</small><strong class="tone-red">${escapeHTML(nativeAmount(card.balance,card.currency))}</strong></span>
+        <span><small>本期应还</small><strong>${statement.configured?escapeHTML(nativeAmount(statement.dueAmount,card.currency)):"待核实"}</strong></span>
+        <span><small>预计最低</small><strong>${statement.configured?escapeHTML(nativeAmount(statement.minimumPayment,card.currency)):"待核实"}</strong></span>
         <span><small>到期还款</small><strong class="${dueTone}">${statement.dueDate?formatDate(statement.dueDate):"待核实"}</strong></span>
       </div>
       <div class="card-limit-line">
         <div class="card-utilization"><span style="width:${usedPercent}%"></span></div>
-        <span class="card-limit-meta">${card.poolLimit>0?formatCompact(card.poolRemaining)+" 可用":"额度待核实"} · 账单 ${card.statementDay?card.statementDay+" 日":"待核实"} · 还款 ${card.dueDay?card.dueDay+" 日":"待核实"}${card.poolLimit>0?" · "+usedPercent+"%":""}</span>
+        <span class="card-limit-meta">${card.poolLimit>0?escapeHTML(nativeAmount(card.poolRemaining,card.currency))+" 可用":"额度待核实"} · 账单 ${card.statementDay?card.statementDay+" 日":"待核实"} · 还款 ${card.dueDay?card.dueDay+" 日":"待核实"}${card.poolLimit>0?" · "+usedPercent+"%":""}</span>
       </div>
       <div class="card-fee-line">
         <div class="card-fee-head">
           <span class="status-tag fee-${feeToneClass}">${escapeHTML(FEE_POLICY_LABELS[fee.policy] || fee.policy)}</span>
-          ${fee.amount > 0 ? `<span class="card-fee-amount">${formatCompact(fee.amount)}</span>` : ""}
+          ${fee.amount > 0 ? `<span class="card-fee-amount">${escapeHTML(nativeAmount(fee.amount,card.currency))}</span>` : ""}
         </div>
         <small>${escapeHTML(fee.label)}${fee.nextChargeDate ? ` · ${formatDate(fee.nextChargeDate)} 入账` : ""}</small>
         ${showFeeProgress ? `<div class="credit-progress"><span style="width:${feePercent}%"></span></div><small>${escapeHTML(WAIVER_METHOD_LABELS[fee.method])} ${fee.progress.value} / ${fee.progress.target} · ${feePercent}%${card.pooledFeeActivity ? " · 含附属卡" : ""}</small>` : ""}
       </div>
-      ${benefits ? `<div class="benefit-tags">${benefits}</div>` : ""}${cardJournalHTML(state,card,authUser?.sharedRole!=='read')}<div class="card-actions">${creditShortcuts(card)}<button data-repay-card="${escapeHTML(card.id)}">立即还款</button><button data-edit-card="${escapeHTML(card.id)}">账户资料</button></div>
+      ${benefits ? `<div class="benefit-tags">${benefits}</div>` : ""}${cardJournalHTML(state,card,authUser?.sharedRole!=='read')}<div class="card-actions">${creditShortcuts(card)}${authUser?.sharedRole!=='read'&&card.balance>0&&!card.archived?`<button data-repay-card="${escapeHTML(card.id)}">记还款</button>`:''}<button data-edit-card="${escapeHTML(card.id)}">账户资料</button></div>
     </div>
     </article>`;
   }).join("") : emptyState("还没有信用卡", "添加第一张信用卡，查看额度、还款与年费提醒。", { card: true, label: "添加信用卡" });
@@ -4237,8 +4989,8 @@ function renderCards() {
   $("#credit-action-panel").innerHTML = `<div class="panel-heading"><div><h2>行动提醒</h2><p>年费入账、到期还款、提额与额度风险</p></div><span class="calendar-badge">${lifecycleAlerts.length} 项</span></div><div class="credit-action-list">${lifecycleAlerts.slice(0, 6).map((item) => `<button class="credit-action-row" data-edit-card="${escapeHTML(item.card.id)}"><i class="${item.tone}">${item.icon}</i><span><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.note)}</small></span><b>›</b></button>`).join("") || `<p class="muted panel-empty">当前没有需要处理的卡片事项。</p>`}</div>`;
 
   const repayments = creditRepaymentSchedule(state).slice(0, 5);
-  const upcomingTotal = repayments.reduce((sum, item) => sum + Number(item.statementAmount || 0), 0);
-  $("#credit-due-preview").innerHTML = `<div class="panel-heading"><div><h2>即将到期</h2><p>取最近 5 笔 · 完整账单见「账单与还款」</p></div><span class="calendar-badge">${formatCompact(upcomingTotal)}</span></div><div class="due-list">${repayments.map((row) => `<div class="due-row"><span class="due-date${row.overdue ? " overdue" : ""}"><b>${row.date.getDate()}</b><small>${row.date.getMonth() + 1}月</small></span><span><strong>${escapeHTML(row.bankName || "信用卡")} · ${escapeHTML(row.lastFour || "未设置")}</strong><small>${row.overdue ? `已逾期 ${Math.abs(row.daysAhead)} 天` : row.daysAhead === 0 ? "今天到期" : `${row.daysAhead} 天后到期`} · 应还 ${formatCompact(row.statementAmount)} · 最低 ${formatCompact(row.minimumPayment)}</small></span><i class="${row.overdue || row.daysAhead <= 5 ? "urgent" : ""}"></i></div>`).join("") || `<p class="muted panel-empty">暂无账单提醒。</p>`}</div><div class="panel-foot"><button class="link-button" data-view="cards-billing">查看全部 →</button></div>`;
+  const upcomingTotal = repayments.reduce((sum, item) => sum + item.dueAmount*rateFor(state,item.currency), 0);
+  $("#credit-due-preview").innerHTML = `<div class="panel-heading"><div><h2>即将到期</h2><p>取最近 5 笔 · 完整账单见「账单与还款」</p></div><span class="calendar-badge">${formatCompact(upcomingTotal)}</span></div><div class="due-list">${repayments.map((row) => `<div class="due-row"><span class="due-date${row.overdue ? " overdue" : ""}"><b>${row.date.getDate()}</b><small>${row.date.getMonth() + 1}月</small></span><span><strong>${escapeHTML(row.bankName || "信用卡")} · ${escapeHTML(row.lastFour || "未设置")}</strong><small>${row.overdue ? `已逾期 ${Math.abs(row.daysAhead)} 天` : row.daysAhead === 0 ? "今天到期" : `${row.daysAhead} 天后到期`} · 应还 ${escapeHTML(nativeAmount(row.dueAmount,row.currency))} · 最低 ${escapeHTML(nativeAmount(row.minimumPayment,row.currency))}</small></span><i class="${row.overdue || row.daysAhead <= 5 ? "urgent" : ""}"></i></div>`).join("") || `<p class="muted panel-empty">暂无账单提醒。</p>`}</div><div class="panel-foot"><button class="link-button" data-view="cards-billing">查看全部</button></div>`;
 }
 
 /* -------------------------------------------------------------------------
@@ -4315,40 +5067,67 @@ function renderCardPortfolioRow(card) {
       <button type="button" class="link-button" data-edit-card="${id}">编辑</button>
       <button type="button" class="link-button" data-account-ledger="${id}">流水</button>
       <button type="button" class="link-button" data-card-analytics="${id}">分析</button>
-      ${card.balance>0?`<button type="button" class="link-button" data-repay-card="${id}">记还款</button>`:''}
+      ${card.balance>0&&authUser?.sharedRole!=='read'&&!card.archived?`<button type="button" class="link-button" data-repay-card="${id}">记还款</button>`:''}
     </footer>
   </article>`;
 }
 
+function scheduledCards(){
+  return creditRepaymentSchedule(state,new Date(),state.accounts.length).filter(row=>!billingCardID||row.cardID===billingCardID);
+}
+
 function renderCardBilling() {
-  const repayments = creditRepaymentSchedule(state,new Date(),billingCardID?state.accounts.length:12).filter(row=>!billingCardID || row.cardID===billingCardID);
-  const totalStatement = repayments.reduce((sum, item) => sum + Number(item.statementAmount || 0), 0);
-  const totalMinimum = repayments.reduce((sum, item) => sum + Number(item.minimumPayment || 0), 0);
-  const totalBalance = repayments.reduce((sum, item) => sum + Number(item.balance || 0), 0);
-  const overdueCount = repayments.filter((item) => item.overdue).length;
-  $("#credit-calendar").innerHTML = `<div class="panel-heading"><div><h2>还款日历</h2><p>账单日 → 到期还款日，按时间升序</p></div><span class="calendar-badge">${repayments.length} 项${overdueCount ? ` · ${overdueCount} 项逾期` : ""}</span></div><div class="due-list">${repayments.map((row) => `<div class="due-row"><span class="due-date${row.overdue ? " overdue" : ""}"><b>${row.date.getDate()}</b><small>${row.date.getMonth() + 1}月</small></span><span><strong>${escapeHTML(row.cardName)} · ${escapeHTML(row.lastFour || "未设置")}</strong><small>${escapeHTML(row.bankName || "信用卡")} · ${row.overdue ? `已逾期 ${Math.abs(row.daysAhead)} 天` : row.daysAhead === 0 ? "今天到期" : `${row.daysAhead} 天后到期`} · 账单日 ${formatDate(row.statementDate)}</small></span><strong class="due-amount">${formatCompact(row.statementAmount)}<small>最低 ${formatCompact(row.minimumPayment)}</small></strong><button class="asset-action" data-repay-card="${escapeHTML(row.cardID)}">还款</button><i class="${row.overdue || row.daysAhead <= 5 ? "urgent" : ""}"></i></div>`).join("") || `<p class="muted panel-empty">暂无账单提醒。</p>`}</div>`;
-
-  const snapshots=creditCardSnapshots(state);
-  const selected=snapshots.find(card=>card.id===billingCardID);
-  const missingCycle=snapshots.filter(card=>!billingCardID||card.id===billingCardID).filter(card=>!card.statement.configured&&card.balance>0);
-  const cards=billingCardID?(selected?.statement.configured?[selected]:[]):snapshots.filter(card=>card.statement.configured&&(card.balance>0||card.statement.dueAmount>0));
-  $("#card-billing-panel").innerHTML = `<div class="panel-heading"><div><h2>本期账单</h2><p>待还合计 ${formatCompact(totalBalance)}</p></div><div class="panel-heading-actions"><button class="secondary-button" id="export-repayment-csv" type="button">导出日程</button><span class="calendar-badge">${cards.length} 张</span></div></div>
-    ${billingCardID?`<div class="billing-selected"><strong>${selected?escapeHTML(paymentAccountLabel(selected)):'该卡片档案已移除'}</strong><a class="link-button" href="#cards-billing">查看所有卡片</a>${selected?`<button class="link-button" data-edit-card="${escapeHTML(selected.id)}">卡片资料</button><button class="link-button" data-account-ledger="${escapeHTML(selected.id)}">账本流水</button>`:''}</div>`:''}
-    <div class="billing-total"><div><small>本期应还</small><strong>${formatCompact(totalStatement)}</strong></div><div><small>最低还款合计</small><strong class="tone-amber">${formatCompact(totalMinimum)}</strong></div></div>
-    ${missingCycle.length?`<p class="panel-empty">${missingCycle.length} 张有欠款的卡片缺账单日或还款日。<button type="button" class="link-button" data-view="cards-manage">核对卡片资料</button></p>`:""}<div class="billing-list">${cards.map((card) => {
-      const statement = card.statement || {};
-      return `<div class="billing-row${statement.overdue ? " is-overdue" : ""}"><div class="billing-row-copy"><strong>${escapeHTML(card.name)}</strong><small>${escapeHTML(card.bankName || "信用卡")} · •••• ${escapeHTML(bankCardSuffix(card) || (isBankCard(card)?"尾号待补":"—"))} · ${formatDate(statement.dueDate)}${statement.overdue ? " · 已逾期" : ` · 还有 ${statement.remainingDays} 天`}</small></div><div class="billing-row-money"><strong>${formatCompact(statement.dueAmount)}</strong><small>最低 ${formatCompact(statement.minimumPayment)}</small></div><button class="asset-action" data-repay-card="${escapeHTML(card.id)}" ${statement.dueAmount>0?'':'disabled'}>还款</button></div>`;
-    }).join("") || `<p class="muted panel-empty">本月没有待还账单。</p>`}</div>`;
-
-  const cardPlans = cardInstallmentListHTML(state,billingInstallmentID);
-  const commitments = state.commitments.filter((item) => item.isActive&&(Number(item.totalTerms)>0||item.kind==="debtService"));
+  // Derive the current card from the order when following an installment link.
+  // Moving a purchase to another card must not leave the old card selected.
+  if(billingInstallmentID)billingCardID=state.logs.find(row=>row.id===billingInstallmentID&&row.cardInstallmentTerms)?.entries[0]?.accountID||'';
+  const writable=authUser?.sharedRole!=='read';
+  const repayments=scheduledCards();
+  const snapshots=creditCardSnapshots(state).filter(card=>!billingCardID||card.id===billingCardID);
+  const selected=billingCardID&&snapshots[0];
+  const cards=snapshots.filter(card=>card.balance>0||card.statement.dueAmount>0||billingCardID);
+  const missing=cards.filter(card=>!card.statement.configured&&card.balance>0);
+  const totals=field=>repayments.reduce((sum,row)=>sum+row[field]*rateFor(state,row.currency),0);
+  const debt=cards.reduce((sum,card)=>sum+card.balance*rateFor(state,card.currency),0);
+  const overdue=repayments.filter(row=>row.overdue).length;
+  const money=(n,row)=>escapeHTML(nativeAmount(n,row.currency));
+  const cardURL=id=>escapeHTML(workspaceHash('cards-billing',{card:id}));
+  $('#credit-calendar').innerHTML=`<div class="panel-heading"><div><h2>还款日历</h2><p>按还款日排序 · 已扣本期还款</p></div>
+    <button class="secondary-button" id="export-repayment-csv" type="button" ${!repayments.length?'disabled':''}>导出日程</button></div>
+    ${billingCardID?`<div class="billing-selected"><strong>${selected?escapeHTML(paymentAccountLabel(selected)):'卡片已移除'}</strong><a class="link-button" href="#cards-billing">全部卡片</a>
+      ${selected?`<button class="link-button" data-account-ledger="${escapeHTML(selected.id)}">本卡流水</button>`:''}
+      ${selected&&writable?`<button class="link-button" data-edit-card="${escapeHTML(selected.id)}">卡片资料</button>`:''}</div>`:''}
+    <div class="due-list">${repayments.map(row=>{
+      const day=financeDay(row.date);
+      return `<div class="due-row"><span class="due-date${row.overdue?' overdue':''}"><b>${Number(day.slice(-2))}</b><small>${Number(day.slice(5,7))}月</small></span>
+      <span><strong>${escapeHTML(row.cardName)}${row.lastFour?' · '+escapeHTML(row.lastFour):''}</strong>
+      <small>${row.overdue?'已逾期 '+Math.abs(row.daysAhead)+' 天':row.daysAhead===0?'今天到期':row.daysAhead+' 天后到期'} · 原账单 ${money(row.statementAmount,row)}</small></span>
+      <strong class="due-amount">${money(row.dueAmount,row)}<small>最低 ${money(row.minimumPayment,row)}</small></strong>
+      ${writable?`<button class="asset-action" data-repay-card="${escapeHTML(row.cardID)}">记还款</button>`:''}<i class="${row.daysAhead<=5?'urgent':''}"></i></div>`;
+    }).join('')||`<p class="muted panel-empty">${missing.length?'暂时无法估算应还，请先补齐账期。':'暂无待还账单'}</p>`}</div>`;
+  $('#card-billing-panel').innerHTML=`<div class="panel-heading"><div><h2>本期账单</h2><p>折合人民币 · 总待还（含未出账） ${formatMoney(debt)}</p></div>
+    <span class="calendar-badge">${overdue?overdue+' 张逾期':repayments.length+' 张待还'}</span></div>
+    <div class="billing-total"><div><small>本期应还</small><strong>${formatMoney(totals('dueAmount'))}</strong></div><div><small>预计最低还款</small><strong class="tone-amber">${formatMoney(totals('minimumPayment'))}</strong></div></div>
+    <div class="billing-list">${cards.map(card=>{
+      const s=card.statement,id=escapeHTML(card.id);
+      const status=!s.configured?'待补账期':s.dueAmount>0?'本期应还 '+money(s.dueAmount,card):'本期无应还';
+      return `<div class="billing-row${s.overdue?' is-overdue':''}"><div class="billing-row-copy"><strong>${escapeHTML(paymentAccountLabel(card))}</strong>
+        <small>${status}</small></div><div class="billing-row-money"><strong>${money(card.balance,card)}</strong><small>总待还</small></div>
+        ${!s.configured&&writable?`<button class="asset-action" data-edit-card="${id}">补账期</button>`:billingCardID?`<button class="asset-action" data-account-ledger="${id}">流水</button>`:`<a class="asset-action" href="${cardURL(card.id)}">查看</a>`}</div>`;
+    }).join('')}</div>`;
+  const cardPlans=cardInstallmentListHTML(state,billingInstallmentID,billingCardID,writable);
+  const commitments = billingCardID?[]:state.commitments.filter(item=>item.isActive&&(Number(item.totalTerms)>0||item.kind==="debtService"));
   const recurringPlans = commitments.map((item) => {
     const total = Number(item.totalTerms || 0);
     const paid = Math.min(total, Number(item.paidTerms || 0));
     const progress = total ? Math.round(paid / total * 100) : 0;
-    return `<div class="installment-row"><span class="installment-icon">${item.kind === "debtService" ? "⌂" : "◷"}</span><div class="installment-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category || (item.kind === "debtService" ? "分期负债" : "固定支出"))} · ${escapeHTML(item.repaymentMode || "按月支付")}${item.platform ? ` · ${escapeHTML(item.platform)}` : ""}</small><div class="installment-progress"><span style="width:${progress}%"></span></div></div><div class="installment-terms"><strong>${total ? `${paid}/${total} 期` : "持续中"}</strong><small>每月 ${formatCompact(item.monthlyPayment || item.amount)}</small></div><button class="asset-action" data-trigger-commitment="${escapeHTML(item.id)}">记本期</button></div>`;
+    return `<div class="installment-row"><span class="installment-icon">${item.kind === "debtService" ? "⌂" : "◷"}</span><div class="installment-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.category || (item.kind === "debtService" ? "分期负债" : "固定支出"))} · ${escapeHTML(item.repaymentMode || "按月支付")}${item.platform ? ` · ${escapeHTML(item.platform)}` : ""}</small><div class="installment-progress"><span style="width:${progress}%"></span></div></div><div class="installment-terms"><strong>${total ? `${paid}/${total} 期` : "持续中"}</strong><small>每月 ${formatCompact(item.monthlyPayment || item.amount)}</small></div>${writable?`<button class="asset-action" data-trigger-commitment="${escapeHTML(item.id)}">记本期</button>`:''}</div>`;
   }).join("");
-  $("#installment-list").innerHTML = cardPlans+recurringPlans||emptyState("暂无分期档案");
+  const plans=$('#installment-list');
+  plans.closest('article').querySelector('h2').textContent=billingCardID?'本卡分期':'信用卡分期';
+  plans.closest('article').querySelector('.panel-heading p').textContent='消费按订单记一次，分期本金随信用卡账单还款';
+  plans.closest('article').querySelector('[data-asset-target]').hidden=Boolean(billingCardID);
+  plans.innerHTML=(cardPlans||`<p class="muted panel-empty">暂无信用卡分期。记支出时选信用卡即可设置期数，也可从原流水补设。</p>`)+
+    (recurringPlans?`<div class="panel-heading recurring-heading"><h3>周期还款与支出</h3></div>${recurringPlans}`:'');
 }
 
 function renderBenefitScorecard() {
@@ -4440,7 +5219,7 @@ function renderCardStrategy() {
   $("#card-benefit-panel").innerHTML = `<div class="panel-heading"><div><h2>卡片权益与积分</h2><p>查看现有权益、积分规则与使用范围</p></div></div><div class="benefit-list">${cards.map((card) => {
     const benefits = (card.coreBenefits || []).filter(Boolean);
     const rate = Number(card.pointsPerYuan || 0);
-    return `<div class="benefit-card-row"><div class="benefit-card-head"><strong>${escapeHTML(card.name)}</strong><span class="benefit-rate">${rate > 0 ? `${rate} 分 / 元` : "未设积分倍率"}</span></div><small>${escapeHTML(card.bankLabel || card.bankName || "信用卡")} · •••• ${escapeHTML(bankCardSuffix(card) || (isBankCard(card)?"尾号待补":"—"))}</small>${benefits.length ? `<div class="benefit-tags">${benefits.slice(0, 4).map((item) => `<span>${escapeHTML(item)}</span>`).join("")}</div>` : `<p class="benefit-empty">还没登记权益，去「卡片管理 · 编辑」补上核心权益。</p>`}<button class="link-button" data-edit-card="${escapeHTML(card.id)}">编辑权益 →</button></div>`;
+    return `<div class="benefit-card-row"><div class="benefit-card-head"><strong>${escapeHTML(card.name)}</strong><span class="benefit-rate">${rate > 0 ? `${rate} 分 / 元` : "未设积分倍率"}</span></div><small>${escapeHTML(card.bankLabel || card.bankName || "信用卡")} · •••• ${escapeHTML(bankCardSuffix(card) || (isBankCard(card)?"尾号待补":"—"))}</small>${benefits.length ? `<div class="benefit-tags">${benefits.slice(0, 4).map((item) => `<span>${escapeHTML(item)}</span>`).join("")}</div>` : `<p class="benefit-empty">还没登记权益，去「卡片管理 · 编辑」补上核心权益。</p>`}<button class="link-button" data-edit-card="${escapeHTML(card.id)}">编辑权益</button></div>`;
   }).join("") || `<p class="muted panel-empty">还没有信用卡。</p>`}</div>`;
   renderBenefitScorecard();
   renderPerkPlan();
@@ -4561,7 +5340,8 @@ function renderCashflowChart(series) {
     const title = empty
       ? `${item.label}：没有流水记录`
       : `${item.label}：收入 ${formatMoney(item.income)}，支出 ${formatMoney(item.expense+(item.refunded||0))}${item.refunded?`，退款 ${formatMoney(item.refunded)}，净支出 ${formatMoney(item.expense)}`:""}`;
-    return `<div class="bar-group${empty ? " is-empty" : ""}" role="img" tabindex="0" aria-label="${escapeHTML(title)}" title="${escapeHTML(title)}"><div class="bars">${bars}</div><label>${item.label}</label></div>`;
+    const range=item.key?{month:item.key}:{from:financeDay(item.startDate),to:financeDay(item.endDate)};
+    return `<a class="bar-group${empty ? " is-empty" : ""}" href="${escapeHTML(workspaceHash('logs',range))}" aria-label="${escapeHTML(title)}，查看流水" title="${escapeHTML(title)}"><div class="bars">${bars}</div><label>${item.label}</label></a>`;
   }).join("");
 }
 
@@ -4578,7 +5358,7 @@ function reportMoney(value, tone = "") {
   return `<strong class="${tone}" title="${formatMoney(value)}">${formatCompact(value)}</strong>`;
 }
 function reportCurrencyNote() {
-  const missing = [...new Set(state.accounts.map((a) => a.currency || "人民币"))].filter((currency) => !["人民币", "CNY"].includes(currency) && !(Number(state.exchangeRates?.[currency]) > 0));
+  const missing = [...new Set(state.accounts.filter(a=>knownPaymentRate(state,a)===null).map(a=>a.currency))];
   return missing.length ? ` · ${missing.join("、")}未配置汇率，暂按 1:1 估算` : "";
 }
 function reportKpis(report) {
@@ -4587,34 +5367,52 @@ function reportKpis(report) {
     [report.refunded ? "净支出" : "入账支出", formatCompact(report.expense), report.refunded ? `已扣本期退款 ${formatCompact(report.refunded)}` : "含信用卡消费、固资购买及月供", "tone-red", report.expense],
     ["收支结余", formatCompact(report.net), "入账收入 − 入账支出", report.net < 0 ? "tone-red" : "", report.net],
     ["结余率", report.income > 0 ? `${Math.round(report.net / report.income * 100)}%` : "—", report.income > 0 ? "收支结余 ÷ 入账收入" : "没有收入时不计算比率", "", null],
-  ].map(([label, value, note, tone, exact]) => `<article class="insight-kpi"><small>${label}</small><strong class="${tone}"${exact !== null ? ` title="${formatMoney(exact)}"` : ""}>${value}</strong><p>${note}</p></article>`).join("");
+  ].map(([label,value,note,tone,exact],i)=>{
+    const flow=['income','expense','net'][i];
+    const link=flow?workspaceHash('logs',{flow,from:financeDay(report.startDate),to:financeDay(report.endDate)}):'';
+    const content=link?`<a href="${escapeHTML(link)}" aria-label="${label} ${formatMoney(exact)}，查看流水">${value}</a>`:value;
+    return `<article class="insight-kpi"><small>${label}${link?uiIcon('chevron'):''}</small><strong class="${tone}"${exact!==null?` title="${formatMoney(exact)}"`:''}>${content}</strong><p>${note}</p></article>`;
+  }).join('');
 }
 function renderDashboardPeriod() {
-  const input = $("#dashboard-month");
-  if (!input.value) input.value = monthValue();
-  $("#dashboard-calendar-link").href = workspaceHash('calendar', { month: input.value });
-  $('#dashboard-ledger-link').href = workspaceHash('logs',{month:input.value});
-  const report = monthReport(input.value);
-  const date = new Date(`${input.value}-01T00:00:00`);
-  const previous = monthReport(monthValue(new Date(date.getFullYear(), date.getMonth() - 1, 1)));
-  const delta = (value, before) => before === 0 ? (value === 0 ? "上月同为 0" : "上月为 0，暂无可比比例") : `较上月 ${value - before >= 0 ? "+" : ""}${formatCompact(value - before)}`;
-  $("#dashboard-period-kpis").innerHTML = [
-    ["入账收入", report.income, delta(report.income, previous.income), "tone-green"],
-    ["入账支出", report.expense, delta(report.expense, previous.expense), "tone-red"],
-    ["收支结余", report.net, "收入 − 支出，含受限资产收入", report.net < 0 ? "tone-red" : ""],
-    ["现金净变动", report.cashChange, "现金账户流水净额，不含余额校准", report.cashChange < 0 ? "tone-red" : ""],
-  ].map(([label, value, note, tone]) => `<article class="period-kpi"><small>${label}</small>${reportMoney(value, tone)}<p>${note}</p></article>`).join("");
-  $("#dashboard-period-caption").textContent = `${input.value} · ${report.logCount} 条流水 · 折合 CNY${reportCurrencyNote()}${!report.logCount ? " · 该月还没有记录，可切换月份查看历史数据" : ""}`;
+  const input=$("#dashboard-month"),current=financeDay().slice(0,7);
+  if(!input.value||!input.validity.valid)input.value=current;
+  const month=input.value;
+  $('#dashboard-period-title').textContent=month===current?'本月概况':'月度概况';
+  $('#dashboard-now').hidden=month===current;
+  $('[data-dashboard-step="-1"]').disabled=month===input.min;
+  $('[data-dashboard-step="1"]').disabled=month===input.max;
+  $("#dashboard-calendar-link").href=workspaceHash('calendar',{month});
+  $('#dashboard-ledger-link').href=workspaceHash('logs',{month});
+  const report=dashboardMonth(state,month);
+  const previous=dashboardMonth(state,addFinanceDays(month+'-01',-1).slice(0,7));
+  $("#dashboard-period-kpis").innerHTML=dashboardFigures(month,report,previous);
+  $("#dashboard-period-caption").textContent=report.logCount?`${report.logCount} 条流水${reportCurrencyNote()}`:'当月暂无流水';
+  const available=report.income!==0||report.expense!==0||report.categories.some(row=>row.value!==0);
+  const toggle=$('#dashboard-flow-toggle');
+  toggle.hidden=!available;
+  toggle.setAttribute('aria-expanded',String(available&&showFlow));
+  toggle.textContent=showFlow?'收起流向':'资金流向';
+  $('#dashboard-flow').hidden=!available||!showFlow;
+  if(available&&showFlow)renderRiver(month,report,previous);
 }
-function renderExpenseChart(parts) {
+function renderExpenseChart(parts,report) {
   const ranked = parts.filter(item => item.value > 0).sort((a, b) => b.value - a.value);
   const total = ranked.reduce((sum, item) => sum + item.value, 0);
   if (!total) return emptyState("本期没有正的分类净支出", "退款与逐笔金额可在收支账本查看。");
   const top = ranked.slice(0, 5);
-  if (ranked.length > 5) top.push({ label: "其余分类", value: ranked.slice(5).reduce((sum, item) => sum + item.value, 0) });
+  if (ranked.length > 5) top.push({ grouped:true,label: "其余分类", value: ranked.slice(5).reduce((sum, item) => sum + item.value, 0) });
   let offset = 0;
   const stops = top.map((item, index) => { const begin = offset; offset += item.value / total * 100; return `${REPORT_COLORS[index]} ${begin}% ${offset}%`; });
-  return `<div class="expense-composition"><div class="donut" style="background:conic-gradient(${stops.join(",")})"><div>${reportMoney(total)}<small>分类正净支出</small></div></div><div class="category-ranking">${top.map((item, index) => `<div class="category-rank-row"><span><i style="background:${REPORT_COLORS[index]}"></i>${escapeHTML(item.label)}</span><strong title="${formatMoney(item.value)}">${formatCompact(item.value)}</strong><small>${(item.value / total * 100).toFixed(1)}%</small><div class="category-track"><i style="width:${item.value / total * 100}%;background:${REPORT_COLORS[index]}"></i></div></div>`).join("")}</div></div>`;
+  const ranks=top.map((item,index)=>{
+    const label=escapeHTML(item.label);
+    const link=escapeHTML(workspaceHash('logs',{flow:'expense',from:financeDay(report.startDate),to:financeDay(report.endDate),category:item.label}));
+    const tag=item.grouped?'div':'a';
+    return `<${tag} class="category-rank-row" ${item.grouped?'':`href="${link}" aria-label="查看${label}流水"`}>
+      <span><i style="background:${REPORT_COLORS[index]}"></i>${label}</span><strong title="${formatMoney(item.value)}">${formatCompact(item.value)}</strong>
+      <small>${(item.value / total * 100).toFixed(1)}%</small><div class="category-track"><i style="width:${item.value / total * 100}%;background:${REPORT_COLORS[index]}"></i></div></${tag}>`;
+  }).join('');
+  return `<div class="expense-composition"><div class="donut" style="background:conic-gradient(${stops.join(",")})"><div>${reportMoney(total)}<small>分类正净支出</small></div></div><div class="category-ranking">${ranks}</div></div>`;
 }
 function selectedInsightReport() {
   if (statsMode === "range") {
@@ -4658,6 +5456,8 @@ function renderInsights() {
     $("#report-error").textContent = error.message;
     $("#report-context").textContent = "尚未生成报表";
     $("#insight-kpis").innerHTML = "";
+    $('#insight-river-card').hidden=true;
+    $('#insight-actions').hidden=true;
     $("#cashflow-title").textContent = "区间收支";
     $("#cashflow-subtitle").textContent = "选择有效日期后生成图表";
     $("#cashflow-chart").innerHTML = emptyState("等待有效日期", "开始日期不能晚于结束日期。");
@@ -4666,11 +5466,33 @@ function renderInsights() {
   }
   $("#report-context").innerHTML = `<div><span class="period-badge">${report.period}</span><strong>${escapeHTML(report.title)}</strong><span>${report.logCount} 条流水</span></div><span>折合 CNY · 当前汇率 · 按发生日期${escapeHTML(reportCurrencyNote())}</span>`;
   $("#insight-kpis").innerHTML = reportKpis(report);
+  const scope={from:financeDay(report.startDate),to:financeDay(report.endDate)};
+  $('#insight-actions').hidden=false;
+  $('#insight-ledger').href=workspaceHash('logs',scope);
+  const available=report.income!==0||report.expense!==0||report.categories.some(r=>r.value!==0);
+  const toggle=$('#insight-flow-toggle');
+  toggle.hidden=!available;
+  toggle.setAttribute('aria-expanded',String(available&&insightFlow));
+  toggle.textContent=insightFlow?'收起流向':'资金流向';
+  $('#insight-river-card').hidden=!available||!insightFlow;
+  if(available&&insightFlow){
+    const month=isMonth?scope.from.slice(0,7):'';
+    const previous=month?monthReport(addFinanceDays(scope.from,-1).slice(0,7)):null;
+    renderRiver(month,report,previous,{host:$('#insight-river'),note:$('#insight-river-note')});
+  }
+  $('#insight-csv').onclick=()=>{
+    const cells=[['入账收入',report.income],['净支出',report.expense],['其中退款',report.refunded],['收支结余',report.net],['现金净变动',report.cashChange],['余额校准',report.adjustment]];
+    const labels=cells.map(([title,amount])=>['收支指标',title,amount]);
+    const categories=report.categories.map(item=>['支出分类',item.label,item.value]);
+    const content=recordCSV({columns:['起始日期','截止日期','类型','名称','人民币金额'],rows:[...labels,...categories],cell:row=>[scope.from,scope.to,...row]});
+    try{clientPlatform.downloadFile({content,name:`收支分析-${scope.from}-${scope.to}.csv`,type:'text/csv;charset=utf-8'});}
+    catch{toast('导出失败，请稍后再试','error');}
+  };
   $("#cashflow-title").textContent = isMonth ? "近 6 个月收支趋势" : `${report.title}收支趋势`;
   $("#cashflow-subtitle").textContent = isMonth ? "截至所选月份 · 柱形展示收入与支出" : "与当前报表使用相同日期范围";
   $("#expense-structure-title").textContent = "支出结构";
   $("#cashflow-chart").innerHTML = renderCashflowChart(report.series);
-  $("#expense-chart").innerHTML = renderExpenseChart(report.categories);
+  $("#expense-chart").innerHTML = renderExpenseChart(report.categories,report);
   $("#payroll-card").hidden = false;
   $("#payroll-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">CASH RECONCILIATION</p><h3>现金与收支的区别</h3></div></div><div class="insight-item"><span>收支结余</span>${reportMoney(report.net)}</div><div class="insight-item"><span>现金净变动</span>${reportMoney(report.cashChange)}</div><div class="insight-item"><span>现金余额校准</span>${reportMoney(report.adjustment)}</div><p class="data-caption">公积金和医保收入增加受限资产；信用卡消费增加负债，还款才减少现金。内部转账不计收入或支出，余额校准单独列示。</p>`;
   if (isMonth) {
@@ -4697,13 +5519,27 @@ function renderCurrentOutlook() {
   $("#forecast-card").hidden = false;
   $("#forecast-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">LOOKING AHEAD</p><h3>未来 30 天固定收支</h3><p>从今天起算 · 按现有周期档案估算</p></div></div><div class="insight-item"><span>当前现金</span>${reportMoney(forecast.startingBalance)}</div><div class="insight-item"><span>预计最低现金</span>${reportMoney(forecast.lowestBalance, forecast.lowestBalance < 0 ? "tone-red" : "")}</div><div class="forecast-events">${forecast.upcoming.map((event) => `<div class="forecast-event"><span>${formatDate(event.date)} · ${escapeHTML(event.label)}</span>${reportMoney(event.amount, event.amount < 0 ? "tone-red" : "tone-green")}</div>`).join("") || `<p class="data-caption">期间没有预排的固定收支。</p>`}</div><p class="data-caption">含启用承诺和会员续费；不含日常消费、信用卡还款及未录入的未来收入。</p>`;
   $("#commitment-card").hidden = false;
-  $("#commitment-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">RECURRING</p><h3>当前周期承诺</h3><p>按启用中的档案列示</p></div><button class="link-button" data-view="assets" data-asset-target="commitments">管理 ↗</button></div>${state.commitments.filter((item) => item.isActive).map((item) => `<div class="insight-item"><span>${escapeHTML(item.name)} · ${item.dueDay} 日</span>${reportMoney(item.amount, item.kind === "income" ? "tone-green" : "")}</div>`).join("") || `<p class="data-caption">暂无启用中的承诺。</p>`}`;
+  $("#commitment-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">RECURRING</p><h3>当前周期承诺</h3><p>按启用中的档案列示</p></div><button class="link-button" data-view="assets" data-asset-target="commitments">管理</button></div>${state.commitments.filter((item) => item.isActive).map((item) => `<div class="insight-item"><span>${escapeHTML(item.name)} · ${item.dueDay} 日</span>${reportMoney(item.amount, item.kind === "income" ? "tone-green" : "")}</div>`).join("") || `<p class="data-caption">暂无启用中的承诺。</p>`}`;
 }
 
 function incomeValue(field) {
   return field?.value === null || field?.value === undefined ? "—" : formatMoney(field.value);
 }
 function incomeFieldNote(field) { return field?.count ? field.complete ? "记录完整" : "部分记录已填，尚有缺项" : "待补录"; }
+function openIncomeEntry(asSalary=false){
+  if(!appReady)return;
+  const period=activeView==='income-monthly'?$('#income-month').value:$('#income-year-select').value;
+  if(!period)return openLogDialog('income');
+  const summary=asSalary?incomeMonthSummary(state,period):null;
+  if(asSalary&&reviewFor(state,period,'salary'))return openPayslip('',period);
+  const preset=incomePreset(state,period,summary);
+  openLogDialog('income',preset);
+  if(asSalary)$('#log-income-category').value='工资';
+  const context=$('#income-entry-context');
+  context.textContent=`${period} · ${preset.amount!==undefined?'已带入工资单实发，请核对账户和日期。':preset.date?'请核对实际入账金额和日期。':'请选择实际到账日期。'}`;
+  context.hidden=false;
+  updateFormPreview();
+}
 function openIncomeMonth(month) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < "1900-01" || month > "9999-12") return;
   $("#income-month").value = month;
@@ -4734,16 +5570,16 @@ function renderIncomeHub() {
   const deductionTotal = deductions.every((key) => data.salary[key].complete) ? roundMoney(deductions.reduce((sum, key) => sum + data.salary[key].value, 0)) : null;
   const netMissing = net.value === null;
   $("#income-cash-title").textContent = estimatedNet ? "本月税后工资 · 测算" : "本月工资实发";
-  $("#income-cash-total").textContent = net.value == null ? "—" : formatCompact(net.value);
+  $("#income-cash-total").textContent = net.value == null ? "—" : formatMoney(net.value);
   $("#income-pay-source").textContent = netMissing ? "待补录" : estimatedNet ? "测算金额" : net.complete ? "工资单记录" : "部分工资单已填";
-  $("#income-net-caption").textContent = netMissing ? "补录工资单实发后显示，不使用税前工资代替。" : estimatedNet ? "包含测算金额，实际到账待工资单和银行流水核对。" : net.complete ? "扣除个人社保、公积金、个税等款项后的工资。" : "仅汇总已填写的实发金额，仍有工资单缺项。";
+  $("#income-net-caption").textContent = netMissing ? "补录工资单后显示实发金额。" : estimatedNet ? "包含测算金额，实际到账待工资单和银行流水核对。" : net.complete ? "扣除个人社保、公积金、个税等款项后的工资。" : "仅汇总已填写的实发金额，仍有工资单缺项。";
   const payslipAction = $(".income-hero-button");
   payslipAction.disabled = false;
   payslipAction.removeAttribute("data-edit-payslip");
   payslipAction.removeAttribute("data-open-payslip");
   if (data.statements.length === 1) payslipAction.dataset.editPayslip = data.statements[0].id;
   else payslipAction.dataset.openPayslip = "";
-  payslipAction.innerHTML = `${data.statements.length === 1 ? "编辑工资单" : "补录工资单"} <span aria-hidden="true">↗</span>`;
+  payslipAction.innerHTML = `${data.statements.length === 1 ? "编辑工资单" : "补录工资单"} <span aria-hidden="true"></span>`;
   $("#income-cash-split").innerHTML = `<div><span>税前应发</span><strong>${incomeValue(data.salary.grossSalary)}</strong></div><span class="income-equation-minus" aria-hidden="true">−</span><div><span>工资单扣款合计</span><strong>${deductionTotal === null ? "—" : formatMoney(deductionTotal)}</strong></div>`;
   const check=paydayBreakdown(state,month,new Date(),data);
   const forecast=check.sourceMonth&&check.net!=null&&(pendingSalary||month===financeDay().slice(0,7));
@@ -4757,7 +5593,7 @@ function renderIncomeHub() {
   if(pendingSalary)payslipAction.textContent='核对预填工资单 ↗';
   const ledgerMismatch = data.ledgerDifference !== null && Math.abs(data.ledgerDifference) > .005;
   const ledgerStatus = forecast ? "预计到卡，待核对" : estimatedNet ? "含测算，待核对" : ledgerMismatch ? "金额待核对" : data.ledgerDifference !== null ? "金额一致" : "待核对";
-  $("#income-ledger").innerHTML = `<div class="income-ledger-heading"><div><p class="eyebrow">DEPOSIT CHECK</p><h2>到账核对</h2><button class="link-button" data-view="assets" data-asset-target="commitments">查看周期收支</button></div><span class="income-status-tag ${ledgerMismatch ? "is-warning" : !estimatedNet && data.ledgerDifference !== null ? "is-ready" : ""}">${ledgerStatus}</span></div><div class="income-ledger-row"><span>账本工资入账</span><strong>${formatMoney(data.salaryCash)}</strong></div><div class="income-ledger-row"><span>其他收入</span><strong>${formatMoney(data.otherCash)}</strong></div><div class="income-ledger-row is-total"><span>账本收入合计</span><strong>${formatMoney(data.cashIncome)}</strong></div><p class="income-ledger-note ${ledgerMismatch ? "is-warning" : ""}">${ledgerMismatch ? `工资入账比工资单实发${data.ledgerDifference > 0 ? "多" : "少"} ${formatMoney(Math.abs(data.ledgerDifference))}，请核对到账记录。` : data.ledgerDifference !== null ? "工资单实发与账本工资金额一致。银行到账以实际流水为准。" : "账本与工资单分别记录；补齐工资单后可核对到账金额。"}</p><div class="income-ledger-links">${data.salaryLogs.slice(0,2).map((row) => `<button class="income-ledger-link" data-log-id="${escapeHTML(row.id)}">核对 ${escapeHTML(row.title)} <span aria-hidden="true">↗</span></button>`).join("") || `<button class="income-ledger-link" data-income-salary>记录工资到账 <span aria-hidden="true">＋</span></button>`}<button class="income-ledger-link" data-quick-kind="income">记录其他收入 <span aria-hidden="true">＋</span></button></div>`;
+  $("#income-ledger").innerHTML = `<div class="income-ledger-heading"><div><p class="eyebrow">DEPOSIT CHECK</p><h2>到账核对</h2><button class="link-button" data-view="assets" data-asset-target="commitments">查看周期收支</button></div><span class="income-status-tag ${ledgerMismatch ? "is-warning" : !estimatedNet && data.ledgerDifference !== null ? "is-ready" : ""}">${ledgerStatus}</span></div><div class="income-ledger-row"><span>账本工资入账</span><strong>${formatMoney(data.salaryCash)}</strong></div><div class="income-ledger-row"><span>其他收入</span><strong>${formatMoney(data.otherCash)}</strong></div><div class="income-ledger-row is-total"><span>现金收入合计</span><strong>${formatMoney(data.cashIncome)}</strong></div><p class="income-ledger-note ${ledgerMismatch ? "is-warning" : ""}">${ledgerMismatch ? `工资入账比工资单实发${data.ledgerDifference > 0 ? "多" : "少"} ${formatMoney(Math.abs(data.ledgerDifference))}，请核对到账记录。` : data.ledgerDifference !== null ? "工资单实发与账本工资金额一致。银行到账以实际流水为准。" : "补齐工资单后可核对实际到账金额。"}</p><div class="income-ledger-links">${data.salaryLogs.map(row=>`<button class="income-ledger-link" data-log-id="${escapeHTML(row.id)}">核对 ${escapeHTML(row.title)}</button>`).join('') || `<button class="income-ledger-link" data-income-salary>${pendingSalary?'核对预填工资单':'记录工资到账 ＋'}</button>`}<button class="income-ledger-link" data-quick-kind="income">记录其他收入 <span aria-hidden="true">＋</span></button></div>`;
   if(forecast||data.estimatedNet){
     const note=$('#income-ledger .income-ledger-note');
     note.textContent=check.difference==null?'暂无可核对的实际工资流水。测算不代表银行已入账。':check.difference===0?'账本工资与测算金额一致，个税与缴费仍需以凭证为准。':`账本工资比测算金额${check.difference>0?'多':'少'} ${formatMoney(Math.abs(check.difference))}。`;
@@ -4778,11 +5614,11 @@ function renderIncomeHub() {
   const forecastValues={grossSalary:check.gross,personalSocial:check.social,providentFund:check.fund,incomeTax:check.tax,otherDeductions:check.other,netCash:check.net};
   const difference = data.payslipDifference;
   $("#income-payroll").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">PAYSLIP</p><h2>工资从应发到实发</h2><p>${forecast?"预计金额":source} · 与银行入账分别核对</p></div><button class="secondary-button" ${data.statements.length === 1 ? `data-edit-payslip="${escapeHTML(data.statements[0].id)}"` : "data-open-payslip"}>${data.statements.length === 1 ? "编辑工资单" : pendingSalary?"核对工资单":"补录工资单"}</button></div>${bridge.map(([label, key], i) => `<div class="income-bridge-row ${i === 5 ? "is-total" : ""}"><span>${i > 0 && i < 5 ? "− " : ""}${forecast&&i===5?"预计到卡":label}</span><div><strong>${forecast?formatMoney(forecastValues[key]):incomeValue(data.salary[key])}</strong>${forecast||data.salary[key].complete ? "" : `<small>${incomeFieldNote(data.salary[key])}</small>`}</div></div>`).join("")}<p class="data-caption">${forecast?"按固定工资推算，未计入年度收入。":difference === null ? "填齐应发、扣款与实发后，可核对工资单金额是否平衡。" : Math.abs(difference) <= .005 ? "✓ 应发 − 社保 − 公积金 − 个税 − 其他扣款 = 实发" : `工资单存在 ${formatMoney(difference)} 差额，请核对是否遗漏补贴、奖金或扣款。`}</p><p class="data-caption">实发金额以工资单为准；到账差异可在上方“到账核对”中检查。</p>`;
-  $("#income-benefits").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">BENEFITS</p><h2>五险一金缴纳明细</h2><p>严格按 ${month} 的档案汇总</p></div><button class="secondary-button" data-income-security>补录 / 核对</button></div><div class="contribution-table"><div class="contribution-row is-head"><span>项目</span><span>个人缴纳</span><span>单位缴纳</span></div>${data.contributions.map((row) => `<div class="contribution-row"><span>${row.label}</span><strong title="${incomeFieldNote(row.personal)}">${incomeValue(row.personal)}${row.personal.count && !row.personal.complete ? "*" : ""}</strong><strong title="${incomeFieldNote(row.company)}">${incomeValue(row.company)}${row.company.count && !row.company.complete ? "*" : ""}</strong></div>`).join("")}<div class="contribution-row is-total"><span>已录入合计</span><strong>${data.personalBenefits === null ? "—" : formatMoney(data.personalBenefits)}</strong><strong>${data.employerBenefits === null ? "—" : formatMoney(data.employerBenefits)}</strong></div></div><div class="income-benefit-note"><span>公积金个人 + 单位</span><strong>${data.fundTotal === null ? "—" : formatMoney(data.fundTotal)}</strong></div><p class="data-caption">${!data.socialRecords.length ? "本月尚无档案，不借用其他月份数据。" : data.hasUnknownBenefits ? "— 表示该项尚未录入，* 表示存在缺项；合计仅包含已填项目。" : "明细已填写；是否实缴以档案状态和实际缴费凭证为准。"} 单位社保与公积金不直接算作个人现金收入；公积金缴纳记录也不会重复增加资产余额。</p>${data.benefitDifference !== null ? `<p class="income-reconcile ${Math.abs(data.benefitDifference)>.005 ? "is-warning" : ""}">${Math.abs(data.benefitDifference)>.005 ? `工资资料中的个人社保 + 公积金，与保障档案相差 ${formatMoney(data.benefitDifference)}，请核对两边记录。` : "✓ 工资资料与保障档案的个人扣缴金额一致"}</p>` : ""}${data.socialRecords.map((row) => `<button class="income-record-link" data-edit-record="${escapeHTML(row.id)}" data-record-type="socialSecurity">${escapeHTML(row.employer || "未填单位")} · ${escapeHTML(({draft:"待确认",confirmed:"已核对",paid:"已缴费"})[row.status] || "待确认")} · 编辑档案 ↗</button>`).join("")}`;
-  $("#income-tax").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">INCOME TAX</p><h2>当月个税与确认状态</h2><p>工资单已扣、税务已缴和测算分开展示</p></div></div>${[["税务记录已缴",data.tax.paid],["工资单已扣",data.tax.withheld],["测算税额（未确认为实缴）",forecast?{value:check.tax}:data.tax.estimated]].map(([label,field]) => `<div class="insight-item"><span>${label}</span><strong>${incomeValue(field)}</strong></div>`).join("")}<p class="data-caption">税款从工资单或个人所得税记录补录；不根据五险一金金额猜测，也不使用全局累计值冒充当月税额。</p><div class="income-statement-list">${data.statements.map((row) => `<button class="income-record-link" data-edit-payslip="${escapeHTML(row.id)}">${escapeHTML(row.employer || "未填单位")} · ${escapeHTML(({paid:"已缴",withheld:"已扣",estimated:"测算"})[row.taxStatus])} · 编辑工资单 ↗</button>`).join("") || `<button class="secondary-button" data-open-payslip>补录本月个税 / 工资单</button>`}</div>`;
+  $("#income-benefits").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">BENEFITS</p><h2>五险一金缴纳明细</h2><p>严格按 ${month} 的档案汇总</p></div><button class="secondary-button" data-income-security>补录 / 核对</button></div><div class="contribution-table"><div class="contribution-row is-head"><span>项目</span><span>个人缴纳</span><span>单位缴纳</span></div>${data.contributions.map((row) => `<div class="contribution-row"><span>${row.label}</span><strong title="${incomeFieldNote(row.personal)}">${incomeValue(row.personal)}${row.personal.count && !row.personal.complete ? "*" : ""}</strong><strong title="${incomeFieldNote(row.company)}">${incomeValue(row.company)}${row.company.count && !row.company.complete ? "*" : ""}</strong></div>`).join("")}<div class="contribution-row is-total"><span>已录入合计</span><strong>${data.personalBenefits === null ? "—" : formatMoney(data.personalBenefits)}</strong><strong>${data.employerBenefits === null ? "—" : formatMoney(data.employerBenefits)}</strong></div></div><div class="income-benefit-note"><span>公积金个人 + 单位</span><strong>${data.fundTotal === null ? "—" : formatMoney(data.fundTotal)}</strong></div><p class="data-caption">${!data.socialRecords.length ? "本月尚无档案，不借用其他月份数据。" : data.hasUnknownBenefits ? "— 表示该项尚未录入，* 表示存在缺项；合计仅包含已填项目。" : "明细已填写；是否实缴以档案状态和实际缴费凭证为准。"} 单位社保与公积金不直接算作个人现金收入；公积金缴纳记录也不会重复增加资产余额。</p>${data.benefitDifference !== null ? `<p class="income-reconcile ${Math.abs(data.benefitDifference)>.005 ? "is-warning" : ""}">${Math.abs(data.benefitDifference)>.005 ? `工资资料中的个人社保 + 公积金，与保障档案相差 ${formatMoney(data.benefitDifference)}，请核对两边记录。` : "✓ 工资资料与保障档案的个人扣缴金额一致"}</p>` : ""}${data.socialRecords.map((row) => `<button class="income-record-link" data-edit-record="${escapeHTML(row.id)}" data-record-type="socialSecurity">${escapeHTML(row.employer || "未填单位")} · ${escapeHTML(({draft:"待确认",confirmed:"已核对",paid:"已缴费"})[row.status] || "待确认")} · 编辑档案</button>`).join("")}`;
+  $("#income-tax").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">INCOME TAX</p><h2>当月个税与确认状态</h2><p>工资单已扣、税务已缴和测算分开展示</p></div></div>${[["税务记录已缴",data.tax.paid],["工资单已扣",data.tax.withheld],["测算税额（未确认为实缴）",forecast?{value:check.tax}:data.tax.estimated]].map(([label,field]) => `<div class="insight-item"><span>${label}</span><strong>${incomeValue(field)}</strong></div>`).join("")}<p class="data-caption">税款从工资单或个人所得税记录补录；不根据五险一金金额猜测，也不使用全局累计值冒充当月税额。</p><div class="income-statement-list">${data.statements.map((row) => `<button class="income-record-link" data-edit-payslip="${escapeHTML(row.id)}">${escapeHTML(row.employer || "未填单位")} · ${escapeHTML(({paid:"已缴",withheld:"已扣",estimated:"测算"})[row.taxStatus])} · 编辑工资单</button>`).join("") || `<button class="secondary-button" data-open-payslip>补录本月个税 / 工资单</button>`}</div>`;
   const categories = new Map();
   for (const row of data.otherLogs) {const label=row.category || "其他收入"; categories.set(label,(categories.get(label)||0)+incomeAmount(state,row));}
-  $("#income-other").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">OTHER INCOME</p><h2>其他收入来源</h2><p>兼职、租金、利息、投资收益等已入账收入</p></div><button class="secondary-button" data-quick-kind="income">记收入</button></div>${[...categories].map(([label,value]) => `<div class="insight-item"><span>${escapeHTML(label)}</span>${reportMoney(value,"tone-green")}</div>`).join("") || `<p class="data-caption">本月还没有其他收入记录。</p>`}<div class="income-recent">${data.otherLogs.slice(0,5).map((row) => `<button class="income-record-link" data-log-id="${escapeHTML(row.id)}">${escapeHTML(row.title)} · ${formatDate(row.occurredAt)} ↗</button>`).join("")}</div>`;
+  $("#income-other").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">OTHER INCOME</p><h2>其他收入来源</h2><p>兼职、租金、利息、投资收益等已入账收入</p></div><button class="secondary-button" data-quick-kind="income">记收入</button></div>${[...categories].map(([label,value]) => `<div class="insight-item"><span>${escapeHTML(label)}</span>${reportMoney(value,"tone-green")}</div>`).join("") || `<p class="data-caption">本月还没有其他收入记录。</p>`}<div class="income-recent">${data.otherLogs.slice(0,5).map((row) => `<button class="income-record-link" data-log-id="${escapeHTML(row.id)}">${escapeHTML(row.title)} · ${formatDate(row.occurredAt)}</button>`).join("")}</div>`;
 
 }
 function renderIncomeAnnual() {
@@ -4791,29 +5627,15 @@ function renderIncomeAnnual() {
     return;
   }
   const select = $("#income-year-select");
-  const currentYear = new Date().getFullYear();
-  const selectedYear = Number(select.value) || currentYear;
-  const years = new Set([currentYear, currentYear - 1, currentYear + 1, selectedYear]);
-  for (const row of [...(state.payrollStatements || []), ...(state.socialSecurity || [])]) if (/^\d{4}-/.test(row.month || "")) years.add(Number(row.month.slice(0,4)));
-  for (const row of state.logs) { const year = new Date(row.occurredAt).getFullYear(); if(Number.isFinite(year)) years.add(year); }
-  select.innerHTML = [...years].sort((a,b)=>b-a).map((year)=>`<option value="${year}">${year} 年</option>`).join("");
-  select.value = String(selectedYear);
-  const data = incomeYearSummary(state, selectedYear);
-  const money = (value) => value === null ? "—" : formatCompact(value);
-  $("#income-year-title").textContent = `${selectedYear} 年度累计`;
-  const metrics = [
-    [data.estimatedNetMonths ? "累计税后工资 · 含测算" : "累计工资实发", money(data.netSalary), `已填 ${data.netMonths} 个月${data.estimatedNetMonths ? `，其中 ${data.estimatedNetMonths} 个月为测算` : ""}${data.incompleteNetMonths ? `；${data.incompleteNetMonths} 个月仍有缺项` : ""}`, "is-primary"],
-    ["累计税前应发", money(data.grossSalary), `来自 ${data.grossMonths} 个月的工资资料，未填的不推算`, ""],
-    ["个人五险一金累计", money(data.personalBenefits), "个人五险 + 个人公积金", ""],
-    ["单位五险一金累计", money(data.employerBenefits), "单位五险 + 单位公积金，单独列示", ""],
-    ["公积金双方合计", money(data.providentFund), "个人 + 单位公积金，已包含在前两项保障累计中", ""],
-    ["已扣 / 已缴个税累计", money(data.actualTax), `已缴 ${money(data.paidTax)} · 已扣 ${money(data.withheldTax)}；测算不计入`, ""],
-  ];
-  $("#income-year-data").innerHTML = `<div class="annual-kpis">${metrics.map(([label,value,note,tone])=>`<article class="annual-kpi ${tone}"><small>${label}</small><strong>${value}</strong><p>${escapeHTML(note)}</p></article>`).join("")}</div>
-    <div class="annual-ledger-context"><span>账本收入 <strong>${money(data.cashIncome)}</strong></span><span>其中工资 <strong>${money(data.salaryCash)}</strong></span><span>其他收入 <strong>${money(data.otherCash)}</strong></span><small>与工资单实发分开核对</small></div>
-    <p class="annual-coverage">已记录：收入 ${data.incomeMonths} 个月 · 个税 ${data.taxMonths} 个月 · 保障档案 ${data.socialMonths} 个月。${data.hasUnknownBenefits ? "部分保障项目仍未填写，累计仅包含已填金额。" : ""}未录入月份不按 0 缴费认定，也不会按单月乘 12 估算。</p>
-    <details class="annual-details" id="income-year-contributions"><summary>查看五险一金年度分项累计</summary><div class="contribution-table"><div class="contribution-row is-head"><span>项目</span><span>个人全年累计</span><span>单位全年累计</span></div>${data.contributions.map((row)=>`<div class="contribution-row"><span>${row.label}</span><strong title="已填 ${row.personalMonths} 个月">${money(row.personal)}</strong><strong title="已填 ${row.companyMonths} 个月">${money(row.company)}</strong></div>`).join("")}<div class="contribution-row is-total"><span>五险一金合计</span><strong>${money(data.personalBenefits)}</strong><strong>${money(data.employerBenefits)}</strong></div></div></details>
-    <details class="annual-details" id="income-year-months" ${viewSetting(preferences,'income','openMonths')?'open':''}><summary>查看 ${selectedYear} 年逐月汇总 <span class="annual-details-hint">点击月份进入明细</span></summary><div class="annual-month-table" tabindex="0" role="region" aria-label="年度逐月收入和缴纳明细"><table><thead><tr><th>月份</th><th>工资实发</th><th>账本收入</th><th>个人五险一金</th><th>单位五险一金</th><th>公积金双方</th><th>已扣 / 已缴个税</th></tr></thead><tbody>${data.months.map((row)=>`<tr><th scope="row"><button class="annual-month-link" data-income-month="${row.month}" aria-label="查看 ${row.month} 月度明细">${Number(row.month.slice(5))} 月 <span aria-hidden="true">↗</span></button></th><td>${money(row.salary.netCash.value)}${row.estimatedNet ? "（含测算）" : row.salary.netCash.count && !row.salary.netCash.complete ? "（部分）" : ""}</td><td>${row.salaryLogs.length+row.otherLogs.length ? money(row.cashIncome) : "—"}</td><td>${money(row.personalBenefits)}</td><td>${money(row.employerBenefits)}</td><td>${money(row.fundTotal)}</td><td>${money(row.tax.actual)}</td></tr>`).join("")}</tbody></table></div></details>`;
+  const currentYear=Number(financeDay().slice(0,4));
+  const year=Number(select.value)||currentYear;
+  const years=new Set([currentYear,currentYear-1,currentYear+1,year]);
+  for(const r of [...(state.payrollStatements||[]),...(state.socialSecurity||[])])years.add(Number(r.month?.slice(0,4)));
+  for(const r of state.logs)years.add(Number(financeDay(r.occurredAt).slice(0,4)));
+  select.innerHTML=[...years].filter(y=>Number.isInteger(y)&&y>=1900&&y<=9999).sort((a,b)=>b-a).map(y=>`<option value="${y}">${y} 年</option>`).join('');
+  select.value=String(year);
+  $('#income-year-title').textContent=year+' 年度累计';
+  $('#income-year-data').innerHTML=incomeYearHTML(incomeYearSummary(state,year),viewSetting(preferences,'income','openMonths'));
 }
 
 function populatePayslipLinks(selected = "") {
@@ -4856,7 +5678,7 @@ function renderMonthBudgetInsight(report) {
   const cap = Number(budget.totalBudget || 0);
   $("#budget-card").hidden = false;
   const progress = cap > 0 ? report.expense / cap * 100 : 0;
-  $("#budget-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">PLAN VS ACTUAL</p><h3>预算执行</h3><p>${month} · 计划与实际分开展示</p></div><button class="secondary-button" data-goto-budget>调整预算 ↗</button></div>${cap > 0 ? `<div class="budget-execution"><strong class="${progress > 100 ? "tone-red" : ""}">${progress.toFixed(0)}<small>%</small></strong><span>支出预算使用率</span></div><div class="progress"><span class="${progress > 100 ? "warn" : ""}" style="width:${Math.min(100, progress)}%"></span></div><div class="insight-item"><span>实际支出 / 预算</span><strong>${formatCompact(report.expense)} / ${formatCompact(cap)}</strong></div><div class="insight-item"><span>${report.expense > cap ? "超出预算" : "预算剩余"}</span>${reportMoney(Math.abs(cap - report.expense), report.expense > cap ? "tone-red" : "")}</div>` : `<div class="report-empty"><strong>还没有支出预算</strong><p>先设置储蓄、必需与娱乐计划，再对照实际执行情况。</p></div>`}<p class="data-caption">实际收入 ${formatCompact(plan.actualIncome)} · 实际结余 ${formatCompact(plan.actualBalance)}。结余是账本计算值，不代表已转入储蓄账户。</p>`;
+  $("#budget-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">PLAN VS ACTUAL</p><h3>预算执行</h3><p>${month} · 计划与实际分开展示</p></div><button class="secondary-button" data-goto-budget>调整预算</button></div>${cap > 0 ? `<div class="budget-execution"><strong class="${progress > 100 ? "tone-red" : ""}">${progress.toFixed(0)}<small>%</small></strong><span>支出预算使用率</span></div><div class="progress"><span class="${progress > 100 ? "warn" : ""}" style="width:${Math.min(100, progress)}%"></span></div><div class="insight-item"><span>实际支出 / 预算</span><strong>${formatCompact(report.expense)} / ${formatCompact(cap)}</strong></div><div class="insight-item"><span>${report.expense > cap ? "超出预算" : "预算剩余"}</span>${reportMoney(Math.abs(cap - report.expense), report.expense > cap ? "tone-red" : "")}</div>` : `<div class="report-empty"><strong>还没有支出预算</strong><p>先设置储蓄、必需与娱乐计划，再对照实际执行情况。</p></div>`}<p class="data-caption">实际收入 ${formatCompact(plan.actualIncome)} · 实际结余 ${formatCompact(plan.actualBalance)}。结余是账本计算值，不代表已转入储蓄账户。</p>`;
 }
 
 
@@ -4915,7 +5737,8 @@ function budgetUsageText(item, totals) {
   if (item.id === "savings") {
     const actual = roundMoney(Number(totals?.actualBalance ?? item.spent) || 0);
     const goal = roundMoney(item.amount || 0);
-    if (actual < 0) return `本月净流出 ${formatMoney(Math.abs(actual))} · <b class="tone-red">离目标还差 ${formatMoney(goal)}</b>`;
+    if (!goal) return actual < 0?`本月净流出 ${formatMoney(-actual)}`:`本月结余 ${formatMoney(actual)}`;
+    if (actual < 0) return `本月净流出 ${formatMoney(-actual)} · <b class="tone-red">离目标还差 ${formatMoney(roundMoney(goal-actual))}</b>`;
     return `本月结余 ${formatMoney(actual)}${goal > 0 && actual >= goal ? ` · <b class="tone-green">目标达成</b>` : ` · 还差 ${formatMoney(Math.max(0, goal - actual))}`}`;
   }
   return `已花 ${formatMoney(item.spent)}${item.over ? ` · <b class="tone-red">超支 ${formatMoney(item.overBy)}</b>` : ` · 还剩 ${formatMoney(Math.max(0, item.remaining))}`}`;
@@ -4923,8 +5746,14 @@ function budgetUsageText(item, totals) {
 
 let budgetSaving = false;
 function updateBudgetControls() {
-  const busy = !appReady || budgetSaving;
-  $$("#view-budget input, #budget-month, #budget-save, #budget-copy-previous, #budget-apply-default").forEach((input) => { input.disabled = busy; });
+  const busy = !appReady || budgetSaving || authUser?.sharedRole==='read';
+  $$("#view-budget input, #budget-month, #budget-save, #budget-copy-previous, #budget-apply-default").forEach((input) => { input.disabled = (input.id==='budget-month'?(!appReady||budgetSaving):busy)||Boolean(input.closest('.is-preview')); });
+  const month=$('#budget-month').value||monthValue();
+  const source=budgetCopySource(state,month);
+  const copy=$('#budget-copy-previous');
+  copy.disabled=busy||!source;
+  copy.textContent=source&&!previousMonthBudget(state,month)?'复制 '+source.month:'复制上月';
+  copy.title=source?'复制 '+source.month+' 的预算，保存前可修改':'还没有可以复制的历史预算';
   $("#budget-save").textContent = budgetSaving ? "保存中…" : "保存预算";
   const status = $("#budget-draft-status");
   const dirty = budgetDraft && dirtyBudgetDraft(budgetDraft);
@@ -4937,15 +5766,14 @@ function budgetMonthLabel(month) {
   return match ? `${match[1]} 年 ${Number(match[2])} 月` : String(month || "");
 }
 
-/** 往月里最近一次配过预算的月份，用作「复制上月」的提示。 */
-function lastConfiguredBudgetLabel(month) {
-  const previous = (state.monthlyBudgets || [])
-    .filter((row) => /^\d{4}-\d{2}$/.test(row.month || "") && row.month < month)
-    .sort((a, b) => String(b.month).localeCompare(String(a.month)))[0];
-  if (!previous) return "暂无";
-  const cap = roundMoney((previous.essential || 0) + (previous.lifestyle || 0));
-  const label = String(previous.month).slice(5).replace("-", "/") + " 月";
-  return cap > 0 ? `${label} · ${formatCompact(cap)}` : label;
+const budgetPercent=(amount,income)=>income>0?Number((Number(amount||0)/income*100).toFixed(2)):'';
+
+function renderBudgetAllocationTotal(totals){
+  const over=totals.unallocated<0;
+  $("#budget-alloc-foot").innerHTML=`<div class="budget-alloc-foot-row"><span>三份合计</span>
+    <strong><span data-budget-allocated>${formatMoney(totals.allocated)}</span> <small>/ 收入 ${formatMoney(totals.income)}</small></strong></div>
+    <div class="budget-alloc-foot-row"><span>${over?"超出收入":totals.unallocated?"还没分配":"已分配完"}</span>
+    <strong data-budget-unallocated class="${over?'tone-red':''}">${formatMoney(Math.abs(totals.unallocated))}</strong></div>`;
 }
 
 /**
@@ -4963,15 +5791,16 @@ function renderBudgetSummary(plan) {
   const spent = roundMoney(plan.spent || 0);
   const remaining = roundMoney(spendingCap - spent);
   const usedPercent = spendingCap > 0 ? Math.round((spent / spendingCap) * 100) : 0;
-  const over = spendingCap > 0 && spent > spendingCap;
-  const configured = plan.income > 0 || plan.allocated > 0;
+  const over = plan.allocated > 0 && spent > spendingCap;
+  const configured = plan.income > 0;
+  const source = budgetCopySource(state,plan.month);
   const monthLabel = budgetMonthLabel(plan.month);
 
   // 未配置时不摆一排「未填 / 未定」——先给已知的实际数字，空位留给结论。
   const facts = configured
     ? [
-      ["计划收入", plan.hasIncome ? formatCompact(plan.income) : "未填", "用来分配的分母"],
-      ["可花额度", spendingCap > 0 ? formatCompact(spendingCap) : "未定", "必需 + 娱乐"],
+      ["计划收入", formatCompact(plan.income), "按本月计划分配"],
+      ["可花额度", plan.allocated > 0 ? formatCompact(spendingCap) : "未分配", "必需 + 娱乐"],
       ["本月已花", formatCompact(spent), `${monthLabel}账本支出`],
       ["储蓄计划", savingsGoal > 0 ? formatCompact(savingsGoal) : "未定", `占收入 ${plan.income > 0 ? Math.round((savingsGoal / plan.income) * 100) : 0}%`],
     ]
@@ -4979,21 +5808,20 @@ function renderBudgetSummary(plan) {
       ["本月已花", formatCompact(spent), `${monthLabel}账本支出`],
       ["本月实际收入", plan.actualIncome > 0 ? formatCompact(plan.actualIncome) : "未录入", "来自账本流水"],
       ["本月结余", formatCompact(plan.actualBalance), "收入 − 支出"],
-      ["上月预算", lastConfiguredBudgetLabel(plan.month), "可一键复制"],
+      ["最近预算",source?formatCompact(roundMoney(Number(source.essential||0)+Number(source.lifestyle||0))):"暂无",source?source.month+" 可花额度":"首次制定"],
     ];
 
   const factsHTML = `<div class="bg-facts">${facts.map(([label, value, note]) => `<div class="bg-fact"><small>${label}</small><strong>${value}</strong><span>${note}</span></div>`).join("")}</div>`;
 
   if (!configured) {
-    const hasPrevious = lastConfiguredBudgetLabel(plan.month) !== "暂无";
     host.innerHTML = `<article class="card bg-hero-card is-empty">
       <div class="bg-hero-main">
         <p class="eyebrow">${monthLabel}</p>
         <h2>这个月还没定预算</h2>
-        <p class="bg-hero-sub">先填一个计划收入，再按「储蓄 / 必需 / 娱乐」分三份。本月已经花了 ${formatCompact(spent)}，可以拿它当参考。</p>
+        <p class="bg-hero-sub">按收入分配储蓄、生活必需和娱乐额度。</p>
         <div class="bg-hero-actions">
           <button class="primary-button" data-budget-focus-income>填写计划收入</button>
-          ${hasPrevious ? `<button class="secondary-button" data-budget-copy>复制上月配置</button>` : ""}
+          ${plan.actualIncome>0?`<button type="button" class="secondary-button" data-budget-seed="${plan.actualIncome}">按实际收入试算</button>`:''}
         </div>
       </div>
       ${factsHTML}
@@ -5001,56 +5829,56 @@ function renderBudgetSummary(plan) {
     return;
   }
 
+  if(!plan.allocated){
+    host.innerHTML=`<article class="card bg-hero-card"><div class="bg-hero-main">
+      <p class="eyebrow">${monthLabel}</p><h2>待分配 ${formatMoney(plan.income)}</h2>
+      <p class="bg-hero-sub">下方可以按金额或占比调整。保存后生效。</p></div>${factsHTML}</article>`;
+    return;
+  }
   host.innerHTML = `<article class="card bg-hero-card ${over ? "is-over" : ""}">
     <div class="bg-hero-main">
       <p class="eyebrow">${monthLabel} · ${over ? "已超预算" : "预算执行中"}</p>
       <h2>${over ? `已超支 ${formatMoney(Math.abs(remaining))}` : `还剩 ${formatMoney(remaining)} 可花`}</h2>
       <p class="bg-hero-sub">${over
-        ? `可花额度 ${formatMoney(spendingCap)}，实际已花 ${formatMoney(spent)}。超出的部分会吃掉储蓄，先看下面哪一项超了。`
-        : `可花额度 ${formatMoney(spendingCap)}，已花 ${formatMoney(spent)}；这个月按当前节奏还有 ${formatMoney(remaining)} 的余量。`}</p>
-      <div class="bg-hero-bar ${over ? "is-over" : ""}"><i style="width:${Math.min(100, Math.max(2, usedPercent))}%"></i></div>
-      <p class="bg-hero-meter">预算已用 <b>${usedPercent}%</b>${plan.unallocated < 0 ? ` · <b class="tone-red">分配超出收入 ${formatMoney(Math.abs(plan.unallocated))}</b>` : ""}</p>
+        ? `可花额度 ${formatMoney(spendingCap)}，实际已花 ${formatMoney(spent)}。`
+        : `可花额度 ${formatMoney(spendingCap)}，已花 ${formatMoney(spent)}。`}</p>
+      <div class="bg-hero-bar ${over ? "is-over" : ""}"><i style="width:${Math.min(100, Math.max(0, usedPercent))}%"></i></div>
+      <p class="bg-hero-meter">${spendingCap>0?`预算已用 <b>${usedPercent}%</b>`:'未分配消费额度'}${plan.unallocated < 0 ? ` · <b class="tone-red">分配超出收入 ${formatMoney(Math.abs(plan.unallocated))}</b>` : ""}</p>
     </div>
     ${factsHTML}
   </article>`;
 }
 
-let annualBudgetYear = String(new Date().getFullYear());
-function renderAnnualBudget() {
-  const input = $("#annual-year");
-  if (input) input.value = annualBudgetYear;
-  const target = $("#annual-budget-content");
-  if (!target) return;
-  if (!appReady) { target.innerHTML = `<p class="muted" style="padding:12px 0">账本加载中…</p>`; return; }
-  const data = annualBudgetSummary(state, annualBudgetYear);
-  const pct = data.achieved === null ? null : Math.max(0, Math.min(999, data.achieved * 100));
-  const onTrack = data.savingsGoal > 0 && data.projection >= data.savingsGoal;
-  const kpis = [
-    ["年度储蓄目标", data.savingsGoal ? formatMoney(data.savingsGoal) : "未设置", data.budget ? `支出上限 ${data.expenseBudget ? formatMoney(data.expenseBudget) : "未设"}` : "点右上角「设置目标」开始"],
-    ["已储蓄（至今）", formatMoney(data.ytd.net), `${data.monthsElapsed} 个月实际结余 · 收入 ${formatCompact(data.ytd.income)} − 支出 ${formatCompact(data.ytd.expense)}`],
-    ["目标完成率", pct === null ? "—" : `${pct.toFixed(0)}%`, pct === null ? "设置目标后计算" : onTrack ? "按当前节奏可达标" : data.requiredMonthly > 0 ? `剩余月均需储蓄 ${formatMoney(data.requiredMonthly)}` : "已达标"],
-    ["全年节奏推算", formatMoney(data.projection), data.monthsElapsed ? `按前 ${data.monthsElapsed} 个月的月均结余 × 12` : "还没有已过月份"],
-  ];
-  const monthRow = (row) => {
-    const overBudget = row.budgetTotal !== null && row.expense > row.budgetTotal;
-    return `<div class="doc-row ${row.happened ? "" : "is-muted"}" ${row.isCurrent ? 'style="border-color:var(--primary)"' : ""}><div class="doc-row-main"><strong>${Number(row.month.slice(5))} 月${row.isCurrent ? " · 本月" : ""}</strong><small>${row.happened ? `收入 ${formatMoney(row.income)} · 支出 ${formatMoney(row.expense)}${row.budgetTotal !== null ? ` · 月度预算 ${formatMoney(row.budgetTotal)}` : ""}` : "尚未发生，不借数"}</small></div><div class="doc-row-dates"><span>结余 <strong class="${row.net < 0 ? "tone-red" : "tone-green"}">${row.happened ? formatMoney(row.net) : "—"}</strong></span>${row.happened && overBudget ? `<span class="tone-red">超月度预算</span>` : ""}</div></div>`;
-  };
-  target.innerHTML = `
-  <div class="life-metrics">${kpis.map(([label, value, note]) => `<article><small>${label}</small><strong>${value}</strong><span>${note}</span></article>`).join("")}</div>
-  ${data.savingsGoal ? `<div class="life-progress" style="margin:2px 0 14px"><i style="width:${Math.min(100, pct || 0)}%"></i></div>` : ""}
-  <article class="card settings-card"><div class="card-heading"><div><h2>逐月对照</h2><p>结余 = 当月收入 − 支出（转账与还款不计消费）；月度预算列显示的是当月已设置的预算总额。</p></div><button class="link-button" data-view="budget">去月度预算 →</button></div>
-  <div class="doc-list">${data.months.map(monthRow).join("")}</div></article>
-  ${data.budget?.notes ? `<p class="data-caption">${escapeHTML(data.budget.notes)}</p>` : ""}`;
+function renderBudgetScene(plan) {
+  if(!plan.income||!plan.allocated||!viewSetting(preferences,'budget','showScene'))return renderScene('budget',null,{});
+  const spending=monthlyStats(state,new Date(Number(plan.month.slice(0,4)),Number(plan.month.slice(5,7))-1,15,9)).categorySpending;
+  renderScene('budget',{items:plan.items,income:plan.income,spending,map:BUDGET_CATEGORY_MAP,preview:!(plan.income>0),gone:daysGone(plan.month,financeDay())},{
+    format:formatCompact,
+    // 拖隔板等于改右边两个输入框：校验、草稿、未保存提醒都走原来那一套。
+    onSplit:(left,right,values)=>{
+      for(const [i,id] of [left,right].entries()){const field=$(`[data-budget-field="${id}"][data-budget-mode="amount"]`);if(!field||field.disabled||!values)return;field.value=String(values[i]);field.dispatchEvent(new Event('input',{bubbles:true}));}
+    },
+    onFocus:id=>{const field=$(`[data-budget-field="${id}"]`)||$('#budget-income');field.scrollIntoView({block:'center',behavior:'smooth'});field.focus({preventScroll:true});},
+  });
 }
-function annualBudgetEdit() {
-  const existing = (state.annualBudgets || []).find((row) => String(row.year) === annualBudgetYear);
-  const savings = prompt(`${annualBudgetYear} 年的储蓄目标（人民币）：`, existing?.savingsGoal || "");
-  if (savings === null) return;
-  const expense = prompt("年度支出上限（可留空）：", existing?.expenseBudget || "");
-  if (expense === null) return;
-  commitRecord({ recordType: "annualBudget", id: existing?.id, year: annualBudgetYear, savingsGoal: savings, expenseBudget: expense })
-    .then(() => { toast("年度目标已保存"); renderActiveView(); })
-    .catch((error) => toast(error.message || "保存失败", "error"));
+
+let annualBudgetYear = financeDay().slice(0,4);
+const canWritePlan=()=>appReady&&authUser?.sharedRole!=='read';
+const annualBudgetEdit=setupAnnualEditor({
+  dialog:$('#annual-goal-dialog'),getState:()=>state,owner:()=>scopedKeys().state,
+  writable:canWritePlan,save:commitRecord,confirmAction,done:renderAfterMutation,notify:toast
+});
+function renderAnnualBudget() {
+  $('#annual-year').value=annualBudgetYear;
+  for(const b of $$('[data-annual-year-step]')){
+    const year=Number(annualBudgetYear)+Number(b.dataset.annualYearStep);
+    b.disabled=year<1900||year>9999;
+  }
+  const target=$('#annual-budget-content');
+  if(!appReady){target.innerHTML='<p class="muted">账本加载中…</p>';return;}
+  const data=annualBudgetSummary(state,annualBudgetYear);
+  target.innerHTML=annualPlanHTML(data,canWritePlan());
+  renderPrimaryAction();
 }
 
 function renderMonthlyBudget() {
@@ -5069,9 +5897,10 @@ function renderMonthlyBudget() {
   const hasIncome = totals.income > 0;
 
   renderBudgetSummary(totals);
+  renderBudgetScene(totals);
 
   $("#budget-income-note").textContent = hasIncome
-    ? `按 ${month} 的计划收入分配；改收入不会动已填金额，只会重算右边的占比。`
+    ? `金额与占比可以互改。调整收入时，保留已填金额。`
     : "";
 
   // 收入为空 / 为 0：不摆一排填不动的输入框，也不重复一遍空状态——
@@ -5083,26 +5912,26 @@ function renderMonthlyBudget() {
       <div class="budget-alloc-side"><label class="budget-alloc-input"><span class="sr-only">${escapeHTML(item.label)}每月预算</span><i>¥</i><input type="number" disabled placeholder="待填收入" /></label></div>
     </div>`).join("");
     $("#budget-alloc-foot").innerHTML = `<p class="budget-preview-hint">${actual > 0
-      ? `本月实际收入 ${formatMoney(actual)}。 <button type="button" class="link-button" data-budget-seed="${actual}">用它按建议比例一键填好 →</button>`
-      : "这个月还没有收入流水；也可以先点右上角「复制上月」。"}</p>`;
+      ? `本月实际收入 ${formatMoney(actual)}。 <button type="button" class="link-button" data-budget-seed="${actual}">用它按建议比例一键填好</button>`
+      : "也可以先填写计划收入，之后再按实际流水调整。"}</p>`;
     renderBudgetStructureCard(rows, totals, { preview: true });
     return;
   }
 
   $("#budget-alloc-list").innerHTML = rows.map((item) => {
-    const share = totals.income > 0 ? (item.amount / totals.income) * 100 : 0;
+    const share = budgetPercent(item.amount,totals.income);
     const percent = Math.round(item.progress * 100);
     return `<div class="budget-alloc-row ${item.over ? "is-over" : ""}" data-budget-row="${item.id}">
       <div class="budget-alloc-name"><strong>${escapeHTML(item.label)}</strong><p>${escapeHTML(item.hint)}</p><span class="budget-alloc-used">${budgetUsageText(item, totals)}</span></div>
       <div class="budget-alloc-side">
         <label class="budget-alloc-input"><span class="sr-only">${escapeHTML(item.label)}每月预算</span><i>¥</i><input type="number" min="0" step="0.01" inputmode="decimal" data-budget-field="${item.id}" data-budget-mode="amount" value="${item.amount || ""}" placeholder="0.00" /></label>
-        <span class="budget-alloc-share">占收入 ${share.toFixed(0)}%</span>
+        <label class="budget-alloc-input is-percent"><span class="sr-only">${escapeHTML(item.label)}占收入比例</span><input type="number" min="0" max="100" step="0.01" inputmode="decimal" data-budget-field="${item.id}" data-budget-mode="percent" value="${share}" placeholder="0" /><i>%</i></label>
       </div>
       <div class="budget-alloc-bar"><div class="progress"><span class="${item.over ? "warn" : ""}" style="width:${Math.min(100, Math.max(0, item.progress * 100)).toFixed(1)}%"></span></div><small>${percent}%</small></div>
     </div>`;
   }).join("");
 
-  $("#budget-alloc-foot").innerHTML = `<div class="budget-alloc-foot-row"><span>三份合计</span><strong>${formatMoney(totals.allocated)} <small>/ 收入 ${formatMoney(totals.income)}</small></strong></div><div class="budget-alloc-foot-row"><span>${totals.unallocated < 0 ? "超出收入" : "还没分配"}</span><strong class="${totals.unallocated < 0 ? "tone-red" : ""}">${formatMoney(Math.abs(totals.unallocated))}</strong></div>`;
+  renderBudgetAllocationTotal(totals);
 
   renderBudgetStructureCard(rows, totals);
   updateBudgetControls();
@@ -5116,7 +5945,7 @@ function syncBudgetDraft() {
   $$("#budget-alloc-list [data-budget-mode]").forEach((input) => {
     const item = byId.get(input.dataset.budgetField);
     if (!item || document.activeElement === input) return;
-    input.value = item.amount || "";
+    input.value = input.dataset.budgetMode==="percent"?budgetPercent(item.amount,totals.income):item.amount||"";
   });
   $$("#budget-alloc-list .budget-alloc-row").forEach((row) => {
     const item = byId.get(row.dataset.budgetRow);
@@ -5124,15 +5953,14 @@ function syncBudgetDraft() {
     row.classList.toggle("is-over", item.over);
     const used = row.querySelector(".budget-alloc-used");
     if (used) used.innerHTML = budgetUsageText(item, totals);
-    const share = row.querySelector(".budget-alloc-share");
-    if (share) share.textContent = `占收入 ${(totals.income > 0 ? (item.amount / totals.income) * 100 : 0).toFixed(0)}%`;
     const bar = row.querySelector(".budget-alloc-bar .progress span");
     if (bar) { bar.className = item.over ? "warn" : ""; bar.style.width = `${Math.min(100, Math.max(0, item.progress * 100)).toFixed(1)}%`; }
     const caption = row.querySelector(".budget-alloc-bar small");
     if (caption) caption.textContent = `${Math.round(item.progress * 100)}%`;
   });
   renderBudgetSummary(totals);
-  $("#budget-alloc-foot").innerHTML = `<div class="budget-alloc-foot-row"><span>三份合计</span><strong>${formatMoney(totals.allocated)} <small>/ 收入 ${formatMoney(totals.income)}</small></strong></div><div class="budget-alloc-foot-row"><span>${totals.unallocated < 0 ? "超出收入" : "还没分配"}</span><strong class="${totals.unallocated < 0 ? "tone-red" : ""}">${formatMoney(Math.abs(totals.unallocated))}</strong></div>`;
+  renderBudgetScene(totals);
+  renderBudgetAllocationTotal(totals);
   renderBudgetStructureCard(rows, totals);
   updateBudgetControls();
 }
@@ -5153,24 +5981,24 @@ function renderBudgetStructureCard(rows, totals, { preview = false } = {}) {
     <p class="budget-structure-note">${note}</p>`;
 }
 
-function applyBudgetRatios(ratios) {
+function applyBudgetRatios() {
   const income = Number(budgetDraft?.income || 0);
   if (income <= 0) { toast("先填写计划月收入，再套用比例", "error"); return; }
-  budgetDraft = { ...budgetDraft, savings: roundMoney(income * ratios.savings), essential: roundMoney(income * ratios.essential), lifestyle: roundMoney(income * ratios.lifestyle) };
+  budgetDraft = { ...budgetDraft, ...suggestedBudget(income) };
   renderMonthlyBudget();
   toast("已按建议比例分配，可继续微调");
 }
 
 function copyPreviousBudget() {
-  const previous = previousMonthBudget(state, budgetDraft?.month || monthValue());
-  if (!previous) { toast("上个月还没有配置预算", "error"); return; }
+  const previous = budgetCopySource(state, budgetDraft?.month || monthValue());
+  if (!previous) { toast("还没有可复制的历史预算", "error"); return; }
   budgetDraft = { month: budgetDraft.month, income: previous.income, savings: previous.savings, essential: previous.essential, lifestyle: previous.lifestyle };
   renderMonthlyBudget();
   toast(`已复制 ${previous.month} 的配置，可直接编辑`);
 }
 
 async function saveMonthlyBudget() {
-  if (!appReady || !budgetDraft || budgetSaving) return;
+  if (!appReady || !budgetDraft || budgetSaving || authUser?.sharedRole==='read') return;
   const error = $("#budget-form-error");
   error.textContent = "";
   budgetSaving = true;
@@ -5248,13 +6076,34 @@ $("#hobby-profile-body").addEventListener("submit", async event=>{
   }catch(error){toast(error.message,'error');}
   finally{button.disabled=false;}
 });
+function exportHobbyCosts(groups) {
+  const rows=groups.flatMap(({hobby,entries})=>entries.map(row=>({name:hobby.name,...row})));
+  if(!rows.length)return toast('当前范围没有可导出的兴趣开销');
+  const content=recordCSV({
+    columns:['兴趣','日期','标题','分类','来源','已退（元）','净投入（元）'],rows,
+    cell:row=>[row.name,row.date||'',row.title,HOBBY_COST_TYPES[row.costType],row.source==='ledger'?'已记账':'历史装备',row.refunded||0,row.amount],
+  });
+  try{clientPlatform.downloadFile({content,name:`兴趣开销-${financeDay()}.csv`,type:'text/csv;charset=utf-8'});}
+  catch{toast('未能下载开销明细，请重试','error');}
+}
+$('#hobby-start').addEventListener('click',event=>{
+  const key=event.target.closest('[data-hobby-start]')?.dataset.hobbyStart;
+  const chosen=HOBBY_STARTS.find(([id])=>id===key);
+  if(!chosen||authUser?.sharedRole==='read')return;
+  openRecordDialog('hobby','',{start:chosen});
+});
 function renderHobbies() {
   const owner = scopedKeys().state;
-  if (hobbyUIOwner !== owner) { hobbyUIOwner = owner; hobbyFilter = "all"; hobbySearch = ""; hobbySort = "recent"; hobbyDetailID = ""; $("#hobby-detail-dialog").close(); $("#hobby-link-dialog").close(); $("#hobby-editor-dialog").close(); }
+  if (hobbyUIOwner !== owner) { hobbyUIOwner = owner; hobbyFilter = viewSetting(preferences,'hobbies','defaultFilter'); hobbySearch = ""; hobbySort = viewSetting(preferences,'hobbies','order'); hobbyDetailID = ""; $("#hobby-detail-dialog").close(); $("#hobby-link-dialog").close(); $("#hobby-editor-dialog").close(); }
   const hobbies = state.hobbies || [];
+  const canEdit=authUser?.sharedRole!=='read';
+  const start=$('#hobby-start');
+  start.hidden=Boolean(hobbies.length);
+  start.innerHTML=hobbies.length?'':hobbyStartHTML();
+  for(const el of $$('#hobby-kpis,#view-hobbies .hobby-toolbar,#hobby-scope,#hobby-list'))el.hidden=!hobbies.length;
   const all = hobbies.map((item) => hobbySummary(state, item.id)).filter(Boolean);
   const sum = (key) => roundMoney(all.reduce((total, item) => total + item[key], 0));
-  const kpis = [["本月兴趣开销", sum("monthCost"), `${monthValue()} · 按发生日期`], ["本年兴趣开销", sum("yearCost"), `${financeDay().slice(0, 4)} 年`], ["累计投入", sum("totalCost"), "已入账开销 + 历史装备补录"]];
+  const kpis = [["本月兴趣开销", sum("monthCost"), `${financeDay().slice(0,7)} · 按发生日期`], ["本年兴趣开销", sum("yearCost"), `${financeDay().slice(0, 4)} 年`], ["累计投入", sum("totalCost"), "已入账开销 + 历史装备补录"]];
   $("#hobby-kpis").innerHTML = kpis.map(([label, value, note]) => `<div class="hobby-kpi"><small>${label}</small><strong>${formatCompact(value)}</strong><span>${note}</span></div>`).join("") + `<div class="hobby-kpi"><small>兴趣项目</small><strong>${hobbies.length}<em> 个</em></strong><span>${hobbies.filter((row) => row.status === "active").length} 进行中 · ${hobbies.filter((row) => row.status === "paused").length} 已暂停</span></div>`;
   $("#hobby-search").value = hobbySearch;
   $("#hobby-status-filter").value = hobbyFilter;
@@ -5264,14 +6113,23 @@ function renderHobbies() {
   summaries.sort((a, b) => hobbySort === "cost" ? b.totalCost - a.totalCost : hobbySort === "month" ? b.monthCost - a.monthCost : hobbySort === "name" ? a.hobby.name.localeCompare(b.hobby.name, "zh-CN") : String(b.lastActivityAt || "").localeCompare(String(a.lastActivityAt || "")));
   $("#hobby-scope").textContent = summaries.length === hobbies.length ? `${hobbies.length} 个兴趣` : `${summaries.length} / ${hobbies.length} 个兴趣`;
   if ($("#hobby-detail-dialog").open) renderHobbyDetail();
+  const grid=$('#hobby-list');
+  const single=summaries.length===1;
+  grid.classList.toggle('is-pair',summaries.length<=2);
+  const action=$('#view-hobbies [data-hobby-expense]');
+  action.dataset.hobbyExpense=single?summaries[0].hobby.id:'';
+  action.hidden=!canEdit;
+  $('#hobby-csv').disabled=!summaries.some(item=>item.entries.length);
+  $('#hobby-csv').onclick=()=>exportHobbyCosts(summaries);
   if (!summaries.length) {
-    $("#hobby-list").innerHTML = hobbies.length ? emptyState("没有匹配的兴趣", "调整关键词或状态，查看其他项目。") + '<button class="secondary-button hobby-reset" data-reset-hobby-filters>清除筛选</button>' : emptyState("从你喜欢的事开始", "例如摄影、骑行、游泳或咖啡。建立兴趣后，装备与日常开销可以放在一起查看。", null) + '<button class="primary-button hobby-reset" data-create-record="hobby">＋ 建立第一个兴趣</button>';
+    grid.innerHTML = hobbies.length ? `<div class="hb-nomatch">${emptyState('没有匹配的兴趣','调整关键词或状态，查看其他项目。')}<button type="button" class="secondary-button" data-reset-hobby-filters>清除筛选</button></div>` : '';
     return;
   }
   const labels = { active: "进行中", paused: "已暂停", completed: "已完成" };
-  $("#hobby-list").innerHTML = summaries.map((summary) => hobbyCardHTML(summary.hobby, summary, {
-    esc: escapeHTML, compact: formatCompact, statusLabel: labels[summary.hobby.status] || "进行中",
-  })).join("");
+  const options={esc:escapeHTML,compact:formatCompact,canEdit};
+  grid.innerHTML=summaries.map(summary=>hobbyCardHTML(summary.hobby,summary,{
+    ...options,statusLabel:labels[summary.hobby.status]||'进行中'
+  })).join('')+(single?hobbyFocusHTML(summaries[0],options):'');
 }
 
 function openHobbyDetail(id, section = "overview") {
@@ -5292,7 +6150,7 @@ function renderHobbyDetail() {
   const hobby = (state.hobbies || []).find((item) => item.id === hobbyDetailID);
   if (!hobby) { $("#hobby-detail-dialog").close(); return; }
   const canEdit = authUser?.sharedRole !== 'read';
-  const options = { esc: escapeHTML, compact: formatCompact, canEdit };
+  const options = { esc: escapeHTML, compact: formatCompact, canEdit, uses:state.hobbyPassUses||[] };
   $("#hobby-detail-title").textContent = hobby.name;
   $("#hobby-detail-profile").textContent = HOBBY_PROFILES[hobbyProfileID(hobby)].label + "档案";
   $$("[data-hobby-section-tab]").forEach((button) => {
@@ -5316,8 +6174,10 @@ function renderHobbyDetail() {
   $("#hobby-detail-month-wrap").hidden = hobbyDetailMode !== "month";
   $$("[data-hobby-period]").forEach((button) => { button.classList.toggle("active", button.dataset.hobbyPeriod === hobbyDetailMode); button.setAttribute("aria-pressed", String(button.dataset.hobbyPeriod === hobbyDetailMode)); });
   const scope = hobbyDetailMode === "all" ? "全部已发生开销" : hobbyDetailMode === "year" ? `${year} 年` : month;
+  $('#hobby-range-csv').disabled=!report.entries.length;
+  $('#hobby-range-csv').onclick=()=>exportHobbyCosts([{hobby,entries:report.entries}]);
   const max = report.categories[0]?.amount || 1;
-  $("#hobby-detail-body").innerHTML = `<p class="hobby-detail-caption">${scope} · ${report.entries.length} 笔 · 人民币 · 按北京时间归属月份</p><div class="hobby-detail-kpis"><div><small>本范围投入</small><strong>${formatCompact(report.total)}</strong></div><div><small>装备购置</small><strong>${formatCompact(report.equipmentCost)}</strong></div><div><small>活动与其他</small><strong>${formatCompact(report.serviceCost)}</strong></div></div><p class="hobby-cost-provenance">账单净额 ${formatCompact(report.recordedTotal)}${report.archiveTotal ? ` + 历史装备档案 ${formatCompact(report.archiveTotal)}（未重复生成流水）` : " · 装备与购买流水只统计一次"}${report.unknownDateCount ? `；${report.unknownDateCount} 条历史装备缺少日期，仅计入全部范围` : ""}。</p>${report.categories.length ? `<section class="hobby-cost-breakdown"><h3>开销用在哪里</h3>${report.categories.map((row) => `<div class="hobby-category-row"><span>${row.label}<small>${row.count} 笔</small></span><strong>${formatCompact(row.amount)}</strong><div><i style="width:${Math.round(row.amount / max * 100)}%"></i></div></div>`).join("")}</section>` : ""}<section class="hobby-expense-list"><div class="hobby-detail-list-heading"><h3>逐笔开销</h3>${canEdit ? '<button class="link-button" data-hobby-link-existing>关联已有支出 ↗</button>' : ''}</div>${report.entries.length ? report.entries.map((row) => `<button class="hobby-expense-row" ${row.logID ? `data-hobby-log="${escapeHTML(row.logID)}"` : `data-hobby-equipment="${escapeHTML(row.possessionID)}"`}><span class="hobby-expense-icon" aria-hidden="true">${row.costType === "equipment" ? "◇" : "↗"}</span><span class="hobby-expense-copy"><strong>${escapeHTML(row.title)}</strong><small>${row.date || "日期待补录"} · ${HOBBY_COST_TYPES[row.costType]} · ${row.source === "ledger" ? escapeHTML(logAccounts(row.item)) : "历史装备档案"}${row.refunded?' · 已扣退款 '+formatMoney(row.refunded):''}</small></span><span class="hobby-expense-value">${formatCompact(row.amount)}<small>${row.source === "ledger" ? "已入账" : "档案补录"} ↗</small></span></button>`).join("") : (hobbySummary(state,hobbyDetailID)?.missingPrices?.length?'<button type="button" class="secondary-button" data-hobby-section-tab="overview">装备金额待核对，去补价 →</button>':emptyState("这个范围还没有开销", "换一个月份或年份，也可以记下本次活动的费用。"))}</section>`;
+  $("#hobby-detail-body").innerHTML = `<p class="hobby-detail-caption">${scope} · ${report.entries.length} 笔 · 人民币 · 按北京时间归属月份</p><div class="hobby-detail-kpis"><div><small>本范围投入</small><strong>${formatCompact(report.total)}</strong></div><div><small>装备购置</small><strong>${formatCompact(report.equipmentCost)}</strong></div><div><small>活动与其他</small><strong>${formatCompact(report.serviceCost)}</strong></div></div><p class="hobby-cost-provenance">账单净额 ${formatCompact(report.recordedTotal)}${report.archiveTotal ? ` + 历史装备档案 ${formatCompact(report.archiveTotal)}（未重复生成流水）` : " · 装备与购买流水只统计一次"}${report.unknownDateCount ? `；${report.unknownDateCount} 条历史装备缺少日期，仅计入全部范围` : ""}。</p>${report.categories.length ? `<section class="hobby-cost-breakdown"><h3>开销用在哪里</h3>${report.categories.map((row) => `<div class="hobby-category-row"><span>${row.label}<small>${row.count} 笔</small></span><strong>${formatCompact(row.amount)}</strong><div><i style="width:${Math.round(row.amount / max * 100)}%"></i></div></div>`).join("")}</section>` : ""}<section class="hobby-expense-list"><div class="hobby-detail-list-heading"><h3>逐笔开销</h3>${canEdit ? '<button class="link-button" data-hobby-link-existing>关联已有支出</button>' : ''}</div>${report.entries.length ? report.entries.map((row) => `<button class="hobby-expense-row" ${row.logID ? `data-hobby-log="${escapeHTML(row.logID)}"` : `data-hobby-equipment="${escapeHTML(row.possessionID)}"`}><span class="hobby-expense-icon" aria-hidden="true">${row.costType === "equipment" ? "◇" : "↗"}</span><span class="hobby-expense-copy"><strong>${escapeHTML(row.title)}</strong><small>${row.date || "日期待补录"} · ${HOBBY_COST_TYPES[row.costType]} · ${row.source === "ledger" ? escapeHTML(logAccounts(row.item)) : "历史装备档案"}${row.refunded?' · 已扣退款 '+formatMoney(row.refunded):''}</small></span><span class="hobby-expense-value">${formatCompact(row.amount)}<small>${row.source === "ledger" ? "已入账" : "档案补录"}</small></span></button>`).join("") : (hobbySummary(state,hobbyDetailID)?.missingPrices?.length?'<button type="button" class="secondary-button" data-hobby-section-tab="overview">装备金额待核对，去补价</button>':emptyState("这个范围还没有开销", "换一个月份或年份，也可以记下本次活动的费用。"))}</section>`;
 }
 
 
@@ -5353,6 +6213,9 @@ async function sendLogChange(id, method, change, expectedLog) {
 }
 async function commitLogMetadata(id, patch, expectedLog=logSnapshot(state.logs.find(row=>row.id===id))) {
   if (authUser?.sharedRole==='read') throw new ValidationError('当前为只读账本');
+  // The offline queue only replays creates. Never report a successful edit
+  // against a cached server ledger that would revert on the next refresh.
+  if (!apiAvailable && authUser?.id) throw new ValidationError('账本离线，请恢复连接后再保存修改。');
   if (apiAvailable) await sendLogChange(id,'PATCH',patch,expectedLog);
   else state = updateLogMeta(state, id, patch);
   persistLocal();
@@ -5404,31 +6267,17 @@ function formatBytes(size) {
   return `${Math.max(1, Math.round(size / 1024))} KB`;
 }
 
-let adminCache = { users: [], stats: null, events: [] };
+const adminCache = { events: [] };
 
 // 深链参数必须在路由把 hash 规范化之前抓下来，否则 ?user= 会被抹掉。
-let pendingAdminUser = new URLSearchParams(location.hash.split("?")[1] || "").get("user") || "";
+let pendingAdminUser = location.hash.startsWith("#admin?") ? new URLSearchParams(location.hash.split("?")[1]).get("user") : "";
 const ADMIN_EVENT_PAGE_SIZE = 20;
 let adminEventPage = 1;
-let adminUserQuery = "";
-
-async function loadAdminData() {
-  if (!authUser || authUser.role !== "admin" || !apiAvailable) return;
-  const owner=authUser.id;
-  try {
-    const [users, stats]=await Promise.all([adminRequest("/api/admin/users"),adminRequest("/api/admin/stats")]);
-    if(owner===authUser?.id)Object.assign(adminCache,{users:users.users||[],stats});
-  } catch (error) { if(owner===authUser?.id)toast(error.message,"error"); }
-}
-
 let auditRequest=0;
 async function loadAdminAudit(){
   if (authUser?.role!=="admin"||!apiAvailable||activeView!=="activity"||activeActivityTab!=="admin") return;
   const owner=authUser.id, request=++auditRequest;
-  const params=new URLSearchParams({limit:ADMIN_EVENT_PAGE_SIZE,offset:(adminEventPage-1)*ADMIN_EVENT_PAGE_SIZE});
-  const eventFilter=$("#audit-event-filter").value.trim(), userFilter=$("#audit-user-filter").value.trim();
-  if(eventFilter)params.set("event",eventFilter);
-  if(userFilter)params.set("user",userFilter);
+  const params=new URLSearchParams({limit:ADMIN_EVENT_PAGE_SIZE,offset:(adminEventPage-1)*ADMIN_EVENT_PAGE_SIZE,...auditFilter()});
   const table=$("#admin-audit-table");
   table.textContent="正在读取系统审计…";
   try{
@@ -5440,210 +6289,58 @@ async function loadAdminAudit(){
 }
 
 
-const ADMIN_EVENT_LABELS = { login_failed: "登录失败", login_blocked: "登录被拒", registered: "新注册", login: "登录", logout: "登出", password_changed: "改密", profile_updated: "改资料", sessions_revoked: "吊销会话", account_deleted: "注销账户", admin_user_updated: "管理：用户更新", admin_password_reset: "管理：重置密码", admin_user_deleted: "管理：删除用户", rate_limited: "触发限流" };
+const ADMIN_EVENT_LABELS = {
+  login: "登录", logout: "退出登录", login_failed: "登录失败", login_blocked: "登录被拒", registered: "新注册",
+  password_changed: "修改密码", profile_updated: "修改资料", session_revoked: "设备下线", sessions_revoked: "全部下线",
+  account_deleted: "注销账户", admin_user_updated: "成员设置变更", admin_password_reset: "管理员重置密码",
+  admin_sessions_revoked: "管理员强制下线", admin_user_deleted: "管理员删除账号", admin_ledger_copied: "复制账本",
+  rate_limited: "触发限流", mfa_challenge: "请求两步验证", mfa_failed: "两步验证失败", totp_setup: "配置验证器",
+  totp_enabled: "开启两步验证", totp_disabled: "关闭两步验证", totp_renewed: "更新恢复码",
+  storage_replicate: "复制存储数据", storage_sync: "同步存储", storage_schedule: "修改同步计划",
+  storage_backend_switched: "切换主存储", integration_token_created: "创建访问令牌", integration_token_revoked: "撤销访问令牌",
+  attachment_added: "添加附件", push_subscribed: "订阅推送", snapshot_backfilled: "补录资产快照"
+};
+const auditEvents = new Map(Object.entries(ADMIN_EVENT_LABELS).map(([code,label]) => [label,code]));
+$("#audit-options").innerHTML = [...auditEvents.keys()].map(label => `<option value="${escapeHTML(label)}"></option>`).join("");
+function auditFilter() {
+  const value = $("#audit-event-filter").value.trim();
+  const event = auditEvents.get(value) || value;
+  const user = $("#audit-user-filter").value.trim();
+  return { ...(event ? {event} : {}), ...(user ? {user} : {}), ...(auditEvents.has(value) ? {exact:"1"} : {}) };
+}
+$("#audit-query").addEventListener("submit", event => {
+  event.preventDefault();
+  adminEventPage = 1;
+  loadAdminAudit();
+});
+$("#audit-clear-filter").addEventListener("click", () => {
+  $("#audit-query").reset();
+  adminEventPage = 1;
+  loadAdminAudit();
+});
 function adminEventLabel(key) { return ADMIN_EVENT_LABELS[key] || key || "未知"; }
 
-function adminUserRow(user) {
-  // 一行堆五六个按钮的时代结束了：主操作只留「禁用/启用」，其余进「更多」。
-  const name = escapeHTML(user.displayName || user.username);
-  const initial = [...(user.username || "?")][0]?.toUpperCase() || "?";
-  const roleTag = user.role === "admin" ? `<span class="admin-tag is-role">管理员</span>` : `<span class="admin-tag">成员</span>`;
-  const stateTag = user.disabled ? `<span class="admin-tag is-off">已禁用</span>` : `<span class="admin-tag is-on">正常</span>`;
-  const shareTag = user.sharedLedger ? `<span class="admin-tag is-share">共享${user.sharedRole === "read" ? "只读" : "可写"}</span>` : "";
-  const twoFactor = user.totpEnabled ? "已开启" : "未开启";
-  const facts = [
-    ["账本", formatBytes(user.ledgerSize || 0)],
-    ["会话", `${user.sessionCount ?? 0} 个`],
-    ["两步验证", twoFactor],
-  ];
-  const more = [
-    `<button class="text-button" data-admin-action="toggle-shared" data-user-id="${escapeHTML(user.id)}">${user.sharedLedger ? "退出共享账本" : "加入共享账本"}</button>`,
-    user.sharedLedger ? `<button class="text-button" data-admin-action="toggle-role" data-user-id="${escapeHTML(user.id)}">${user.role === "admin" ? "降为成员" : "设为管理员"}</button>
-      <label class="admin-share-role">共享权限<select class="asset-action" data-shared-role="${escapeHTML(user.id)}"><option value="write" ${user.sharedRole !== "read" ? "selected" : ""}>可写</option><option value="read" ${user.sharedRole === "read" ? "selected" : ""}>只读</option></select></label>` 
-      : `<button class="text-button" data-admin-action="toggle-role" data-user-id="${escapeHTML(user.id)}">${user.role === "admin" ? "降为成员" : "设为管理员"}</button>`,
-    `<button class="text-button" data-admin-action="reset-password" data-user-id="${escapeHTML(user.id)}">重置密码</button>`,
-    `<button class="text-button danger-text" data-admin-action="delete-user" data-user-id="${escapeHTML(user.id)}">删除账户</button>`,
-  ].join("");
-  return `<article class="admin-user-card" data-admin-user-open="${escapeHTML(user.id)}">
-    <header class="admin-user-head">
-      <span class="admin-user-avatar ${user.role === "admin" ? "is-admin" : ""}">${initial}</span>
-      <div class="admin-user-id"><div class="admin-user-name"><b>${name}</b>${roleTag}${stateTag}${shareTag}</div>
-        <small>${escapeHTML(user.username)} · 注册 ${formatDate(user.createdAt)} · 最近登录 ${user.lastLoginAt ? formatDate(user.lastLoginAt) : "从未"}</small></div>
-    </header>
-    <div class="admin-user-facts">${facts.map(([label, value]) => `<span><small>${label}</small><b>${escapeHTML(String(value))}</b></span>`).join("")}</div>
-    <footer class="admin-user-actions">
-      <button class="secondary-button" data-admin-action="toggle-disable" data-user-id="${escapeHTML(user.id)}">${user.disabled ? "启用账户" : "禁用账户"}</button>
-      <details class="row-menu" name="admin-user-actions"><summary aria-label="更多操作">更多 <span aria-hidden="true">⌄</span></summary><div class="row-menu-items">${more}</div></details>
-    </footer>
-  </article>`;
-}
-
-
-// 用户详情抽屉：会话、最近事件、账本规模。管理页只给汇总，具体问题要在这里看。
-let adminDrawerUser = null;
-
-async function openAdminUserDrawer(userId) {
-  const target = adminCache.users.find((item) => item.id === userId);
-  if (!target) return;
-  adminDrawerUser = target;
-  const host = document.createElement("div");
-  host.id = "admin-user-drawer";
-  host.className = "admin-drawer";
-  host.innerHTML = `<div class="admin-drawer-mask" data-admin-drawer-close></div>
-    <aside class="admin-drawer-panel" role="dialog" aria-label="用户详情">
-      <header class="admin-drawer-head"><div><p class="eyebrow">用户详情</p><h2>${escapeHTML(target.displayName || target.username)}</h2></div><button class="secondary-button" data-admin-drawer-close>关闭</button></header>
-      <div class="admin-drawer-body"><div class="state">正在读取会话与账本…</div></div>
-    </aside>`;
-  document.body.appendChild(host);
-  document.body.classList.add("has-drawer");
-
-  let detail = null;
-  try {
-    const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/detail`);
-    if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || "读取失败");
-    detail = await response.json();
-  } catch (error) {
-    host.querySelector(".admin-drawer-body").innerHTML = `<div class="state">${escapeHTML(error.message || "读取失败")}</div>`;
-    return;
-  }
-  if (!document.body.contains(host)) return; // 期间被关掉了
-
-  const user = detail.user || target;
-  const sessions = detail.sessions || [];
-  const events = detail.events || [];
-  const ledger = detail.ledger || {};
-  const facts = [
-    ["账本大小", formatBytes(user.ledgerSize || 0)],
-    ["流水", `${ledger.logs ?? 0} 条`],
-    ["账户", `${ledger.accounts ?? 0} 个`],
-    ["物品", `${ledger.items ?? 0} 项`],
-  ];
-  const sessionRows = sessions.length
-    ? sessions.map((item) => `<div class="admin-session-row"><div><b>${escapeHTML(friendlyAgent(item.userAgent))}</b><small>登录 ${formatDate(item.createdAt) || "未知"} · 过期 ${formatDate(item.expiresAt) || "未知"}</small></div><code>${escapeHTML(String(item.id || "").slice(0, 8))}</code></div>`).join("")
-    : `<p class="muted">当前没有有效会话。</p>`;
-  const eventRows = events.length
-    ? events.map((event) => `<div class="admin-drawer-event"><span>${escapeHTML(String(event.at || "").replace("T", " ").slice(0, 16))}</span><b>${escapeHTML(adminEventLabel(event.event))}</b></div>`).join("")
-    : `<p class="muted">没有相关事件。</p>`;
-
-  host.querySelector(".admin-drawer-body").innerHTML = `
-    <div class="admin-drawer-tags">${user.role === "admin" ? '<span class="admin-tag is-role">管理员</span>' : '<span class="admin-tag">成员</span>'}${user.disabled ? '<span class="admin-tag is-off">已禁用</span>' : '<span class="admin-tag is-on">正常</span>'}${user.sharedLedger ? '<span class="admin-tag is-share">共享账本</span>' : ""}</div>
-    <p class="admin-drawer-meta">${escapeHTML(user.username)} · 注册 ${formatDate(user.createdAt)} · 最近登录 ${user.lastLoginAt ? formatDate(user.lastLoginAt) : "从未"}</p>
-    <div class="admin-drawer-facts">${facts.map(([label, value]) => `<div><small>${label}</small><b>${escapeHTML(String(value))}</b></div>`).join("")}</div>
-
-    <section class="admin-drawer-section"><header><h3>登录会话 <small>${sessions.length}</small></h3><button class="secondary-button" data-admin-revoke="${escapeHTML(user.id)}" ${sessions.length ? "" : "disabled"}>全部下线</button></header>${sessionRows}</section>
-    <section class="admin-drawer-section"><header><h3>最近事件 <small>${events.length}</small></h3></header>${eventRows}</section>
-    <section class="admin-drawer-section"><header><h3>操作</h3></header><div class="admin-drawer-actions">
-      <button class="secondary-button" data-admin-action="toggle-disable" data-user-id="${escapeHTML(user.id)}">${user.disabled ? "启用账户" : "禁用账户"}</button>
-      <button class="secondary-button" data-admin-action="reset-password" data-user-id="${escapeHTML(user.id)}">重置密码</button>
-      <button class="secondary-button" data-admin-action="toggle-role" data-user-id="${escapeHTML(user.id)}">${user.role === "admin" ? "降为成员" : "设为管理员"}</button>
-      <button class="secondary-button danger-text" data-admin-action="delete-user" data-user-id="${escapeHTML(user.id)}">删除账户</button>
-    </div></section>`;
-}
-
-function closeAdminUserDrawer() {
-  document.getElementById("admin-user-drawer")?.remove();
-  document.body.classList.remove("has-drawer");
-  adminDrawerUser = null;
-}
-
-/** UA 太长，取一个能认出来的名字就够。 */
-function friendlyAgent(ua) {
-  const text = String(ua || "");
-  if (!text) return "未知设备";
-  if (/Edg\//.test(text)) return "Edge";
-  if (/Chrome\//.test(text) && !/Chromium/.test(text)) return "Chrome";
-  if (/Safari/.test(text) && !/Chrome/.test(text)) return "Safari";
-  if (/Firefox/.test(text)) return "Firefox";
-  if (/curl/i.test(text)) return "命令行";
-  if (/okhttp|Dalvik/i.test(text)) return "Android";
-  return text.slice(0, 24);
-}
-
-// 运维台：只读的运行状态 + 可操作的两件事（重拉失败海报、导出备份）。
-// 数据全部来自现有接口，不额外开后端入口。
-async function renderAdminOps() {
-  const host = $("#admin-ops");
-  if (!host) return;
-  const collectionCount = (key) => (Array.isArray(state[key]) ? state[key].length : 0);
-  const rows = [
-    ["交易流水", collectionCount("logs")], ["账户", collectionCount("accounts")],
-    ["物品", collectionCount("possessions")], ["影视", collectionCount("movies")],
-    ["手机号", collectionCount("phones")], ["游戏", collectionCount("games")],
-  ];
-  const total = rows.reduce((sum, row) => sum + row[1], 0);
-  const fmtUptime = (seconds) => {
-    const s = Math.max(0, Math.floor(Number(seconds) || 0));
-    const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
-    return d ? `${d} 天 ${h} 小时` : h ? `${h} 小时 ${m} 分` : `${m} 分钟`;
-  };
-  host.innerHTML = `<section class="card ops-card"><header><div><h3>运维台</h3><p>服务状态与数据规模，只读</p></div><span class="ops-loading">读取中…</span></header><div class="ops-grid" id="ops-grid"></div></section>`;
-  let health = null, posters = null;
-  try { health = await (await fetch("/api/health")).json(); } catch (_) {}
-  try { posters = await (await fetch("/api/posters/stats")).json(); } catch (_) {}
-  const $grid = $("#ops-grid");
-  if (!$grid) return;
-  host.querySelector(".ops-loading")?.remove();
-  const cells = [
-    ["服务状态", health?.ok ? "正常" : "异常", health ? `存储 ${health.storage || "—"} · ${health.version || ""}` : "无法读取健康检查"],
-    ["运行时长", health ? fmtUptime(health.uptimeSeconds) : "—", "容器启动至今"],
-    ["数据总量", `${total} 条`, "核心集合合计"],
-    ["海报缓存", posters ? `${posters.cached ?? 0} 张` : "—", posters ? `失败 ${posters.failed ?? 0} · 待重试 ${posters.pending ?? 0}` : "无法读取缓存状态"],
-  ];
-  $grid.innerHTML = cells.map(([label, value, note]) => `<div class="ops-cell"><small>${label}</small><strong>${escapeHTML(String(value))}</strong><span>${escapeHTML(note)}</span></div>`).join("")
-    + `<div class="ops-cell ops-actions"><small>操作</small><div class="ops-buttons"><button class="secondary-button" data-ops-posters>重拉失败海报</button><button class="secondary-button" data-export-backup>导出 JSON 备份</button></div><span>${rows.map(([name, count]) => `${name} ${count}`).join(" · ")}</span></div>`;
-  $grid.querySelector("[data-ops-posters]")?.addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    button.textContent = "重拉中…";
-    try {
-      const items = (state.movies || []).map((row) => ({ title: row.title, year: row.year, type: "movie" }));
-      const response = await fetch("/api/posters/refresh", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "重拉失败");
-      toast(`海报重拉：成功 ${data.ok}，失败 ${data.failed}`);
-      if (typeof bumpPosterVersion === "function") bumpPosterVersion();
-    } catch (error) {
-      toast(error.message || "重拉失败", "error");
-    } finally {
-      button.disabled = false;
-      button.textContent = "重拉失败海报";
-      renderAdminOps();
-    }
-  });
+const adminConsole = createAdminConsole({
+  root: $("#admin-console"), request: adminRequest, getUser: () => authUser,
+  getState: () => state, hasPending: () => pendingOperations().length > 0,
+  copy: value => clientPlatform.copyText(value), confirm: confirmAction, notify: toast,
+  escape: escapeHTML, formatBytes, eventLabel: adminEventLabel,
+  postersChanged: () => { if (typeof bumpPosterVersion === "function") bumpPosterVersion(); }
+});
+function clearAdminData() {
+  adminConsole.clear();
+  auditRequest++;
+  adminEventPage = 1;
+  adminCache.events = [];
+  adminCache.auditTotal = 0;
+  $("#audit-query").reset();
+  $("#admin-audit-table").replaceChildren();
 }
 
 function renderAdmin() {
-  document.body.classList.toggle("is-admin", Boolean(authUser && authUser.role === "admin"));
   if (activeView !== "admin") return;
-  if (!authUser || authUser.role !== "admin") {
-    // 这里以前直接 return，两张表留空——卡片看起来像"渲染坏了"。
-    // 权限不足也是一种需要说明的状态。
-    $("#admin-stats").innerHTML = "";
-    $("#admin-user-table").innerHTML = emptyState("需要管理员权限", "以管理员身份登录后，可在这里管理用户、会话与安全事件。");
-    return;
-  }
-  renderAdminOps();
-  // 深链：#admin?user=<id> 直接打开该用户详情，便于横向跳转与排查。
-  const deepUser = pendingAdminUser;
-  if (deepUser && !document.getElementById("admin-user-drawer")) {
-    const exists = adminCache.users.some((item) => item.id === deepUser);
-    if (exists) { openAdminUserDrawer(deepUser); pendingAdminUser = ""; }
-  }
-  const stats = adminCache.stats || {};
-  const toneFor = (value) => (value ? "red" : "green");
-  $("#admin-stats").innerHTML = [
-    ["用户数", `${stats.userCount ?? "—"}`, stats.userCount > 1 ? `${stats.userCount} 个账户已启用` : "首个账户", "▤"],
-    ["活跃会话", `${stats.sessionCount ?? "—"}`, "当前有效登录", "▣"],
-    ["审计事件", stats.auditEvents === null || stats.auditEvents === undefined ? "控制台" : `${stats.auditEvents}`, stats.auditEvents === null || stats.auditEvents === undefined ? "MySQL 模式仅控制台记录" : "auth-events.jsonl", "◷"],
-    ["存储用量", formatBytes(stats.storageBytes || 0), stats.storage === "mysql" ? "MySQL 数据库" : "JSON 数据目录", "▦"],
-  ].map(([label, value, note, icon]) => `<div class="summary-item"><small>${label}</small><strong>${value}</strong><em class="muted">${note}</em></div>`).join("");
-  const userQuery = adminUserQuery.trim().toLowerCase();
-  const shownUsers = adminCache.users.filter((user) => !userQuery || `${user.username} ${user.displayName || ""} ${user.id}`.toLowerCase().includes(userQuery));
-  $("#admin-user-table").innerHTML = adminCache.users.length
-    ? `<div class="admin-user-tools"><label class="admin-user-search">${uiIcon("search")}<input type="search" placeholder="搜索用户名或 ID" value="${escapeHTML(adminUserQuery)}" data-admin-user-search /></label><small>${shownUsers.length} / ${adminCache.users.length} 个用户</small></div>`
-      + (shownUsers.length ? `<div class="admin-user-grid">${shownUsers.map(adminUserRow).join("")}</div>` : emptyState("没有匹配的用户", "换个关键词试试。"))
-    : emptyState("还没有注册用户", "开放注册后，新账户会出现在这里，可在此禁用、授权或重置密码。");
-
+  adminConsole.render(apiAvailable, pendingAdminUser);
+  if (apiAvailable && authUser) pendingAdminUser = "";
 }
 
 function renderAdminAudit(){
@@ -5652,47 +6349,9 @@ function renderAdminAudit(){
   if (adminEventPage > auditPages) adminEventPage = auditPages;
   const pager = auditTotal ? `<div class="admin-pager"><span>共 ${auditTotal} 条 · 第 ${adminEventPage} / ${auditPages} 页</span><div class="admin-pager-buttons"><button class="secondary-button" data-audit-page="prev" ${adminEventPage <= 1 ? "disabled" : ""}>上一页</button><button class="secondary-button" data-audit-page="next" ${adminEventPage >= auditPages ? "disabled" : ""}>下一页</button></div></div>` : "";
   $("#admin-audit-table").innerHTML = adminCache.events.length
-    ? `<div class="admin-audit-list">${adminCache.events.map((event) => `<div class="admin-audit-row"><span class="audit-time">${escapeHTML(String(event.at || "").replace("T", " ").slice(0, 19))}</span><span class="audit-event ${String(event.event || "").includes("failed") || String(event.event || "").includes("blocked") || String(event.event || "").includes("rate") ? "tone-red" : ""}">${escapeHTML(ADMIN_EVENT_LABELS[event.event] || event.event || "未知")}</span><span class="muted">${escapeHTML(event.username || event.by || event.ip || "")}</span></div>`).join("")}</div>`
+    ? `<div class="admin-audit-list">${adminCache.events.map((event) => `<div class="admin-audit-row"><span class="audit-time">${escapeHTML(adminTime(event.at, true))}</span><span class="audit-event ${String(event.event || "").includes("failed") || String(event.event || "").includes("blocked") || String(event.event || "").includes("rate") ? "tone-red" : ""}">${escapeHTML(ADMIN_EVENT_LABELS[event.event] || event.event || "未知")}</span><span class="muted">${escapeHTML([event.by,event.username].filter(Boolean).join(" → ") || event.ip || "—")}</span></div>`).join("")}</div>`
     + pager
-    : emptyState("暂无审计事件", "登录失败、改密与账户操作记录会自动落盘到这里。");
-}
-
-async function handleAdminAction(dataset) {
-  const { adminAction, userId } = dataset;
-  const target = adminCache.users.find((item) => item.id === userId);
-  try {
-    if (adminAction === "toggle-disable") {
-      const disabling = !target.disabled;
-      if (disabling && !(await confirmAction({ title: `禁用 ${target.username}`, text: "该用户会被立即登出且无法登录。", confirmLabel: "禁用", danger: true }))) return;
-      await adminRequest(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: { disabled: disabling } });
-      toast(disabling ? "账户已禁用" : "账户已启用");
-    } else if (adminAction === "toggle-shared") {
-      const enabling = !target.sharedLedger;
-      if (!(await confirmAction({ title: enabling ? "加入共享账本" : "退出共享账本", text: enabling ? `${target.username} 将与其他共享成员读写同一本账。` : `${target.username} 将恢复独立账本（原共享数据保留在共享池）。`, confirmLabel: enabling ? "加入共享" : "退出共享" }))) return;
-      await adminRequest(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: { sharedLedger: enabling } });
-      toast(enabling ? "已加入共享账本" : "已恢复独立账本");
-    } else if (adminAction === "toggle-role") {
-      const promote = target.role !== "admin";
-      if (!promote && !(await confirmAction({ title: "降级管理员", text: `${target.username} 将失去后台管理权限。`, confirmLabel: "降级" }))) return;
-      await adminRequest(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "PATCH", body: { role: promote ? "admin" : "member" } });
-      toast(promote ? "已设为管理员" : "已降为成员");
-    } else if (adminAction === "reset-password") {
-      if (!(await confirmAction({ title: "重置密码", text: `会生成一次性临时密码，${target.username} 的所有会话将被登出，禁用状态同时解除。`, confirmLabel: "重置" }))) return;
-      const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}/reset-password`, { method: "POST" });
-      if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || "操作失败");
-      const { temporaryPassword } = await response.json();
-      try { await clientPlatform.copyText(temporaryPassword); } catch (_) { /* clipboard optional */ }
-      toast(`临时密码 ${temporaryPassword}（已复制）`, "success");
-    } else if (adminAction === "delete-user") {
-      if (!(await confirmAction({ title: `删除 ${target.username}`, text: "账户、会话与账本数据会被永久清除，无法恢复。", confirmLabel: "永久删除", danger: true }))) return;
-      await adminRequest(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
-      toast("用户已删除");
-    }
-    await loadAdminData();
-    renderAdmin();
-  } catch (error) {
-    toast(error.message || "操作失败", "error");
-  }
+    : emptyState("暂无匹配的事件", "可以清除筛选查看全部安全事件。");
 }
 
 async function adminRequest(url, { method, body } = {}) {
@@ -5789,7 +6448,7 @@ function renderNetWorthGoal(current=totals(state,new Date()).trueNetWorth) {
   if (!host) return;
   const goal = state.goal?.netWorth;
   if (!goal || goal <= 0) {
-    host.innerHTML = `<button class="link-button" id="set-goal">设定净资产目标 →</button>`;
+    host.innerHTML = `<button class="link-button" id="set-goal">设定净资产目标</button>`;
     $("#set-goal")?.addEventListener("click", () => { $("#goal-input").value = ""; $("#goal-dialog").showModal(); });
     return;
   }
@@ -5804,12 +6463,12 @@ function currentWorkspaceContext() {
   if (activeView === "calendar") return {month:calendarMonthValue,day:calendarDay};
   if(activeView==='review'){const p=reviewSelection;return {period:p.period,...(p.period==='year'?{year:p.year}:p.period==='month'?{month:p.month}:{week:p.week})};}
   if (activeView === "dashboard") return { month: $("#dashboard-month").value };
-  if(activeView==='travel')return {trip:travelMapSelection.tripID};
+  if(activeView==='travel')return {trip:travelMapSelection.tripID,day:travelMapSelection.day};
   if(activeView==='loans')return {loan:focusedLoanID};
   if(activeView==='network')return networkUI.context();
   if(activeView==='cards-billing')return {section:billingSection,card:billingCardID,installment:billingInstallmentID};
-  if (activeView === "logs") return { ...(logDateScope || { month: logMonth }), source: logSource, account:logAccount, plan:logPlan };
-  if (activeView === "assets") return { tab: activeAssetTab, kind:activeAssetTab==="accounts"&&assetFilters.accounts.kind!=="all"?assetFilters.accounts.kind:"", month: activeAssetTab === "security" ? securityMonth : "" };
+  if (activeView === "logs") return { ...(logDateScope || { month: logMonth }), source: logSource, account:logAccount, plan:logPlan, flow:logFlow, category:logCategory };
+  if (activeView === "assets") return { tab: activeAssetTab, kind:activeAssetTab==="accounts"&&assetFilters.accounts.kind!=="all"?assetFilters.accounts.kind:"", month: activeAssetTab === "security" ? securityMonth : activeAssetTab==="commitments"?planDesk.month||"":"" };
   if(activeView==="settings")return {tab:activeSettingsTab,section:settingsSubpages.get(activeSettingsTab)};
   if (activeView === "about") return { tab: activeAboutTab, doc:activeAboutTab==="manual"?activeManualDoc:undefined, version:activeAboutTab==="changelog"?activeAboutRelease:undefined };
   if (activeView === "activity") return {tab:activeActivityTab,channel:activeActivityChannel,draft:activeActivityDraft};
@@ -5830,6 +6489,15 @@ function syncWorkspaceRoute() {
   const accountStep=sameView&&activeView==='settings'&&activeSettingsTab==='account'&&(
     previous.context.tab!=='account'||(previous.context.section||'profile')!==settingsSubpages.get('account')
   );
+  // Each visit to the route board gets one history entry. Switching days or
+  // trips replaces that entry, and returning reuses the original overview.
+  if(!restoringWorkspace&&sameView&&activeView==='travel'){
+    if(travelMapSelection.tripID&&!previous.context.trip)return history.pushState({fromTripList:true},"",target);
+    if(history.state?.fromTripList){
+      if(!travelMapSelection.tripID)return history.back();
+      return history.replaceState(history.state,"",target);
+    }
+  }
   history[restoringWorkspace || (sameView&&!accountStep) ? "replaceState" : "pushState"](null, "", target);
 }
 
@@ -5839,6 +6507,19 @@ function locationRoute() {
 
 function useViewDefaults(view) {
   const read=key=>viewSetting(preferences,view,key);
+  if(DESK_VIEWS.includes(view)){
+    clearDesk(view);deskFilters[view].order=read('order');
+    if(view==='pets')deskFilters.pets.period=read('period');
+  }
+  if(view==='insights')insightFlow=read('showFlow');
+  if(view==='dashboard'){
+    showFlow=read('showFlow');
+    worthExpanded=false;
+    waterMetric=read('metric');waterDays=Number(read('days'))||30;
+  }
+  if(view==='character')characterUI.reset();
+  if(view==='achievements')resetAchievements();
+  if(view==='documents'){documentOrder=read('order');documentQuery='';}
   const filter=read('defaultFilter');
   if(filter && Object.hasOwn(lifeFilters,view))lifeFilters[view]=filter;
   if(view==='calendar')calendarFilter=filter;
@@ -5848,7 +6529,11 @@ function useViewDefaults(view) {
   if(view==='network')networkUI.restore();
   if(view==='cards-billing')billingSection=billingCardID=billingInstallmentID='';
   if(view==='calendar')$(".calendar-workspace").classList.remove("day-open");
+  if(view==='progress')progressUI.reset();
   if(view==='games')gamesUI.useDefaultSort();
+  if(view==='books')bookshelfUI.reset();
+  if(view==='movies'){moviePage=1;movieOrder=read('order');movieTab='library';movieKindFilter='all';movieYearFilter='all';}
+  if(view==='hobbies'){hobbySort=read('order');hobbyFilter=filter;hobbySearch='';}
   if(view==='logs')logSort=read('sort');
   if(view==='assets'){
     assetFilters.accounts.sort=read('accountSort');
@@ -5857,26 +6542,37 @@ function useViewDefaults(view) {
   }
   if(view==='cards-manage')cardPortfolioView.group=read('group');
   if(view==='digital')lifeFilters.digital=read('defaultTab');
-  if(view==='review')reviewSelection=reviewPeriod({period:read('period')});
+  if(view==='phones'){phoneDirectoryTab='numbers';phoneMasked=read('maskNumbers');if(phoneMasked)lifeSearch.phones='';}
+  if(view==='review')reviewSelection=suggestedReviewPeriod(read('period'));
   if(view==='notifications')attentionUI.restore({period:read('period')});
 }
 
+function defaultView(view){
+  return view==='digital'&&viewSetting(preferences,'digital','defaultTab')==='phones'?'phones':view;
+}
 function applyWorkspaceRoute(route) {
+  if(route.view==='digital'&&!route.context.tab)route={...route,view:defaultView(route.view)};
   if(route.view!==activeView)useViewDefaults(route.view);
   if(route.view==='notifications')attentionUI.restore({period:viewSetting(preferences,'notifications','period'),...route.context});
   activeView = route.view;
+  if (activeView === "admin" && location.hash.startsWith("#admin?")) {
+    pendingAdminUser = new URLSearchParams(location.hash.split("?")[1]).get("user") || "";
+  }
   const context = route.context;
   if(activeView==="phones")phoneDirectoryTab=context.tab||"numbers";
   if(activeView==="digital")lifeFilters.digital=context.tab||viewSetting(preferences,"digital","defaultTab");
-  if(activeView==='review')reviewSelection=reviewPeriod({period:viewSetting(preferences,'review','period'),...context});
+  if(activeView==='review'){
+    const period=context.period||viewSetting(preferences,'review','period');
+    reviewSelection=context[period]?reviewPeriod({...context,period}):suggestedReviewPeriod(period);
+  }
   if (activeView === "calendar") { const selection=calendarSelection(context.month,context.day); calendarMonthValue=selection.month; calendarDay=selection.day; }
-  if (activeView === "assets") { activeAssetTab = context.tab || "accounts"; if(activeAssetTab==="accounts")assetFilters.accounts=defaultAssetFilters("accounts",context.kind); securityMonth = context.month || ""; }
+  if (activeView === "assets") { activeAssetTab = context.tab || "accounts"; if(activeAssetTab==="accounts")assetFilters.accounts=defaultAssetFilters("accounts",context.kind); securityMonth = activeAssetTab==="security"?context.month||"":""; if(activeAssetTab==="commitments")planDesk.month=context.month||""; }
   if(activeView==="settings"){
     activeSettingsTab=context.tab||"account";
     if(activeSettingsTab==='account'&&!context.section)settingsSubpages.set('account','profile');
     if(SETTINGS_SUBSECTIONS[activeSettingsTab]?.includes(context.section))settingsSubpages.set(activeSettingsTab,context.section);
   }
-  if(activeView==='travel'){travelMapSelection.tripID=context.trip||'';travelMapSelection.stop=0;travelMapSelection.mapRegion='';}
+  if(activeView==='travel'){travelMapSelection.day=context.day||'';travelMapSelection.tripID=context.trip||'';travelMapSelection.stop=0;travelMapSelection.mapRegion='';}
   if(activeView==='network')networkUI.restore(context);
   if(activeView==='loans'){focusedLoanID=context.loan||'';if(!focusedLoanID)lifeFilters.loans='all';}
   if(activeView==='cards-billing'){billingSection=context.section||'';billingCardID=context.card||'';billingInstallmentID=context.installment||'';}
@@ -5895,6 +6591,8 @@ function applyWorkspaceRoute(route) {
   if (activeView === "logs"){
     const sameScope=workspaceHash('logs',currentWorkspaceContext())===workspaceHash('logs',context);
     logMonth=context.month||"";
+    logFlow=context.flow||'';
+    logCategory=context.category||'';
     logAccount=context.account||"";
     logPlan=context.plan||"";
     logSource=context.source||"";
@@ -5911,7 +6609,12 @@ function applyWorkspaceRoute(route) {
   }
 }
 
-function restoreWorkspaceFromLocation() {
+function restoreWorkspaceFromLocation(event) {
+  // One anchor navigation may fire both popstate and hashchange. Keep the
+  // newly focused review editor and its selection intact on the second event.
+  if(event?.type==='hashchange'&&activeView==='review'&&location.hash===workspaceHash('review',currentWorkspaceContext()))return;
+  // The in-page back button already restored the list and its scroll position.
+  if(activeView==='travel'&&location.hash==='#travel'&&!travelMapSelection.tripID&&$('#travel-map-summary'))return;
   if (document.querySelector("dialog[open]")) document.querySelectorAll("dialog[open]").forEach((dialog) => dialog.close());
   restoringWorkspace = true;
   try {
@@ -5951,6 +6654,7 @@ function syncMoneyDisplayControls() {
 
 function renderPrimaryAction(){
   let action=authUser?.sharedRole==='read'?null:workspacePrimaryAction(activeView,{tab:activeView==="phones"?phoneDirectoryTab:activeAssetTab});
+  if(action&&activeView==='budget-annual')action={...action,label:(state?.annualBudgets||[]).some(r=>String(r.year)===annualBudgetYear)?'编辑目标':'设置目标'};
   if(action&&activeView==='income-monthly'&&reviewFor(state,$('#income-month').value,'salary'))action={...action,label:'核对工资单'};
   if(action&&activeView==='assets'&&activeAssetTab==='security'&&reviewFor(state,securityMonth,'security'))action={...action,label:'核对缴费'};
   const buttons=$$('[data-view-primary]');
@@ -5982,6 +6686,7 @@ function renderViewState() {
     prefLink.innerHTML=uiIcon('sliders');
   }
   $('#view-'+activeView)?.toggleAttribute('data-hide-view-summary',viewSetting(preferences,activeView,'showSummary')===false);
+  $('#runtime-status').toggleAttribute('data-hide-view-summary',!viewSetting(preferences,'status','showSummary'));
   const optionalPanel={dashboard:'showQuick',payments:'showBalance','cards-billing':'showCalendar','cards-strategy':'showScore'}[activeView];
   if(optionalPanel)$('#view-'+activeView).toggleAttribute('data-hide-optional',!viewSetting(preferences,activeView,optionalPanel));
   syncMoneyDisplayControls();
@@ -6000,6 +6705,7 @@ function renderViewState() {
     if (item.tagName === "BUTTON") active ? item.setAttribute("aria-current", "page") : item.removeAttribute("aria-current");
   });
   renderNavigationState();
+  renderReviewInvitations();
   // 切换视图时重置滚动容器：上个页面的滚动深度不能吃掉新页面的内容。
   const metaContext={tab:activeView==='assets'?activeAssetTab:activeView==='settings'?activeSettingsTab:activeView==='activity'?activeActivityTab:activeAboutTab,
     section:activeView==='settings'?settingsSubpages.get(activeSettingsTab):undefined};
@@ -6027,6 +6733,7 @@ function renderViewState() {
   const activeSection = currentMeta.subnavigation || activeView;
   const inPayments = currentMeta.navigation === 'payments';
   subnav.dataset.navigation = currentMeta.navigation || '';
+  subnav.toggleAttribute('data-personal',personalViews.includes(activeView));
   subnav.setAttribute('aria-label', inPayments ? '支付方式页面' : '当前模块页面');
   subnav.hidden = !links.length||((inDailyWorkspace||currentMeta.navigation==='planning')&&links.length===1);
   subnav.innerHTML = links.map(([view,title])=>{
@@ -6055,10 +6762,11 @@ function renderViewState() {
   refreshRailBadges();
   document.body.classList.toggle("is-admin", Boolean(authUser && authUser.role === "admin"));
   if (activeView === "settings") renderSettings();
-  if (activeView === "admin") { loadAdminData().then(renderAdmin); }
+  if (activeView !== "admin") adminConsole.clear();
   document.title = `${currentMeta.title} · ${PRODUCT.name}`;
   document.body.dataset.activeView=activeView;
   syncWorkspaceRoute();
+  scheduleArrival();
   const installmentAnchor = activeView==='cards-billing' && billingSection==='installments' ? billingInstallmentID||'all' : '';
   if(installmentAnchor && installmentAnchor!==billingAnchorActive)requestAnimationFrame(()=>{
     if(activeView!=='cards-billing'||billingAnchorActive!==installmentAnchor)return;
@@ -6075,13 +6783,15 @@ function renderPaymentDirectory(type) {
   const sameOwner = target.dataset.owner === authUser?.id;
   const query = sameOwner && target.querySelector('[data-payment-filter]')?.value;
   const selected = sameOwner && target.querySelector('[data-pay-type]')?.value;
+  const month=sameOwner?target.querySelector('[data-pay-month]')?.value:'';
   target.dataset.owner = authUser?.id || '';
-  const options = {writable:authUser?.sharedRole!=='read',themeOf:cardFaceTheme,sort:viewSetting(preferences,'payments','accountSort')};
-  target.innerHTML = type==="meal"?mealCardsHTML(state,options):type ? paymentAccountsHTML(state,type,options.sort,options) : paymentOverviewHTML(state,options);
+  const options = {writable:authUser?.sharedRole!=='read',themeOf:cardFaceTheme,showBalance:viewSetting(preferences,'payments','showBalance'),sort:viewSetting(preferences,'payments','accountSort')};
+  target.innerHTML = type==="meal"?mealCardsHTML(state,options):type ? paymentAccountsHTML(state,type,options.sort,{...options,month}) : paymentOverviewHTML(state,options);
+  if(!type)mountCardStack(target.querySelector('[data-card-stack]'),stackCards(state,options));
   const search = target.querySelector('[data-payment-filter]');
   if(search && (query || selected)) {
     search.value = query || '';
-    if(selected) target.querySelector('[data-pay-type]').value = selected;
+    if(selected&&target.querySelector('[data-pay-type]'))target.querySelector('[data-pay-type]').value=selected;
     filterPaymentRows(target);
   }
 }
@@ -6109,11 +6819,12 @@ function renderActivityWorkspace(){
     else link.removeAttribute('aria-current');
   });
   $$('[data-activity-panel]').forEach(panel=>{panel.hidden=panel.dataset.activityPanel!==tab;});
+  revealTab($('.activity-tabs'));
   chatActivity.render(tab==='entries',activeActivityDraft);
   modelHistory.render(tab==='models');
   botHistory.render(tab==='bots',activeActivityChannel);
   screenshotArchive.render(tab==='screenshots');
-  if(tab==='delivery')$('#activity-delivery').innerHTML=deliveryHistoryHTML(appReady?state.notificationSettings?.deliveryHistory||[]:[]);
+  if(tab==='delivery')renderDelivery($('#activity-delivery'),appReady?state.notificationSettings?.deliveryHistory||[]:[]);
   if(tab==='security')loadSecurityEvents();
   if(tab==='admin')loadAdminAudit();
 }
@@ -6253,6 +6964,7 @@ function showHobbyEditor(hobby, recordType, title, fields, existing = null) {
   $("#hobby-editor-title").textContent = title;
   $("#hobby-editor-context").textContent = hobby.name;
   $("#hobby-editor-fields").innerHTML = fields;
+  hobbyEditorForm.querySelector('[type=submit]').textContent=recordType==='hobbyPassUse'?'确认核销':'保存';
   $("#hobby-editor-remove").hidden = !existing;
   $("#hobby-editor-error").textContent = "";
   hobbyEditor.showModal();
@@ -6363,6 +7075,10 @@ hobbyEditorForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const { hobbyID, id, recordType, edit, existing } = hobbyEditorDraft;
   const values = Object.fromEntries(new FormData(hobbyEditorForm));
+  if(recordType==='hobbyPassUse'){
+    const passID=hobbyEditorDraft.passID,count=Number(values.count);
+    return submitHobbyEditor({recordType,id,hobbyID,passID,day:values.day,count},`已核销 ${count} 次`);
+  }
   if (recordType === 'skills') {
     const hobby = state.hobbies.find((row) => row.id === hobbyID);
     const levelByName = new Map((hobby?.skills || []).map((row) => [row.name, row.level]));
@@ -6403,88 +7119,75 @@ async function toggleHobbySkill(hobbyID, index) {
   } catch (error) { toast(error.message || '保存失败', 'error'); }
 }
 
-const hobbyPassUsesInFlight = new Set();
-async function useHobbyPass(hobbyID, passID, button) {
-  const hobby = (state.hobbies || []).find((item) => item.id === hobbyID);
-  if (!hobby || authUser?.sharedRole === 'read' || hobbyPassUsesInFlight.has(passID)) return;
-  hobbyPassUsesInFlight.add(passID);
-  button.disabled = true;
-  try {
-    await commitRecord({recordType:'hobbyPassUse',hobbyID,passID,count:1,day:financeDay()});
-    renderHobbies();
-    const pass=state.hobbies.find(item=>item.id===hobbyID)?.passes?.find(row=>row.id===passID);
-    if(pass)toast(`已核销一次，还剩 ${pass.total-pass.used} 次`);
-  } catch(error) { toast(error.message,'error'); }
-  finally { hobbyPassUsesInFlight.delete(passID); button.disabled = false; if (!button.isConnected) $('[data-hobby-section-tab=cards]')?.focus({preventScroll:true}); }
+function useHobbyPass(hobbyID,passID){
+  const hobby=state.hobbies.find(item=>item.id===hobbyID);
+  const pass=hobby?.passes?.find(row=>row.id===passID);
+  if(!pass||hobbyEditor.open||hobbyEditorBusy)return;
+  const left=Number(pass.total)-Number(pass.used||0);
+  if(left<=0)return toast('这张卡已经用完','error');
+  const min=financeDay(pass.startsAt||pass.purchasedAt||'');
+  const end=financeDay(pass.expiresAt||''),today=financeDay();
+  const max=end&&end<today?end:today;
+  const fields=hobbyField('day','使用日期',{value:max,type:'date',attributes:`required ${min?'min="'+min+'"':''} max="${max}"`})
+    +hobbyField('count','使用次数',{value:1,type:'number',attributes:`required min="1" max="${Math.min(100,left)}" step="1"`})
+    +'<p class="hobby-span hb-receipt" role="status"></p>';
+  if(!showHobbyEditor(hobby,'hobbyPassUse','核销 · '+pass.name,fields))return;
+  hobbyEditorDraft.passID=passID;
+  const {day,count}=hobbyEditorForm.elements;
+  const hint=()=>{
+    const used=(state.hobbyPassUses||[]).filter(row=>row.passID===passID&&row.hobbyID===hobbyID&&row.day===day.value)
+      .reduce((sum,row)=>sum+Number(row.count),0);
+    hobbyEditorForm.querySelector('.hb-receipt').textContent=
+      (used?`这天已核销 ${used} 次，请核对是否重复。`:'')+
+      `当前剩余 ${left} 次${count.validity.valid?'，本次核销后剩 '+(left-count.valueAsNumber)+' 次':''}。仅扣减次卡，不增加开销或活动次数。`;
+  };
+  day.oninput=count.oninput=hint;hint();
 }
 
+const progressUI = createProgressUI({root:$('#progress-content'),getState:()=>state,calm,layout:()=>viewSetting(preferences,'progress','layout'),weekStart:()=>preferences.weekStart});
+let progressEntered = false;
 function renderProgress() {
-  $("#progress-content").innerHTML = progressHTML(state);
+  progressUI.render({enter:!progressEntered});progressEntered=true;
 }
 setInterval(() => {
-  if (appReady && activeView === 'progress' && !document.hidden && !$("#progress-content").contains(document.activeElement)) renderProgress();
+  if (activeView !== 'progress') { progressEntered=false; return; }
+  if (appReady && !document.hidden && !progressUI.busy()) renderProgress();
 }, 60_000);
-const achievementContent=$("#achievements-content");
-const achievementFilters={status:'',category:'all'};
-let achievementSnapshot=null;
-function currentAchievementReport(){
-  const day=financeDay();
-  if(achievementSnapshot?.state!==state||achievementSnapshot.day!==day){
-    achievementSnapshot={state,day,report:achievementReport(state)};
-  }
-  return achievementSnapshot.report;
-}
-function renderAchievements(){
-  achievementContent.innerHTML=achievementsHTML(state,new Date(),{
-    report:currentAchievementReport(),
-    showNear:viewSetting(preferences,'achievements','showNear')!==false,
-    ...achievementFilters
-  });
-}
-function applyAchievementFilters(){
-  const gallery=achievementGalleryHTML(currentAchievementReport(),achievementFilters);
-  $("#ac-gallery").innerHTML=gallery.html;
-  $("#ac-result-count").textContent=gallery.count+' 枚勋章';
-  for(const chip of achievementContent.querySelectorAll('[data-achievement-filter]')){
-    chip.setAttribute('aria-pressed',String(chip.dataset.achievementFilter===achievementFilters.status));
-  }
-}
-achievementContent.addEventListener('change',event=>{
-  if(event.target.id!=='achievement-category')return;
-  achievementFilters.category=event.target.value;
-  achievementFilters.status=achievementContent.querySelector('[data-achievement-filter][aria-pressed="true"]').dataset.achievementFilter;
-  applyAchievementFilters();
-});
-achievementContent.addEventListener('click',event=>{
-  const chip=event.target.closest('[data-achievement-filter]');
-  const reset=event.target.closest('[data-achievement-reset]');
-  if(!chip&&!reset)return;
-  achievementFilters.status=chip?.dataset.achievementFilter||'all';
-  if(reset){
-    achievementFilters.category='all';
-    $("#achievement-category").value='all';
-  }
-  applyAchievementFilters();
-  if(reset)achievementContent.querySelector('[data-achievement-filter="all"]').focus({preventScroll:true});
-});
-function openAchievementDetail(id){
-  const dialog=$("#achievement-dialog");
-  $("#achievement-dialog-body").innerHTML=achievementDetailHTML(state,id,new Date(),currentAchievementReport());
-  if(!dialog.open)dialog.showModal();
-  dialog.querySelector('[data-ac-dialog-close]')?.focus({preventScroll:true});
-}
-$("#achievement-dialog").addEventListener('click',event=>{
-  if(event.target===event.currentTarget||event.target.closest('[data-ac-dialog-close], [data-ac-destination]'))event.currentTarget.close();
+const {render:renderAchievements,reset:resetAchievements}=createAchievementUI({
+  defaultStatus:()=>viewSetting(preferences,'achievements','status'),
+  root:$("#achievements-content"),dialog:$("#achievement-dialog"),getState:()=>state,getOwner:()=>scopedKeys().state,
+  showNear:()=>viewSetting(preferences,'achievements','showNear')!==false,notify:toast
 });
 
 const characterUI=createCharacterUI({root:$("#character-content"),getState:()=>state,getUser:()=>authUser,isReady:()=>appReady,
+  defaults:()=>({mode:viewSetting(preferences,'character','mode'),sort:viewSetting(preferences,'character','sort')}),
   changeEquipment:changeCharacterEquipment,editSlot:slot=>openCharacterEditor({kind:'slot',slot}),
   showItem:openInventoryDetail,notify:toast});
 function renderCharacter(){characterUI.render();}
 
-const viewRenderers = {progress:renderProgress,achievements:renderAchievements,character:renderCharacter,activity:renderActivityWorkspace,assistant:renderAssistantWorkspace, games:()=>gamesUI.render(), network:renderNetwork, "budget-annual":renderAnnualBudget, insurance:renderInsurance, investments:renderInvestments, documents:renderDocuments, digital:renderDigital, health:renderHealth, medications:renderMedications, loans:renderLoans, vehicles:renderVehicles, pets:renderPets, donations:renderDonations, payments:renderPayments,"payment-debit":renderPaymentDebit,"payment-virtual":renderPaymentVirtual,"payment-meal":()=>renderPaymentDirectory("meal"), movies: renderMovies, books: renderBooks, travel: renderTravel, phones: renderPhones, visions: renderVisions, review: renderReview, calendar: renderCalendar, dashboard: renderDashboard, logs: renderLogs, cards: renderCards, "cards-manage": renderCardManager, "cards-billing": renderCardBilling, "cards-strategy": renderCardStrategy, assets: renderAssets, notifications: renderNotifications, hobbies: renderHobbies, income: renderIncomeAnnual, "income-monthly": renderIncomeHub, insights: renderInsights, budget: renderMonthlyBudget, settings: renderSettings, admin: renderAdmin, about: renderAbout };
+const viewRenderers = {"bot-list":botList.mount,progress:renderProgress,achievements:renderAchievements,character:renderCharacter,activity:renderActivityWorkspace,assistant:renderAssistantWorkspace, games:()=>gamesUI.render(), network:renderNetwork, "budget-annual":renderAnnualBudget, insurance:renderInsurance, investments:renderInvestments, documents:renderDocuments, digital:renderDigital, health:renderHealth, medications:renderMedications, loans:renderLoans, vehicles:renderVehicles, pets:renderPets, donations:renderDonations, payments:renderPayments,"payment-debit":renderPaymentDebit,"payment-virtual":renderPaymentVirtual,"payment-meal":()=>renderPaymentDirectory("meal"), movies: renderMovies, books: renderBooks, travel: renderTravel, phones: renderPhones, visions: renderVisions, review: renderReview, calendar: renderCalendar, dashboard: renderDashboard, logs: renderLogs, cards: renderCards, "cards-manage": renderCardManager, "cards-billing": renderCardBilling, "cards-strategy": renderCardStrategy, assets: renderAssets, notifications: renderNotifications, hobbies: renderHobbies, income: renderIncomeAnnual, "income-monthly": renderIncomeHub, insights: renderInsights, budget: renderMonthlyBudget, settings: renderSettings, admin: renderAdmin, about: renderAbout };
 
+// 记住从哪一页来：在同一层级里往后走从右边滑入，往前走从左边滑入。
+let arrivedAt='';
+const viewOrder=()=>[...new Set([...$$('.sidebar [data-view]')].map(node=>node.dataset.view+'|'+(node.dataset.assetTarget||'')))];
+// 切页时状态和内容分两步渲染，等两步都完成、下一帧绘制前再入场。
+let arrivalFrame=0;
+function scheduleArrival() { if(!arrivalFrame)arrivalFrame=window.requestAnimationFrame(()=>{arrivalFrame=0;animateArrival();}); }
+function animateArrival() {
+  const key=activeView+'|'+(activeView==='assets'?activeAssetTab:''),section=$('#view-'+activeView);
+  if(!appReady||!section)return;
+  if(key===arrivedAt)return settle(section);
+  const order=viewOrder(),from=order.indexOf(arrivedAt),to=order.indexOf(key);
+  arrivedAt=key;
+  document.documentElement.style.setProperty('--topbar-end',topbarEnd()+'px');
+  settle(section,{entering:true,direction:from<0||to<0?0:Math.sign(to-from)});
+  moveNavPill($('.mobile-nav'));
+  if(activeView==='calendar'){if(terrain?.data)terrain.replay();else renderTerrain();}
+  arriveScene(activeView);
+  if(activeView==='dashboard')worth?.replay();
+}
 function renderActiveView() {
+  if(activeView!=='bot-list')botList.unmount();
   if(activeView!=='character')characterUI.hide();
   if (activeView !== "travel") {
     travelMapRequest?.abort();
@@ -6495,19 +7198,36 @@ function renderActiveView() {
   if (activeView !== "network") networkUI.leave();
   (viewRenderers[activeView] || renderDashboard)();
   syncTopbarTools();
+  revealActiveTabs();
+  scheduleArrival();
 }
 
+// 仅滚动横向菜单自身，深链接和缩放不会把页面带回顶部。
+function revealTab(bar) {
+  if (!bar?.clientWidth || bar.scrollWidth<=bar.clientWidth+1) return;
+  const selected=bar.querySelector('[aria-current], [aria-pressed="true"], .active');
+  if (!selected?.offsetWidth) return;
+  const boundary=bar.getBoundingClientRect(), item=selected.getBoundingClientRect();
+  if(item.left < boundary.left || item.right > boundary.right)
+    bar.scrollLeft+=item.left-boundary.left-(bar.clientWidth-item.width)/2;
+}
 function revealActiveTabs() {
-  for (const bar of [$('#workspace-subnav'),$('#workspace-subnav-detail')]) {
-    const selected = bar.querySelector('.active');
-    if (!selected || !bar.clientWidth || bar.scrollWidth <= bar.clientWidth) continue;
-    const left = selected.offsetLeft;
-    if (left < bar.scrollLeft || left + selected.offsetWidth > bar.scrollLeft + bar.clientWidth) {
-      bar.scrollLeft = left - (bar.clientWidth - selected.offsetWidth) / 2;
-    }
-  }
+  for(const bar of $$('#workspace-subnav, #workspace-subnav-detail, .view.active .activity-tabs, .view.active .garage-vehicle-list, #card-portfolio-filters')) revealTab(bar);
 }
 window.addEventListener('resize',revealActiveTabs);
+window.addEventListener('resize',()=>moveNavPill($('.mobile-nav')));
+// 收起回顾、切换地形和开合侧栏都能改变格子尺寸，即使视窗没有变化。
+function alignCalendarSelection(){
+  if(activeView==='calendar'&&!$('.calendar-sheet').classList.contains('has-terrain')){
+    glideTo($('#calendar-pick'),$('#calendar-grid [aria-pressed=true]'),true);
+  }
+}
+if(typeof ResizeObserver==='function')new ResizeObserver(alignCalendarSelection).observe($('#calendar-grid'));
+else window.addEventListener('resize',alignCalendarSelection);
+installScrubbing();
+installSegments();
+installDepth();
+installSheets();
 
 // Move page controls without duplicating their IDs or replacing their handlers.
 const workspaceToolRow = window.matchMedia("(min-width: 901px)");
@@ -6515,7 +7235,8 @@ function syncTopbarTools() {
   const slot = $("#topbar-tools");
   const section = document.getElementById("view-" + activeView);
   // The assistant temporarily places its controls inside the main header.
-  const previous = $('.workspace-commands > [data-topbar]') || slot.firstElementChild;
+  // 这里不能用带缓存的 $：工具条会被搬走，缓存里的旧节点会让它在下一次被误删。
+  const previous = document.querySelector('.workspace-commands > [data-topbar]') || slot.firstElementChild;
   const focused = document.activeElement;
   if (previous && workspaceToolRow.matches && section?.contains(previous.__topbarHome) && !section.querySelector("[data-topbar]")) return;
   if (previous) {
@@ -6547,7 +7268,7 @@ function renderAfterMutation() {
 }
 
 function render() {
-  if(["games","books","travel","visions","review"].includes(activeView))renderActiveView();
+  if(["games","books","travel","visions"].includes(activeView))renderActiveView();
   renderCalendar();
   renderDashboard();
   renderLogs();
@@ -6575,13 +7296,13 @@ function selectOptions(items) {
 }
 
 function populateSelects() {
-  const cash = state.accounts.filter((item) => item.kind === "cash"&&item.archived!==true);
+  const cash = state.accounts.filter(item=>!item.archived&&(item.kind==='cash'||isWalletBalanceAccount(item)));
   $("#log-from-account").innerHTML = selectOptions(cash);
   $("#log-to-account").innerHTML = selectOptions(cash);
-  $("#log-credit-account").innerHTML = selectOptions(state.accounts.filter((item) => item.kind === "creditCard"));
+  $("#log-credit-account").innerHTML = selectOptions(state.accounts.filter(item=>item.kind==="creditCard"&&!item.archived));
   if (cash.length > 1) $("#log-to-account").value = cash[1].id;
-  $("#log-benefit").innerHTML = state.benefits.map((item) => `<option value="${item.id}">${escapeHTML(item.name)}（剩 ${Math.round(benefitQuantity(state, item.id))}）</option>`).join("");
-  $("#log-commitment").innerHTML = state.commitments.filter((item) => item.isActive).map((item) => `<option value="${item.id}">${escapeHTML(item.name)} · ${formatCompact(item.amount)}</option>`).join("");
+  refreshBenefitOptions();
+  $("#log-commitment").innerHTML = state.commitments.filter((item) => item.isActive).map((item) => `<option value="${escapeHTML(item.id)}">${escapeHTML(item.name)} · ${escapeHTML(nativeMoney(item.amount,account(state,item.cashAccountID)))}</option>`).join("");
   $("#log-hobby").innerHTML = `<option value="">不关联兴趣项目</option>${selectOptions(state.hobbies || [])}`;
   $("#record-possession-hobby").innerHTML = `<option value="">不关联兴趣项目</option>${selectOptions(state.hobbies || [])}`;
 }
@@ -6622,7 +7343,7 @@ function setExpenseAccount(id){
   const picker=$("#log-account");
   const previous=picker.value;
   picker.value=id||'';
-  if(picker.value!==previous)$("#log-installment-terms").value='';
+  if(picker.value!==previous&&account(state,picker.value)?.kind!=='creditCard')$("#log-installment-terms").value='';
   updateExpenseAccountSummary();
   const chosen=account(state,picker.value);
   if(chosen&&paymentType(chosen)==='meal'){
@@ -6644,7 +7365,10 @@ function updateAccountOptions(){
     picker.innerHTML='<option value="">选择付款账户</option>'+selectOptions(Object.values(entryAccounts.groups).flat());
     setExpenseAccount(preferred);
   }else{
-    const options=state.accounts.filter(a=>!a.archived&&(activeLogKind==='balanceAdjustment'||a.kind==='cash'));
+    const options=state.accounts.filter(a=>!a.archived&&(
+      activeLogKind==='balanceAdjustment'?!isMealCard(a):
+      activeLogKind==='fixedAssetPurchase'?ledgerCurrency(a)==='人民币'&&['cash','virtual','debit','credit'].includes(paymentType(a)):
+      a.kind==='cash'||isWalletBalanceAccount(a)));
     picker.innerHTML=selectOptions(options);
     if(options.some(a=>a.id===previous))picker.value=previous;
   }
@@ -6666,9 +7390,12 @@ $("#entry-all-accounts").addEventListener("click",()=>{
 $("#entry-account-results").addEventListener("click",event=>{
   const button=event.target.closest('[data-entry-account]');
   if(!button)return;
+  const leavingMeal=mealPayment();
   setExpenseAccount(button.dataset.entryAccount);
+  if(leavingMeal&&!mealPayment()){entryCategoryManual=false;suggestPurpose();}
   $("#entry-pay-picker").open=false;
   $("#entry-pay-summary").focus({preventScroll:true});
+  $("#quick-entry-status").hidden=true;
   $("#form-error").textContent='';
   updateFormPreview();
 });
@@ -6704,12 +7431,15 @@ function renderLogTagChoices(){
   $("#log-tag-more").textContent=entryTagExpanded?'收起标签':`全部标签（${choices.length}）`;
   $("#log-tag-more").setAttribute('aria-expanded',String(entryTagExpanded));
   $("#log-tag-add").hidden=!query||choices.includes(query)||!isRecordTag(query);
-  $("#log-tag-count").textContent=selected.length?('已选 '+selected.length+'/8'):'可选 · 可多选';
+  $("#log-tag-count").textContent=selected.length?selected.length+'/8':'';
+
   $("#log-tag-message").textContent=query&&!filtered.length?isRecordTag(query)?'没有同名标签，可创建。':'请用文字命名，避免订单号、纯数字或系统标签。':'';
 }
 function chooseEntryTag(tag,add=false){
   if(!isRecordTag(tag))return;
   const selected=new Set(selectedEntryTags());
+  if(tag===AI_SPEND_TAG)selected.delete(AI_SKIP_TAG);
+  if(tag===AI_SKIP_TAG)selected.delete(AI_SPEND_TAG);
   if(selected.has(tag)&&!add)selected.delete(tag);
   else if(!selected.has(tag)&&selected.size>=8){$("#log-tag-message").textContent='每笔最多选择 8 个标签';return;}
   else selected.add(tag);
@@ -6731,15 +7461,33 @@ $("#log-tag-add").addEventListener('click',()=>{
   chooseEntryTag($("#log-tag-search").value.trim(),true);
   $("#log-tag-search").focus({preventScroll:true});
 });
+$("#log-plan-payer").addEventListener("change",updateFormPreview);
 $("#log-commitment").addEventListener("change",()=>{if(activeLogKind==="commitmentTrigger")$("#log-amount").value=state.commitments.find(c=>c.id===$("#log-commitment").value)?.amount||"";updateFormPreview();});
 const entryExisting=$("#entry-existing");
+function refreshBenefitOptions(){
+  const picker=$('#log-benefit'),selected=picker.value,day=$('#log-date').value||financeDay();
+  let first='';
+  const options=state.benefits.map(item=>{
+    const count=redeemableBenefit(state,item,day);
+    if(count>0&&!first)first=item.id;
+    const label=count>0?'余 '+count+' 次':item.expiresAt&&financeDay(item.expiresAt)<day?'已过期':'本期用完';
+    return `<option value="${escapeHTML(item.id)}" ${count>0?'':'disabled'}>${escapeHTML(item.name)}（${label}）</option>`;
+  });
+  picker.innerHTML=(!first?'<option value="">所选日期没有可用权益</option>':'')+options.join('');
+  if(selected&&Array.from(picker.options).some(option=>option.value===selected)){
+    const option=Array.from(picker.options).find(option=>option.value===selected);
+    if(option.disabled){
+      if(first)picker.insertAdjacentHTML('afterbegin','<option value="">原权益在所选日期不可用，请重新选择</option>');
+      picker.value='';
+    }else picker.value=selected;
+  }else picker.value=first;
+}
 function renderEntryExisting(){
   const date=$("#log-date").value||financeDay();
   const today=financeDay();
   const recurring=date<=today?upcomingPeriodEntries(state,date):[];
-  const at=date===today?new Date():new Date(date+'T23:59:59+08:00');
-  const benefits=(date<=today?state.benefits||[]:[]).filter(row=>!row.expiresAt||new Date(row.expiresAt)>=at)
-    .map(row=>({row,quantity:benefitQuantity(state,row.id,at)})).filter(({quantity})=>quantity>0);
+  const benefits=(date<=today?state.benefits||[]:[])
+    .map(row=>({row,quantity:redeemableBenefit(state,row,date)})).filter(({quantity})=>quantity>0);
   $("#entry-existing-count").textContent=[recurring.length&&recurring.length+' 项周期收支',benefits.length&&benefits.length+' 项权益'].filter(Boolean).join(' · ');
   const labels={income:'固定收入',fixedCost:'固定支出',debtService:'分期还款'};
   const pending=recurring.map(({row,due})=>`<button type="button" data-entry-recurring="${escapeHTML(row.id)}"><span><strong>${escapeHTML(row.name)}</strong><small>${labels[row.kind]||'周期收支'} · ${escapeHTML(due.slice(5))} 计划</small></span><b>${escapeHTML(nativeMoney(row.amount,account(state,row.cashAccountID)))}</b>${uiIcon('chevron')}</button>`).join('');
@@ -6820,7 +7568,9 @@ $("#entry-category-search").addEventListener("input",renderEntryCategoryResults)
 $("#transaction-category-field").addEventListener("click",event=>{
   const button=event.target.closest('[data-entry-category]');
   if(!button)return;
+  entryCategoryManual=true;
   $("#log-transaction-category").value=button.dataset.entryCategory;
+  refreshEntryName();
   updateNewCategory();
   showEntryCategories(false);
   [...$("#entry-category-shortcuts").querySelectorAll('[data-entry-category]')].find(el=>el.dataset.entryCategory===button.dataset.entryCategory)?.focus({preventScroll:true});
@@ -6831,14 +7581,74 @@ $("#entry-create-category").addEventListener("click",()=>{
   const select=$("#log-transaction-category");
   select.querySelector('[data-new-category]').selected=true;
   $("#entry-new-category").value=Object.values(entryCategories).flat().includes(query)?'':query;
-  showEntryCategories(false);updateNewCategory();
+  entryCategoryManual=true;
+  showEntryCategories(false);updateNewCategory();refreshEntryName();
   $("#entry-new-category").focus();
 });
+let entryCategoryManual=false;
+const dailyEntry=()=>['expense','income'].includes(activeLogKind);
+const entryCategory=()=>activeLogKind==='expense'?($("#entry-new-category").required?$("#entry-new-category").value.trim():$("#log-transaction-category").value):$("#log-income-category").value;
+const mealPayment=()=>activeLogKind==='expense'&&isMealCard(account(state,$("#log-account").value));
+function finalEntryName(){
+  return entryTitle({kind:activeLogKind,title:$("#log-title").value,merchant:$("#log-merchant").value,category:entryCategory(),meal:mealPayment()});
+}
+function toggleSentence(open){
+  $("#quick-entry").hidden=!open;
+  $("#show-entry-sentence").setAttribute('aria-expanded',String(open));
+  if(open)$("#quick-entry-text").focus();
+}
+function entryHasSentence(){
+  const text=$("#log-title").value;
+  return dailyEntry()&&/(?:实付|花了|消费了?|充值|支付了?|付了|到账|收入|支出)\s*[¥￥]?\s*\d|\d(?:\.\d+)?\s*(?:元钱?|块钱?)(?:[，。,\s]|$)/u.test(text);
+}
+function refreshEntryName(){
+  const enabled=dailyEntry(),title=$("#log-title").value.trim(),saved=enabled?finalEntryName():'';
+  const summary=$("#entry-saved-name");
+  summary.textContent=saved&&saved!==title?'将记为「'+saved+'」':'';
+  summary.title=saved;
+  const box=$("#entry-title-options");
+  const sentence=entryHasSentence();
+  $("#entry-split").hidden=!sentence;
+  const group=entryCategory();
+  const items=enabled&&!sentence&&!mealPayment()?recentEntryTitles(state.logs,{
+    kind:activeLogKind,category:((!entryCategoryManual&&title)||group==='其他收入')?'':group,query:title}):[];
+  box.hidden=!items.length;
+  box.innerHTML=items.map(({title,category})=>'<button type="button" data-purpose="'+escapeHTML(title)+'" data-group="'+escapeHTML(category||'')+'">'+escapeHTML(title)+'</button>').join('');
+}
+function suggestPurpose(group){
+  if(!dailyEntry()||mealPayment()||entryCategoryManual)return refreshEntryName();
+  const title=$("#log-title").value.trim();
+  const merchant=$("#log-merchant").value.trim();
+  const inferred=titleCategory(title,activeLogKind)||group||
+    (activeLogKind==='expense'&&/^(?:盒马(?:鲜生)?|京东|淘宝|拼多多|天猫|山姆|超市|永辉超市|便利店)$/u.test(merchant)?'购物':'');
+  const category=$(activeLogKind==='expense'?'#log-transaction-category':'#log-income-category');
+  category.value=inferred&&[...category.options].some(o=>o.value===inferred)?inferred:activeLogKind==='income'?'其他收入':'';
+  updateNewCategory();
+  refreshEntryName();
+}
+$("#entry-title-options").addEventListener('click',event=>{
+  const button=event.target.closest('[data-purpose]');
+  if(!button)return;
+  $("#log-title").value=button.dataset.purpose;
+  suggestPurpose(button.dataset.group);
+  $("#form-error").textContent='';
+});
+$("#log-title").addEventListener('input',()=>{suggestPurpose();$("#form-error").textContent='';});
+$("#log-merchant").addEventListener('input',()=>{$("#log-merchant").dataset.custom='1';
+  if(!$("#log-title").value.trim())suggestPurpose();else refreshEntryName();});
+$("#log-income-category").addEventListener('change',()=>{entryCategoryManual=true;refreshEntryName();});
+$("#entry-new-category").addEventListener('input',refreshEntryName);
+$("#show-entry-sentence").addEventListener('click',()=>toggleSentence($("#quick-entry").hidden));
+$("#entry-split").addEventListener('click',()=>{
+  $("#quick-entry-text").value=$("#log-title").value;
+  toggleSentence(true);applyQuickEntry();
+});
 function updateEntrySummary(){
-  const date=$("#log-date").value,parts=[date===localDateValue()?'今天':date];
+  refreshEntryName();
+  const parts=[$("#log-note").value.trim()&&dailyEntry()?"有备注":""];
   if($("#log-trip").value&&activeLogKind==='expense')parts.push('已关联旅行');
   if($("#log-hobby").value&&!$("#hobby-field").hidden)parts.push('已关联兴趣');
-  if(!$("#credit-installment-field").hidden)parts.push($("#log-installment-terms").value?$("#log-installment-terms").value+' 期':'可设分期');
+
   $("#entry-details-summary").textContent=parts.filter(Boolean).join(' · ');
 }
 
@@ -6860,7 +7670,13 @@ $("#template-chips").addEventListener("click", (event) => {
   if (use) { const templates = logTemplates(); fillLogFromTemplate(templates[Number(use.dataset.useTemplate)] || {}); return; }
   if (event.target.closest("[data-save-template]")) {
     const templates = logTemplates();
-    templates.unshift({ kind: activeLogKind, category:activeLogKind==="expense"?($("#entry-new-category").required?$("#entry-new-category").value.trim():$("#log-transaction-category").value):undefined, title: $("#log-title").value.trim(), amount: $("#log-amount").value, tags: String($("#log-tags").value || "").split(",").map((tag) => tag.trim()).filter(Boolean) });
+    templates.unshift({ kind: activeLogKind,
+      accountID:$('#account-field').hidden?undefined:$('#log-account').value,
+      cardInstallmentTerms:$('#log-installment-terms').disabled?undefined:Number($('#log-installment-terms').value)||undefined,
+      fromAccountID:$('#from-account-field').hidden?undefined:$('#log-from-account').value,
+      toAccountID:activeLogKind==='transfer'?$('#log-to-account').value:undefined,
+      creditAccountID:activeLogKind==='creditRepayment'?$('#log-credit-account').value:undefined,
+      category:dailyEntry()?entryCategory():undefined, merchant:dailyEntry()?$("#log-merchant").value.trim():"", memo:dailyEntry()?$("#log-note").value.trim():"", title: $("#log-title").value.trim(), amount: $("#log-amount").value, tags: String($("#log-tags").value || "").split(",").map((tag) => tag.trim()).filter(Boolean) });
     saveLogTemplates(templates.filter((template) => template.title || template.amount));
     renderTemplateChips();
     toast("已存为记账模板");
@@ -6878,32 +7694,103 @@ function nativeMoney(value, item) {
   return new Intl.NumberFormat("zh-CN", { style: "currency", currency: accountCurrency(item) }).format(value);
 }
 
+$('#credit-installment-field').innerHTML=termPicker('log');
+bindTerms($('#credit-installment-field'),updateFormPreview);
+let autoRepayment=false;
+function repaymentCard(){
+  return creditCardSnapshots(state).find(row=>row.id===$('#log-credit-account').value);
+}
+function prefillRepayment(){
+  const card=repaymentCard();
+  const amount=card?.statement.dueAmount;
+  $('#log-amount').value=amount>0&&card.balance>0?Math.min(amount,card.balance).toFixed(2):'';
+  autoRepayment=true;
+  const from=$('#log-from-account');
+  const choices=[...from.options].filter(o=>ledgerCurrency(account(state,o.value))===ledgerCurrency(card));
+  if(card&&!choices.some(o=>o.value===from.value))from.value=choices[0]?.value||'';
+}
+$('#repay-options').addEventListener('click',event=>{
+  const button=event.target.closest('[data-repay-amount]');
+  if(!button)return;
+  $('#log-amount').value=Number(button.dataset.repayAmount).toFixed(2);
+  autoRepayment=false;
+  updateFormPreview();
+  $('#repay-options [aria-pressed=true]')?.focus({preventScroll:true});
+});
+$('#log-credit-account').addEventListener('change',()=>{
+  if(autoRepayment||!$('#log-amount').value)prefillRepayment();
+  $('#form-error').textContent='';
+});
+function showRepaymentPreview(source,amount){
+  const card=repaymentCard();
+  const target=$('#repay-options');
+  target.innerHTML=repaymentOptions(card).map(([label,n])=>`<button type="button" data-repay-amount="${n}" aria-pressed="${amount===n}"><small>${label}</small>${escapeHTML(nativeAmount(n,card.currency))}</button>`).join('');
+  target.hidden=!target.childElementCount;
+  const money=n=>nativeAmount(roundMoney(n),card?.currency);
+  const balance=source&&currentBalance(state,source.id);
+  $('#entry-preview').textContent=!card?'请先在支付方式添加信用卡':!source||ledgerCurrency(card)!==ledgerCurrency(source)?'请选择与信用卡同币种的还款账户':
+    !card.balance?'这张卡没有待还金额':amount>card.balance?'超过全部待还金额，请核对金额和卡片':
+    amount>0?'还款后 · 账户余额 '+money(balance-amount)+' · 信用卡待还 '+money(card.balance-amount)+
+      (card.statement.configured&&amount>card.statement.dueAmount?'（含提前还款）':'')+' · 不计支出':
+    !card.statement.configured?'账期未设置，请按银行账单填写':!card.statement.dueAmount?'本期无须还款，全部待还包含未出账消费':'按实际还款额登记，不计支出';
+}
 function updateFormPreview() {
   if(activeLogKind==='commitmentTrigger'){
     const row=state.commitments.find(c=>c.id===$("#log-commitment").value);
     $("#log-dialog-title").textContent=row?.kind==='income'?'确认固定收入':row?.kind==='debtService'?'确认分期还款':'确认固定支出';
-    if(row?.kind==='income')$("#hobby-field").hidden=true;
+    $("#log-title").placeholder=row?.name||"留空使用计划名称";
+    $("#hobby-field").hidden=row?.kind==='income'||!state.hobbies?.length;
+    const payer=$('#log-plan-payer'),base=account(state,row?.cashAccountID);
+    const show=Boolean(base&&row.kind!=='income');
+    $('#plan-payer-field').hidden=!show;
+    payer.disabled=!show;
+    if(show&&payer.dataset.plan!==row.id){
+      payer.dataset.plan=row.id;
+      payer.replaceChildren(new Option(paymentAccountLabel(base)+' · 计划账户',''));
+      for(const item of state.accounts){
+        if(item.id!==base.id&&!item.archived&&ledgerCurrency(item)===ledgerCurrency(base)
+            &&(item.kind==='cash'||isWalletBalanceAccount(item)))payer.add(new Option(paymentAccountLabel(item),item.id));
+      }
+      payer.value='';
+    }
+  }else{
+    $('#plan-payer-field').hidden=true;
+    $('#log-plan-payer').disabled=true;
   }
   const rawAmount = $("#log-amount").value.trim();
   const amount = evalAmountExpression(rawAmount) || 0;
   const selectedAccount = account(state, $("#log-account").value);
-  const allowInstallments=activeLogKind==='expense'&&selectedAccount?.kind==='creditCard';
+  const allowInstallments=['expense','fixedAssetPurchase'].includes(activeLogKind)&&selectedAccount?.kind==='creditCard';
   $("#credit-installment-field").hidden=!allowInstallments;
-  $("#log-installment-terms").disabled=!allowInstallments;
+  updateTerms($('#credit-installment-field'),allowInstallments?selectedAccount:null,amount,Date.parse($('#log-date').value+'T09:00:00+08:00'));
+  $('#repay-options').hidden=true;
   updateEntrySummary();
-  const amountAccount = ["transfer", "creditRepayment"].includes(activeLogKind) ? account(state, $("#log-from-account").value) : selectedAccount;
-  const monetary = !["benefitRedemption", "payroll", "commitmentTrigger"].includes(activeLogKind);
+  const plan=activeLogKind==='commitmentTrigger'?state.commitments.find(c=>c.id===$('#log-commitment').value):null;
+  const actualPayer=plan&&plan.kind!=='income'&&$('#log-plan-payer').value;
+  const amountAccount = plan?account(state,actualPayer||plan.cashAccountID):["transfer", "creditRepayment"].includes(activeLogKind) ? account(state, $("#log-from-account").value) : selectedAccount;
+  const monetary = !["benefitRedemption", "payroll"].includes(activeLogKind);
   $("#amount-prefix").textContent = activeLogKind === "benefitRedemption" ? "×" : monetary && accountCurrency(amountAccount) !== "CNY" ? accountCurrency(amountAccount) : "¥";
   const showAmount = (value) => activeLogKind === "benefitRedemption" ? `${value} 次` : nativeMoney(value, monetary ? amountAccount : null);
   const occurredAt = new Date(`${$("#log-date").value || localDateValue()}T09:00:00`);
 
-  const selected = activeLogKind === "transfer" ? `${accountName($("#log-from-account").value)} → ${accountName($("#log-to-account").value)}`
-    : activeLogKind === "creditRepayment" ? `${accountName($("#log-from-account").value)} → ${accountName($("#log-credit-account").value)}`
-    : activeLogKind === "benefitRedemption" ? $("#log-benefit").selectedOptions[0]?.textContent
+  if(plan){
+    const action=plan.kind==='income'?'入账':'付款';
+    $('#entry-preview').textContent=`${amountAccount?paymentAccountLabel(amountAccount):'未设置账户'} · ${action} ${showAmount(amount)}`+
+      (actualPayer||amount!==plan.amount?'。本次调整不改变后续计划。':'');
+    return;
+  }
+  const selected = activeLogKind === "benefitRedemption" ? $("#log-benefit").selectedOptions[0]?.textContent
       : activeLogKind === "commitmentTrigger" ? $("#log-commitment").selectedOptions[0]?.textContent
-        : activeLogKind === "payroll" ? "现金 + 公积金 + 医保自动拆分"
-          : accountName($("#log-account").value);
-  const direction = activeLogKind === "income" || activeLogKind === "payroll" ? "增加" : activeLogKind === "transfer" ? "内部重分类" : activeLogKind === "creditRepayment" ? "现金与信用卡负债同时减少，不计消费" : activeLogKind === "benefitRedemption" ? "库存减少" : activeLogKind === "commitmentTrigger" ? "按承诺规则生成" : "减少 / 负债增加";
+        : activeLogKind === "payroll" ? "现金 + 公积金 + 医保自动拆分" : accountName($("#log-account").value);
+  const direction = activeLogKind === "payroll" ? "增加" : activeLogKind === "benefitRedemption" ? "库存减少" : "按承诺规则生成";
+  if(activeLogKind==='creditRepayment')return showRepaymentPreview(amountAccount,amount);
+  if(activeLogKind==='transfer'){
+    const to=account(state,$('#log-to-account').value);
+    $('#entry-preview').textContent=!amountAccount||!to?'请先准备两个在用账户':to.id===amountAccount.id?'转入账户和转出账户不能相同':
+      ledgerCurrency(to)!==ledgerCurrency(amountAccount)?'请选择同币种的转出和转入账户':amount>0?
+      '转出后 '+showAmount(currentBalance(state,amountAccount.id)-amount)+' · 转入后 '+showAmount(currentBalance(state,to.id)+amount)+' · 不计收支':'转账只改变账户余额，不计收支';
+    return;
+  }
   if (activeLogKind === "balanceAdjustment") {
     const bookBalance=selectedAccount?currentBalanceAt(state,selectedAccount.id,occurredAt):null;
     const adjustment = bookBalance === null || rawAmount === "" ? null : amount - bookBalance;
@@ -6923,12 +7810,25 @@ function updateFormPreview() {
       $("#entry-preview").textContent=amount>available?'余额不足，请先充值':amount?'本次用餐后剩余 '+showAmount(available-amount):'';
       return;
     }
-    $("#entry-preview").textContent=amount>0&&selectedAccount?.kind==="creditCard"?`${paymentAccountLabel(selectedAccount)} · ${selectedAccount.kind==='creditCard'?'新增待还':'支出'} ${showAmount(amount)}`:'';
+    $('#entry-preview').textContent=previewPurchase(selectedAccount,amount);
     $("#account-hint").textContent=!selectedAccount&&!entryAccounts.groups[entryRegion].length?'可切换地区，或在支付方式中添加账户。':'';
+    return;
+  }
+  if(activeLogKind==='fixedAssetPurchase'||activeLogKind==='income'){
+    $('#entry-preview').textContent=previewPurchase(selectedAccount,amount);
+    $('#account-hint').textContent='';
     return;
   }
   $("#entry-preview").innerHTML = `<strong>预计影响：</strong>${escapeHTML(selected || "等待选择")} · ${direction}${amount > 0 && activeLogKind !== "commitmentTrigger" ? ` ${showAmount(amount)}` : ""}`;
   $("#account-hint").textContent = selectedAccount ? `当前余额 ${nativeMoney(currentBalance(state, selectedAccount.id), selectedAccount)}` : "";
+}
+
+function previewPurchase(target,amount){
+  if(!target||amount<=0)return '';
+  const before=currentBalance(state,target.id),credit=target.kind==='creditCard';
+  const after=roundMoney(before+(credit||activeLogKind==='income'?amount:-amount));
+  const label=value=>(credit?(value<0?'溢缴款 ':'总待还 '):'余额 ')+nativeAmount(credit?Math.abs(value):value,target.currency);
+  return label(before)+' → '+label(after);
 }
 
 function updateFormFields() {
@@ -6950,10 +7850,11 @@ function updateFormFields() {
   $("#hobby-cost-type-field").hidden = activeLogKind !== "expense" || !$("#log-hobby").value;
   $("#transaction-category-field").hidden = activeLogKind !== "expense";
   $("#income-category-field").hidden = activeLogKind !== "income";
+  if(activeLogKind!=="income")$("#income-entry-context").hidden=true;
   ["#payroll-social-field", "#payroll-fund-field", "#payroll-medical-field", "#payroll-special-field"].forEach((selector) => { $(selector).hidden = activeLogKind !== "payroll"; $(selector).querySelector("input").required = activeLogKind === "payroll"; });
   $("#payroll-entry-note").hidden = activeLogKind !== "payroll";
   $("#log-dialog-title").textContent = activeLogKind === "expense" ? "记录支出" : activeLogKind === "income" ? "记录收入" : LOG_TYPE_LABELS[activeLogKind] || kind(activeLogKind).title;
-  const placeholders = { expense: "商户或用途", income: "收入来源", transfer: "转账备注", creditRepayment: "还款备注", balanceAdjustment: "例如：月末对账", benefitRedemption: "核销场景", fixedAssetPurchase: "物品名称", commitmentTrigger: "承诺备注", payroll: "薪资备注" };
+  const placeholders = { expense: "商户或用途", income: "收入来源", transfer: "转账备注", creditRepayment: "还款备注", balanceAdjustment: "例如：月末对账", benefitRedemption: "核销场景", fixedAssetPurchase: "物品名称", commitmentTrigger: "留空使用计划名称", payroll: "薪资备注" };
   $("#log-title").placeholder = placeholders[activeLogKind] || "标题";
   $("#log-amount").placeholder = activeLogKind === "benefitRedemption" ? "1" : "0.00";
   $("#amount-label").textContent = activeLogKind === "balanceAdjustment" ? "核对后的实际余额" : activeLogKind === "payroll" ? "税前月薪" : activeLogKind === "benefitRedemption" ? "核销数量" : "金额";
@@ -6963,10 +7864,16 @@ function updateFormFields() {
   $("#log-amount").required=activeLogKind!=='commitmentTrigger';
   entryExisting.hidden=!["expense","income"].includes(activeLogKind);
   $("#log-benefit").required=activeLogKind==="benefitRedemption";
+  if(activeLogKind==="benefitRedemption")refreshBenefitOptions();
   if(activeLogKind!=='expense')showEntryCategories(false);
-  const title=$("#entry-title-field");
-  if(activeLogKind==='expense')$("#entry-extra-grid").prepend(title);
-  else $("#entry-core").prepend(title);
+  const standard=dailyEntry();
+  $("#entry-title-label").textContent=activeLogKind==='income'?'收入来源':activeLogKind==='expense'?'用途':'名称';
+  $("#entry-merchant-label").textContent=activeLogKind==='income'?'付款方':'商户';
+  $("#entry-parties").innerHTML=standard?entryParties(state.logs,activeLogKind).map(value=>'<option value="'+escapeHTML(value)+'"></option>').join(''):'';
+  if(standard)$("#log-title").placeholder=activeLogKind==='income'?'如工资、兼职报酬':'如午餐、鞋垫、会员续费';
+  $("#entry-merchant-field").hidden=$("#entry-note-field").hidden=!standard;
+  $("#show-entry-sentence").hidden=!standard;
+  if(!standard){toggleSentence(false);$("#quick-entry-status").hidden=true;}
   updateAccountOptions();
   updateFormPreview();
 }
@@ -6978,6 +7885,11 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
   hobbyEntryRequired = Boolean(preset.requireHobby);
   expandedLogKinds = false;
   $("#log-form").reset();
+  delete $('#log-plan-payer').dataset.plan;
+  autoRepayment=false;
+  delete $('#credit-installment-field [data-term-picker]').dataset.custom;
+  delete $("#log-merchant").dataset.custom;
+  entryCategoryManual=false;
   $("#log-dialog").scrollTop=0;
   $("#log-tags").value="";
   prepareEntryCatalog();
@@ -6988,15 +7900,15 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
   $("#entry-tools").open=false;
   entryExisting.open=false;
   $("#quick-entry-text").value = "";
-  $("#quick-entry").hidden = !["expense","income"].includes(requestedKind) || Boolean(preset.tripID||preset.hobbyID||preset.amount!==undefined);
-  $("#quick-entry").open = true;
+  toggleSentence(false);
   $("#quick-entry-error").textContent = "";
   $("#quick-entry-status").hidden = true;
   populateSelects();
   $("#log-trip").innerHTML = `<option value="">不关联旅行</option>`+(state.trips||[]).filter(t=>t.status!=="archived").map(t=>`<option value="${escapeHTML(t.id)}">${escapeHTML(t.title)}</option>`).join("");
   if(preset.tripID)$("#log-trip").value=preset.tripID;
   const selectedDay = activeView === 'calendar' ? calendarDay : activeView === 'logs' ? ledgerDay() : '';
-  $("#log-date").value = preset.date || selectedDay || localDateValue();
+  $("#log-date").value = preset.date ?? (selectedDay || localDateValue());
+  $("#income-entry-context").hidden=true;
   $("#form-error").textContent = "";
   renderKindPicker();
   if (activeView==='logs' && logAccount && activeLogKind==='expense' && !preset.accountID) {
@@ -7006,7 +7918,14 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
       setExpenseAccount(logAccount);
     }
   }
-  if(preset.accountID&&activeLogKind==='expense')setExpenseAccount(preset.accountID);
+  if(preset.accountID){
+    const target=account(state,preset.accountID);
+    if(activeLogKind==='expense'){
+      if(target&&!target.archived)entryRegion=paymentRegion(target);
+      if(target?.kind==='creditCard')showAllEntryAccounts=true;
+      setExpenseAccount(preset.accountID);
+    }else $('#log-account').value=preset.accountID;
+  }
   if (preset.calibrateID && activeLogKind==="balanceAdjustment"){
     $("#log-account").value=preset.calibrateID;
     if(!$("#log-account").value)return toast("账户不可用，请重新选择","error");
@@ -7017,32 +7936,60 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
   }
   if(preset.benefitID)$("#log-benefit").value=preset.benefitID;
   if (preset.creditAccountID) $("#log-credit-account").value = preset.creditAccountID;
+  if(activeLogKind==='creditRepayment'&&preset.amount===undefined)prefillRepayment();
+  if(preset.cardInstallmentTerms&&account(state,$('#log-account').value)?.kind==='creditCard')$('#log-installment-terms').value=preset.cardInstallmentTerms;
   if (preset.fromAccountID) $("#log-from-account").value = preset.fromAccountID;
+  if (preset.toAccountID) $("#log-to-account").value = preset.toAccountID;
+  if(activeLogKind==='transfer'&&preset.fromAccountID&&!preset.toAccountID){
+    const to=$("#log-to-account");
+    if(to.value===preset.fromAccountID)to.value=[...to.options].find(o=>o.value!==preset.fromAccountID)?.value||'';
+  }
+  if (preset.category&&activeLogKind==='fixedAssetPurchase')$('#log-category').value=preset.category;
+  if([['accountID','account'],['fromAccountID','from-account'],['toAccountID','to-account'],['creditAccountID','credit-account']].some(([key,field])=>preset[key]&&!$('#log-'+field).value)){
+    $('#form-error').textContent='原账户已停用或不适用，请重新选择账户';
+    if(activeLogKind==='expense')$('#entry-pay-picker').open=true;
+  }
   if (preset.amount !== undefined) $("#log-amount").value = preset.amount;
-  if (preset.title) $("#log-title").value = preset.title;
+  if (preset.title){$("#log-title").value = preset.title;suggestPurpose();}
   if (preset.hobbyID) { $("#log-hobby").value = preset.hobbyID; $("#log-dialog-title").textContent = `记录${(state.hobbies || []).find((row) => row.id === preset.hobbyID)?.name || "兴趣"}开销`; }
   $("#hobby-cost-type-field").hidden = activeLogKind !== "expense" || !$("#log-hobby").value;
   updateFormPreview();
   renderEntryExisting();
   if(!$("#log-dialog").open)$("#log-dialog").showModal();
-  $(activeLogKind === "commitmentTrigger" ? "#log-title" : "#log-amount").focus({preventScroll:true});
+  const field=$(activeLogKind === "commitmentTrigger" ? "#log-title" : "#log-amount");
+  if(activeLogKind==='creditRepayment'&&window.matchMedia?.('(pointer: coarse)').matches){
+    const heading=$('#log-dialog-title');heading.tabIndex=-1;heading.focus({preventScroll:true});
+  }else{
+    field.focus({preventScroll:true});
+    if(activeLogKind==='creditRepayment')field.select();
+  }
 }
 
 function applyQuickEntry(){
   const control=$("#quick-entry-text");
   const error=$("#quick-entry-error");
   const status=$("#quick-entry-status");
-  const parsed=parseQuickEntry(control.value,{defaultDate:$("#log-date").value,expenseCategories:Object.values(entryCategories).flat()});
+  const parsed=parseEntrySentence(control.value,{defaultDate:$("#log-date").value,expenseCategories:Object.values(entryCategories).flat()});
   if(!parsed.ok){error.textContent=parsed.error;control.focus();return;}
   const draft=parsed.draft;
   const matches=state.accounts.filter(account=>isQuickAccount(account,draft.kind)&&matchesQuickAccount(account,draft.accountName));
-  const selected=draft.accountName?(matches.length===1?matches[0]:null):draft.kind==='expense'?state.accounts.find(a=>a.id===entryAccounts.defaultID):null;
+  const selected=draft.accountName?(matches.length===1?matches[0]:null):state.accounts.find(a=>
+    a.id===(activeLogKind===draft.kind?$("#log-account").value:draft.kind==='expense'?entryAccounts.defaultID:'')&&isQuickAccount(a,draft.kind));
+  const keepCategory=activeLogKind===draft.kind&&entryCategoryManual&&draft.categorySource!=='explicit';
   activeLogKind=draft.kind;
   renderKindPicker();
   $("#log-amount").value=draft.amount;
   $("#log-title").value=draft.title;
+  if(draft.merchant||!$("#log-merchant").dataset.custom){
+    $("#log-merchant").value=draft.merchant||'';
+    delete $("#log-merchant").dataset.custom;
+  }
+  $("#form-error").textContent="";
   $("#log-date").value=draft.date;
-  $(draft.kind==="expense"?"#log-transaction-category":"#log-income-category").value=draft.category;
+  if(!keepCategory){
+    $(draft.kind==="expense"?"#log-transaction-category":"#log-income-category").value=draft.category;
+    entryCategoryManual=draft.categorySource==='explicit';
+  }
   const account=$("#log-account");
   if(draft.kind==='expense'){
     if(selected)entryRegion=paymentRegion(selected);
@@ -7052,14 +7999,15 @@ function applyQuickEntry(){
     account.value=selected?.id||'';
   }
   updateNewCategory();
-  $("#entry-details").open=true;
   $("#entry-tools").open=false;
   error.textContent="";
   status.textContent=selected?"草稿已填好，请核对后保存。":draft.accountName
     ? "没有找到唯一匹配的人民币账户，请手动选择。"
     : "草稿已填好，请选择实际使用的账户。";
-  status.hidden=false;
-  $("#quick-entry").open=false;
+  status.hidden=Boolean(selected);
+  toggleSentence(false);
+  $("#quick-entry-text").value="";
+  renderEntryExisting();
   updateFormPreview();
   (selected?$("#log-amount"):draft.kind==='expense'?$("#entry-pay-summary"):account).focus();
 }
@@ -7083,58 +8031,31 @@ $("#quick-entry").addEventListener("click",event=>{
 
 const FULL_DATE_FORMATTER = new Intl.DateTimeFormat("zh-CN", { dateStyle: "full" });
 
+// Copy into a draft only. Import IDs, refund links and attachment IDs belong
+// to the original and must never be replayed as a second transaction.
 function buildDuplicateInput(source) {
-  const occurredAt = `${localDateValue()}T09:00:00`;
-  const input = { tripID:source.tripID, kind: source.kind, title: source.title, memo: source.memo, occurredAt, hobbyID: source.hobbyID, hobbyCostType: source.hobbyCostType };
-  const moneyLines = source.entries.filter((line) => line.accountID);
-  const firstAmount = (line) => Math.abs(Number(line.monetaryDelta || 0));
-  if (source.kind === "expense" || source.kind === "income" || source.kind === "fixedAssetPurchase") {
-    const line = moneyLines[0];
-    if (!line) return null;
-    input.accountID = line.accountID;
-    input.amount = firstAmount(line);
-    input.category = source.category;
-    input.transactionCategory = source.kind === "expense" ? source.category : undefined;
-  } else if (source.kind === "transfer") {
-    const out = moneyLines.find((line) => Number(line.monetaryDelta || 0) < 0);
-    const into = moneyLines.find((line) => Number(line.monetaryDelta || 0) > 0);
-    if (!out || !into) return null;
-    input.fromAccountID = out.accountID;
-    input.toAccountID = into.accountID;
-    input.amount = firstAmount(out);
-  } else if (source.kind === "creditRepayment") {
-    const cash = moneyLines.find((line) => Number(line.monetaryDelta || 0) < 0 && account(state, line.accountID)?.kind === "cash");
-    const card = moneyLines.find((line) => line.accountID !== cash?.accountID);
-    if (!cash || !card) return null;
-    input.fromAccountID = cash.accountID;
-    input.creditAccountID = card.accountID;
-    input.amount = firstAmount(cash);
-  } else if (source.kind === "balanceAdjustment") {
-    input.accountID = moneyLines[0]?.accountID;
-    input.actualBalance = source.actualBalance;
-  } else if (source.kind === "benefitRedemption") {
-    const line = source.entries.find((line) => line.benefitID);
-    if (!line) return null;
-    input.benefitID = line.benefitID;
-    input.amount = Math.abs(Number(line.quantityDelta || 0));
-  } else if (source.kind === "commitmentTrigger") {
-    input.commitmentID = source.commitmentID;
-  } else {
-    return null;
+  const draft={kind:source.kind,title:source.title,date:financeDay(),hobbyID:source.hobbyID,
+    tripID:source.tripID,category:source.category,tags:source.tags,hobbyCostType:source.hobbyCostType};
+  for(const {key,id} of logAccountFields(state,source))draft[key]=id;
+  draft.amount=logAmountPolicy(state,source).amount;
+  draft.cardInstallmentTerms=source.cardInstallmentTerms;
+  if(['expense','income'].includes(source.kind)){
+    draft.merchant=source.counterparty===source.title?'':source.counterparty;
+    draft.memo=['信用卡负债增加','现金账户减少','现金流入','饭卡余额减少'].includes(source.memo)?'':source.memo;
   }
-  return input;
+  return draft;
 }
 
-async function duplicateLog(source) {
-  const input = buildDuplicateInput(source);
-  if (!input) return toast("这类日志无法直接复制，请手动记录", "error");
-  try {
-    await commitLog(input);
-    renderAfterMutation();
-    toast("已按原样记入今天");
-  } catch (error) {
-    toast(error instanceof ValidationError ? error.message : "操作失败", "error");
+function duplicateLog(source) {
+  const draft=buildDuplicateInput(source);
+  if(['expense','income'].includes(draft.kind)){
+    fillLogFromTemplate(draft);
+  }else{
+    openLogDialog(source.kind,draft);
+    $('#log-tags').value=(source.tags||[]).filter(isRecordTag).slice(0,8).join(',');
+    renderLogTagChoices();
   }
+  $('#log-amount').select?.();
 }
 
 let editingLogID = null;
@@ -7152,15 +8073,6 @@ function loadAttachments(logID) {
   }).catch(() => {});
 }
 
-document.addEventListener('input', (event) => {
-  if (event.target.matches('[data-admin-user-search]')) {
-    adminUserQuery = event.target.value;
-    renderAdmin();
-    const box = document.querySelector('[data-admin-user-search]');
-    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
-    return;
-  }
-}, true);
 $('#payment-choice').addEventListener('click',event=>{
   if(event.target.closest('button'))$('#payment-choice').close();
 });
@@ -7171,8 +8083,30 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   if(event.target.matches('[data-pay-type]'))filterPaymentRows(event.target.closest('.view'));
+  if(event.target.matches('[data-pay-month]')){
+    renderPaymentDirectory(activeView==='payment-debit'?'debit':'virtual');
+    document.querySelector('.view.active [data-pay-month]')?.focus({preventScroll:true});
+  }
 });
 document.addEventListener('click',async event=>{
+  document.querySelectorAll('.pa-more[open]').forEach(menu=>{
+    if(!menu.querySelector('summary').contains(event.target))menu.open=false;
+  });
+  const bucket=event.target.closest('[data-pay-select-month]');
+  if(bucket){
+    const select=bucket.closest('.pa-strip').querySelector('[data-pay-month]');
+    select.value=bucket.dataset.paySelectMonth;
+    select.dispatchEvent(new Event('change',{bubbles:true}));return;
+  }
+  const reset=event.target.closest('[data-pay-reset]');
+  if(reset){
+    const parent=reset.closest('.pa-directory');
+    const search=parent.querySelector('[data-payment-filter]');
+    parent.querySelector('[data-pay-type]').value='';search.value='';
+    filterPaymentRows(parent);search.focus();return;
+  }
+  const transfer=event.target.closest('[data-pay-transfer]');
+  if(transfer)return openLogDialog('transfer',{fromAccountID:transfer.dataset.payTransfer});
   if(event.target.closest('[data-add-payment]')){$('#payment-choice').showModal();return;}
   const manage=event.target.closest('[data-payment-remove],[data-payment-restore]');
   if(manage){
@@ -7197,7 +8131,19 @@ document.addEventListener('click',async event=>{
   if(cardNumber){const row=account(state,cardNumber.dataset.cardNumber);if(row)cardNumberDialog.open(row);}
 });
 document.addEventListener('click',event=>{
- const payment=event.target.closest('[data-new-payment]');if(payment){openRecordDialog('account');if(!$("#record-dialog").open)return;$("#record-account-kind").value="cash";$("#record-account-kind").closest("label").hidden=true;$("#record-payment-type").value=payment.dataset.newPayment;return;}
+ const payment=event.target.closest('[data-new-payment]');
+ if(payment){
+   openRecordDialog('account');
+   if(!$("#record-dialog").open)return;
+   $("#record-account-kind").value="cash";
+   $("#record-account-kind").closest("label").hidden=true;
+   $("#record-payment-type").value=payment.dataset.newPayment;
+   $("#record-name").value=payment.dataset.payName||'';
+   $("#record-institution").value=payment.dataset.payInstitution||'';
+   $("#record-payment-region").value=payment.dataset.payRegion||'';
+   syncPaymentFields();
+   return;
+ }
  const recurring=event.target.closest('[data-new-recurring]');
  if (recurring) {
    openRecordDialog('commitment');
@@ -7206,9 +8152,19 @@ document.addEventListener('click',event=>{
    syncCommitmentFields();
    return;
  }
+ const month=event.target.closest('[data-plan-month]');
+ if(month){planDesk.month=month.dataset.planMonth;renderAssets();syncWorkspaceRoute();return;}
+ if(event.target.closest('[data-plan-clear]')){planDesk.query='';recurringFilter='all';renderAssets();return;}
+ if(event.target.closest('[data-plan-export]')){
+   const report=recurringReport(state,{...planDesk,filter:recurringFilter});
+   try{
+     clientPlatform.downloadFile({content:recurringCSV(report),name:'周期收支-'+report.month+'.csv',type:'text/csv;charset=utf-8'});
+   }catch{toast('导出失败，请稍后再试','error');}
+   return;
+ }
  const filter=event.target.closest('[data-recurring-filter]');if(filter){recurringFilter=filter.dataset.recurringFilter;renderAssets();return;}
  const record=event.target.closest('[data-recurring-record]');
- if(record)openLogDialog('commitmentTrigger',{commitmentID:record.dataset.recurringRecord,date:financeDay()});
+ if(record)openLogDialog('commitmentTrigger',{commitmentID:record.dataset.recurringRecord,date:record.dataset.recordDay||financeDay()});
 });
 document.addEventListener("click", async (event) => {
   const upload = event.target.closest("[data-upload-attachment]");
@@ -7243,35 +8199,121 @@ document.addEventListener("change", async (event) => {
   }
 });
 
+$("#detail-body").addEventListener("click",event=>{
+  const button=event.target.closest("[data-apply-log-name]");
+  if(!button)return;
+  $("#edit-title").value=button.dataset.applyLogName;
+  $("#edit-title").focus({preventScroll:true});
+  button.hidden=true;
+});
 function renderLogEditor(item) {
   detailSnapshot=logSnapshot(item);
   $("#detail-body").innerHTML = logEditorHTML(state,item);
   $('#detail-dialog').scrollTop = 0;
-  $('#edit-title').focus({preventScroll:true});
+  // A datetime-local field drops milliseconds and normalizes trailing :00.
+  // Keep the exact original timestamp until the date field actually changes.
+  const date=$('#edit-occurred-at');
+  date.dataset.initial=date.value;
+  for(const field of $$('#detail-body select'))field.dataset.initial=field.value;
+  bindPaymentEditor($('#detail-body'),state,item);
+  // On touch screens, don't cover the account picker with a numeric keyboard
+  // before the user has chosen what to correct.
+  if(window.matchMedia?.('(pointer: coarse)').matches){
+    const heading=$('.log-editor-heading h2');
+    heading.tabIndex=-1;
+    heading.focus({preventScroll:true});
+  }else{
+    const target=$('#edit-amount')||$('#edit-title');
+    target.focus({preventScroll:true});
+    target.select?.();
+  }
 }
 document.addEventListener('change',event=>{if(event.target.id==='edit-kind')$("#edit-category").innerHTML=categoryOptions(event.target.value,"",state);});
+$("#detail-body").addEventListener('change',event=>{
+  if(!event.target.matches('[data-edit-tag]:checked'))return;
+  const tag=event.target.value;
+  if(tag!==AI_SPEND_TAG&&tag!==AI_SKIP_TAG)return;
+  const other=tag===AI_SPEND_TAG?AI_SKIP_TAG:AI_SPEND_TAG;
+  for(const box of $$('[data-edit-tag]:checked'))if(box.value===other)box.checked=false;
+});
 document.addEventListener('click',event=>{
  if(!event.target.closest('[data-add-edit-tag]'))return;
  const input=$("#edit-new-tag"),value=input.value.trim();if(!value)return;
  if(!isRecordTag(value))return toast('请输入有效的自定义标签名称','error');
- const existing=$$('[data-edit-tag]').find(e=>e.value===value);if(existing){existing.checked=true;input.value='';return;}
+ const existing=$$('[data-edit-tag]').find(e=>e.value===value);if(existing){existing.checked=true;existing.dispatchEvent(new Event('change',{bubbles:true}));input.value='';return;}
  const label=document.createElement('label'),box=document.createElement('input'),span=document.createElement('span');box.type='checkbox';box.dataset.editTag='';box.value=value;box.checked=true;span.textContent=value;label.append(box,span);$(".new-log-tag").before(label);input.value='';
 });
 
+$('#detail-body').addEventListener('input',event=>{
+  const input=event.target;
+  if(input.id!=='edit-amount')return;
+  input.removeAttribute('aria-invalid');
+  $('#edit-error').textContent='';
+  const hint=$('#edit-amount-hint');
+  hint.dataset.defaultText??=hint.textContent;
+  const value=Number(input.value);
+  hint.textContent=value>0&&Number.isFinite(value)&&value!==Number(input.dataset.initial)
+    ?`原金额 ${Number(input.dataset.initial).toFixed(2)} → ${value.toFixed(2)} · ${value>Number(input.dataset.initial)?'增加':'减少'} ${Math.abs(value-Number(input.dataset.initial)).toFixed(2)}`
+    :hint.dataset.defaultText;
+});
+
 async function saveLogEdit(id) {
-  const patch = { kind:$("#edit-kind").value, occurredAt:$("#edit-occurred-at").disabled?undefined:$("#edit-occurred-at").value+"+08:00", title: $("#edit-title").value, memo: $("#edit-memo").value, category: $("#edit-category").value, counterparty: $("#edit-counterparty").value, tags: $$("[data-edit-tag]:checked").map(e=>e.value) };
-  if ($("#edit-hobby")) patch.hobbyID = $("#edit-hobby").value;
-  if ($("#edit-hobby-cost-type")) patch.hobbyCostType = $("#edit-hobby-cost-type").value;
+  const save=$('#save-log-edit');
+  if(!save||save.disabled||id!==editingLogID)return;
+  const amount=$('#edit-amount');
+  const date=$('#edit-occurred-at');
+  // A money-only correction must not rewrite the original merchant, hidden
+  // tags or untouched classifications (including custom imported values).
+  const item=state.logs.find(row=>row.id===id);
+  if(!item||logSnapshot(item)!==detailSnapshot)return showLogConflict(id,new Error('记录已变化，请重新核对后再修改。'));
+  const patch=paymentPatch($('#detail-body'));
+  const newTarget=patch.accountID||patch.creditAccountID||patch.toAccountID||patch.fromAccountID;
+  for(const key of ['title','memo','counterparty','kind','category']){
+    const field=$('#edit-'+key);
+    if(!field.disabled&&field.value!==(field.dataset.initial??field.defaultValue))patch[key]=field.value;
+  }
+  const tags=$$('[data-edit-tag]');
+  if(tags.some(box=>box.checked!==box.defaultChecked))patch.tags=tags.filter(box=>box.checked).map(box=>box.value);
+  if(!date.disabled&&date.value!==date.dataset.initial){
+    if(!date.value||!date.reportValidity()){$('#edit-error').textContent='请填写有效的发生时间';date.focus();return;}
+    patch.occurredAt=date.value+"+08:00";
+  }
+  if(amount&&amount.value!==Number(amount.dataset.initial).toFixed(2)){
+    if(!/^\d+(?:\.\d{1,2})?$/.test(amount.value.trim())||Number(amount.value)<=0||Number(amount.value)>1e9){
+      $('#edit-error').textContent='请输入大于 0 且不超过 10 亿的金额，最多两位小数';
+      amount.setAttribute('aria-invalid','true');
+      amount.focus();
+      return;
+    }
+    patch.amount=Number(amount.value);
+  }
+  save.disabled=true;
+  const hobby=$('#edit-hobby'),cost=$('#edit-hobby-cost-type');
+  if(hobby&&(hobby.value!==hobby.dataset.initial||cost.value!==cost.dataset.initial)){
+    patch.hobbyID=hobby.value;
+    patch.hobbyCostType=hobby.value?cost.value:'';
+  }
   try {
     await commitLogMetadata(id, patch, detailSnapshot);
     editingLogID = null;
     renderAfterMutation();
     $("#detail-dialog").close();
-    toast("日志已更新");
+    if(newTarget){
+      const scope=scopedKeys().state;
+      const updated=state.logs.find(row=>row.id===id);
+      const accounts=['transfer','creditRepayment'].includes(updated.kind)?logAccounts(updated):accountName(newTarget);
+      toast('账户已更新 · '+accounts,'success',{label:'查看记录',onClick:()=>{if(scope===scopedKeys().state)openLogDetail(id);}});
+    }
+    else if(patch.cardInstallmentTerms){
+      const scope=scopedKeys().state;
+      toast('分期已更新 · '+Number(patch.cardInstallmentTerms)+' 期','success',activeView==='cards-billing'?null:{
+        label:'查看分期',onClick:()=>{if(scope===scopedKeys().state)location.hash=workspaceHash('cards-billing',{section:'installments',installment:id});}
+      });
+    }else toast(patch.cancelInstallments?'已改为一次付清':patch.amount!==undefined?"金额已更新，余额已重算":"记录已更新");
   } catch (error) {
     if (error.conflict) return showLogConflict(id,error);
     if ($("#edit-error")) $("#edit-error").textContent = error instanceof Error ? error.message : "保存失败";
-  }
+  } finally { save.disabled=false; }
 }
 
 function logContextHTML(item) {
@@ -7279,8 +8321,8 @@ function logContextHTML(item) {
   const steamOrder=state.steamHistory&&Array.from(steamMatches(state).links).find(([,logID])=>logID===item.id)?.[0];
   const gameIDs=new Set(state.gameCosts?.filter(row=>!row.archived&&(row.logID===item.id||(steamOrder&&row.orderID===steamOrder))).map(row=>row.gameID));
   const buttons=[
-    day?`<a class="link-button" href="${workspaceHash('calendar',{month:day.slice(0,7),day})}">当日日历 ↗</a>`:'',
-    item.kind==='payroll'&&day?`<a class="link-button" href="${workspaceHash('income-monthly',{month:day.slice(0,7)})}">当月薪税 ↗</a>`:'',
+    day?`<a class="link-button" href="${workspaceHash('calendar',{month:day.slice(0,7),day})}">当日日历</a>`:'',
+    item.kind==='payroll'&&day?`<a class="link-button" href="${workspaceHash('income-monthly',{month:day.slice(0,7)})}">当月薪税</a>`:'',
     state.trips?.some(row=>row.id===item.tripID)?relatedRecordButton('travel',item.tripID,'关联旅行'):'',
     state.hobbies?.some(row=>row.id===item.hobbyID)?relatedRecordButton('hobbies',item.hobbyID,'兴趣投入'):'',
     ...(state.games||[]).filter(g=>gameIDs.has(g.id)).map(g=>relatedRecordButton('games',g.id,g.title)),
@@ -7301,28 +8343,45 @@ function openLogDetail(id) {
   const adjustment = item.kind === "balanceAdjustment"
     ? item.entries.reduce((sum, line) => sum + Number(line.monetaryDelta || 0), 0)
     : null;
+  const policy=logAmountPolicy(state,item);
   const total = value !== null ? `${value > 0 ? "+" : ""}${formatMoney(value)}`
     : adjustment !== null ? `校准差额 ${adjustment > 0 ? "+" : ""}${formatMoney(adjustment)}`
-      : quantity ? `${Math.abs(quantity)} 次` : "内部变动";
+      : quantity ? `${Math.abs(quantity)} 次` : policy.amount?escapeHTML(nativeAmount(policy.amount,policy.currency)):"内部变动";
   const entries = item.entries.map((line) => {
     const label = line.accountID ? accountName(line.accountID) : state.benefits.find((benefit) => benefit.id === line.benefitID)?.name || "权益";
     const linkedAccount = line.accountID && account(state,line.accountID);
-    const name = linkedAccount ? `<button type="button" class="link-button" data-account-ledger="${escapeHTML(linkedAccount.id)}">${escapeHTML(paymentAccountLabel(linkedAccount))} ↗</button>` : escapeHTML(label);
-    const delta = line.accountID ? formatMoney(Number(line.monetaryDelta || 0)) : `${Number(line.quantityDelta || 0)} 件`;
+    const name = linkedAccount ? `<button type="button" class="link-button" data-account-ledger="${escapeHTML(linkedAccount.id)}">${escapeHTML(paymentAccountLabel(linkedAccount))}</button>` : escapeHTML(label);
+    const delta = line.accountID ? escapeHTML(nativeAmount(Number(line.monetaryDelta || 0),linkedAccount?.currency)) : `${Number(line.quantityDelta || 0)} 件`;
     return `<div class="entry-row"><span>${name} · ${escapeHTML(line.note || "分录")}</span><strong>${delta}</strong></div>`;
   }).join("");
   const hobby = item.hobbyID ? (state.hobbies || []).find((candidate) => candidate.id === item.hobbyID) : null;
   const refundStatus = purchaseRefundStatus(state,item);
   const original = item.refundOfID && state.logs.find(row => row.id === item.refundOfID);
-  const related = original ? `<button class="link-button" data-refund-open-log="${escapeHTML(original.id)}">查看原消费 ↗</button>` : (refundStatus?.refunds || []).map(row => `<button class="link-button" data-refund-open-log="${escapeHTML(row.id)}">查看退款 ${formatMoney(logDisplayAmount(state,row))} ↗</button>`).join("");
-  const deletable = item.kind !== "payroll" && item.kind !== "commitmentTrigger" && !refundStatus?.refunded;
-  const duplicable = !["payroll","purchaseRefund"].includes(item.kind);
+  const related = original ? `<button class="link-button" data-refund-open-log="${escapeHTML(original.id)}">查看原消费</button>` : (refundStatus?.refunds || []).map(row => `<button class="link-button" data-refund-open-log="${escapeHTML(row.id)}">查看退款 ${escapeHTML(nativeAmount(Math.abs(row.entries[0]?.monetaryDelta),refundStatus.source.currency))}</button>`).join("");
+  const blocked=item.kind==='payroll'?'工资影响累计个税，请在当月薪税核对，不能直接删除。':
+    item.kind==='commitmentTrigger'?'周期入账已计入期数，不能直接删除。可在周期档案核对进度。':
+    refundStatus?.refunds.length?'如需删除原消费，请先打开并删除关联退款。':'';
+  const key=escapeHTML(item.id);
+  const duplicable = !policy.reason&&['income','expense','fixedAssetPurchase','creditRepayment','transfer'].includes(item.kind)
+    && !(item.kind==='transfer'&&item.mealCardID);
   editingLogID = null;
   detailSnapshot=logSnapshot(item);
   const attachmentBlock = `<div class="attachment-block" id="attachment-block" data-attachment-log="${escapeHTML(item.id)}"></div>`;
   const writable = authUser?.sharedRole !== "read";
-  $("#detail-body").innerHTML = `<span class="detail-kind">${logIcon(item.kind)} ${metadata.title}${item.category ? ` · ${escapeHTML(item.category)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}</span><h2>${escapeHTML(item.title)}</h2><div class="detail-date">${FULL_DATE_FORMATTER.format(new Date(item.occurredAt))}</div>${value!==null||adjustment!==null?`<button type="button" class="detail-total ${value < 0 ? 'tone-red' : value > 0 ? 'tone-green' : ''}" data-copy-amount="${value ?? adjustment}" title="复制金额">${total}${uiIcon('copy')}</button>`:`<div class="detail-total">${total}</div>`}<div class="entry-list">${entries}</div>${item.memo ? `<p class="detail-memo">${escapeHTML(item.memo)}</p>` : ""}${item.statementMemo?`<p class="detail-memo">账单商品说明 · ${escapeHTML(item.statementMemo)}</p>`:""}${related ? `<div class="refund-related">${related}</div>` : ""}${logContextHTML(item)}${attachmentBlock}
-    ${writable?`${purchaseLogControls(state,item)}<div class="detail-actions">${refundStatus?.remaining>0?`<button class="secondary-button" data-register-refund="${escapeHTML(item.id)}">登记退款</button>`:""}${duplicable ? `<button class="secondary-button" data-duplicate-log="${escapeHTML(item.id)}">再做一笔</button>` : ""}${item.kind==="purchaseRefund"?"":`<button class="primary-button" data-edit-log="${escapeHTML(item.id)}">编辑</button>`}${deletable ? `<button class="secondary-button danger-text" data-delete-log="${escapeHTML(item.id)}">删除</button>` : `<small class="muted">需要冲正时请新增一笔记录</small>`}</div>`:''}`;
+  const actions=writable?`
+    ${refundStatus?.remaining>0||duplicable?`<div class="log-other-actions">
+      ${duplicable?`<button type="button" class="secondary-button" data-duplicate-log="${key}">${uiIcon('copy')}再记一笔</button>`:''}
+      ${refundStatus?.remaining>0?`<button type="button" class="secondary-button" data-register-refund="${key}">登记退款</button>`:''}
+    </div>`:''}
+    ${purchaseLogControls(state,item)}
+    ${blocked?`<p class="log-notice">${blocked}</p>`:''}
+    <div class="detail-actions">
+      <p id="delete-log-error" class="form-error" role="alert"></p>
+      ${blocked?'':`<button type="button" class="secondary-button danger-text" data-delete-log="${key}">${uiIcon('trash')}删除记录</button>`}
+      <button class="primary-button" type="button" data-edit-log="${key}">${uiIcon('edit')}${policy.reason?'编辑记录':'编辑金额与账户'}</button>
+    </div>`:'';
+  $("#detail-body").innerHTML = `<span class="detail-kind">${logIcon(item.kind)} ${metadata.title}${item.category ? ` · ${escapeHTML(item.category)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}</span><h2>${escapeHTML(item.title)}</h2><div class="detail-date">${FULL_DATE_FORMATTER.format(new Date(item.occurredAt))}</div>${value!==null||adjustment!==null?`<button type="button" class="detail-total ${value < 0 ? 'tone-red' : value > 0 ? 'tone-green' : ''}" data-copy-amount="${value ?? adjustment}" title="复制金额">${total}${uiIcon('copy')}</button>`:`<div class="detail-total">${total}</div>`}<div class="entry-list">${entries}</div>${item.counterparty&&item.counterparty!==item.title?`<p class="detail-memo">${item.kind==='income'?'付款方':'商户'} · ${escapeHTML(item.counterparty)}</p>`:''}${item.memo&&item.memo!==item.counterparty ? `<p class="detail-memo">${escapeHTML(item.memo)}</p>` : ""}${item.statementMemo?`<p class="detail-memo">账单商品说明 · ${escapeHTML(item.statementMemo)}</p>`:""}${related ? `<div class="refund-related">${related}</div>` : ""}${logContextHTML(item)}${attachmentBlock}
+    ${actions}`;
   if (apiAvailable) loadAttachments(item.id);
   $("#detail-dialog").scrollTop = 0;
   if (!$("#detail-dialog").open) $("#detail-dialog").showModal();
@@ -7356,7 +8415,8 @@ document.addEventListener('click',async event=>{
   const installment=event.target.closest('[data-open-purchase-installments]');
   if(installment){
     $('#detail-dialog').close();
-    const hash=workspaceHash('cards-billing',{section:'installments',installment:installment.dataset.openPurchaseInstallments});
+    const id=installment.dataset.openPurchaseInstallments;
+    const hash=workspaceHash('cards-billing',{section:'installments',installment:id});
     if(location.hash===hash)restoreWorkspaceFromLocation();
     else location.hash=hash;
     return;
@@ -7402,7 +8462,7 @@ document.addEventListener('click',async event=>{
     const view={membership:'digital',digital:'digital',game:'games',movie:'movies'}[go.dataset.purchaseGo];
     const id=go.closest('.purchase-log').querySelector('[data-save-purchase]').dataset.savePurchase;
     $('#detail-dialog').close();
-    if(view==='digital')lifeFilters.digital='purchases';
+    if(view==='digital'){lifeFilters.digital='purchases';showReceiptID=id;}
     if(view==='games')gamesUI.openPurchases();
     activeView=view;
     renderActiveView();
@@ -7418,7 +8478,7 @@ document.addEventListener('click',async event=>{
     if(!group)return;
     const type=profile.dataset.purchaseProfile;
     const existing=linkedProfile(state,group,type);
-    const row=group.rows.find(r=>r.net>0)||group.rows[0];
+    const row=group.rows.find(r=>r.id===profile.dataset.groupLog&&r.net>0)||group.rows.find(r=>r.net>0)||group.rows[0];
     if(type==='membership')openRecordDialog(type,existing?.id,existing?{}:{
       purchaseGroupKey:group.key,name:group.name,price:row.paid,accountID:row.accountID
     });
@@ -7443,16 +8503,23 @@ function openPurchaseRefund(id) {
   $("#refund-original").textContent = original.title;
   $("#refund-balance").textContent = `原单 ${nativeAmount(status.paid,status.source.currency)} · 已退 ${nativeAmount(status.refunded,status.source.currency)}`;
   $("#refund-amount").max = status.remaining;
+  $('#refund-all').textContent='退回剩余 '+nativeAmount(status.remaining,status.source.currency);
   $("#refund-date").value = financeDay();
   $("#refund-date").min = financeDay(original.occurredAt);
   $("#refund-date").max = financeDay();
   $("#refund-account").innerHTML = selectOptions(state.accounts.filter(row =>
-    ["cash","creditCard","restrictedAsset"].includes(row.kind) && (row.currency||"人民币").replace("CNY","人民币") === (status.source.currency||"人民币").replace("CNY","人民币")
+    !row.archived && paymentType(row) && ledgerCurrency(row)===ledgerCurrency(status.source)
   ));
-  $("#refund-account").value = status.source.id;
+  if(status.source.archived)$("#refund-account").add(new Option('请选择实际退款账户',''),0);
+  $("#refund-account").value = status.source.archived?'':status.source.id;
+  $("#refund-account").required=true;
   $("#refund-error").textContent = "";
   $("#refund-dialog").showModal();
 }
+$('#refund-all').addEventListener('click',()=>{
+  $('#refund-amount').value=Number($('#refund-amount').max).toFixed(2);
+  $('#refund-amount').focus();
+});
 $("#refund-form").addEventListener("submit",async event => {
   event.preventDefault();
   const submit=$("#refund-submit");
@@ -7487,24 +8554,17 @@ document.addEventListener("click",event=>{
   if (event.target.closest("[data-close-refund]")) $("#refund-dialog").close();
 });
 
-const ACCOUNT_LEDGER_FORMATTER = new Intl.DateTimeFormat("zh-CN", { timeZone:"Asia/Shanghai",year:"numeric", month: "numeric", day: "numeric", weekday: "short" });
-
-function openAccountLedger(accountID) {
-  const target = state.accounts.find((item) => item.id === accountID);
-  if (!target) return;
-  const balance = currentBalance(state, target.id);
-  const matches = state.logs
-    .filter((item) => item.entries.some((line) => line.accountID === accountID));
-  const entries = matches
-    .sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt))
-    .slice(0, 100)
-    .map((item) => {
-      const delta = item.entries.filter(line=>line.accountID===accountID).reduce((sum,line)=>sum+Number(line.monetaryDelta||0),0);
-      return `<button type="button" class="entry-row account-ledger-entry" data-log-id="${escapeHTML(item.id)}"><span>${ACCOUNT_LEDGER_FORMATTER.format(new Date(item.occurredAt))} · ${escapeHTML(item.title)}</span><strong class="${delta < 0 ? "tone-red" : delta > 0 ? "tone-green" : ""}">${delta > 0 ? "+" : ""}${nativeAmount(delta,target.currency)}</strong></button>`;
-    }).join("");
-  $("#account-ledger-body").innerHTML = `<span class="detail-kind">${escapeHTML(target.kind === "creditCard" ? "信用卡" : "账户")}</span><h2>${escapeHTML(paymentAccountLabel(target))}</h2><div class="detail-total ${["liability", "creditCard"].includes(target.kind) ? "tone-red" : "tone-green"}">${nativeAmount(balance,target.currency)}</div><div class="account-ledger-scope"><span>最近 ${Math.min(matches.length,100)} 笔</span><a class="link-button" href="${workspaceHash('logs',{account:target.id})}">查看全部 ${matches.length} 笔 ↗</a></div><div class="entry-list">${entries || `<p class="muted panel-empty">该账户还没有流水。</p>`}</div>`;
+function openAccountLedger(accountID,month='') {
+  const target=account(state,accountID);
+  if(!target)return;
+  showAccountMovements($("#account-ledger-body"),state,target,month,content=>{
+    try{clientPlatform.downloadFile({content,type:'text/csv;charset=utf-8',name:`账户流水-${financeDay()}.csv`});}
+    catch(error){toast(error.message,'error');}
+  });
   $("#detail-dialog").close();
-  if(!$("#account-ledger-dialog").open)$("#account-ledger-dialog").showModal();
+  const dialog=$("#account-ledger-dialog");
+  if(!dialog.open)dialog.showModal();
+  dialog.scrollTop=0;
 }
 
 function setCardField(id, value = "") {
@@ -7657,6 +8717,18 @@ function syncCommitmentFields(keepCategory=false,existing=''){
  const current=existing||(keepCategory?$("#record-commitment-category").value:'');
  $("#record-commitment-category").innerHTML=[...new Set([...rows,...(current?[current]:[])])].map(v=>`<option value="${escapeHTML(v)}" ${v===current?'selected':''}>${escapeHTML(v)}</option>`).join('');
 }
+function syncPaymentFields(){
+  if($("#record-type").value!=='account')return;
+  const cash=$("#record-account-kind").value==='cash';
+  const debit=cash&&$("#record-payment-type").value==='debit';
+  for(const [key,visible] of [['payment-type',cash],['payment-region',cash],['account-lastfour',debit]]){
+    const input=$("#record-"+key);
+    input.closest('label').hidden=!visible;
+    input.disabled=!visible;
+  }
+}
+$("#record-account-kind").addEventListener('change',syncPaymentFields);
+$("#record-payment-type").addEventListener('change',syncPaymentFields);
 function openRecordDialog(type, id = "", preset = {}) {
   if (!appReady) return toast("账本尚未载入，请先重试连接", "error");
   const item = recordFor(type, id);
@@ -7725,7 +8797,7 @@ function openRecordDialog(type, id = "", preset = {}) {
       $("#record-account-kind").disabled = true;
       $("#record-opening-balance").disabled = state.logs.some((logItem) => logItem.entries.some((entryItem) => entryItem.accountID === item.id));
     }
-    if (type === "benefit") { setCardField("#record-benefit-category", item.category); setCardField("#record-benefit-quantity", item.openingQuantity); setCardField("#record-benefit-value", item.unitValue); setCardField("#record-benefit-expires", item.expiresAt ? String(item.expiresAt).slice(0, 10) : ""); setCardField("#record-benefit-cycle", item.resetCycle || "不重置"); setCardField("#record-benefit-account", item.linkedAccountID); }
+    if (type === "benefit") { setCardField("#record-benefit-category", item.category); setCardField("#record-benefit-quantity", item.openingQuantity); setCardField("#record-benefit-value", item.unitValue); setCardField("#record-benefit-expires", item.expiresAt ? financeDay(item.expiresAt) : ""); setCardField("#record-benefit-cycle", item.resetCycle || "不重置"); setCardField("#record-benefit-account", item.linkedAccountID); }
     if (type === "possession") {
       const fillPurchaseDate = !item.purchaseDate && !item.sourceLogID && !item.purchaseVoided;
       setCardField("#record-possession-location", item.storageLocation);
@@ -7777,6 +8849,12 @@ function openRecordDialog(type, id = "", preset = {}) {
     renderPossessionIconPreview();
   }
   updatePossessionPurchaseFields();
+  if(type==='hobby' && !id && preset.start){
+    const [key,name,category]=preset.start;
+    if(key!=='generic')setCardField('#record-name',name);
+    setCardField('#record-hobby-category',category);
+    setCardField('#record-hobby-profile',key);
+  }
   if (type === "possession" && preset.hobbyID) $("#record-possession-hobby").value = preset.hobbyID;
   if(type==="commitment"&&preset.suggested&&!item){
     const c=preset.suggested;
@@ -7802,7 +8880,17 @@ function openRecordDialog(type, id = "", preset = {}) {
       cycle.value='';
     }
   }else $('#record-membership-cycle').required=false;
+  if(type==='benefit'&&!item){
+    $('#record-benefit-quantity').value=1;
+    if(preset.scene&&preset.scene!=='none'){
+      $('#record-benefit-scene').value=preset.scene;
+      $('#benefit-travel-fields').hidden=false;
+      $('#record-benefit-category').value='出行';
+      $('#record-name').value=preset.scene==='rail'?'高铁贵宾厅':'机场贵宾厅';
+    }
+  }
   if (type === "benefit" && preset.linkedAccountID) $("#record-benefit-account").value = preset.linkedAccountID;
+  if(type==='account')syncPaymentFields();
   $("#record-dialog").showModal();
   window.setTimeout(() => {
     const focusTarget = type === "budget" ? "#record-budget-month" : type === "membership" ? "#record-membership-name" : type === "socialSecurity" ? "#record-social-month" : "#record-name";
@@ -7844,20 +8932,48 @@ function updatePossessionPurchaseFields() {
   $("#record-possession-funding-hint").textContent = funding ? `当前余额 ${formatMoney(currentBalance(state, funding.id))}，进度将随账户流水实时变化` : "关联真实储蓄余额，不会重复创建一笔虚拟存款";
 }
 
+// Keep foregrounds and their surfaces in the same palette in every frame.
+let paletteFrame;
+function changePalette() {
+  const root = document.documentElement;
+  root.dataset.changingPalette = "";
+  if (paletteFrame) cancelAnimationFrame(paletteFrame);
+  paletteFrame = requestAnimationFrame(() => {
+    paletteFrame = requestAnimationFrame(() => { delete root.dataset.changingPalette; });
+  });
+}
+
 function applyTheme() {
   const effective = preferences.theme === "system"
     ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
     : preferences.theme;
+  const more = preferences.contrast === "system"
+    ? window.matchMedia("(prefers-contrast: more)").matches
+    : preferences.contrast === "more";
+  const contrast = more ? "more" : "standard";
+  const themeChanged=document.documentElement.dataset.theme!==effective;
+  const paletteChanged=themeChanged || document.documentElement.dataset.contrast!==contrast;
+  if (paletteChanged) changePalette();
+  document.documentElement.dataset.contrast = contrast;
+  $("#preference-contrast").value = preferences.contrast;
+  $("#appearance-contrast-note").textContent = more
+    ? "已增强正文、日期和输入框的对比度，简化背景纹理。"
+    : "当前为标准对比度。选择增强可让浅色和深色界面的文字更清晰。";
   document.documentElement.dataset.theme = effective;
+  document.documentElement.style.colorScheme = effective;
+  syncAccountTheme();
+  if(themeChanged)window.dispatchEvent(new window.CustomEvent('erp-theme-change',{detail:effective}));
+  if(paletteChanged&&activeView==='calendar'&&terrain?.data)renderTerrain();
+  if(paletteChanged)for(const name of activeView==='assets'?['assets','possessions']:[activeView])if(scenes[name]?.data)renderScene(name,scenes[name].data,scenes[name].handlers);
+  if(paletteChanged&&activeView==='dashboard')renderWater();
   for(const radio of $$("#preference-theme input"))radio.checked=radio.value===preferences.theme;
   travelChart?.redraw();
   document.querySelector('meta[name="theme-color"]').content = PRODUCT.theme[effective];
-  localStorage.setItem(THEME_KEY, effective);
 }
 
 // 外观三件套与主题同源：都从 preferences 派生，挂到 <html> 上由 theme.css 消费。
 function applyAccent() {
-  document.documentElement.dataset.accent = ACCENT_OPTIONS.includes(preferences.accent) ? preferences.accent : "forest";
+  document.documentElement.dataset.accent = ACCENT_OPTIONS.includes(preferences.accent) ? preferences.accent : "mono";
   $$("#preference-accent [data-accent-option]").forEach((button) => {
     const active = button.dataset.accentOption === preferences.accent;
     button.classList.toggle("is-active", active);
@@ -7899,36 +9015,55 @@ document.addEventListener("click", async (event) => {
   if (notificationChip) { notificationFilter = notificationChip.dataset.notificationFilter; renderNotifications(); return; }
   const refreshRates = event.target.closest("[data-refresh-rates]");
   if (refreshRates) {
-    toast("正在获取最新汇率…");
+    if(!appReady||authUser?.sharedRole==='read')return;
+    const panel=refreshRates.closest('details'),scope=scopedKeys().state;
+    const status=panel.querySelector('[data-rates-status]');
+    const fields=Array.from(panel.querySelectorAll('[data-rate-key]'));
+    const values=fields.map(input=>input.value);
+    const save=panel.querySelector('[data-save-rates]');
+    save.disabled=refreshRates.disabled=true;
+    status.hidden=false;status.textContent='正在获取汇率…';
     try {
-      const response = await fetch("https://open.er-api.com/v6/latest/CNY");
-      if (!response.ok) throw new Error("汇率源不可用");
+      const response = await fetch("/api/reference-rates",{signal:AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error("汇率源不可用，请手动填写。");
       const payload = await response.json();
-      const rates = {};
-      const nameByCode = { USD: "美元", HKD: "港币", EUR: "欧元", JPY: "日元", GBP: "英镑" };
-      for (const [code, name] of Object.entries(nameByCode)) {
-        const perCNY = payload.rates?.[code];
-        if (perCNY > 0) rates[name] = Number((1 / perCNY).toFixed(4));
-      }
-      await commitRecord({ recordType: "rates", rates });
-      renderAssets();
-      toast(`已更新 ${Object.keys(rates).length} 项汇率`);
-    } catch (error) {
-      toast(error.message || "获取失败，请手动维护", "error");
-    }
+      if(!panel.isConnected||scope!==scopedKeys().state)return;
+      const iso = {美元:'USD',港币:'HKD',欧元:'EUR',日元:'JPY',英镑:'GBP'};
+      let changed=0;
+      fields.forEach((input,i)=>{
+        const key=input.dataset.rateKey;
+        const code=iso[key]||key.toUpperCase();
+        const rate=Number(payload.rates?.[code]);
+        if(!Number.isFinite(rate)||rate<=0||input.value!==values[i]||input.dataset.touched)return;
+        input.value=Number((1/rate).toPrecision(7));
+        changed++;
+      });
+      if(changed)panel.dataset.edited='true';
+      status.textContent=changed?`已预填 ${changed} 项。${payload.asOf?'参考日期 '+financeDay(payload.asOf)+'。':''}手动编辑和未匹配的币种已保留，请核对后保存。`:'没有可预填的币种，已保留当前填写的内容。';
+    } catch {status.textContent='暂时无法获取汇率，已保留原值，可以手动修改。';}
+    finally{save.disabled=refreshRates.disabled=false;}
     return;
   }
   const saveRates = event.target.closest("[data-save-rates]");
   if (saveRates) {
-    const rates = {};
-    $$("[data-rate-key]").forEach((input) => { rates[input.dataset.rateKey] = Number(input.value); });
+    if(!appReady||authUser?.sharedRole==='read')return;
+    const rates=Object.create(null),panel=saveRates.closest('details');
+    for(const input of panel.querySelectorAll('[data-rate-key]')){
+      if(input.value===''&&!input.validity.badInput&&!input.defaultValue)continue;
+      if(!input.validity.valid||!Number.isFinite(input.valueAsNumber)||input.valueAsNumber<=0){
+        input.focus();return toast('请填写大于 0 的有效汇率','error');
+      }
+      rates[input.dataset.rateKey]=input.valueAsNumber;
+    }
+    saveRates.disabled=true;
     try {
-      await commitRecord({ recordType: "rates", rates });
+      await commitRecord({recordType:"rates",rates});
+      delete panel.dataset.edited;
       renderAssets();
       toast("汇率已更新，资产与负债已按新汇率折算");
     } catch (error) {
       toast(error instanceof ValidationError ? error.message : "保存失败", "error");
-    }
+    }finally{saveRates.disabled=false;}
     return;
   }
   if (event.target.closest("[data-dashboard-insights]")) { $("#stats-month").value = $("#dashboard-month").value; statsMode = "month"; activeView = "insights"; renderViewState(); renderActiveView(); return; }
@@ -7940,7 +9075,7 @@ document.addEventListener("click", async (event) => {
   const accountLedgerButton = event.target.closest("[data-account-ledger]");
   if (accountLedgerButton) {
     accountLedgerButton.closest("#possession-detail-dialog")?.close();
-    return openAccountLedger(accountLedgerButton.dataset.accountLedger);
+    return openAccountLedger(accountLedgerButton.dataset.accountLedger,accountLedgerButton.dataset.ledgerMonth);
   }
   if (event.target.closest("[data-export-backup]")) return exportBackup();
   if (event.target.closest("[data-export-csv]")) return exportLogsCSV();
@@ -8036,19 +9171,30 @@ document.addEventListener("click", async (event) => {
     return;
   }
   if (event.target.closest("[data-configure-budget]")) return openRecordDialog("budget", (activeView === "budget" ? $("#budget-month").value : $("#stats-month").value) || monthValue());
-  if (event.target.closest("[data-budget-copy]")) return copyPreviousBudget();
   const budgetSeed = event.target.closest("[data-budget-seed]");
   if (budgetSeed) {
     const income = Number(budgetSeed.dataset.budgetSeed || 0);
-    if (!(income > 0)) return;
+    if (!(income > 0) || authUser?.sharedRole==='read') return;
     budgetDraft = { ...(budgetDraft || budgetDraftFor($("#budget-month").value || monthValue())), income };
-    applyBudgetRatios(DEFAULT_BUDGET_RATIOS);
+    applyBudgetRatios();
     return;
   }
   if (event.target.closest("[data-budget-focus-income]")) {
     const input = $("#budget-income");
     input?.focus();
     input?.select?.();
+    return;
+  }
+  const spend=event.target.closest('[data-spend-account]');
+  if(spend)return openLogDialog('expense',{accountID:spend.dataset.spendAccount});
+  const editPlan=event.target.closest('[data-edit-plan]');
+  if(editPlan&&authUser?.sharedRole!=='read'){
+    const item=state.logs.find(log=>log.id===editPlan.dataset.editPlan);
+    if(!item)return;
+    editingLogID=item.id;
+    renderLogEditor(item);
+    if(!$('#detail-dialog').open)$('#detail-dialog').showModal();
+    $('#detail-dialog [data-terms][aria-pressed=true]')?.focus({preventScroll:true});
     return;
   }
   const repayCard = event.target.closest("[data-repay-card]");
@@ -8082,6 +9228,28 @@ document.addEventListener("click", async (event) => {
   if(event.target.closest("[data-open-possession-add]"))return inventoryAddDialog.showModal();
   const inventoryItem=event.target.closest("[data-open-possession]");
   if(inventoryItem)return openInventoryDetail(inventoryItem.dataset.openPossession);
+  if(event.target.closest('[data-inventory-import]'))return openSettings('integrations','access');
+  const assetStage=event.target.closest('[data-asset-stage]');
+  if(assetStage){
+    const key=assetStage.dataset.assetStage==='possessions'?'possessions':'assets';
+    const [group,field]=sceneOptions[key];
+    if(scenes[key].failed)return toast('此设备暂时无法使用立体视图，请使用清单。','error');
+    setViewSetting(preferences,group,field,!viewSetting(preferences,group,field));
+    savePreferences();
+    renderAssets();
+    if(scenes[key].failed)toast('此设备暂时无法使用立体视图，请使用清单。','error');
+    return;
+  }
+  const assetExport=event.target.closest('[data-asset-export]');
+  if(assetExport&&appReady&&activeView==='assets'&&activeAssetTab===assetExport.dataset.assetExport){
+    const tab=activeAssetTab,inventory=tab==='possessions',report=assetCenterSnapshot(state);
+    const data=(inventory?assetPossessionsHTML:assetAccountsHTML)(state,report,assetFilters[tab]);
+    if(!data.ids.length)return toast("当前没有匹配的记录","error");
+    try{
+      clientPlatform.downloadFile({content:assetDirectoryCSV(state,report,tab,data.ids),type:'text/csv;charset=utf-8',name:`${inventory?'实物清单':'账户明细'}-${financeDay()}.csv`});
+    }catch{toast("导出失败，请稍后重试","error");}
+    return;
+  }
   const inventoryLayout = event.target.closest("[data-inventory-layout]");
   if (inventoryLayout) {
     setViewSetting(preferences,"assets","inventoryLayout",inventoryLayout.dataset.inventoryLayout);
@@ -8125,7 +9293,19 @@ document.addEventListener("click", async (event) => {
   const createRecord = event.target.closest("[data-create-record]");
   if(createRecord)return openRecordDialog(createRecord.dataset.createRecord,'',createRecord.dataset.createRecord==='socialSecurity'?{month:securityMonth||financeDay().slice(0,7)}:{});
   const securityTrend = event.target.closest("[data-security-month]");
-  if (securityTrend) { securityMonth = securityTrend.dataset.securityMonth; renderAssets(); return; }
+  if (securityTrend||event.target.closest('[data-security-current]')) {
+    securityMonth=securityTrend?.dataset.securityMonth||financeDay().slice(0,7);
+    renderAssets();renderPrimaryAction();syncWorkspaceRoute();
+    $('#asset-overview').scrollIntoView({block:'nearest'});
+    return;
+  }
+  if(event.target.closest('[data-security-export]')){
+    const report=securityReport(state,securityMonth);
+    if(!report.yearRows.length)return;
+    try{clientPlatform.downloadFile({content:securityCSV(report),name:`五险一金-${report.year}年截至${report.cutoff}.csv`,type:'text/csv;charset=utf-8'});}
+    catch{toast('导出失败，请稍后再试','error');}
+    return;
+  }
   // 设置分区跳转：分区按钮和「提醒设置 →」这类跨页入口都走这里。
   // 注意它必须排在 [data-view] 之前——分区按钮不挂 data-view，
   // 依赖 data-view 的元素也不会被误判成导航。
@@ -8143,7 +9323,7 @@ document.addEventListener("click", async (event) => {
     event.preventDefault();
     rail.close();
     $("#mobile-more-sheet").close();
-    activeView = nav.dataset.view;
+    activeView = defaultView(nav.dataset.view);
     useViewDefaults(activeView);
     if(activeView==="assets"){
       activeAssetTab=nav.dataset.assetTarget||"accounts";
@@ -8156,7 +9336,8 @@ document.addEventListener("click", async (event) => {
     return;
   }
   const quick = event.target.closest("[data-quick-kind]");
-  if (quick) return openLogDialog(quick.dataset.quickKind);
+  if (quick?.dataset.quickKind==="income"&&["income","income-monthly"].includes(activeView))return openIncomeEntry();
+  if (quick) return openLogDialog(quick.dataset.quickKind,quick.dataset.quickKind==='creditRepayment'&&activeView==='cards-billing'?{creditAccountID:billingCardID}:{});
   const filter = event.target.closest("[data-log-filter]");
   if (filter) {
     activeLogFilter = filter.dataset.logFilter;
@@ -8187,40 +9368,62 @@ document.addEventListener("click", async (event) => {
     const source = state.logs.find((item) => item.id === duplicateButton.dataset.duplicateLog);
     if (source) {
       $("#detail-dialog").close();
-      await duplicateLog(source);
+      duplicateLog(source);
     }
     return;
   }
   const deleteLogButton = event.target.closest("[data-delete-log]");
   if (deleteLogButton) {
-    if (!(await confirmAction({ title: "删除日志", text: "该日志对应的余额变动会一并回退，可在「设置 · 数据与备份」的回收站里恢复。", confirmLabel: "删除", danger: true }))) return;
     const logID = deleteLogButton.dataset.deleteLog;
     const removedItem = state.logs.find((item) => item.id === logID);
-    if (!removedItem || authUser?.sharedRole==='read') return;
+    if (!removedItem || authUser?.sharedRole==='read'||deleteLogButton.disabled) return;
+    if (!apiAvailable && authUser?.id) {
+      $('#delete-log-error').textContent='账本离线，请恢复连接后再删除。';
+      return;
+    }
+    const policy=logAmountPolicy(state,removedItem);
+    const money=policy.amount?nativeAmount(policy.amount,policy.currency):'';
+    const impact=removedItem.kind==='benefitRedemption'?'本次核销的权益会退回。':
+      removedItem.kind==='purchaseRefund'?'原消费保留，可退金额会恢复。':
+      removedItem.kind==='fixedAssetPurchase'||removedItem.purchaseAutomation?.kind==='possession'?'关联实物将移出购买统计。':
+      removedItem.cardInstallmentTerms?'分期计划也会移除。':'';
+    const expected=detailSnapshot;
+    const generation=bootGeneration;
+    if (!(await confirmAction({title:'删除这笔记录？',
+      text:`${financeDay(removedItem.occurredAt)} · ${removedItem.title} ${money}\n删除会撤销这笔变动。${impact}可在本机「数据与备份 → 回收站」恢复。`,
+      confirmLabel:'确认删除',danger:true})))return;
+    if(!deleteLogButton.isConnected||generation!==bootGeneration||expected!==detailSnapshot)return;
+    deleteLogButton.disabled=true;
     setLoading(true);
     try {
+      if(!apiAvailable&&authUser?.id)throw new ValidationError('连接已断开，请恢复连接后再删除。');
       if (apiAvailable) {
-        await sendLogChange(logID,'DELETE',{},detailSnapshot);
+        await sendLogChange(logID,'DELETE',{},expected);
       } else {
         const next = removeLog(state, logID);
         savePendingOperations(pendingOperations().filter((item) => item.input?.id !== logID));
         state = next;
       }
       let recycled=true;
+      const entry={log:removedItem,deletedAt:new Date().toISOString()};
       try {
         const key=scopedKeys().state+':recycle';
         const recycle = JSON.parse(localStorage.getItem(key) || "[]");
-        recycle.unshift({log:removedItem,deletedAt:new Date().toISOString()});
+        recycle.unshift(entry);
         localStorage.setItem(key,JSON.stringify(recycle.slice(0,50)));
       } catch (_) { recycled=false; }
       persistLocal();
       $("#detail-dialog").close();
       renderAfterMutation();
-      toast(recycled?'流水已删除，余额已回退':'已删除并回退余额，但本机回收站保存失败',recycled?'success':'error');
+      if(recycled)toast('记录已删除，已撤销本笔变动','success',{label:'恢复',duration:9000,onClick:()=>backupCenter.restoreEntry(entry)});
+      else toast('已删除，但本机回收站保存失败','error');
     } catch (error) {
       if (error.conflict) return showLogConflict(logID,error);
-      toast(error instanceof Error ? error.message : "删除失败", "error");
+      const message=error instanceof Error ? error.message : "删除失败";
+      if ($('#delete-log-error')) $('#delete-log-error').textContent=message;
+      else toast(message,'error');
     } finally {
+      deleteLogButton.disabled=false;
       setLoading(false);
     }
     return;
@@ -8238,30 +9441,12 @@ document.addEventListener("click", async (event) => {
   if (linkBenefit) return openRecordDialog("benefit", "", { linkedAccountID: linkBenefit.dataset.linkBenefit });
   const analyticsButton = event.target.closest("[data-card-analytics]");
   if (analyticsButton) return openCardAnalytics(analyticsButton.dataset.cardAnalytics);
-  const adminAction = event.target.closest("[data-admin-action]");
-  if (adminAction) return handleAdminAction(adminAction.dataset);
-  if (event.target.closest("#admin-refresh")) { loadAdminData().then(renderAdmin); return; }
-  if (event.target.closest("#audit-apply-filter")) { adminEventPage=1; loadAdminAudit(); return; }
-  if (event.target.closest("[data-admin-drawer-close]")) { closeAdminUserDrawer(); return; }
-  const revokeAll = event.target.closest("[data-admin-revoke]");
-  if (revokeAll) {
-    if (!(await confirmAction({ title: "全部下线", text: "该用户的所有登录会话会被立即作废，需要重新登录。", confirmLabel: "全部下线", danger: true }))) return;
-    const response = await fetch(`/api/admin/users/${encodeURIComponent(revokeAll.dataset.adminRevoke)}/revoke-sessions`, { method: "POST" });
-    if (!response.ok) { toast((await response.json().catch(() => null))?.error || "操作失败", "error"); return; }
-    toast("已全部下线");
-    await loadAdminData();
-    renderAdmin();
-    closeAdminUserDrawer();
-    return;
-  }
   const passUse = event.target.closest('[data-hobby-pass-use]');
-  if (passUse) { useHobbyPass(passUse.dataset.hobbyId, passUse.dataset.hobbyPassUse, passUse); return; }
+  if (passUse) { useHobbyPass(passUse.dataset.hobbyId, passUse.dataset.hobbyPassUse); return; }
   const passEdit = event.target.closest('[data-hobby-pass-edit]');
   if (passEdit) { openHobbyPassEditor(passEdit.dataset.hobbyId, passEdit.dataset.hobbyPassEdit); return; }
   const passAdd = event.target.closest('[data-hobby-pass-add]');
   if (passAdd) { openHobbyPassEditor(passAdd.dataset.hobbyPassAdd, ''); return; }
-  const acOpen = event.target.closest('[data-achievement-open]');
-  if (acOpen) { openAchievementDetail(acOpen.dataset.achievementOpen); return; }
   const skillToggle = event.target.closest('[data-hobby-skill]');
   if (skillToggle) {
     const [hobbyID, rawIndex] = skillToggle.dataset.hobbySkill.split(':');
@@ -8281,11 +9466,6 @@ document.addEventListener("click", async (event) => {
   const skillHit = event.target.closest('[data-character-skill]');
   if (skillHit) { openCharacterEditor({ kind: 'skill', index: Number(skillHit.dataset.characterSkill) }); return; }
   if (event.target.closest('[data-character-add-skill]')) { openCharacterEditor({ kind: 'skill', index: -1 }); return; }
-  const openUser = event.target.closest("[data-admin-user-open]");
-  if (openUser && !event.target.closest("[data-admin-action]") && !event.target.closest("details")) {
-    openAdminUserDrawer(openUser.dataset.adminUserOpen);
-    return;
-  }
   const auditPage = event.target.closest("[data-audit-page]");
   if (auditPage) {
     adminEventPage = auditPage.dataset.auditPage === "next" ? adminEventPage + 1 : Math.max(1, adminEventPage - 1);
@@ -8294,16 +9474,41 @@ document.addEventListener("click", async (event) => {
   }
   const row = event.target.closest("[data-log-id]");
   if (row) { row.closest("#account-ledger-dialog, #travel-detail-dialog, #ledger-changes")?.close(); return openLogDetail(row.dataset.logId); }
-  const redeemAll = event.target.closest("[data-redeem-all-benefit]");
-  if (redeemAll) {
-    const benefitID = redeemAll.dataset.redeemAllBenefit;
-    const quantity = Math.round(benefitQuantity(state, benefitID));
-    if (quantity <= 0) return;
-    if (!(await confirmAction({ title: "核销全部剩余", text: `将一次性核销 ${quantity} 件权益。`, confirmLabel: "核销" }))) return;
-    return quickCommit({ kind: "benefitRedemption", benefitID, amount: quantity, title: "权益清零", occurredAt: `${localDateValue()}T09:00:00` }, `已核销 ${quantity} 件`);
+  const template=event.target.closest('[data-benefit-template]');
+  if(template)return openRecordDialog('benefit','',{scene:template.dataset.benefitTemplate});
+  if(event.target.closest('[data-benefit-reset]')){benefitFilter={};renderAssets();return;}
+  const jumpBenefit=event.target.closest('[data-benefit-jump]');
+  if(jumpBenefit){
+    const id=jumpBenefit.dataset.benefitJump;
+    benefitFilter={};renderAssets();
+    const card=$$('[data-benefit-card]').find(r=>r.dataset.benefitCard===id);
+    card?.focus({preventScroll:true});card?.scrollIntoView({block:'center'});
+    return;
   }
-  const redeem = event.target.closest("[data-redeem-benefit]");
-  if (redeem) return quickCommit({ kind: "benefitRedemption", benefitID: redeem.dataset.redeemBenefit, amount: 1, title: "权益核销", occurredAt: `${localDateValue()}T09:00:00` }, "权益已核销并写入日志");
+  if(event.target.closest('[data-benefit-export]')){
+    try{
+      clientPlatform.downloadFile({content:benefitCSV(benefitReport(state,benefitFilter)),type:'text/csv;charset=utf-8',name:`生活权益-${financeDay()}.csv`});
+    }catch{toast('导出失败，请稍后再试','error');}
+    return;
+  }
+  const customBenefit=event.target.closest('[data-benefit-custom]');
+  if(customBenefit){
+    const id=customBenefit.dataset.benefitCustom;
+    const item=state.benefits.find(r=>r.id===id);
+    if(!item)return;
+    const last=item.expiresAt?financeDay(item.expiresAt):'';
+    const date=last&&last<financeDay()?last:financeDay();
+    return openLogDialog('benefitRedemption',{benefitID:id,date,amount:1});
+  }
+  const redeem=event.target.closest('[data-redeem-benefit]');
+  if(redeem){
+    const item=state.benefits.find(r=>r.id===redeem.dataset.redeemBenefit);
+    if(!item||authUser?.sharedRole==='read'||!appReady||redeem.disabled)return;
+    redeem.disabled=true;
+    try{await quickCommit({kind:'benefitRedemption',benefitID:item.id,amount:1,title:item.name+'核销',occurredAt:new Date().toISOString()},item.name+' 已核销 1 次');}
+    finally{redeem.disabled=false;}
+    return;
+  }
   const deferBtn = event.target.closest("[data-defer-commitment]");
   if (deferBtn) {
     const id = deferBtn.dataset.deferCommitment;
@@ -8322,11 +9527,13 @@ document.addEventListener("click", async (event) => {
     return;
   }
   const trigger = event.target.closest("[data-trigger-commitment]");
-  if (trigger) return quickCommit({ kind: "commitmentTrigger", commitmentID: trigger.dataset.triggerCommitment, title: "", occurredAt: `${localDateValue()}T09:00:00` }, "周期承诺已触发");
+  if (trigger) return openLogDialog('commitmentTrigger',{commitmentID:trigger.dataset.triggerCommitment});
 });
 
 $("#log-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  if(!$("#quick-entry").hidden&&$("#quick-entry-text").value.trim())return applyQuickEntry();
+  if(entryHasSentence())return $("#entry-split").click();
   const form = new FormData(event.currentTarget);
   if(activeLogKind==='expense'){
     const category=$("#entry-new-category").required?$("#entry-new-category").value.trim():form.get("transactionCategory");
@@ -8338,7 +9545,22 @@ $("#log-form").addEventListener("submit", async (event) => {
     }
     form.set("transactionCategory",category);
   }
+  if (activeLogKind==='creditRepayment'||activeLogKind==='transfer') {
+    const card=activeLogKind==='creditRepayment';
+    const target=form.get(card?'creditAccountID':'toAccountID');
+    const amount=evalAmountExpression(form.get('amount'));
+    const repeated=state.logs.find(row=>row.kind===activeLogKind&&financeDay(row.occurredAt)===form.get('occurredAt')&&
+      row.entries.some(e=>e.accountID===form.get('fromAccountID')&&e.monetaryDelta===-amount)&&
+      row.entries.some(e=>e.accountID===target&&e.monetaryDelta===(card?-amount:amount)));
+    if(repeated&&!(await confirmAction({title:card?'可能重复还款':'可能重复转账',text:'当天已有一笔相同账户和金额的记录，请确认这笔是另外一次。',confirmLabel:'仍然登记'})))return;
+  }
   if (activeLogKind === "expense" || activeLogKind === "income") {
+    const name=finalEntryName();
+    if(!name){
+      $("#form-error").textContent=activeLogKind==='income'?'请填写收入来源、付款方或具体分类':'请补充用途、商户或具体分类';
+      $("#log-title").focus();return;
+    }
+    form.set('title',name);
     if(!form.get("accountID")){
       $("#form-error").textContent="请先选择记账账户";
       if(activeLogKind==="expense"){
@@ -8347,7 +9569,7 @@ $("#log-form").addEventListener("submit", async (event) => {
       }else $("#log-account").focus();
       return;
     }
-    const amount = Number(form.get("amount"));
+    const amount = evalAmountExpression(form.get("amount"));
     const occurred = String(form.get("occurredAt"));
     if (Number.isFinite(amount) && amount > 0) {
       const day = new Date(`${occurred}T09:00:00`).getTime();
@@ -8377,12 +9599,12 @@ $("#log-form").addEventListener("submit", async (event) => {
     const day=String(form.get("occurredAt"));
     const occurredAt=activeLogKind==="benefitRedemption"
       ? day===financeDay()?new Date().toISOString():day+"T23:59:59+08:00"
-      : day+"T09:00:00+08:00";
-    await commitLog({id,cardInstallmentTerms:terms?Number(terms):undefined, tripID:activeLogKind==="expense"?$("#log-trip").value:undefined, kind: activeLogKind, amount: evalAmountExpression(form.get("amount")),  actualBalance: activeLogKind === "balanceAdjustment" ? evalAmountExpression(form.get("amount")) : undefined, title: String(form.get("title")||"").trim() || (activeLogKind==="expense"?form.get("transactionCategory"):""), accountID: form.get("accountID"), fromAccountID: form.get("fromAccountID"), toAccountID: form.get("toAccountID"), creditAccountID: form.get("creditAccountID"), benefitID: form.get("benefitID"), category: form.get("category"), transactionCategory: activeLogKind === "expense" ? form.get("transactionCategory") : undefined, incomeCategory: activeLogKind === "income" ? $("#log-income-category").value : undefined, commitmentID: form.get("commitmentID"), hobbyID: $("#hobby-field").hidden?undefined:form.get("hobbyID"), hobbyCostType: activeLogKind === "expense" && form.get("hobbyID") ? form.get("hobbyCostType") : undefined, tags: String(form.get("tags") || "").split(/[、,，]/).map((tag) => tag.trim()).filter(Boolean), employeeSocialSecurity: form.get("employeeSocialSecurity"), providentFund: form.get("providentFund"), medicalInsurance: form.get("medicalInsurance"), specialAdditionalDeduction: form.get("specialAdditionalDeduction"), occurredAt });
+      : day===financeDay()&&Date.parse(day+'T09:00:00+08:00')>Date.now()?new Date().toISOString():day+"T09:00:00+08:00";
+    await commitLog({id,cardInstallmentTerms:terms?Number(terms):undefined, tripID:activeLogKind==="expense"?$("#log-trip").value:undefined, kind: activeLogKind, amount: evalAmountExpression(form.get("amount")),  actualBalance: activeLogKind === "balanceAdjustment" ? evalAmountExpression(form.get("amount")) : undefined, title: String(form.get("title")||"").trim(), counterparty:dailyEntry()?String(form.get("counterparty")||"").trim():undefined, memo:dailyEntry()?String(form.get("memo")||"").trim():undefined, accountID: form.get("accountID"), fromAccountID: form.get("fromAccountID"), toAccountID: form.get("toAccountID"), creditAccountID: form.get("creditAccountID"), benefitID: form.get("benefitID"), category: form.get("category"), transactionCategory: activeLogKind === "expense" ? form.get("transactionCategory") : undefined, incomeCategory: activeLogKind === "income" ? $("#log-income-category").value : undefined, commitmentID: form.get("commitmentID"), paymentAccountID:activeLogKind==="commitmentTrigger"?form.get("paymentAccountID")||undefined:undefined, hobbyID: $("#hobby-field").hidden?undefined:form.get("hobbyID"), hobbyCostType: activeLogKind === "expense" && form.get("hobbyID") ? form.get("hobbyCostType") : undefined, tags: String(form.get("tags") || "").split(/[、,，]/).map((tag) => tag.trim()).filter(Boolean), employeeSocialSecurity: form.get("employeeSocialSecurity"), providentFund: form.get("providentFund"), medicalInsurance: form.get("medicalInsurance"), specialAdditionalDeduction: form.get("specialAdditionalDeduction"), occurredAt });
     if (activeLogKind === "payroll") $("#stats-month").value = String(form.get("occurredAt")).slice(0, 7);
     $("#log-dialog").close();
     renderAfterMutation();
-    const amt = Number(form.get("amount"));
+    const amt = evalAmountExpression(form.get("amount"));
     if (Number.isFinite(amt) && amt > 0) {
       preferences.recentAmounts = [amt, ...(preferences.recentAmounts || []).filter((v) => Math.abs(v - amt) > 0.004)].slice(0, 6);
       const usedCategory = String(form.get("transactionCategory") || "");
@@ -8392,7 +9614,14 @@ $("#log-form").addEventListener("submit", async (event) => {
     const saved=state.logs.find(row=>row.id===id);
     const linked=saved?.purchaseAutomation;
     const changes=[saved?.cardInstallmentTerms?`${saved.cardInstallmentTerms} 期分期`:'',linked?.profileID?(linked.kind==='possession'?'实物档案':'订阅档案'):''].filter(Boolean);
-    toast(`${LOG_TYPE_LABELS[activeLogKind] || kind(activeLogKind).title}记录已保存${changes.length?' · 已关联'+changes.join('、'):''}`);
+    tossCoin(objectURL(['income','salary'].includes(activeLogKind)?'moneybag':'coin'),$('.sidebar [data-nav-item="logs"]')?.getClientRects().length?$('.sidebar [data-nav-item="logs"]'):$('.sidebar [data-nav-toggle="finance"]'));
+    const receipt=`${LOG_TYPE_LABELS[activeLogKind] || kind(activeLogKind).title}已保存`;
+    const paid=saved&&['expense','income','fixedAssetPurchase','creditRepayment','transfer'].includes(saved.kind);
+    const detail=paid?' · '+logAccounts(saved):'';
+    const scope=scopedKeys().state;
+    toast(receipt+detail+(changes.length?' · 已关联'+changes.join('、'):''),'success',paid?{
+      label:'查看 / 修改',duration:7500,onClick:()=>{if(scope===scopedKeys().state)openLogDetail(id);}
+    }:null);
     if (activeView === "logs") $("#all-logs")?.scrollTo?.({ top: 0, behavior: "smooth" });
   } catch (error) {
     $("#form-error").textContent = error instanceof ValidationError ? error.message : "写入失败，请检查输入";
@@ -8470,7 +9699,7 @@ $("#record-form").addEventListener("submit", async (event) => {
   const id = $("#record-id").value || undefined;
   const base = { recordType: type, id, name: $("#record-name").value, ...(event.currentTarget.dataset.purchaseGroup?{purchaseGroupKey:event.currentTarget.dataset.purchaseGroup}:{}) };
   let input;
-  if (type === "account") input = { ...base, kind: $("#record-account-kind").value, institution: $("#record-institution").value, openingBalance: $("#record-opening-balance").value, currency: $("#record-account-currency").value, paymentType:$("#record-payment-type").value,paymentRegion:$("#record-payment-region").value,lastFour:$("#record-account-lastfour").value };
+  if (type === "account") input = { ...base, kind: $("#record-account-kind").value, institution: $("#record-institution").value, openingBalance: $("#record-opening-balance").value, currency: $("#record-account-currency").value, paymentType:$("#record-payment-type").value,paymentRegion:$("#record-payment-region").value,lastFour:$("#record-account-lastfour").disabled?"":$("#record-account-lastfour").value };
   else if (type === "benefit") input = { ...base, category: $("#record-benefit-category").value, openingQuantity: $("#record-benefit-quantity").value, unitValue: $("#record-benefit-value").value, expiresAt: $("#record-benefit-expires").value, resetCycle: $("#record-benefit-cycle").value, linkedAccountID: $("#record-benefit-account").value };
   else if (type === "possession") input = { ...base, displayIcon: $("#record-possession-icon").value, storageLocation:$("#record-possession-location").value, serialNumber:$("#record-possession-serial").value, warrantyUntil:$("#record-possession-warranty").value, category: $("#record-possession-category").value, hobbyID: $("#record-possession-hobby").value, purchaseStatus: $("#record-possession-status").value, acquisitionMode: $("#record-possession-acquisition").value, purchasePrice: $("#record-possession-price").value, purchaseDate: $("#record-possession-date").value, targetDate: $("#record-possession-target-date").value, priority: $("#record-possession-priority").value, fundingAccountID: $("#record-possession-funding-account").value, cashAccountID: $("#record-possession-account").value, platform: $("#record-possession-platform").value, memo: $("#record-possession-memo").value };
   else if (type === "commitment") input = { ...base, kind: $("#record-commitment-kind").value,frequency:$("#record-commitment-frequency").value,weekday:$("#record-commitment-weekday").value,endDate:$("#record-commitment-end").value, category: $("#record-commitment-category").value, amount: $("#record-commitment-amount").value, dueDay: $("#record-commitment-day").value, principalPart: $("#record-commitment-principal").value, totalPrincipal: $("#record-commitment-total-principal").value, totalTerms: $("#record-commitment-total-terms").value, paidTerms: $("#record-commitment-paid-terms").value, startDate: $("#record-commitment-start").value, repaymentMode: $("#record-commitment-mode").value, cashAccountID: $("#record-commitment-cash").value, liabilityAccountID: $("#record-commitment-liability").value, platform: $("#record-commitment-platform").value, hobbyID: $("#record-commitment-hobby").value, isActive: $("#record-commitment-active").checked, autoTrigger: $("#record-commitment-auto").checked };
@@ -8493,7 +9722,27 @@ $("#record-form").addEventListener("submit", async (event) => {
   try {
     const review=$('#record-form').monthly;
     if(review&&type==='socialSecurity')await writeMonthly({action:'confirm',kind:'security',month:review.month,token:review.token,values:input});
-    else await commitRecord(input);
+    else {
+      if(['possession','account'].includes(type))input.id ||= newID();
+      await commitRecord(input);
+      if(type==='possession'&&activeView==='visions'&&input.purchaseStatus==='planned'){
+        clearDesk('visions');
+        lifeFilters.visions='all';lifeSearch.visions='';
+      }
+      if(activeView==='assets'&&((type==='possession'&&activeAssetTab==='possessions')||(type==='account'&&activeAssetTab==='accounts'))){
+        const directory=type==='possession'?assetPossessionsHTML:assetAccountsHTML;
+        if(!directory(state,assetCenterSnapshot(state),assetFilters[activeAssetTab]).ids.includes(input.id)){
+          assetFilters[activeAssetTab]=defaultAssetFilters(activeAssetTab);
+          syncWorkspaceRoute();
+        }
+      }
+    }
+    if(type==='benefit'&&activeAssetTab==='benefits')benefitFilter={};
+    if(type==='commitment'&&activeAssetTab==='commitments'){
+      planDesk.query='';
+      const row=state.commitments.find(r=>r.id===input.id);
+      if(!row||!recurringReport(state,{...planDesk,filter:recurringFilter}).rows.some(c=>c.row.id===row.id))recurringFilter='all';
+    }
     if (type === "socialSecurity") securityMonth = input.month;
     if (type === "budget") { budgetDraftCache.remove(scopedKeys().state, input.month); budgetDraft = null; }
     $("#record-dialog").close();
@@ -8509,14 +9758,19 @@ $("#record-form").addEventListener("submit", async (event) => {
 $("#log-form").addEventListener("keydown",event=>{
   if(event.key==='Enter'&&['entry-account-search','entry-category-search'].includes(event.target.id))event.preventDefault();
 });
-$("#log-date").addEventListener("change",renderEntryExisting);
-$("#log-account").addEventListener("change",()=>{$("#log-installment-terms").value="";});
+$("#log-date").addEventListener("change",()=>{refreshBenefitOptions();renderEntryExisting();});
+$("#log-account").addEventListener("change",()=>{if(account(state,$('#log-account').value)?.kind!=='creditCard')$("#log-installment-terms").value="";});
 $("#log-form").addEventListener("input",event=>{
-  if(["log-amount","log-installment-terms","log-date"].includes(event.target.id))updateFormPreview();
+  if(event.target.id==='log-amount')autoRepayment=false;
+  if(["log-amount","log-installment-terms","log-date","log-note"].includes(event.target.id))updateFormPreview();
 });
 $("#log-form").addEventListener("change", updateFormPreview);
 $("#log-hobby").addEventListener("change", () => { $("#hobby-cost-type-field").hidden = activeLogKind !== "expense" || !$("#log-hobby").value; });
-$("#kind-picker").addEventListener("click", (event) => { if (event.target.closest("[data-more-log-types]")) { expandedLogKinds = !expandedLogKinds; renderKindPicker(); return; } const button = event.target.closest("[data-kind]"); if (button) { activeLogKind = button.dataset.kind; renderKindPicker(); } });
+$("#kind-picker").addEventListener("click", (event) => { if (event.target.closest("[data-more-log-types]")) { expandedLogKinds = !expandedLogKinds; renderKindPicker(); return; } const button = event.target.closest("[data-kind]"); if (button) { if(activeLogKind!==button.dataset.kind){entryCategoryManual=false;$("#quick-entry-status").hidden=true;} activeLogKind = button.dataset.kind;
+  if(activeLogKind==='creditRepayment'&&!$('#log-amount').value)prefillRepayment();
+  else if(activeLogKind!=='creditRepayment'&&autoRepayment){$('#log-amount').value='';autoRepayment=false;}
+  if(!['expense','fixedAssetPurchase'].includes(activeLogKind))$('#log-installment-terms').value='';
+  renderKindPicker(); } });
 $$("[data-amount-chip]").forEach((chip) => chip.addEventListener("click", () => {
   const field = $("#log-amount");
   const current = Number(field.value || 0);
@@ -8579,7 +9833,7 @@ $("#budget-alloc-list").addEventListener("input", (event) => {
   if (field.dataset.budgetMode === "percent") {
     const percent = Number(field.value);
     if (field.value !== "" && (!Number.isFinite(percent) || percent < 0 || percent > 100)) {
-      const lastPercent = income > 0 && Number.isFinite(Number(previous)) ? Number((Number(previous) / income * 100).toFixed(1)) : "";
+      const lastPercent = income > 0 && Number.isFinite(Number(previous)) ? budgetPercent(previous,income) : "";
       return reject("占比只能填 0–100 的数字", String(lastPercent));
     }
     $("#budget-form-error").textContent = "";
@@ -8593,7 +9847,7 @@ $("#budget-alloc-list").addEventListener("input", (event) => {
   }
   syncBudgetDraft();
 });
-$("#budget-apply-default").addEventListener("click", () => applyBudgetRatios(DEFAULT_BUDGET_RATIOS));
+$("#budget-apply-default").addEventListener("click", () => applyBudgetRatios());
 $("#budget-copy-previous").addEventListener("click", copyPreviousBudget);
 $("#budget-save").addEventListener("click", saveMonthlyBudget);
 $("#close-card-dialog").addEventListener("click", () => $("#card-dialog").close());
@@ -8638,8 +9892,9 @@ $("#clear-log-source").addEventListener("click", () => {
 // 抛 null.addEventListener，炸掉整个 app.js 顶层（boot 一起失效）。
 document.addEventListener("click", (event) => {
   if (!event.target.closest("#export-repayment-csv")) return;
-  const rows = creditRepaymentSchedule(state);
-  const csv = ["卡片,尾号,账单日,到期日,账单金额,最低还款,逾期", ...rows.map((row) => [row.cardName, row.lastFour || "", formatDate(row.statementDate), formatDate(row.date), row.statementAmount.toFixed(2), row.minimumPayment.toFixed(2), row.overdue ? "是" : "否"].map((cell) => `"${String(cell)}"`).join(","))].join("\r\n");
+  const rows=scheduledCards();
+  const cell=csvCell;
+  const csv = ["卡片,尾号,账单日,到期日,币种,原账单金额,本期应还,最低还款,逾期", ...rows.map(row=>[row.cardName,row.lastFour||'',financeDay(row.statementDate),financeDay(row.date),row.currency,row.statementAmount.toFixed(2),row.dueAmount.toFixed(2),row.minimumPayment.toFixed(2),row.overdue?'是':'否'].map(cell).join(','))].join("\r\n");
   try{clientPlatform.downloadFile({content:`\uFEFF${csv}`,type:"text/csv;charset=utf-8",name:`repayment-schedule-${localDateValue()}.csv`});toast(`已发起 ${rows.length} 期还款日程的下载`);}
   catch(error){toast(error.message,"error");}
 });
@@ -8672,6 +9927,10 @@ $("#command-input").addEventListener("keydown", (event) => {
     if (item) runCommandMatch(item);
   }
 });
+$("#account-ledger-body").addEventListener('click',event=>{
+  if(event.target.closest('a[href]'))$('#account-ledger-dialog').close();
+});
+$("#account-ledger-dialog").addEventListener("close",()=>{if(!$("#account-ledger-dialog").open)$("#account-ledger-body").replaceChildren();});
 $("#close-account-ledger").addEventListener("click", () => $("#account-ledger-dialog").close());
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-mobile-more], [data-open-features]")) { featureDirectory.open(); $("[data-mobile-more]").setAttribute("aria-expanded", "true"); return; }
@@ -8735,16 +9994,66 @@ document.addEventListener('click',event=>{
 document.addEventListener('click',async event=>{
   if(event.target.closest('[data-close-life]'))return $("#life-dialog").close();
   if(event.target.closest('[data-close-trip-link]'))return $("#trip-link-dialog").close();
+  if(event.target.closest('[data-life-reset]')){
+    if(DESK_VIEWS.includes(activeView))clearDesk(activeView);
+    lifeFilters[activeView]='all';
+    if(Object.hasOwn(lifeSearch,activeView))lifeSearch[activeView]='';
+    if(activeView==='movies'){movieYearFilter='all';movieKindFilter='all';moviePage=1;}
+    renderActiveView();return;
+  }
+  const milestone=event.target.closest('[data-vision-status]');
+  if(milestone){
+    openLifeDialog('vision',milestone.dataset.lifeId);
+    if(!$('#life-dialog').open)return;
+    const status=$('#life-status');
+    status.value=milestone.dataset.visionStatus;
+    status.dispatchEvent(new Event('change',{bubbles:true}));
+    (status.value==='completed'?$('#life-completedAt'):$('#life-targetDate')).focus();
+    return;
+  }
+  const finish=event.target.closest('[data-movie-finish]');
+  if(finish){
+    openLifeDialog('movie',finish.dataset.movieFinish);
+    if(!$('#life-dialog').open)return;
+    $('#life-status').value='watched';
+    $('#life-watchedAt').value=financeDay();
+    $('#life-status').dispatchEvent(new Event('change',{bubbles:true}));
+    $('#life-watchedAt').focus();return;
+  }
   const add=event.target.closest('[data-life-add]');
   if(add){
     const loanAccount=add.dataset.loanAccount&&state.accounts.find(account=>account.id===add.dataset.loanAccount&&account.kind==='liability');
-    return openLifeDialog(add.dataset.lifeAdd,'',loanAccount?{accountID:loanAccount.id,title:loanAccount.name}:add.dataset.visionKind?{kind:add.dataset.visionKind}:{});
+    // 模板入口带的预设只是先填好表单，用户仍要自己确认并保存。
+    let preset={};try{preset=JSON.parse(add.dataset.lifePreset||'{}');}catch{/* 预设损坏时打开空白表单 */}
+    return openLifeDialog(add.dataset.lifeAdd,'',loanAccount?{accountID:loanAccount.id,title:loanAccount.name}:add.dataset.docType?{docType:add.dataset.docType}:add.dataset.visionKind?{kind:add.dataset.visionKind}:preset);
   }
   const edit=event.target.closest('[data-life-edit]');if(edit)return openLifeDialog(edit.dataset.lifeEdit,edit.dataset.lifeId);
-  const filter=event.target.closest('[data-life-filter]');if(filter){lifeFilters[activeView]=filter.dataset.lifeFilter;renderActiveView();return;}
+  const metric=event.target.closest('[data-water-metric],[data-water-days]');
+  if(metric){tick(6);waterMetric=metric.dataset.waterMetric||waterMetric;waterDays=Number(metric.dataset.waterDays)||waterDays;renderWater();return renderWorth();}
+  const jump=event.target.closest('[data-record-jump]');
+  if(jump){
+    const findCard=()=>[...document.querySelectorAll('.view.active [data-record-card]')].find(node=>node.dataset.recordCard===jump.dataset.recordJump);
+    let card=findCard();
+    if(!card&&activeView==='visions'){
+      clearDesk('visions');lifeFilters.visions='all';renderVisions();
+      card=findCard();
+    }
+    if(!card)return toast('这条记录不在当前筛选范围里');
+    card.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+    card.classList.remove('is-pointed');void card.offsetWidth;card.classList.add('is-pointed');
+    return;
+  }
+  const pickedYear=event.target.closest('[data-health-year]');if(pickedYear){healthYear=pickedYear.dataset.healthYear;deskFilters.health.month='';lifeFilters.health='all';renderActiveView();return;}
+  const filter=event.target.closest('[data-life-filter]');if(filter){lifeFilters[activeView]=filter.dataset.lifeFilter;
+    if(activeView==='visions'&&lifeFilters.visions==='archived')delete deskFilters.visions.mode;
+    if(activeView==='insurance'){delete deskFilters.insurance.member;delete deskFilters.insurance.insType;}
+    if(activeView==='movies'){moviePage=1;if(lifeFilters.movies==='wishlist')movieYearFilter='all';}
+    if(activeView==='books')bookshelfUI.reset();
+    renderActiveView();return;}
   if(event.target.closest('[data-poster-refresh]')){
     const items=(state.movies||[]).map((row)=>({title:row.title,year:row.year,type:'movie'}));
     if(!items.length)return toast('还没有影视条目');
+    const refresh=event.target.closest('[data-poster-refresh]');refresh.disabled=true;
     toast(`正在重拉 ${items.length} 张海报，豆瓣限速约每张 1 秒…`);
     fetch('/api/posters/refresh',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({items})})
       .then((r)=>r.json().then((d)=>({ok:r.ok,d})))
@@ -8754,15 +10063,16 @@ document.addEventListener('click',async event=>{
         renderMovies();
         toast(`海报重拉完成：成功 ${d.ok} 张，仍失败 ${d.failed} 张`);
       })
-      .catch((err)=>toast(err.message||'重拉失败','error'));
+      .catch((err)=>toast(err.message||'重拉失败','error')).finally(()=>{refresh.disabled=false;});
     return;
   }
-  const kindPick=event.target.closest('[data-life-kind]');if(kindPick){movieKindFilter=kindPick.dataset.lifeKind;renderMovies();return;}
-  const yearPick=event.target.closest('[data-life-year]');if(yearPick){movieYearFilter=yearPick.dataset.lifeYear;renderMovies();return;}
   const archive=event.target.closest('[data-life-archive]');if(archive){
     archive.disabled=true;
-    const collection={book:'books',movie:'movies',trip:'trips',vision:'visions'}[archive.dataset.lifeArchive],row=(state[collection]||[]).find(r=>r.id===archive.dataset.lifeId);
-    try{await commitRecord({recordType:'lifeArchive',collection,id:archive.dataset.lifeId,archived:row?.status!=='archived'});renderAfterMutation();toast('资料状态已更新，可在归档中恢复');}
+    const collection={book:'books',movie:'movies',trip:'trips',vision:'visions',document:'documents'}[archive.dataset.lifeArchive],row=(state[collection]||[]).find(r=>r.id===archive.dataset.lifeId);
+    try{await commitRecord({recordType:'lifeArchive',collection,id:archive.dataset.lifeId,archived:row?.status!=='archived'});
+      if(collection==='movies'&&movieDialog.open)movieDialog.close();
+      if(collection==='books')bookshelfUI.reset();
+      renderAfterMutation();toast(row?.status==='archived'?'已恢复':'已归档，可在归档中恢复');}
     catch(e){toast(e.message||'更新失败','error');}finally{archive.disabled=false;}
     return;
   }
@@ -8779,18 +10089,76 @@ document.addEventListener('click',async event=>{
   const unlink=event.target.closest('[data-trip-unlink]');if(unlink){
     unlink.disabled=true;try{await commitRecord({recordType:'tripLogLink',tripID:'',logID:unlink.dataset.tripUnlink});renderAfterMutation();}catch(e){toast(e.message||'取消关联失败','error');}finally{unlink.disabled=false;}return;
   }
-  const periodButton=event.target.closest('[data-review-period]');if(periodButton){const period=periodButton.dataset.reviewPeriod,anchor=reviewSelection.future?financeDay():reviewSelection.cutoff;return selectReview({period,...(period==='year'?{year:anchor.slice(0,4)}:period==='month'?{month:anchor.slice(0,7)}:{week:anchor})});}
+  if(event.target.closest('[data-review-write]')){
+    $('.rv-writing').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
+    return $(authUser?.sharedRole==='read'?'#rv-writing-heading':'#period-review-form [name=wins]').focus({preventScroll:true});
+  }
+  const periodButton=event.target.closest('[data-review-period]');if(periodButton){const period=periodButton.dataset.reviewPeriod,anchor=reviewSelection.future?financeDay():reviewSelection.cutoff;if(period===reviewSelection.period)return;return selectReview({period,...(period==='year'?{year:anchor.slice(0,4)}:period==='month'?{month:anchor.slice(0,7)}:{week:anchor})});}
   const shift=event.target.closest('[data-review-shift]');if(shift){try{return selectReview(shiftReviewPeriod(reviewSelection,Number(shift.dataset.reviewShift)));}catch(e){return toast(e.message,'error');}}
   if(event.target.closest('[data-review-current]'))return selectReview({period:reviewSelection.period});
   const monthLink=event.target.closest('[data-review-month]');if(monthLink)return openIncomeMonth(monthLink.dataset.reviewMonth);
   if(event.target.closest('[data-review-income]')){if(reviewSelection.period==='month')return openIncomeMonth(reviewSelection.month);activeView='income';$("#income-year-select").innerHTML=`<option value="${reviewSelection.year}">${reviewSelection.year} 年</option>`;renderActiveView();renderViewState();return;}
-  if(event.target.closest('[data-export-review]')){try{clientPlatform.downloadFile({content:reviewMarkdown(reviewState(),reviewSelection),type:'text/markdown;charset=utf-8',name:`${reviewSelection.key.replace(':','-')}-回顾.md`});}catch(error){toast(error.message,'error');}}
+  if(event.target.closest('[data-export-review]')){try{openReviewExport(reviewState(),reviewSelection);}catch(error){toast(error.message,'error');}}
 
+});
+// 页面各自保存筛选。导出只读取点击时可见的范围，不依赖已渲染的行数。
+document.addEventListener('change',event=>{
+  const select=event.target.closest('[data-desk-pick]');
+  const view=select?.closest('[data-desk]')?.dataset.desk;
+  if(!select||view!==activeView||!DESK_VIEWS.includes(view))return;
+  const key=select.dataset.deskPick;
+  if(!['order','mode','year','period'].includes(key))return;
+  deskFilters[view][key]=select.value;
+  if(key==='year')deskFilters[view].month='';
+  renderActiveView();
+  document.querySelector(`.view.active [data-desk-pick="${key}"]`)?.focus({preventScroll:true});
+});
+document.addEventListener('click',event=>{
+  const view=activeView;
+  if(!DESK_VIEWS.includes(view))return;
+  const pick=event.target.closest('[data-desk-month]');
+  const receipts=event.target.closest('[data-receipt-review]');
+  const cell=event.target.closest('[data-policy-member]');
+  if(pick||receipts||cell){
+    if(cell){
+      lifeFilters[view]='active';
+      clearDesk(view);
+      deskFilters[view]={member:cell.dataset.policyMember,insType:cell.dataset.policyType};
+    }else if(receipts){
+      clearDesk(view);
+      lifeFilters[view]='all';
+      deskFilters[view]={year:receipts.dataset.receiptReview,mode:'missing'};
+    }else{
+      const month=pick.dataset.deskMonth;
+      const selected=deskFilters[view].month!==month;
+      deskFilters[view].month=selected?month:'';
+      if(selected){
+        lifeFilters[view]='all';
+        lifeSearch[view]='';
+        deskFilters[view].mode='all';
+        delete deskFilters[view].member;delete deskFilters[view].insType;
+      }
+    }
+    renderActiveView();
+    const feedback=document.querySelector('.view.active .rd-feedback');
+    if(feedback){
+      feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'center'});
+    }
+    return;
+  }
+  if(event.target.closest('[data-desk-export]')){
+    const data=recordSelection(view,state,lifeFilters[view],deskOptions(view));
+    if(!data.rows.length)return toast('当前筛选下没有记录');
+    try{clientPlatform.downloadFile({content:recordCSV(data),type:'text/csv;charset=utf-8',name:`${data.title}-${financeDay()}.csv`});}
+    catch(error){toast(error.message,'error');}
+  }
 });
 let lifeSearchTimer;
 function scheduleLifeSearch(search) {
   const view=search.dataset.lifeSearch;
   lifeSearch[view]=search.value;
+  if(view==='movies')moviePage=1;
+  if(view==='books')bookshelfUI.reset();
   clearTimeout(lifeSearchTimer);
   lifeSearchTimer=setTimeout(()=>{
     if(activeView!==view)return;
@@ -8807,7 +10175,11 @@ document.addEventListener('compositionend',event=>{
 document.addEventListener('input',event=>{
   const search=event.target.closest('[data-life-search]');
   if(search&&!event.isComposing)scheduleLifeSearch(search);
-  if(event.target.closest('#period-review-form')){const form=$("#period-review-form");reviewDrafts.set(reviewDraftKey(),Object.fromEntries(new FormData(form)));$("#review-save-status").textContent='有未保存的文字';}
+  const reviewForm=event.target.closest('#period-review-form');
+  if(reviewForm)trackReviewDraft(reviewForm);
+});
+$('#review-content').addEventListener('change',event=>{
+  if(event.target.matches('[data-review-notes]')&&event.target.value)location.hash=event.target.value;
 });
 $("#review-year").addEventListener('change',()=>selectReview({period:'year',year:$("#review-year").value}));
 $("#review-month").addEventListener('change',()=>selectReview({period:'month',month:$("#review-month").value}));
@@ -8826,8 +10198,36 @@ $("#life-form").addEventListener('change',event=>{
   if(option)option.disabled=!event.target.checked;
   if(!event.target.checked&&main.value===event.target.value)main.value='';
 });
+function revealSavedRecord(input,id){
+  // 尽量保留原有筛选和顺序，保存后目标不可见时才切换到对应的范围。
+  const view={policy:'insurance',holding:'investments',loan:'loans',healthRecord:'health',medication:'medications',
+    donation:'donations',petCost:'pets',vehicleCost:'vehicles',pet:'pets',book:'books',vision:'visions'}[input.recordType];
+  if(!view||activeView!==view)return;
+  if(view==='books'||view==='visions'){
+    if(view==='visions')delete deskFilters.visions.mode;
+    const bucket=view==='visions'&&input.status!=='archived'?input.kind:input.status;
+    if(input.status==='archived'||lifeFilters[view]!=='all')lifeFilters[view]=bucket||'all';
+    lifeSearch[view]='';
+    return;
+  }
+  if(input.recordType==='pet'){
+    if(lifeFilters.pets!=='all')lifeFilters.pets=id;
+    return;
+  }
+  if(view==='loans'&&focusedLoanID&&focusedLoanID!==id)focusedLoanID='';
+  if(view==='health')healthYear=input.date.slice(0,4);
+  if(view==='donations'&&deskFilters.donations.year)deskFilters.donations.year=input.date.slice(0,4);
+  if(input.recordType==='petCost'&&lifeFilters.pets!=='all')lifeFilters.pets=input.petID;
+  const current=recordSelection(view,state,lifeFilters[view],deskOptions(view));
+  if(current.rows.some(row=>(row.item||row).id===id))return;
+  const order=deskFilters[view].order;
+  clearDesk(view);
+  if(order)deskFilters[view].order=order;
+  if(!['vehicles','pets'].includes(view))lifeFilters[view]='all';
+}
 $("#life-form").addEventListener('submit',async event=>{
   event.preventDefault();const form=new FormData(event.currentTarget),input=Object.fromEntries(form);
+  const originals=input.recordType==='document'?[...(event.currentTarget.querySelector('[data-df-picker]')?.files||[])]:[];
   if(input.recordType==='phonePlan')input.memberIDs=form.getAll('memberIDs');
   if(input.recordType==='trip')input.travelConditionsConfirmed=event.currentTarget.querySelector('[name=travelConditionsConfirmed]')?.checked===true;const submit=$("#save-life");submit.disabled=true;$("#life-error").textContent='';
   if(event.currentTarget.dataset.purchaseGroup)input.purchaseGroupKey=event.currentTarget.dataset.purchaseGroup;
@@ -8835,8 +10235,15 @@ $("#life-form").addEventListener('submit',async event=>{
   try{
     await commitRecord({...input,id});
     if(activeView==='network')networkUI.saved(input,id);
+    if(input.recordType==='document'){documentFiles.reset();lifeFilters.documents='all';documentQuery='';}
+    if(input.recordType==='movie'){
+      if(lifeFilters.movies!=='all')lifeFilters.movies=input.status;
+      moviePage=1;movieTab='library';movieKindFilter='all';movieYearFilter='all';lifeSearch.movies='';
+    }
     if(input.recordType==='trip'&&activeView==='travel'){
-      travelMapSelection.tripID=id;travelMapSelection.stop=0;travelMapSelection.mapRegion='';
+      // Editing the title or notes should not reset the selected day and station.
+      if(travelMapSelection.tripID!==id)Object.assign(travelMapSelection,{tripID:id,stop:0,mapRegion:'',day:''});
+      travelMapSelection.undo=null;
     }
     if(activeView==='vehicles'){
       if(input.recordType==='vehicle')lifeFilters.vehicles=id;
@@ -8845,11 +10252,12 @@ $("#life-form").addEventListener('submit',async event=>{
         if(garagePeriod!=='all'&&!input.date.startsWith(financeDay().slice(0,garagePeriod==='month'?7:4)))garagePeriod='all';
       }
     }
+    revealSavedRecord(input,id);
     $("#life-dialog").close();renderAfterMutation();
     if(input.recordType==='phone'&&activeView==='phones'){
       [...phoneDirectory.querySelectorAll('[data-life-edit=phone]')].find(button=>button.dataset.lifeId===id)?.focus({preventScroll:true});
     }
-    toast('已保存');
+    if(originals.length)await documentFiles.upload(id,originals,true);else toast('已保存');
   }catch(e){$("#life-error").textContent=e.message||'保存失败';}finally{submit.disabled=false;}
 });
 function renderTripLinkChoices(showAll=false){
@@ -8877,8 +10285,25 @@ $("#trip-link-form").addEventListener('submit',async event=>{
 });
 document.addEventListener('submit',async event=>{
   if(!event.target.matches('#period-review-form'))return;
-  event.preventDefault();const p=reviewSelection,key=reviewDraftKey(p),input=Object.fromEntries(new FormData(event.target)),submit=event.target.querySelector('[type="submit"]');submit.disabled=true;
-  try{await commitRecord({recordType:'review',period:p.period,year:p.year,month:p.month,week:p.week,...input});reviewDrafts.delete(key);renderAfterMutation();toast(`${p.label}已保存`);}catch(e){toast(e.message||'保存失败','error');}finally{submit.disabled=false;}
+  event.preventDefault();
+  if(authUser?.sharedRole==='read')return;
+  const p=reviewSelection,key=reviewDraftKey(p),draft=reviewDrafts.get(key);
+  const input=Object.fromEntries(new FormData(event.target)),submit=event.target.querySelector('[type="submit"]');
+  if(submit.disabled||savingReviews.has(key))return;
+  savingReviews.add(key);
+  submit.disabled=true;
+  try{
+    await commitRecord({recordType:'review',period:p.period,year:p.year,month:p.month,week:p.week,...input});
+    if(draft===reviewDrafts.get(key))reviewDrafts.delete(key);
+  }catch(e){
+    toast(e.message||'保存失败','error');
+    return;
+  }finally{
+    savingReviews.delete(key);
+    if(reviewDraftKey()===key)$("#period-review-form [type=submit]")?.removeAttribute('disabled');
+  }
+  renderAfterMutation();
+  toast(`${p.title}的手记已保存`);
 
 });
 
@@ -8889,7 +10314,7 @@ function selectCalendarDate(day, focus = false) {
   if(focus) $(`[data-calendar-day="${calendarDay}"]`)?.focus({preventScroll:true});
 }
 const calendarPicker=$("#calendar-month");
-if(calendarPicker.type!=='month')calendarPicker.parentElement.classList.add('is-text');
+installMonthPicker(document);
 calendarPicker.addEventListener("click",()=>{
   if(calendarPicker.type==='month' && calendarPicker.showPicker) {
     try { calendarPicker.showPicker(); } catch { /* Native keyboard entry remains available. */ }
@@ -8900,17 +10325,20 @@ calendarPicker.addEventListener("change",()=>{
   calendarMonthValue=selection.month; calendarDay=selection.day;
   renderCalendar(); syncWorkspaceRoute();
 });
+// 窄屏放不下两栏：选中日期后切到当天详情。平面格子和立体地形走同一条路。
+function openCalendarDay(day){
+  selectCalendarDate(day,true);
+  if($("#view-calendar").clientWidth>=850)return;
+  $(".calendar-workspace").classList.add("day-open");
+  $("#calendar-agenda").scrollTop=0;
+  $(".calendar-return")?.focus({preventScroll:true});
+}
 $("#workspace").addEventListener("click",event=>{
   if(event.target.closest('[data-vitals-open]')){openVitalsDialog();return;}
   if(activeView!=='calendar')return;
   const day=event.target.closest('[data-calendar-day]');
   if(day){
-    selectCalendarDate(day.dataset.calendarDay,true);
-    if($("#view-calendar").clientWidth<850){
-      $(".calendar-workspace").classList.add("day-open");
-      $("#calendar-agenda").scrollTop=0;
-      $(".calendar-return")?.focus({preventScroll:true});
-    }
+    openCalendarDay(day.dataset.calendarDay);
     return;
   }
   if(event.target.closest('[data-calendar-return]')){
@@ -8926,24 +10354,28 @@ $("#workspace").addEventListener("click",event=>{
     return;
   }
   const step=event.target.closest('[data-calendar-month-step]');
-  if(step){const month=shiftCalendarMonth(calendarMonthValue,Number(step.dataset.calendarMonthStep));selectCalendarDate(`${month}-01`);return;}
+  if(step){const month=shiftCalendarMonth(calendarMonthValue,Number(step.dataset.calendarMonthStep)*($('.calendar-board').dataset.shape==='year'?12:1));selectCalendarDate(`${month}-01`);slideIn($('#calendar-grid'),Number(step.dataset.calendarMonthStep));return;}
   if(event.target.closest('[data-calendar-today]')){
     selectCalendarDate(calendarDate(),true);
 
     return;
   }
+  const shape=event.target.closest('[data-calendar-shape]');
+  if(shape){setCalendarShape(shape.dataset.calendarShape);return;}
   const filter=event.target.closest('[data-calendar-filter]');
   if(filter){calendarFilter=filter.dataset.calendarFilter;renderCalendar();return;}
   const add=event.target.closest('[data-calendar-add]');
   if(add){openLogDialog(add.dataset.calendarAdd,{date:calendarDay});return;}
   const target=event.target.closest('[data-calendar-target]');
-  if(target)openRelatedRecord(target.dataset.calendarTarget,target.dataset.calendarRecord,{month:target.dataset.calendarOpenMonth||calendarMonthValue});
+  if(target)openRelatedRecord(target.dataset.calendarTarget,target.dataset.calendarRecord,{month:target.dataset.calendarOpenMonth||calendarMonthValue,day:target.dataset.tripDay});
 });
 $("#calendar-agenda").addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$(".calendar-workspace").classList.contains("day-open")){
     event.preventDefault();$("[data-calendar-return]")?.click();
   }
 });
+installSwipe($("#calendar-terrain"),direction=>{if(calendarShape!=='year')$(`[data-calendar-month-step="${direction}"]`)?.click();});
+installSwipe($("#calendar-grid"),direction=>$(`[data-calendar-month-step="${direction}"]`)?.click());
 $("#calendar-grid").addEventListener('keydown',event=>{
   const button=event.target.closest('[data-calendar-day]');if(!button)return;
   const offsets={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};
@@ -8952,7 +10384,19 @@ $("#calendar-grid").addEventListener('keydown',event=>{
   const weekDay=(new Date(`${calendarDay}T12:00:00Z`).getUTCDay()+7-(preferences.weekStart===0?0:1))%7;
   selectCalendarDate(shiftCalendarDay(calendarDay,event.key==='Home'?-weekDay:event.key==='End'?6-weekDay:offsets[event.key]),true);
 });
-$("#dashboard-month").addEventListener("change", () => { if ($("#dashboard-month").value) { renderDashboardPeriod(); syncWorkspaceRoute(); } });
+$("#dashboard-month").addEventListener("change",()=>{renderDashboardPeriod();syncWorkspaceRoute();});
+$('#dashboard-now').onclick=()=>{
+  $('#dashboard-month').value=financeDay().slice(0,7);renderDashboardPeriod();syncWorkspaceRoute();
+};
+for(const step of $$('[data-dashboard-step]'))step.onclick=()=>{
+  const input=$('#dashboard-month');
+  const [year,month]=input.value.split('-').map(Number);
+  input.value=monthValue(new Date(year,month-1+Number(step.dataset.dashboardStep),1));
+  renderDashboardPeriod();syncWorkspaceRoute();
+};
+$('#insight-flow-toggle').onclick=()=>{insightFlow=!insightFlow;renderInsights();};
+$('#dashboard-flow-toggle').onclick=()=>{showFlow=!showFlow;renderDashboardPeriod();};
+$('#worth-expand').onclick=()=>{worthExpanded=!worthExpanded;renderWorth(worthDay);};
 document.addEventListener("click", async (event) => {
   if (!event.target.closest("[data-backfill-snapshots]")) return;
   if (!apiAvailable) return toast("离线模式无法回填", "error");
@@ -8972,7 +10416,7 @@ document.addEventListener("click", async (event) => {
     setLoading(false);
   }
 });
-$("#security-month-filter").addEventListener("change", (event) => { if(!event.target.value||!event.target.validity.valid)return;securityMonth = event.target.value; renderAssets(); syncWorkspaceRoute(); });
+$("#security-month-filter").addEventListener("change", (event) => { if(!event.target.value||!event.target.validity.valid)return;securityMonth = event.target.value; renderAssets(); renderPrimaryAction(); syncWorkspaceRoute(); });
 let logSearchTimer;
 $("#log-search").addEventListener("input", (event) => {
   logSearch = event.target.value;
@@ -9010,6 +10454,8 @@ $('#view-logs').addEventListener('click',event => {
     logMonth = period.dataset.logPeriod === 'current' ? financeDay().slice(0,7) : '';
     logDateScope = null;
   } else {
+    if (chip.dataset.removeLogFilter === 'flow') logFlow = logCategory = '';
+    if (chip.dataset.removeLogFilter === 'category') logCategory = '';
     if (chip.dataset.removeLogFilter === 'kind') activeLogFilter = 'all';
     if (chip.dataset.removeLogFilter === 'account') logAccount = '';
     if (chip.dataset.removeLogFilter === 'plan') logPlan = '';
@@ -9044,17 +10490,15 @@ document.addEventListener("click", (event) => {
 });
 
 function syncAccountTheme() {
-  $("#account-menu-theme").textContent = { system: "跟随系统", dark: "深色", light: "浅色" }[preferences.theme] || "跟随系统";
+  const label=document.documentElement.dataset.theme==='dark'?'深色':'浅色';
+  const status=preferences.theme==='system'?`跟随系统 · 当前${label}`:`固定${label}`;
+  $("#account-menu-theme").textContent=status;
+  $("#theme-status").textContent=status+' · 仅此设备';
+  for(const button of $$('[data-theme-choice]'))button.setAttribute('aria-pressed',String(preferences.theme===button.dataset.themeChoice));
 }
-syncAccountTheme();
-$("#theme-toggle").addEventListener("click", () => {
-  const order = ["system", "light", "dark"];
-  setTheme(order[(order.indexOf(preferences.theme) + 1) % order.length]);
-  // 快捷切换与「设置 · 外观与显示」的下拉读写同一份 preferences，
-  // 改完必须回灌到下拉，否则正开着设置页的人会看到两个不一致的值。
-  syncPreferencesFields();
-  syncAccountTheme();
-  toast(`主题已切换为${preferences.theme === "system" ? "跟随系统" : preferences.theme === "dark" ? "深色" : "浅色"}`);
+$("#theme-toggle").addEventListener("click",event=>{
+  const button=event.target.closest('[data-theme-choice]');
+  if(button)setTheme(button.dataset.themeChoice);
 });
 $$(".auth-tab").forEach((tab) => tab.addEventListener("click", () => { pendingMfaToken = null; setMfaMode(false); setAuthMode(tab.dataset.authTab); }));
 $("#mfa-cancel")?.addEventListener("click", () => { pendingMfaToken = null; setMfaMode(false); });
@@ -9176,11 +10620,7 @@ $("#preference-days").addEventListener("change", (event) => {
 });
 
 document.getElementById("export-audit-csv")?.addEventListener("click", () => {
-  const eventFilter = document.getElementById("audit-event-filter")?.value?.trim() || "";
-  const userFilter = document.getElementById("audit-user-filter")?.value?.trim() || "";
-  const params = new URLSearchParams({ format: "csv", limit: "500" });
-  if (eventFilter) params.set("event", eventFilter);
-  if (userFilter) params.set("user", userFilter);
+  const params = new URLSearchParams({format:"csv",limit:"500",...auditFilter()});
   window.open(`/api/admin/audit?${params}`, "_blank");
 });
 
@@ -9205,14 +10645,25 @@ $("#preference-money").addEventListener("change",event=>changeMoneyStyle(event.t
 $("#workspace-money-style").addEventListener("click",()=>changeMoneyStyle(preferences.moneyStyle==="full"?"compact":"full"));
 
 // ── 年度预算 ──────────────────────────────────────────────
-$("#annual-year")?.addEventListener("change", (event) => {
-  const value = Number(event.target.value);
-  if (Number.isInteger(value) && value >= 1900 && value <= 9999) { annualBudgetYear = String(value); renderAnnualBudget(); syncWorkspaceRoute(); }
-});
-document.addEventListener("click", (event) => {
-  const step = event.target.closest("[data-annual-year-step]");
-  if (step) { annualBudgetYear = String(Number(annualBudgetYear) + Number(step.dataset.annualYearStep)); renderAnnualBudget(); syncWorkspaceRoute(); return; }
-  if (event.target.closest("[data-annual-edit]")) annualBudgetEdit();
+function changePlanYear(value){
+  if(!Number.isInteger(value)||value<1900||value>9999){
+    $('#annual-year').value=annualBudgetYear;
+    return toast('预算年份需在 1900 到 9999 之间','error');
+  }
+  annualBudgetYear=String(value);
+  renderAnnualBudget();
+  syncWorkspaceRoute();
+}
+$("#annual-year").addEventListener("change",event=>changePlanYear(Number(event.target.value)));
+document.addEventListener("click",event=>{
+  const step=event.target.closest("[data-annual-year-step]");
+  if(step)return changePlanYear(Number(annualBudgetYear)+Number(step.dataset.annualYearStep));
+  if(event.target.closest("[data-annual-edit]"))return annualBudgetEdit(annualBudgetYear);
+  if(event.target.closest("[data-annual-export]")&&appReady){
+    try{
+      clientPlatform.downloadFile({content:annualPlanCSV(annualBudgetSummary(state,annualBudgetYear)),type:'text/csv;charset=utf-8',name:`年度预算-${annualBudgetYear}.csv`});
+    }catch{toast('导出失败，请稍后再试','error');}
+  }
 });
 
 document.addEventListener('toggle',event=>{
@@ -9279,6 +10730,7 @@ $("#preference-accent")?.addEventListener("click", (event) => {
   if (!option || !ACCENT_OPTIONS.includes(option)) return;
   preferences.accent = option;
   savePreferences();
+  changePalette();
   applyAccent();
 });
 
@@ -9288,6 +10740,11 @@ $("#preference-font-scale")?.addEventListener("change", (event) => {
   applyFontScale();
 });
 
+$("#preference-contrast").addEventListener("change", event => {
+  preferences.contrast = event.target.value;
+  savePreferences();
+  applyTheme();
+});
 $("#preference-motion")?.addEventListener("click", () => {
   preferences.reduceMotion = !preferences.reduceMotion;
   savePreferences();
@@ -9322,6 +10779,7 @@ $("#logout-button").addEventListener("click", async () => {
     connections.clear();
     reminders.clear(); messageEditor.clear(); monthlyUI.close();
     securitySettings.clear();
+    clearAdminData();
     authUser = null;
     rememberLastUser();
     notificationReadCache = null;
@@ -9363,13 +10821,11 @@ window.addEventListener("offline", () => {
   setSyncStatus("local", "网络已断开，等待恢复连接");
 });
 window.addEventListener("online", () => {
-  if (apiAvailable) {
-    setSyncStatus("server", "网络已恢复");
-    if (appReady) setLedgerStatus("ready");
-    refreshPrompts();
-  } else if (!document.body.classList.contains("auth-active")||!$("#entry-retry").hidden) {
-    boot();
-  }
+  if ($("#workspace").dataset.ledgerStatus === "offline") recoverConnection();
+  else if ($("#workspace").dataset.ledgerStatus === "unavailable" && !$("#entry-retry").hidden) boot();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") recoverConnection();
 });
 
 document.addEventListener("keydown", (event) => {
@@ -9432,9 +10888,23 @@ applyFontScale();
 applyReduceMotion();
 setCompactMoneyEnabled(preferences.moneyStyle === "compact");
 window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",applyReduceMotion);
+window.matchMedia("(prefers-contrast: more)").addEventListener("change", () => {
+  if (preferences.contrast === "system") applyTheme();
+});
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (preferences.theme === "system") applyTheme();
 });
+window.addEventListener('storage',event=>{
+  if(event.key!==PREFERENCES_KEY&&event.key!==null)return;
+  const next=loadPreferences();
+  if(next.accent!==preferences.accent){preferences.accent=next.accent;changePalette();applyAccent();}
+  if(next.theme!==preferences.theme || next.contrast!==preferences.contrast){
+    preferences.theme=next.theme;
+    preferences.contrast=next.contrast;
+    applyTheme();
+  }
+});
+window.addEventListener('pageshow',event=>{if(event.persisted)applyTheme();});
 const tabletRail = window.matchMedia("(min-width: 769px) and (max-width: 1060px)");
 function syncSidebarForWindow() {
   const saved = localStorage.getItem(SIDEBAR_KEY);
@@ -9456,19 +10926,25 @@ window.addEventListener("popstate", restoreWorkspaceFromLocation);
 window.addEventListener("hashchange", restoreWorkspaceFromLocation);
 render();
 boot();
-window.setInterval(() => { if (document.visibilityState === "visible") refreshPrompts(); }, 60 * 1000);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refreshPrompts(); });
+function refreshVisibleWorkspace(){
+  if(document.visibilityState!=="visible")return;
+  refreshReviewDay();
+  refreshPrompts();
+}
+window.setInterval(refreshVisibleWorkspace,60*1000);
+document.addEventListener("visibilitychange",refreshVisibleWorkspace);
+window.addEventListener("pageshow",refreshReviewDay);
 
 // A shell update must never interrupt a record, budget draft or login form.
 function showAppUpdate() { $("#app-update-notice").hidden = false; }
-window.addEventListener("beforeunload", (event) => { if (hasUnsavedBudgetDrafts()) { event.preventDefault(); event.returnValue = ""; } });
+window.addEventListener("beforeunload", (event) => { if (hasUnsavedBudgetDrafts()||hasUnsavedReviewDrafts()) { event.preventDefault(); event.returnValue = ""; } });
 $("#error-copy").addEventListener("click", () => {
   clientPlatform.copyText(lastErrorDetail || "").then(() => toast("诊断信息已复制")).catch(() => toast("复制失败", "error"));
 });
 
 $("#apply-app-update").addEventListener("click", async () => {
-  const dirtyBudget = hasUnsavedBudgetDrafts();
-  if ((document.querySelector("dialog[open]") || dirtyBudget) && !(await confirmAction({ title: "刷新页面？", text: "刷新会清除尚未保存的输入。请先保存需要保留的内容。", confirmLabel: "继续刷新" }))) return;
+  const dirty = hasUnsavedBudgetDrafts()||hasUnsavedReviewDrafts();
+  if ((document.querySelector("dialog[open]") || dirty) && !(await confirmAction({ title: "刷新页面？", text: "刷新会清除尚未保存的输入。请先保存需要保留的内容。", confirmLabel: "继续刷新" }))) return;
   window.location.reload();
 });
 
@@ -9479,6 +10955,7 @@ if ("serviceWorker" in navigator) {
   let previousController = navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("message", (event) => {
     if (event.data?.type === "SW_UPDATED" && event.data.version !== APP_BUILD) showAppUpdate();
+    if (event.data?.type === "OPEN_ROUTE" && /^#[a-z-]+/.test(event.data.hash || "") && !document.querySelector("dialog[open]")) location.hash = event.data.hash;
   });
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (previousController) showAppUpdate();
@@ -9554,6 +11031,38 @@ $("#asset-valuation-form").addEventListener("submit", async(event)=>{
     renderAfterMutation(); toast("资产估值已更新");
   } catch(error) { $("#asset-valuation-error").textContent = error.message; }
   finally { submit.disabled = false; }
+});
+$('#view-assets').addEventListener('change',event=>{
+  if(event.target.matches('[data-plan-date]')){
+    if(event.target.value&&event.target.validity.valid)planDesk.month=event.target.value;
+    renderAssets();syncWorkspaceRoute();return;
+  }
+  if(!event.target.matches('[data-benefit-filter]'))return;
+  benefitFilter.filter=event.target.value;
+  renderAssets();$('[data-benefit-filter]')?.focus({preventScroll:true});
+});
+$('#view-assets').addEventListener('input',event=>{
+  if(event.target.matches('[data-plan-query]')&&!event.isComposing){
+    const cursor=event.target.selectionStart;
+    planDesk.query=event.target.value;
+    renderAssets();
+    const field=$('[data-plan-query]');
+    field?.focus({preventScroll:true});field?.setSelectionRange(cursor,cursor);return;
+  }
+  if(!event.target.matches('[data-benefit-search]')||event.isComposing)return;
+  const cursor=event.target.selectionStart;
+  benefitFilter.query=event.target.value;
+  renderAssets();
+  const field=$('[data-benefit-search]');
+  field?.focus({preventScroll:true});field?.setSelectionRange(cursor,cursor);
+});
+$('#asset-side').addEventListener('input',event=>{
+  if(!event.target.matches('[data-rate-key]'))return;
+  event.target.dataset.touched='true';
+  const panel=event.target.closest('.asset-rates-details');
+  panel.dataset.edited='true';
+  const status=panel.querySelector('[data-rates-status]');
+  status.hidden=false;status.textContent='有手动编辑的汇率，离开账户页前请保存。';
 });
 $("#asset-search").addEventListener("input",event=>{ if(assetFilters[activeAssetTab]) { assetFilters[activeAssetTab].query=event.target.value; renderAssets(); } });
 $("#asset-kind-filter").addEventListener("change",event=>{ if(assetFilters[activeAssetTab]) { assetFilters[activeAssetTab].kind=event.target.value; renderAssets(); syncWorkspaceRoute(); } });

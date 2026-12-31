@@ -1,8 +1,8 @@
-import {backpackArt} from './character-art.js?v=20261220.6';
-import {uiIcon} from './icons.js?v=20261220.6';
-import {inventoryIcon} from './inventory-icons.js?v=20261220.6';
-import {possessionValuation} from './model.js?v=20261220.6';
-import {CHARACTER_FRONT,mountCharacterModel} from './character-model.js?v=20261220.6';
+import { objectImg, objectFor, rarityOf, rarityName, RARITIES } from './objects.js?v=20261231.6';
+import { flyObject } from './motion.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
+import {inventoryIcon} from './inventory-icons.js?v=20261231.6';
+import {possessionValuation} from './model.js?v=20261231.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/gu,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const SLOTS=[
@@ -27,7 +27,6 @@ export function characterOf(state){
 }
 
 const equipmentArt=slot=>`<svg viewBox="0 0 24 24" aria-hidden="true">${slot.art}</svg>`;
-const equipmentPreview=slot=>`<i class="ch-equipment-preview" data-equipment-art="${slot.id}" aria-hidden="true"></i>`;
 const slotById=id=>SLOTS.find(slot=>slot.id===id);
 const normalize=value=>String(value??'').normalize('NFKC').trim().toLowerCase();
 const slotPatterns=[
@@ -47,7 +46,7 @@ function suggestedSlot(item){
 function renderSlot(slot,item,possessions,current){
   const linked=possessions.get(item?.possessionID),name=linked?.name||item?.name;
   return `<button type="button" class="ch-slot${name?' is-equipped':''}" data-character-slot="${slot.id}" aria-pressed="${current===slot.id}">
-    <span class="ch-slot-icon">${name?equipmentPreview(slot):equipmentArt(slot)}</span>
+    <span class="ch-slot-icon">${name?objectImg(objectFor(linked||{name})):equipmentArt(slot)}</span>
     <span class="ch-slot-copy">
       <span class="ch-slot-label">${slot.label}</span>
       <strong title="${esc(name||'待穿戴')}">${esc(name||'待穿戴')}</strong>
@@ -102,6 +101,7 @@ function characterSkills(state,editable){
     </header>
     ${active.length?`<ul class="ch-earned">${active.map(([group,name])=>`<li><span>${uiIcon('sparkles')}</span><div><strong>${esc(name)}</strong><small>${esc(group)}</small></div></li>`).join('')}</ul>`:
       '<div class="ch-skills-empty"><strong>还没有点亮的技能</strong><a href="#hobbies">查看兴趣档案</a></div>'}
+    ${(state.documents||[]).some(d=>d.status!=='archived'&&['qualification','competition','honor','appointment'].includes(d.docType))?'<a class="ch-archive-link" href="#documents">查看证书与获奖档案</a>':''}
     ${roster.length?`<details class="ch-manage-skills"><summary>管理技能与里程碑</summary><div class="ch-skills">${roster.map(row=>renderSkill(row,editable)).join('')}</div></details>`:''}
   </section>`;
 }
@@ -109,10 +109,6 @@ function characterSkills(state,editable){
 const ownedItems=state=>(state.possessions||[]).filter(row=>possessionValuation(row).owned);
 const equippedAt=(equipment,id)=>SLOTS.find(slot=>equipment[slot.id]?.possessionID===id);
 const byName=(a,b)=>String(a.name).localeCompare(String(b.name),'zh-CN');
-const toneFor=icon=>({
-  keyboard:'slate',laptop:'slate',desktop:'slate',box:'sand',hardDrive:'slate',mouse:'slate',camera:'violet',speaker:'violet',headphones:'violet',game:'violet',book:'sand',
-  watch:'slate',device:'slate',phone:'slate',tablet:'slate',
-})[icon]||'sage';
 
 function visibleItems(items,equipment,view){
   const query=normalize(view.query);
@@ -120,36 +116,34 @@ function visibleItems(items,equipment,view){
     &&(!view.category||item.category===view.category)
     &&(!query||normalize([item.name,item.category,item.storageLocation].filter(Boolean).join(' ')).includes(query)));
 }
+const RANK=Object.fromEntries(RARITIES.map(([id],index)=>[id,index]));
+const daysOwned=item=>item.purchaseDate?Math.max(1,Math.round((Date.now()-Date.parse(item.purchaseDate+'T12:00:00+08:00'))/86400000)):0;
+const ORDER={quality:(a,b)=>RANK[rarityOf(b)]-RANK[rarityOf(a)]||(Number(b.purchasePrice)||0)-(Number(a.purchasePrice)||0),recent:(a,b)=>String(b.purchaseDate||'').localeCompare(String(a.purchaseDate||'')),name:()=>0};
 function bagItems(items,equipment,view){
-  const visible=visibleItems(items,equipment,view);
-  const badge=item=>equippedAt(equipment,item.id)?.label;
-  return `${visible.length?`<div class="ch-inventory" data-layout="${view.layout||'cards'}">${[...visible].sort((a,b)=>Number(Boolean(badge(b)))-Number(Boolean(badge(a)))||byName(a,b)).map(item=>{
-      const worn=equippedAt(equipment,item.id),suggested=worn||slotById(suggestedSlot(item)),icon=inventoryIcon(item);
-      return `<button type="button" data-character-item="${esc(item.id)}" class="ch-item" aria-pressed="${view.item===item.id}">
-        <span class="ch-item-art" data-tone="${suggested?.id||toneFor(icon)}">${suggested?equipmentPreview(suggested):backpackArt(icon)}${worn?'<i class="ch-on-item">已穿戴</i>':''}</span>
-        <span class="ch-item-copy"><strong title="${esc(item.name)}">${esc(item.name)}</strong>
-        <small${worn?' class="is-equipped"':''}>${worn?'已穿戴 · '+esc(worn.label):esc(item.category||'未分类')}</small></span>
-      </button>`;
-    }).join('')}</div>`:`<div class="ch-bag-empty">${uiIcon('box')}<strong>${items.length?'没有符合条件的物品':'背包还是空的'}</strong>${items.length?'<button type="button" class="link-button" data-character-reset>显示全部物品</button>':'<a href="#assets?tab=possessions" class="link-button">前往实物资产 ↗</a>'}</div>`}`;
+  const visible=visibleItems(items,equipment,view),worn=item=>equippedAt(equipment,item.id);
+  if(!visible.length)return `<div class="ch-bag-empty">${uiIcon('box')}<strong>${items.length?'没有符合条件的物品':'背包还是空的'}</strong>${items.length?'<button type="button" class="link-button" data-character-reset>显示全部物品</button>':'<a class="link-button" href="#assets?tab=possessions">去登记第一件</a>'}</div>`;
+  const rows=[...visible].sort((a,b)=>(ORDER[view.sort]||ORDER.quality)(a,b)||byName(a,b)),blanks=view.layout==='list'?0:Math.max(24,Math.ceil(rows.length/12)*12)-rows.length;
+  return `<div class="ch-inventory" data-layout="${view.layout||'cards'}">${rows.map((item,index)=>{
+    const slot=worn(item),quality=rarityOf(item);
+    return `<button type="button" data-character-item="${esc(item.id)}" class="ch-item" data-rarity="${quality}" aria-pressed="${view.item===item.id}" style="--i:${Math.min(index,24)}" title="${esc(item.name)}">
+      <span class="ch-item-art">${objectImg(objectFor(item))}${slot?'<i class="ch-on-item">已穿戴</i>':''}</span>
+      <span class="ch-item-copy"><strong>${esc(item.name)}</strong><small>${slot?'已穿戴 · '+esc(slot.label):`${rarityName(quality)} · ${esc(item.category||'未分类')}`}</small></span></button>`;
+  }).join('')}${'<span class="ch-item is-blank" aria-hidden="true"></span>'.repeat(blanks)}</div>`;
 }
 
 function bagSelection(items,equipment,view,editable){
   const item=items.find(row=>row.id===view.item);
   if(!item)return '';
-  const worn=equippedAt(equipment,item.id),target=slotById(view.slot),previous=equipment[view.slot];
-  const preview=worn||slotById(suggestedSlot(item)),icon=inventoryIcon(item);
-  const status=worn?'已穿戴 · '+worn.label:'在背包中';
+  const worn=equippedAt(equipment,item.id),target=slotById(view.slot),previous=equipment[view.slot],quality=rarityOf(item),days=daysOwned(item),price=Number(item.purchasePrice)||0,fits=suggestedSlot(item)||worn||target;
   const action=worn?.id===view.slot?'已穿戴':worn?'移动到'+target?.label:previous?.name?'替换'+target?.label:'穿戴';
-  return `<div class="ch-item-summary">
-    <span class="ch-item-illustration" data-tone="${preview?.id||toneFor(icon)}">${preview?equipmentPreview(preview):backpackArt(icon)}</span>
-    <div><strong>${esc(item.name)}</strong><small>${esc(status)}${item.storageLocation?' · '+esc(item.storageLocation):''}</small></div>
-    <button class="link-button" type="button" data-character-show="${esc(item.id)}">实物档案 ↗</button><button type="button" class="ch-selection-close" data-character-dismiss aria-label="关闭物品详情">×</button>
-  </div>
-  ${editable?`<div class="ch-wear-controls">
-    <label><span class="sr-only">装备位</span><select data-character-target><option value="">选择装备位</option>
-      ${SLOTS.map(slot=>`<option value="${slot.id}"${view.slot===slot.id?' selected':''}>${slot.label}</option>`).join('')}</select></label>
-    <button class="primary-button" type="button" data-character-wear${!target||worn?.id===view.slot?' disabled':''}>${target?esc(action):'穿戴'}</button>
-  </div>`:''}`;
+  const money=value=>'¥'+value.toLocaleString('zh-CN',{maximumFractionDigits:value<100?2:0});
+  const facts=[['购入',price?money(price):''],['陪了你',days?days+' 天':''],['平均一天',price&&days?money(price/days):''],['放在',item.storageLocation],['保修到',item.warrantyUntil]].filter(([,value])=>value);
+  return `<div class="ch-card" data-rarity="${quality}"><div class="ch-card-stage"><i></i>${objectImg(objectFor(item))}</div>
+    <div class="ch-card-copy"><p><b>${rarityName(quality)}</b>${esc(item.category||'未分类')}${worn?`<span>已穿戴 · ${esc(worn.label)}</span>`:''}</p><h3>${esc(item.name)}</h3>
+      ${facts.length?`<dl>${facts.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}
+      <div class="ch-wear-controls">${editable&&fits?`<label><span class="sr-only">装备位</span><select data-character-target><option value="">选择装备位</option>${SLOTS.map(slot=>`<option value="${slot.id}"${view.slot===slot.id?' selected':''}>${slot.label}</option>`).join('')}</select></label>
+        <button class="primary-button" type="button" data-character-wear${!target||worn?.id===view.slot?' disabled':''}>${target?esc(action):'穿戴'}</button>`:''}<button class="secondary-button" type="button" data-character-show="${esc(item.id)}">打开档案</button></div></div>
+    <button type="button" class="ch-selection-close" data-character-dismiss aria-label="关闭物品详情">×</button></div>`;
 }
 
 function slotDetail(equipment,possessions,view,editable){
@@ -173,20 +167,13 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
   return `<div class="ch-profile" data-pane="${view.pane||'armory'}">
     <nav class="ch-mobile-nav" aria-label="档案分区"><button type="button" data-character-pane="armory" aria-pressed="${view.pane!=='bag'}">${uiIcon('person')}人物与技能</button><button type="button" data-character-pane="bag" aria-pressed="${view.pane==='bag'}">${uiIcon('box')}物品背包 · ${items.length}</button></nav>
     <section class="ch-armory" aria-labelledby="ch-gear-title">
-      <div class="ch-studio"><svg class="ch-contours" viewBox="0 0 480 440" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor"><defs><path id="ch-isoline" d="M-165 -120C-87 -160,-22 -146,28 -113S119 -91,136 -39S143 25,184 65S225 160,163 173S26 129,-15 148S-136 206,-174 149S-147 71,-177 23S-238 -81,-165 -120Z"/></defs>${Array.from({length:18},(_,i)=>`<use href="#ch-isoline" transform="translate(345 133) rotate(-18) scale(${(.28+i*.115).toFixed(3)})"/>`).join('')}</svg>
+      <div class="ch-studio" data-depth><svg class="ch-contours" viewBox="0 0 480 440" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor"><defs><path id="ch-isoline" d="M-165 -120C-87 -160,-22 -146,28 -113S119 -91,136 -39S143 25,184 65S225 160,163 173S26 129,-15 148S-136 206,-174 149S-147 71,-177 23S-238 -81,-165 -120Z"/></defs>${Array.from({length:18},(_,i)=>`<use href="#ch-isoline" transform="translate(345 133) rotate(-18) scale(${(.28+i*.115).toFixed(3)})"/>`).join('')}</svg>
       <header class="ch-armory-head"><div><p><i></i>角色装备</p><h2 id="ch-gear-title">${esc(displayName||'我的角色')}</h2></div>
         <div class="ch-capacity"><span><strong>${equipped}</strong> / ${SLOTS.length} 已穿戴</span><span class="ch-capacity-meter" aria-hidden="true">${meter}</span></div></header>
-      <div class="ch-model-switch" aria-label="角色展示方式"><button data-character-scene="portrait" type="button" aria-pressed="${view.scene!=='model'}">人物立绘</button><button data-character-scene="model" type="button" aria-pressed="${view.scene==='model'}">3D 试穿</button></div>
-      <div class="ch-stage" data-scene="${view.scene||'portrait'}">
+      <div class="ch-stage">
         <div class="ch-slot-column">${column(['hat','top','pants'])}</div>
         <div class="ch-model">
-          <img class="ch-portrait" src="./character-portrait.webp?v=20261220.6" width="640" height="960" alt="">
-          <canvas tabindex="0" aria-label="三维角色。使用左右方向键旋转，按 Home 回到正面。"></canvas>
-          <div class="ch-turn" aria-label="旋转角色">
-            <button type="button" data-character-turn="left" aria-label="向左旋转">${uiIcon('chevron')}</button>
-            <button type="button" data-character-turn="front" aria-label="回到正面">正面</button>
-            <button type="button" data-character-turn="right" aria-label="向右旋转">${uiIcon('chevron')}</button>
-          </div>
+          <img class="ch-portrait" src="./character-portrait.webp?v=20261231.6" width="640" height="960" alt="">
         </div>
         <div class="ch-slot-column">${column(['watch','bag','shoes'])}</div>
       </div>
@@ -194,7 +181,7 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
       </div>${characterSkills(state,editable)}
     </section>
     <section class="card ch-backpack" aria-labelledby="ch-bag-title">
-      <header class="ch-panel-head ch-bag-head"><div><p class="ch-kicker">INVENTORY</p><h2 id="ch-bag-title">物品背包 <small>${items.length} 件</small></h2></div>
+      <header class="ch-panel-head ch-bag-head"><h2 id="ch-bag-title">物品背包 <small>${items.length} 件</small></h2>
         <a href="#assets?tab=possessions" class="ch-panel-link">实物资产 ${uiIcon('outgoing')}</a></header>
       <div class="ch-bag-filter">
         <label class="ch-bag-search">${uiIcon('search')}<span class="sr-only">搜索背包</span><input data-character-query type="search" placeholder="搜索物品" value="${esc(view.query)}"></label>
@@ -203,7 +190,7 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
       </div>
       <div class="ch-bag-bar"><div class="ch-bag-modes" aria-label="物品范围">
         ${[['all','全部物品'],['gear','可穿戴'],['worn','已穿戴']].map(([id,label])=>`<button type="button" data-character-mode="${id}" aria-pressed="${(view.mode||'all')===id}">${label}</button>`).join('')}
-      </div><div class="ch-layout-picker" aria-label="背包布局">
+      </div><label class="ch-sort"><span class="sr-only">排序</span><select data-character-sort>${[['quality','按品质'],['recent','最近添置'],['name','按名字']].map(([id,label])=>`<option value="${id}"${(view.sort||'quality')===id?' selected':''}>${label}</option>`).join('')}</select></label><div class="ch-layout-picker" aria-label="背包布局">
         <button type="button" data-character-layout="cards" aria-label="卡片布局" title="卡片布局" aria-pressed="${view.layout!=='list'}">${uiIcon('grid')}</button>
         <button type="button" data-character-layout="list" aria-label="清单布局" title="清单布局" aria-pressed="${view.layout==='list'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h2M3 12h2M3 18h2"/></svg></button>
       </div></div>
@@ -214,15 +201,18 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
   </div>`;
 }
 
-export function createCharacterUI({root,getState,getUser,isReady,changeEquipment,editSlot,showItem,notify}){
-  const view={slot:'',item:'',query:'',category:'',mode:'all',layout:'cards',pane:'armory',scene:'portrait',pinned:false,angle:CHARACTER_FRONT};
-  let model,owner,saving=false;
+export function createCharacterUI({root,getState,getUser,isReady,defaults=()=>({}),changeEquipment,editSlot,showItem,notify}){
+  const view={slot:'',item:'',query:'',category:'',mode:'all',layout:'cards',sort:'quality',pane:'armory',pinned:false};
+  function reset(){
+    const {mode='all',sort='quality'}=defaults();
+    Object.assign(view,{slot:'',item:'',query:'',category:'',mode,sort,pane:'armory',pinned:false});
+  }
+  let owner,saving=false;
   const prefKey=()=> 'erp.character.display.'+owner;
-  const saveDisplay=()=>{if(owner)try{localStorage.setItem(prefKey(),JSON.stringify({layout:view.layout,scene:view.scene}));}catch{}};
+  const saveDisplay=()=>{if(owner)try{localStorage.setItem(prefKey(),JSON.stringify({layout:view.layout}));}catch{}};
   const restoreDisplay=()=>{if(owner)try{
     const saved=JSON.parse(localStorage.getItem(prefKey())||'{}');
     if(['list','cards'].includes(saved.layout))view.layout=saved.layout;
-    if(['portrait','model'].includes(saved.scene))view.scene=saved.scene;
   }catch{}};
   const canEdit=()=>isReady()&&getUser()?.sharedRole!=='read';
   function refresh(){
@@ -243,33 +233,18 @@ export function createCharacterUI({root,getState,getUser,isReady,changeEquipment
     root.querySelector('.ch-profile').dataset.pane=value;
     for(const el of root.querySelectorAll('[data-character-pane]'))el.setAttribute('aria-pressed',String(el.dataset.characterPane===value));
   }
-  function scene(value){
-    const stage=root.querySelector('.ch-stage'),host=stage.querySelector('.ch-model');
-    model?.disconnect();model=null;host.classList.remove('has-model');
-    if(value==='model'){
-      model=mountCharacterModel(host,characterOf(getState()).equipment,view);
-      if(!host.classList.contains('has-model')){
-        model?.disconnect();model=null;value='portrait';notify('当前设备无法预览 3D，已显示立绘');
-      }
-    }
-    view.scene=stage.dataset.scene=value;
-    for(const el of root.querySelectorAll('[data-character-scene]'))el.setAttribute('aria-pressed',String(el.dataset.characterScene===value));
-  }
   function render(){
     const activeOwner=getUser()?.id||'',sameOwner=owner===activeOwner;
     const managing=sameOwner&&root.querySelector('.ch-manage-skills')?.open;
     if(owner!==activeOwner){
       owner=activeOwner;
-      Object.assign(view,{slot:'',item:'',query:'',category:'',mode:'all',layout:'cards',pane:'armory',scene:'portrait',pinned:false,angle:CHARACTER_FRONT});
-      restoreDisplay();
+      Object.assign(view,{slot:'',item:'',query:'',category:'',mode:'all',layout:'cards',pane:'armory',pinned:false});
+      reset();restoreDisplay();
     }
     const state=getState(),scroll=root.querySelector('.ch-bag-list')?.scrollTop||0;
-    model?.disconnect();
     root.innerHTML=characterHTML(state,{displayName:getUser()?.displayName,editable:canEdit(),view});
     root.querySelector('.ch-bag-list').scrollTop=sameOwner?scroll:0;
     if(managing&&root.querySelector('.ch-manage-skills'))root.querySelector('.ch-manage-skills').open=true;
-    model=null;
-    if(view.scene==='model')scene('model');
   }
   async function wear(item){
     if(saving||!view.slot||!canEdit())return;
@@ -277,8 +252,11 @@ export function createCharacterUI({root,getState,getUser,isReady,changeEquipment
     saving=true;
     refresh();
     try{
+      // 先记下它在背包里的位置，换装成功后从那里飞到身上。
+      const from=item&&root.querySelector(`[data-character-item="${CSS.escape(item.id)}"] .object`),spot=from?.getBoundingClientRect(),src=from?.src;
       await changeEquipment(selected,item,current);
-      view.scene='model';render();pane('armory');
+      if(spot)requestAnimationFrame(()=>flyObject({getBoundingClientRect:()=>spot},root.querySelector(`[data-character-slot="${selected}"] .ch-slot-icon`),{src,spin:360}));
+      render();pane('armory');
       root.querySelector(`[data-character-slot="${selected}"]`)?.focus({preventScroll:true});
     }catch(error){notify(error.message||'装备变更失败','error');refresh();}
     finally{saving=false;refresh();}
@@ -291,6 +269,7 @@ export function createCharacterUI({root,getState,getUser,isReady,changeEquipment
   });
   root.addEventListener('change',event=>{
     if(event.target.matches('[data-character-category]'))view.category=event.target.value;
+    else if(event.target.matches('[data-character-sort]'))view.sort=event.target.value;
     else if(event.target.matches('[data-character-target]')){view.slot=event.target.value;view.pinned=!!view.slot;}
     else return;
     refresh();
@@ -299,7 +278,6 @@ export function createCharacterUI({root,getState,getUser,isReady,changeEquipment
     const button=event.target.closest('button');
     if(!button||button.disabled)return;
     const data=button.dataset;
-    if(data.characterScene){if(view.scene!==data.characterScene)scene(data.characterScene);saveDisplay();return;}
     if(data.characterPane){pane(data.characterPane);return;}
     if(data.characterLayout){view.layout=data.characterLayout;saveDisplay();refresh();return;}
     if('characterReset' in data){
@@ -312,9 +290,7 @@ export function createCharacterUI({root,getState,getUser,isReady,changeEquipment
       const old=view.item;view.item='';refresh();
       Array.from(root.querySelectorAll('[data-character-item]')).find(b=>b.dataset.characterItem===old)?.focus();return;
     }
-    if(data.characterTurn){
-      model?.rotate(data.characterTurn==='front'?null:data.characterTurn==='left'?-.32:.32);
-    }else if(data.characterSlot){
+    if(data.characterSlot){
       view.slot=data.characterSlot;view.pinned=true;
       refresh();
     }else if(data.characterMode){
@@ -335,5 +311,5 @@ export function createCharacterUI({root,getState,getUser,isReady,changeEquipment
     else if('characterUnequip'in data)wear(null);
     else if('characterWear'in data&&view.item)wear({possessionID:view.item});
   });
-  return {render,hide(){model?.disconnect();model=null;}};
+  return {render,hide(){},reset};
 }

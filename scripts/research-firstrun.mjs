@@ -292,7 +292,7 @@ for (const panel of ["account", "appearance", "notifications", "data"]) {
 await step("30-dark-theme", async () => {
   // 必须先落在应用源上才能写 localStorage（about:blank 会抛 SecurityError）。
   await gotoHash("#dashboard");
-  await page.evaluate(() => localStorage.setItem("personal-erp.theme", "dark"));
+  await page.evaluate(() => localStorage.setItem("personal-erp.preferences.v1", JSON.stringify({...JSON.parse(localStorage.getItem("personal-erp.preferences.v1") || "{}"), theme: "dark"})));
   await gotoHash("#dashboard");
   await page.waitForTimeout(600);
 });
@@ -303,7 +303,7 @@ for (const [name, hash] of [["31-mobile-dashboard", "#dashboard"], ["32-mobile-c
   await step(name, async () => {
     await gotoHash(hash);
     if (name === "31-mobile-dashboard") {
-      await page.evaluate(() => localStorage.setItem("personal-erp.theme", "light"));
+      await page.evaluate(() => localStorage.setItem("personal-erp.preferences.v1", JSON.stringify({...JSON.parse(localStorage.getItem("personal-erp.preferences.v1") || "{}"), theme: "light"})));
       await gotoHash(hash);
     }
     if (name === "35-mobile-log-dialog") {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seededState,upgradeState,applyRecord,applyLog,currentBalance,ValidationError} from '../Web/model.js';
-import {yearReviewData,tripSpending,booksHTML,visionsHTML,yearReviewHTML,yearReviewMarkdown,lifeFormHTML,healthHTML} from '../Web/life.js';
+import {documentsHTML,yearReviewData,tripSpending,booksHTML,visionsHTML,yearReviewHTML,yearReviewMarkdown,lifeFormHTML,healthHTML} from '../Web/life.js';
 import {medicationStockDays,medicationSnapshot} from '../Web/life-model.js';
 import {attentionEvents} from '../Web/attention-model.js';
 import {calendarMonth} from '../Web/calendar.js';
@@ -64,6 +64,15 @@ test('yearly notes update one record per year, including replayed saves',()=>{
 });
 test('views escape titles and notes and reuse shopping and subscription records',()=>{
  let s=applyRecord(base(),{recordType:'book',title:'<img onerror=alert(1)>',status:'reading',notes:'<script>danger</script>'});assert.ok(!booksHTML(s).includes('<script>'));assert.match(booksHTML(s),/&lt;img/);const n=JSON.stringify(s);visionsHTML(s);assert.equal(JSON.stringify(s),n);
+});
+test('bookshelf loads reading and selected covers eagerly while deferring collapsed spines',()=>{
+ let s=applyRecord(base(),{recordType:'book',id:'b-read',title:'三体',status:'reading',totalPages:302,currentPage:80});
+ s=applyRecord(s,{recordType:'book',id:'b-done',title:'人类简史',status:'completed',finishedAt:'2026-11-01'});
+ const html=booksHTML(s,'all','',{posterSource:'douban'});
+ assert.match(html,/class="bk-stand"[\s\S]*src="\/api\/poster\?type=book&amp;title=%E4%B8%89%E4%BD%93" fetchpriority="high"/);
+ assert.match(html,/data-book="b-done"[\s\S]*data-cover-src="\/api\/poster\?type=book&amp;title=%E4%BA%BA%E7%B1%BB%E7%AE%80%E5%8F%B2"/);
+ const selected=booksHTML(s,'all','',{posterSource:'douban',selected:'b-done'});
+ assert.match(selected,/data-book-detail="b-done"[\s\S]*src="\/api\/poster\?type=book&amp;title=%E4%BA%BA%E7%B1%BB%E7%AE%80%E5%8F%B2" fetchpriority="high"/);
 });
 test('trip dates appear in calendar without becoming income, exclude cancelled journeys',()=>{
  const s=base();s.trips=[{id:'t',title:'旅行',status:'planned',startDate:'2026-11-10',endDate:'2026-11-11'},{id:'c',title:'取消',status:'cancelled',startDate:'2026-11-10'}];const r=calendarMonth(s,'2026-11',now);assert.equal(r.days.get('2026-11-10').filter(e=>e.target==='travel').length,1);assert.equal(r.summary.income,0);
@@ -524,4 +533,45 @@ test('unknown cost can be supplemented or resolved with an existing platform pay
  assert.equal(hobbySummary(assigned,'r').totalCost,77);assert.equal(assigned.possessions[0].purchasePrice,77);
  assert.equal(assigned.logs.length,s.logs.length);assert.deepEqual(assigned.logs[0].entries,s.logs[0].entries);
  assert.throws(()=>applyRecord(assigned,{...input,amount:45}),/仅可补录/);
+});
+
+test('Credentials keep partial dates, protect numbers in cards and suppress reminders after archiving',()=>{
+ let s=seededState();
+ const doc={recordType:'document',id:'cert',title:'资格测试',result:'一级',issuer:'中心',docType:'qualification',eventYear:'2023',number:'SAMPLE-1234',evidence:'timeline'};
+ s=applyRecord(s,doc);
+ assert.equal(s.documents[0].expiresAt,'');
+ const html=documentsHTML(s,'qualification','中心');
+ assert.match(html,/•••• 1234/);assert.doesNotMatch(html,/SAMPLE|已过期|NaN/);
+ assert.doesNotMatch(documentsHTML(s,'due'),/资格测试/);
+ assert.throws(()=>applyRecord(s,{...doc,eventYear:'20'}),/四位年份/);
+ assert.throws(()=>applyRecord(s,{...doc,evidence:'bad'}),/凭证来源/);
+ const reminders=()=>attentionEvents(s,{from:'2026-11-14',to:'2026-11-30',reference:new Date('2026-11-14T12:00:00+08:00')}).filter(r=>r.eventType==='document');
+ assert.equal(reminders().length,0);
+ s=applyRecord(s,{...doc,expiresAt:'2026-11-23'});
+ assert.equal(reminders().length,1);
+ const archive={recordType:'lifeArchive',id:doc.id,collection:'documents'};
+ s=applyRecord(s,{...archive,archived:true});
+ assert.equal(reminders().length,0);
+ assert.doesNotMatch(documentsHTML(s),/资格测试/);
+ assert.match(documentsHTML(s,'archived'),/资格测试/);
+ s=applyRecord(s,{...archive,archived:false});
+ assert.equal(reminders().length,1);
+});
+
+test('Archive search only indexes descriptive metadata, and custom view filters resolve to real tabs',async()=>{
+ const {searchProfiles}=await import('../Web/workspace-search.js');
+ const {readViewSettings}=await import('../Web/view-settings.js');
+ const {moviesHTML}=await import('../Web/life.js');
+ const s=applyRecord(seededState(),{recordType:'document',id:'example',title:'测试竞赛',result:'二等奖',issuer:'学会',docType:'competition',eventYear:'2023',number:'PRIVATE-ID',notes:'private note'});
+ const row=searchProfiles(s).find(r=>r.target==='documents');
+ assert.match(row.detail,/2023.*二等奖.*学会/);
+ assert.doesNotMatch(JSON.stringify(row),/private/i);
+ const prefs=readViewSettings({viewSettings:{visions:{defaultFilter:'subscriptions'},documents:{defaultFilter:'expired'}}});
+ assert.equal(prefs.visions.defaultFilter,'subscription');
+ assert.equal(prefs.documents.defaultFilter,'due');
+ for(const kind of ['variety','animation']){
+   const next=applyRecord(s,{recordType:'movie',title:'待看样片',status:'wishlist',kind,format:'undecided'});
+   const html=moviesHTML(next,'wishlist','','2025',{kind,posterSource:'off'});
+   assert.match(html,/待看样片/);assert.match(html,/标记看过/);assert.doesNotMatch(html,/data-life-year=/);
+ }
 });

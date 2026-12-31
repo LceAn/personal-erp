@@ -1,0 +1,18 @@
+{
+  "format": "jiadice.plugin/v1",
+  "id": "opensource.repo",
+  "kind": "dashboard",
+  "source": "http",
+  "version": "1.0.0",
+  "name": "开源仓库统计",
+  "author": "家底册",
+  "description": "读取仓库信息。安装时填入返回兼容字段的接口地址，例如 https://api.github.com/repos/组织名/仓库名。",
+  "icon": "book",
+  "report": {
+    "metrics": [
+      {"label": "收藏", "path": "stargazers_count"},
+      {"label": "派生仓库", "path": "forks_count"},
+      {"label": "未关闭事项", "path": "open_issues_count"}
+    ]
+  }
+}

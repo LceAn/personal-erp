@@ -1,0 +1,101 @@
+/* 周期收支。页头统计整月，筛选和导出作用于下方计划。 */
+#view-assets.is-recurring #asset-overview:not([hidden]) {display:block;margin:0 0 18px}
+#view-assets.is-recurring #asset-content {container:plans/inline-size;padding:0;background:none;border:none;overflow:visible}
+#view-assets.is-recurring #asset-directory-layout {display:block}
+.rp-toolbar,.rp-month,.rp-event,.rp-event>div,.rp-event a,.rp-card footer,.rp-salary,.rp-salary>div,.rp-salary>button {display:flex;align-items:center;gap:10px}
+.rp-toolbar {margin-bottom:17px;flex-wrap:wrap}
+.rp-toolbar :is(input,button) {height:39px;font:inherit;font-size:13px;border-radius:var(--radius-field,11px)}
+.rp-toolbar input[type=search] {flex:1;min-width:160px;max-width:350px}
+.rp-month {margin-right:auto;gap:3px}
+.rp-month input {width:145px;text-align:center;padding:0 8px;font-weight:600}
+.rp-month button {padding:0 10px;border:1px solid var(--line);color:var(--text);background:var(--surface-soft)}
+.rp-month button:first-child svg {transform:rotate(180deg)}
+.rp-month button:disabled {color:var(--muted);border-color:transparent;background:none;cursor:default}
+.rp-month button:enabled:hover,.rp-event a:hover {color:var(--primary)}
+.rp-toolbar svg,.rp-event svg,.rp-salary svg {width:16px;height:16px}
+.rp-kpis {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.rp-kpis article,.rp-empty,.rp-salary,.rp-card {min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-card);font-variant-numeric:tabular-nums}
+.rp-kpis article {display:grid;gap:9px;align-content:start;padding:17px 19px;overflow-wrap:anywhere}
+.rp-kpis strong {font-size:clamp(22px,2vw,30px);line-height:1.16;letter-spacing:-.03em}
+.rp-kpis article:first-child strong,.rp-warning,.rp-event[data-status=due]>span {color:var(--primary)}
+.rp-kpis span,.rp-card footer,.rp-event {font-size:13px}
+.rp-kpis span,.rp-event {color:var(--text-soft)}
+.rp-kpis small,.rp-card header p,.rp-card header small,.rp-salary dt,.rp-meter,.rp-card footer>span,.rp-warning {color:var(--muted);font-size:12px}
+.rp-warning {margin:10px 0 0}
+.rp-warning a {color:var(--primary);margin-inline-start:6px}
+#view-assets .recurring-tabs.rp-tabs {display:flex;flex-wrap:wrap;gap:5px;max-width:100%;width:fit-content;overflow:visible;padding:4px;border-radius:13px;background:var(--surface-soft);border:1px solid var(--line);margin:0 0 14px}
+.rp-tabs button {padding:9px 14px;background:none;border:0;border-radius:10px;font-size:13px;color:var(--text-soft)}
+.rp-tabs button:is(:hover,.active) {background:var(--surface);color:var(--text)}
+.rp-tabs button.active {box-shadow:0 1px 4px #0001;font-weight:650}
+.rp-salary {margin-bottom:14px;padding:15px clamp(14px,2vw,22px)}
+.rp-salary>div svg {color:var(--primary);height:19px;width:19px}
+.rp-salary h3,.rp-empty h3 {font-size:15px;font-weight:650;margin:0}
+.rp-salary dl {display:flex;flex:1;align-items:stretch;justify-content:space-around;margin:0;gap:12px}
+.rp-salary dd {margin:4px 0 0;font-size:15px;font-weight:625;color:var(--text);overflow-wrap:anywhere}
+.rp-salary .link-button {gap:2px}
+.rp-grid {display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(434px,100%),1fr));align-items:start}
+.rp-card {padding:18px 20px;overflow-wrap:anywhere}
+.rp-card header {display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);align-items:center;gap:12px;margin-bottom:14px}
+.rp-card header>i {display:grid;place-items:center;width:40px;height:40px;background:color-mix(in srgb,var(--primary) 10%,transparent);color:var(--primary);border-radius:13px}
+.rp-card header>i svg {width:20px;height:20px}
+.rp-card header h3 {margin:0 0 4px;font-size:16px}
+.rp-card header p {margin:0;line-height:1.45}
+.rp-card .link-button,.rp-salary .link-button {padding:0;font-size:13px;white-space:normal;text-align:inherit}
+.rp-card header .link-button {font-size:inherit}
+.rp-card header>div:last-child {text-align:right}
+.rp-card header strong {font-size:19px;letter-spacing:-.02em}
+.rp-card header small {display:block;margin-top:3px}
+.rp-meter {display:flex;align-items:center;gap:10px;margin:0 0 13px;white-space:nowrap}
+.rp-meter progress {flex:1;min-width:0;height:6px;border-radius:6px;overflow:hidden;appearance:none;border:0;background:var(--surface-soft);accent-color:var(--primary)}
+.rp-meter progress::-webkit-progress-bar {background:var(--surface-soft)}
+.rp-meter progress::-webkit-progress-value {background:var(--primary);border-radius:6px}
+.rp-event {min-height:53px;padding:8px 0;border-top:1px solid var(--line)}
+.rp-event>a {color:var(--text);text-decoration:none;gap:0;font-weight:600}
+.rp-event>a svg {width:12px;color:var(--muted)}
+.rp-event>div {margin-left:auto;gap:7px}
+.rp-event .link-button {display:inline-flex;gap:3px;align-items:center;min-height:34px}
+.rp-event :is(.primary-button,.secondary-button) {min-height:34px;padding:7px 12px;font-size:12px;border-radius:10px}
+.rp-event[data-status=recorded]>span {color:var(--success,var(--text))}
+.rp-card footer {border-top:1px solid var(--line);gap:15px;padding-top:13px;min-height:38px}
+.rp-card footer>span {margin-right:auto}
+.rp-empty {padding:28px 14px;text-align:center}
+.rp-empty h3 {margin-bottom:14px}
+.rp-empty button {margin:4px}
+@media(max-width:1000px) {
+ .rp-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .rp-kpis article {gap:6px;padding:14px}
+}
+@media(max-width:760px) {
+ .rp-toolbar {gap:9px;margin-bottom:12px}
+ .rp-month {width:100%}
+ .rp-month input {flex:1}
+ .rp-toolbar input[type=search] {min-width:110px;max-width:none;width:0}
+ .rp-kpis small {line-height:1.4}
+}
+@container plans (max-width:690px){
+ .rp-salary {display:grid;grid-template-columns:1fr auto;gap:13px;padding:14px}
+ .rp-salary>button {grid-column:2;grid-row:1}
+ .rp-salary dl {grid-column:1/-1;justify-content:space-between;gap:6px}
+ .rp-salary dd {font-size:14px}
+ .rp-card {padding:15px}
+ .rp-card header {gap:8px}
+ .rp-card header>i {width:34px;height:34px}
+ .rp-card header h3 {font-size:15px}
+ .rp-card header strong {font-size:16px}
+ .rp-event {gap:6px}
+ .rp-event>div {gap:5px}
+ .rp-event :is(.primary-button,.secondary-button) {padding:7px 10px}
+ .rp-event .link-button {font-size:12px}
+ .rp-tabs button {font-size:12px;padding:9px;flex:1}
+ #view-assets .recurring-tabs.rp-tabs {width:100%;gap:2px}
+}
+@container plans (max-width:350px) {
+ .rp-kpis strong {font-size:20px}
+ .rp-card header {grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+ .rp-card header>i {display:none}
+ .rp-event {font-size:12px}
+ .rp-event .link-button {padding:0}
+ .rp-tabs button {padding:9px 6px}
+ .rp-card footer {gap:8px}
+ .rp-card footer .link-button {font-size:12px}
+}

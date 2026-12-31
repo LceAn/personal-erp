@@ -1,0 +1,14 @@
+# Only send the files required by the runtime image.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!Web/
+!Web/**
+!server/
+!server/**
+**/.env*
+**/*.sqlite*
+**/*.log
+**/node_modules/
+**/.DS_Store

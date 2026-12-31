@@ -11,7 +11,7 @@
 #storage-backend-card p,.storage-device .storage-local-panel p {margin:4px 0 0;font-size:12px;color:var(--db-muted);line-height:1.6;overflow-wrap:anywhere}
 .storage-header {
   position:relative;display:flex;align-items:center;overflow:hidden;min-height:142px;
-  background:radial-gradient(ellipse at 84% 114%,#5ac7be3b,transparent 68%),
+  background:radial-gradient(ellipse at 84% 114%,#94949a3b,transparent 68%),
     linear-gradient(118deg,var(--db-tint),var(--surface-raised) 45%,var(--db-tint));
   border-bottom:1px solid var(--line);padding:20px clamp(16px,3.2cqi,28px);
 }
@@ -24,7 +24,7 @@
 .storage-eyebrow,.storage-data-stats,.storage-data-stats span,.storage-actions,.storage-context,.storage-section-head,.storage-local-panel,.storage-schedule-options,.storage-schedule-options label {
   display:flex;align-items:center;gap:10px;
 }
-.storage-eyebrow {color:var(--db-muted);font-size:11px}
+.storage-eyebrow {color:var(--db-muted);font-size:12px}
 #storage-current-badge {display:inline-flex;gap:6px;align-items:center;background:var(--primary-soft);color:var(--primary);border:1px solid var(--db-edge);border-radius:20px;font-weight:620;padding:4px 9px}
 #storage-current-badge::before {content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
 #storage-current-badge[data-error=true] {color:var(--amber);background:var(--surface-soft)}
@@ -45,15 +45,15 @@
   border:1px solid var(--line);background:var(--surface-raised);color:var(--text);
   border-radius:15px;padding:14px;transition:box-shadow .15s,background .15s;
 }
-#storage-options button:not(:disabled):hover {border-color:var(--db-edge);box-shadow:0 4px 14px #14423f0d}
+#storage-options button:not(:disabled):hover {border-color:var(--db-edge);box-shadow:0 4px 14px #3030330d}
 #storage-options button i {width:33px;height:33px;display:grid;place-items:center;border-radius:10px;background:var(--primary-soft);color:var(--primary);margin-bottom:6px}
-#storage-options button:nth-child(2) i {color:light-dark(#236bbb,#a0c9ff);background:color-mix(in srgb,#5995ea 14%,var(--surface-raised))}
+#storage-options button:nth-child(2) i {color:light-dark(#6b6b73,#ceced1);background:color-mix(in srgb,#9e9ea5 14%,var(--surface-raised))}
 #storage-options button:nth-child(3) i {color:light-dark(#8257b7,#dbbaff);background:color-mix(in srgb,#a982e4 15%,var(--surface-raised))}
 #storage-options button svg {width:18px;height:18px}
 #storage-options button[aria-pressed=true] {border-color:var(--primary);box-shadow:inset 0 0 0 .5px var(--primary);background:var(--db-tint)}
 #storage-options button::before {position:absolute;content:"";right:14px;top:15px;width:13px;height:13px;border-radius:50%;border:1.5px solid var(--line-strong)}
 #storage-options button[aria-pressed=true]::before {border:4px solid var(--primary);background:var(--surface-raised);width:7px;height:7px;box-sizing:content-box}
-#storage-options button[data-active=true]::after {position:absolute;content:"使用中";right:37px;top:15px;font-size:11px;font-weight:600;color:var(--primary)}
+#storage-options button[data-active=true]::after {position:absolute;content:"使用中";right:37px;top:15px;font-size:12px;font-weight:600;color:var(--primary)}
 #storage-options strong {font-size:14px;line-height:1.5}
 #storage-options small {font-size:12px;line-height:1.5;color:var(--db-muted)}
 .storage-context,#storage-replica {background:var(--surface-soft);padding:14px 16px;border-radius:13px;gap:10px;border:1px solid var(--line)}
@@ -110,7 +110,7 @@
 @container storage (max-width:510px) {
   .storage-header {min-height:124px;padding-block:16px}
   .storage-art {width:35%;top:36%;right:-1%}
-  .storage-data-stats span {gap:4px;font-size:11px}
+  .storage-data-stats span {gap:4px;font-size:12px}
   .storage-data-stats b {font-size:15px}
   #storage-options {grid-template-columns:minmax(0,1fr)}
   #storage-options button {display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;column-gap:11px;row-gap:2px;padding:10px 35px 10px 11px}
@@ -118,7 +118,7 @@
   #storage-options button::before {right:12px;top:calc(50% - 7px)}
   #storage-options button[data-active=true]::after {top:11px;right:35px}
   #storage-options strong {font-size:13px}
-  #storage-options small {font-size:11px}
+  #storage-options small {font-size:12px}
   .storage-times {gap:12px}
   .storage-times div+div {padding-left:12px}
   .storage-schedule-options {gap:12px}
@@ -128,3 +128,10 @@
   #storage-backend-card .storage-section-head {flex-wrap:wrap}
   #storage-backend-card .storage-section-head>div {min-width:0}
 }
+
+.storage-coverage{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:14px;background:color-mix(in srgb,var(--primary) 4%,var(--surface-raised))}
+.storage-coverage strong{font-size:14px;font-weight:660;font-variant-numeric:tabular-nums}
+.storage-coverage .vault-icon svg{width:18px;height:18px}
+.storage-coverage[data-pending=true] .vault-icon{background:#e8a3321f;color:light-dark(#a25a08,#fac470)}
+.storage-coverage p{color:var(--text-soft);margin:4px 0 0;font-size:12px;line-height:1.6}
+@container (max-width:540px){.storage-coverage{grid-template-columns:auto 1fr;gap:9px;padding:12px}.storage-coverage button{grid-column:1/-1}}

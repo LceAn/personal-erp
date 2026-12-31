@@ -8,13 +8,7 @@
 //   const { chromium } = require("./lib/probe-chromium.cjs");
 // run-probes.mjs 会通过环境变量传入会话：
 //   PROBE_COOKIE=<name>=<value>[, ...]   PROBE_HOST=127.0.0.1
-let chromium;
-try {
-  ({ chromium } = require("playwright-core"));
-} catch {
-  console.error("缺少 playwright-core：先运行 npm install，再 npx playwright install chromium");
-  process.exit(1);
-}
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
 
 function parseCookieHeader(raw, host) {
   return String(raw || "")

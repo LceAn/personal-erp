@@ -1,0 +1,147 @@
+/* Keep the page, system controls, overlays and charts in the same palette. */
+:root {
+  --desk:#edeef2; --bg:#fafbfc; --surface-soft:#eff0f3; --line:#e2e4e9;
+  --sky:radial-gradient(1000px 560px at 74% -80px,#e8eaef 0%,#f5f6f9 46%,transparent 76%);
+  --text-soft:#353841; --muted:#525762; --dim:var(--muted);
+  --line-strong:#b5bac5; --s-ink-soft:#444954; --iso-a:.055;
+  color-scheme:light;
+}
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --desk:#101115; --bg:#16171c; --surface:#1e2026; --surface-raised:#25282f;
+  --surface-soft:#272a32; --bg-elevated:#2c2f37; --text:#f8f9fc; --text-soft:#e2e5ed;
+  --muted:#c1c7d4; --dim:var(--muted); --line:#3d414d; --line-strong:#616878;
+  --s-ink-soft:#d0d6e2; --hero-muted:#c1c7d4; --s-label-owe:#2a1a1e;
+  --sky:radial-gradient(1000px 560px at 74% -80px,#2a2d37 0%,#1d1f26 45%,transparent 76%);
+  --iso-a:.045; --s-paper:#24262c; --s-frame:#292c34;
+  --shadow-md:0 22px 68px -12px #0008,0 0 0 1px #ffffff18;
+}
+:root[data-theme=dark][data-accent=mono] { --primary-soft:#34302e; --act:#edeef2; --on-act:#121318; }
+:root[data-accent]:not([data-accent=mono]) { --act:var(--primary); --on-act:#fff; }
+:root[data-theme=dark][data-accent]:not([data-accent=mono]) { --on-act:#11141b; }
+/* Contrast is independent of the appearance and the chosen accent. */
+:root[data-contrast=more] {
+  --text:#090a0d; --ink:var(--text); --text-soft:#171921; --muted:#343844; --dim:var(--muted);
+  --line:#adb2bd; --line-strong:#737a89; --iso-a:0; --sky:none;
+  --s-ink-soft:#171921; --s-ink:#090a0d; --bg:#fff; --surface-soft:#edf0f5;
+}
+:root[data-contrast=more][data-theme=dark] {
+  --text:#fff; --text-soft:#f6f8ff; --muted:#e2e7f0; --line:#646b7c; --line-strong:#929bb0;
+  --s-ink-soft:#f5f7fe; --s-ink:#ffffff; --bg:#111217; --surface-soft:#282b34;
+}
+:root[data-contrast=more] :is(.main-content,.sidebar,.topbar,.mobile-nav,dialog) {
+  -webkit-font-smoothing:auto;
+}
+:root[data-contrast=more] .main-content::before {content:none}
+:root[data-contrast=more] :is(.topbar.is-stuck,.mobile-nav,.account-shell-menu) {
+  background:var(--surface); backdrop-filter:none;
+}
+:root[data-changing-palette] *, :root[data-changing-palette] *::before,
+:root[data-changing-palette] *::after {transition-duration:0s !important;transition-delay:0s !important}
+:root[data-theme=dark] :is(input,select,textarea) { color-scheme:dark; }
+:root :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
+:root[data-theme=dark] dialog::backdrop { background:rgb(5 6 11 / .65); }
+:root[data-theme=dark] :is(.account-shell-menu,.mobile-nav) {box-shadow:var(--shadow-md)}
+:root[data-theme=dark] .appearance-color i { background:color-mix(in srgb,var(--swatch) 74%,white); }
+.theme-quick { border-block:1px solid var(--line); margin:4px 2px; padding:9px 4px 11px; }
+.theme-quick>div:first-child {display:flex;align-items:center;justify-content:space-between;padding:0 4px 8px;font-size:13px;font-weight:570}
+#account-menu-theme {font-size:11.5px;font-weight:450;color:var(--muted)}
+#theme-toggle {display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;background:var(--surface-soft);border-radius:12px}
+#account-shell-menu #theme-toggle button {display:flex;align-items:center;justify-content:center;padding:0 3px;gap:5px;min-height:34px;font-size:12px;color:var(--text-soft);border-radius:9px}
+#account-shell-menu #theme-toggle button[aria-pressed=true] {background:var(--surface);color:var(--text);box-shadow:var(--lift);font-weight:640}
+#theme-toggle button[aria-pressed=true] :is(span,.ui-icon),.appearance-theme-option:has(:checked) .ui-icon {color:var(--primary)}
+#theme-toggle button:focus-visible {outline-offset:0}
+.appearance-theme-option {border-radius:16px;padding:5px}
+.appearance-mini {position:relative;border-radius:11px;isolation:isolate;background:linear-gradient(138deg,#edf2fc,#ffebcf)}
+.appearance-mini[data-mode=dark] {background:linear-gradient(138deg,#374560,#191923 85%);--mini-side:#16171d;--mini-paper:#282c36}
+.appearance-mini[data-mode=system] {background:linear-gradient(118deg,#f4dfca,#e2e9fa 49.7%,#37425d 50%,#1d2332);--mini-paper:linear-gradient(118deg,#fafbff 39%,#282c36 39.3%)}
+.appearance-mini::before {content:"";position:absolute;inset:8% 6% auto auto;width:15%;aspect-ratio:1;border-radius:50%;background:#ffd09a;box-shadow:0 0 23px #ffcc80;z-index:-1}
+.appearance-mini:not([data-mode=light])::before {background:transparent;box-shadow:inset -7px -3px #e5ecff}
+.appearance-mini .mini-window {width:68%;height:67%;border-radius:7px;box-shadow:0 6px 12px #181f3828;border:1px solid #ffffff52}
+.appearance-mini .mini-chart {background:linear-gradient(to top,color-mix(in srgb,var(--primary) 25%,transparent),var(--primary))}
+.appearance-theme-name {justify-content:start;gap:7px;padding:11px 9px 8px;font-size:13.5px}
+.appearance-theme-name i {margin-left:auto}
+.appearance-theme-name .ui-icon {width:16px;height:16px;display:block}
+.appearance-theme-option:has(input:checked) {background:color-mix(in srgb,var(--primary) 6%,var(--surface));border-color:var(--primary)}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduce-motion) :is(.appearance-theme-option,#theme-toggle button,.appearance-color){transition:border-color .18s,background-color .18s,box-shadow .18s,transform .18s}
+  body:not(.reduce-motion) .appearance-theme-option:hover{transform:translateY(-2px)}
+}
+@media(max-width:620px){
+  .appearance-theme-name {font-size:12px;padding:9px 3px 5px;gap:2px}
+  .appearance-theme-name [data-shell-icon]{display:none}
+  .appearance-theme-option {padding:3px;border-radius:12px}
+  .appearance-mini .mini-window {width:78%}
+  #account-shell-menu #theme-toggle button {min-height:39px}
+}
+/* These headings receive programmatic focus on first paint. */
+:is(#welcome-heading,#first-setup-title)[tabindex="-1"]:focus {outline:0}
+/* Import controls need the same tap area in both palettes. */
+#statement-dialog :is(select,input:not([type=checkbox])) {min-height:40px}
+@media (pointer:coarse) {
+  #statement-dialog :is(select,input:not([type=checkbox])) {min-height:44px}
+}
+
+/* Give navigation an explicit surface. The same sub-menu moves from the
+   sidebar to #rail-flyout in compact mode, so its ink cannot depend on a parent. */
+:root {
+  --nav-selected:var(--surface);
+  --nav-hover:#e1e4eb;
+  --nav-text:#272b34;
+  --nav-secondary:#393e4a;
+}
+:root[data-theme=dark] {
+  --nav-selected:#313745;
+  --nav-hover:#232732;
+  --nav-text:#f3f5fc;
+  --nav-secondary:#dce1ed;
+}
+:root[data-contrast=more] {
+  --nav-text:var(--text);
+  --nav-secondary:var(--text);
+  --nav-selected:var(--surface-raised);
+}
+@media screen and (min-width:769px) {
+  .sidebar {
+    color-scheme:inherit;
+    color:var(--nav-text);
+    background:var(--desk);
+    -webkit-font-smoothing:auto;
+  }
+  .sidebar .nav-item, .sidebar .sidebar-user-info {
+    color:var(--nav-text); font-weight:550;
+  }
+  .sidebar .nav-item {font-size:14.5px}
+  :is(.sidebar,#rail-flyout) .nav-sub-item {
+    font-size:14px; color:var(--nav-secondary); font-weight:500;
+  }
+  :is(.sidebar,#rail-flyout) :is(.nav-item,.nav-sub-item) > span:not(.nav-badge,.rail-disclosure) {
+    color:inherit; opacity:1;
+  }
+  .sidebar :is(.nav-item,.nav-sub-item,.nav-more) .ui-icon,
+  .sidebar .rail-disclosure {opacity:1}
+  .sidebar .nav-list .nav-slip {background:var(--nav-selected);box-shadow:var(--lift)}
+  :is(.sidebar,#rail-flyout) :is(.nav-item,.nav-sub-item,.sidebar-user-info):is(:hover,:focus-visible) {
+    color:var(--text);background:var(--nav-hover);
+  }
+  :is(.sidebar,#rail-flyout) :is(.nav-item,.nav-sub-item):is(.active,[aria-current=page]) {
+    color:var(--text);font-weight:660;
+  }
+  .sidebar .nav-item.active > .ui-icon {color:var(--primary)}
+  .sidebar :is(.rail-disclosure,.rail-edit,.sidebar-collapse) {color:var(--nav-secondary)}
+  :is(#rail-tooltip,#rail-flyout,#account-shell-menu) {
+    background:var(--surface);color:var(--text);box-shadow:var(--shadow-md);
+  }
+  #rail-flyout .nav-sub-item.active {color:var(--text);background:var(--nav-selected);box-shadow:inset 0 0 0 1px var(--line)}
+  #rail-flyout > strong {color:var(--muted)}
+  :root[data-contrast=more] .nav-list .nav-slip {box-shadow:inset 0 0 0 2px var(--primary)}
+}
+#account-shell-menu .account-menu-items button:not([aria-pressed=true]):not(:hover) {color:var(--nav-text)}
+#account-shell-menu .account-menu-items button:hover {color:var(--text);background:var(--nav-hover)}
+#account-shell-menu .account-menu-logout {color:var(--red)}
+#account-shell-menu #theme-toggle button[aria-pressed=true] {color:var(--text);background:var(--nav-selected)}
+@media (max-width:768px) {
+  .mobile-nav > button:not(.mobile-add) {color:var(--nav-secondary); font-weight:550}
+  .mobile-nav > button.active:not(.mobile-add) {color:var(--text);font-weight:680}
+  .mobile-nav > .mobile-add {background:var(--act); color:var(--on-act)}
+}

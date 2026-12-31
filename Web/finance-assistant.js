@@ -1,6 +1,9 @@
-import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261220.6';
-import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261220.6';
-import { uiIcon } from './icons.js?v=20261220.6';
+import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261231.6';
+import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261231.6';
+import { uiIcon } from './icons.js?v=20261231.6';
+import { mountCube } from './assistant-cube.js?v=20261231.6';
+import { createCompanion } from './companion.js?v=20261231.6';
+import { calm, rollText } from './motion.js?v=20261231.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');
@@ -42,13 +45,20 @@ function breakdownHTML(group,index){
   return `<section><h4>${uiIcon(index?'chart':'calendar')}${esc(group.label)}</h4><dl>${rows}</dl></section>`;
 }
 
-function resultRowHTML(row){
+// 同一份汇总里各项占多少，用底色长短表示；带日期的是逐笔记录，不比大小。
+export function rowShares(rows){
+  const values=rows.map(row=>row.date?0:Number(String(row.value??'').replace(/[−–]/g,'-').replace(/[^\d.-]/g,''))||0);
+  if(rows.length<2||values.some(value=>value<=0)||!rows.every(row=>/[¥￥]/.test(String(row.value))))return rows.map(()=>0);
+  const top=Math.max(...values);return values.map(value=>Math.max(2,Math.round(value/top*100)));
+}
+
+function resultRowHTML(row,share=0){
   const detail=[row.date,row.detail||row.subtitle].filter(Boolean).join(' · ');
   const label=`<span class="assistant-row-copy"><strong>${esc(row.title)}</strong>${detail?`<small>${esc(detail)}</small>`:''}</span><b>${esc(row.value)}</b>`;
-  const route=sourceRoute(row.source);
-  if(route)return `<a class="assistant-result-row" href="${esc(route)}">${label}${uiIcon('chevron')}</a>`;
-  return row.id?`<button type="button" class="assistant-result-row" data-assistant-open="${esc(row.id)}">${label}${uiIcon('chevron')}</button>`:
-    `<div class="assistant-result-row">${label}</div>`;
+  const route=sourceRoute(row.source),bar=share?` style="--share:${share}%"`:'';
+  if(route)return `<a class="assistant-result-row"${bar} href="${esc(route)}">${label}${uiIcon('chevron')}</a>`;
+  return row.id?`<button type="button" class="assistant-result-row"${bar} data-assistant-open="${esc(row.id)}">${label}${uiIcon('chevron')}</button>`:
+    `<div class="assistant-result-row"${bar}>${label}</div>`;
 }
 
 function reportProvenanceHTML(provenance){
@@ -73,7 +83,7 @@ function analysisHTML(result){
 
 function reportHTML(reply){
   const summary=reply.metrics.map(item=>`<div><dt>${esc(item.label)}</dt><dd>${esc(item.value)}</dd></div>`).join('');
-  const rows=reply.rows.map(resultRowHTML);
+  const shares=rowShares(reply.rows),rows=reply.rows.map((row,i)=>resultRowHTML(row,shares[i]));
   const breakdowns=(reply.breakdowns||[]).map(breakdownHTML).join('');
   const followUps=(reply.followUps||[]).map(text=>`<button type="button" data-assistant-prompt="${esc(text)}">${esc(text)}${uiIcon('send')}</button>`).join('');
   const dateAt=breakdowns?reply.title.lastIndexOf(' · '):-1;
@@ -104,9 +114,9 @@ function replyHTML(reply,accounts,readOnly){
   const installment=draft?.cardInstallmentTerms?`<div><dt>信用卡分期</dt><dd>${esc(draft.cardInstallmentTerms)} 期 · ${reply.status==='recorded'?'已登记':'待登记'}</dd></div>`:'';
   const rule=draft?.classificationRule?`<p class="assistant-note">命中分类规则「${esc(draft.classificationRule)}」。</p>`:'';
   const purchase=draft?.purchase;
-  const follow=draft?.mealCharge||draft?.mealSpend?'<a class="link-button" href="#payment-meal">查看饭卡余额与押金 →</a>':purchase?.status==='review'?'<p class="assistant-note">已找到多个可能相关的档案，请核对后关联。</p>':
-    purchase?.kind==='possession'?'<a class="link-button" href="#assets?tab=possessions">查看已登记的实物 →</a>':
-    purchase?.kind==='membership'?`<p class="assistant-note">已登记会员${purchase.validUntil?` · ${purchase.estimated?'预计':'有效'}至 ${esc(purchase.validUntil)}`:''}</p><a class="link-button" href="#digital?tab=subscriptions">查看虚拟资产 →</a>`:'';
+  const follow=draft?.mealCharge||draft?.mealSpend?'<a class="link-button" href="#payment-meal">查看饭卡余额与押金</a>':purchase?.status==='review'?'<p class="assistant-note">已找到多个可能相关的档案，请核对后关联。</p>':
+    purchase?.kind==='possession'?'<a class="link-button" href="#assets?tab=possessions">查看已登记的实物</a>':
+    purchase?.kind==='membership'?`<p class="assistant-note">已登记会员${purchase.validUntil?` · ${purchase.estimated?'预计':'有效'}至 ${esc(purchase.validUntil)}`:''}</p><a class="link-button" href="#digital?tab=subscriptions">查看虚拟资产</a>`:'';
   const facts=draft?`<dl class="capture-facts"><div><dt>${draft.mealCharge?'充值来源':draft.kind==='income'?'收款账户':'付款账户'}</dt><dd>${esc(draft.cardRef?cardReferenceLabel(draft.cardRef):draft.account||(reply.requiresAccount?'待核对':'—'))}</dd></div>${draft.merchant?`<div><dt>商户</dt><dd>${esc(draft.merchant)}</dd></div>`:''}<div><dt>分类</dt><dd>${esc(draft.category)}</dd></div><div><dt>日期</dt><dd>${esc(draft.date)}</dd></div>${installment}</dl>${rule}${draft.commitment?`<p class="assistant-note">对应周期档案 ${esc(draft.commitment)}</p>`:''}`:'';
   const heading=draft?`<div class="capture-heading"><h3>${esc(draft.title)}</h3><strong class="${draft.mealCharge?'':draft.kind==='income'?'tone-green':'tone-red'}">${draft.mealCharge?'转入 ':draft.kind==='income'?'+':'−'}${money.format(draft.amount)}</strong></div>`:'';
   if(reply.status==='pending_confirmation'&&draft){
@@ -120,57 +130,88 @@ function replyHTML(reply,accounts,readOnly){
     return `<div class="assistant-capture"><div class="assistant-capture-meta"><p class="capture-status">待确认</p>${captureOrigin}</div>${heading}${facts}<p class="assistant-note">${reason}</p>
       ${operation}<p data-assistant-review-status class="assistant-note" role="status"></p></div>`;
   }
-  if(reply.status==='recorded')return `<div class="assistant-capture"><div class="assistant-capture-meta"><p class="capture-status is-recorded">${reply.duplicate?'已处理过':reply.operation==='auto'?'已自动入账':'已入账'}</p>${captureOrigin}</div>${heading}${facts}<div class="assistant-receipt-actions"><button type="button" class="assistant-source" data-assistant-open="${esc(reply.id)}">${uiIcon('file')}<span>查看流水</span>${uiIcon('outgoing')}</button>${installment?'<a class="link-button" href="#cards-billing?section=installments">查看分期明细 →</a>':''}</div>${follow}</div>`;
+  if(reply.status==='recorded')return `<div class="assistant-capture"><div class="assistant-capture-meta"><p class="capture-status is-recorded">${reply.duplicate?'已处理过':reply.operation==='auto'?'已自动入账':'已入账'}</p>${captureOrigin}</div>${heading}${facts}<div class="assistant-receipt-actions"><button type="button" class="assistant-source" data-assistant-open="${esc(reply.id)}">${uiIcon('file')}<span>查看流水</span>${uiIcon('outgoing')}</button>${installment?'<a class="link-button" href="#cards-billing?section=installments">查看分期明细</a>':''}</div>${follow}</div>`;
   if(reply.status==='cancelled')return '<p>这笔待确认记录已取消。</p>';
   return `${captureOrigin}<p>${esc(reply.text||reply.error||'请补充具体问题。')}</p>`;
 }
 
-export function createFinanceAssistantUI({getState,getUser,getContext,isReady,onExpired,onOpen,onRecorded,onActivity}){
+// 输入「/」时的快捷指令：send 直接问，fill 先放进输入框让用户改，go 打开页面。
+const COMMANDS=[
+  {label:'记支出',hint:'午餐 36 元',icon:'outgoing',fill:'午餐 36 元'},{label:'记收入',hint:'收到工资 18000 元',icon:'incoming',fill:'收到工资 18000 元'},
+  {label:'今天做什么',hint:'要办的和要留意的',icon:'target',send:'今天有什么要做的？'},{label:'加待办',hint:'提醒我周五交电费',icon:'bell',fill:'提醒我'},{label:'本月支出',hint:'按分类汇总',icon:'chart',send:'这个月花了多少钱？'},{label:'还款与续费',hint:'接下来要付的',icon:'calendar',send:'未来有哪些还款和续费？'},
+  {label:'旅行计划',hint:'地点和日期',icon:'travel',send:'有哪些旅行计划？'},{label:'正在读的书',hint:'阅读进度',icon:'book',send:'我正在读哪些书？'},
+  {label:'记账日志',hint:'核对待确认的',icon:'file',go:'#activity?tab=entries'},{label:'AI 模型',hint:'查看和切换',icon:'chip',go:'#settings?tab=integrations&section=models'},
+];
+export const matchCommands=text=>{if(!text.startsWith('/'))return [];const key=text.slice(1).trim();return COMMANDS.filter(item=>!key||item.label.includes(key)||item.hint.includes(key));};
+// 开源的 AutoAnimate（MIT）：消息增减时其余内容自动让位。取不到时照常使用，只是少了这段动画。
+const smooth=node=>{if(!calm())import('./vendor/auto-animate.js?v=20261231.6').then(module=>module.default(node,{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})).catch(()=>{});};
+
+export function createFinanceAssistantUI({getState,getUser,getContext,isReady,onExpired,onOpen,onRecorded,onActivity,commit,notify}){
   const $=selector=>document.querySelector(selector);
   const root=$('.finance-assistant'),input=$('#assistant-input'),composer=$('#assistant-form'),thread=$('#assistant-thread');
   const scroll=$('#assistant-scroll'),status=$('#assistant-status'),send=$('#assistant-send'),stop=$('#assistant-stop');
-  const tools=$('#assistant-tools');
   const pageHome=root.parentElement,dock=$('#assistant-dock'),launcher=$('#assistant-launcher');
   const close=$('#assistant-close'),expand=$('#assistant-expand'),viewport=window.visualViewport;
   for(const icon of document.querySelectorAll('[data-assistant-icon]'))icon.innerHTML=uiIcon(icon.dataset.assistantIcon);
-  // 桌面端不再常驻右栏：工具收进抽屉，对话区铺满整个视图。
-  const toolsJump=$('.assistant-tools-jump');
-  const closeTools=()=>{tools.classList.remove('is-open');toolsJump.setAttribute('aria-expanded','false');};
+  // 窄屏时工作台收成一张从右侧滑出的纸，宽屏一直在对话旁边。
+  const desk=$('#companion-desk'),toolsJump=$('.assistant-tools-jump');
+  const closeTools=()=>{desk.classList.remove('is-open');toolsJump.setAttribute('aria-expanded','false');};
   toolsJump.setAttribute('aria-expanded','false');
-  toolsJump.addEventListener('click',()=>{
-    const open=tools.classList.toggle('is-open');
-    toolsJump.setAttribute('aria-expanded',String(open));
-    if(open)tools.querySelector('button,summary,a')?.focus({preventScroll:true});
-  });
-  document.addEventListener('click',event=>{
-    if(!tools.classList.contains('is-open'))return;
-    if(event.target.closest('#assistant-tools,.assistant-tools-jump'))return;
-    closeTools();
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&tools.classList.contains('is-open'))closeTools();
-  });
+  toolsJump.addEventListener('click',()=>{const open=desk.classList.toggle('is-open');toolsJump.setAttribute('aria-expanded',String(open));if(open)desk.querySelector('[aria-selected=true]')?.focus({preventScroll:true});});
+  document.addEventListener('click',event=>{if(desk.classList.contains('is-open')&&event.isTrusted&&event.target.isConnected&&!event.target.closest('#companion-desk,.assistant-tools-jump,[data-desk-open]'))closeTools();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&desk.classList.contains('is-open'))closeTools();});
+  const companion=createCompanion({getState,getUser,isReady,onExpired,commit,notify,onTurns:drawTurns});
   let actor='',modelOwner='',generation=0,conversationId=uid(),active=false,pending=false,fullPage=false,dockOpen=false,controller=null;
   const cloudChoices=new WeakMap();
+  const cubeBox=$('#assistant-cube'),cubeHome=$('#assistant-cube-home'),cubeSeat=$('#assistant-cube-seat'),commands=$('#assistant-commands'),latest=$('#assistant-latest');
+  let cube=null,cubeTried=false,choice=0;
+  const slide=(node,from,ms=620)=>{const to=node.getBoundingClientRect();if(calm()||!from.width||!to.width)return;const dx=from.left+from.width/2-to.left-to.width/2,dy=from.top+from.height/2-to.top-to.height/2;if(Math.abs(dx)+Math.abs(dy)<2)return;node.animate([{transform:`translate(${dx}px,${dy}px) scale(${Math.min(5,from.width/to.width)})`},{transform:'none'}],{duration:ms,easing:'cubic-bezier(.16,1,.3,1)'});};
+  // 空白时输入框在正中；开始对话后滑到底部，方块缩进输入框旁边。
+  function setBlank(blank){
+    if(root.classList.contains('is-blank')===blank)return;
+    const box=composer.getBoundingClientRect(),block=cubeBox.getBoundingClientRect(),was=root.classList.length&&box.width;
+    root.classList.toggle('is-blank',blank);$('#assistant-empty').hidden=!blank;(blank?cubeHome:cubeSeat).append(cubeBox);
+    if(was){const now=composer.getBoundingClientRect(),dy=box.top-now.top;if(!calm()&&Math.abs(dy)>2)composer.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:560,easing:'cubic-bezier(.16,1,.3,1)'});slide(cubeBox,block);}
+    cube?.fit();
+  }
+  // 服务器上保留的对话，换设备也能接着说。
+  function drawTurns(turns){
+    if(pending)return;thread.replaceChildren();let day='';
+    for(const turn of turns){
+      const on=new Date(turn.at).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric'});
+      if(on!==day){day=on;const mark=document.createElement('time');mark.className='assistant-day';mark.textContent=on;thread.append(mark);}
+      if(turn.role==='me'){const user=document.createElement('p');user.className='assistant-user';user.textContent=turn.text;attachCopy(user,{inline:true});thread.append(user);continue;}
+      const bubble=document.createElement('article');bubble.className='assistant-reply';bubble.innerHTML=turnBody(turn,true);attachCopy(bubble);thread.append(bubble);
+    }
+    setBlank(!turns.length);if(active)requestAnimationFrame(()=>{scroll.scrollTop=turns.length?scroll.scrollHeight:0;});
+  }
+  // 重新打开时，过去的待确认记账只显示结果，操作统一去记账日志核对，避免对着旧状态再点一次。
+  const turnBody=(turn,past=false)=>turn.via==='ledger'?replyHTML(turn.report,getState().accounts,past||getUser()?.sharedRole==='read')+(past&&turn.report.status==='pending_confirmation'?'<a class="link-button" href="#activity?tab=entries">去记账日志核对</a>':''):companion.render(turn);
+  function drawCommands(){
+    const rows=matchCommands(input.value);commands.hidden=!rows.length;input.setAttribute('aria-expanded',String(rows.length>0));if(!rows.length)return;
+    choice=Math.max(0,Math.min(choice,rows.length-1));commands.innerHTML=rows.map((row,i)=>`<button type="button" role="option" id="assistant-command-${i}" aria-selected="${i===choice}" data-assistant-command="${COMMANDS.indexOf(row)}">${uiIcon(row.icon)}<strong>${row.label}</strong><small>${row.hint}</small></button>`).join('');input.setAttribute('aria-activedescendant','assistant-command-'+choice);
+  }
+  function runCommand(item){
+    commands.hidden=true;choice=0;
+    if(item.go){input.value='';fitInput();sync();dismiss({focus:false});location.hash=item.go;return;}
+    input.value=item.fill||item.send;fitInput();sync();input.focus({preventScroll:true});
+    if(item.fill){const at=item.fill.search(/\d/);input.setSelectionRange(at<0?0:0,item.fill.length);}else composer.requestSubmit();
+  }
+  // 回答分块落下，数字滚动，占比条从零长出来。
+  function reveal(bubble){
+    if(calm())return;const report=bubble.querySelector('.assistant-report,.assistant-capture'),parts=report?[...report.children]:[...bubble.children];
+    parts.filter(node=>!node.hidden).forEach((node,i)=>node.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:460,delay:i*75,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
+    bubble.querySelectorAll('.assistant-metrics dd,.capture-heading strong').forEach(node=>rollText(node));
+    bubble.querySelectorAll('.assistant-breakdown-meter i').forEach((node,i)=>node.animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:700,delay:260+i*45,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
+    bubble.querySelectorAll('.assistant-result-row').forEach((node,i)=>node.animate([{opacity:0,transform:'translateX(-12px)'},{opacity:1,transform:'none'}],{duration:380,delay:300+i*55,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
+  }
   const showEnd=()=>{scroll.scrollTop=scroll.scrollHeight;};
   function showReply(bubble){
-    if(bubble.offsetHeight>scroll.clientHeight&&scroll.clientHeight>0){
-      scroll.scrollTop+=bubble.getBoundingClientRect().top-scroll.getBoundingClientRect().top-8;
+    // 问题和回答一起露出来，长回答从问题那一行开始看。
+    const asked=bubble.previousElementSibling||bubble;
+    if(bubble.getBoundingClientRect().bottom-asked.getBoundingClientRect().top>scroll.clientHeight&&scroll.clientHeight>0){
+      scroll.scrollTop+=asked.getBoundingClientRect().top-scroll.getBoundingClientRect().top-22;
     }else showEnd();
-  }
-  async function refreshModel(id){
-    const label=$('#assistant-model-label');
-    label.textContent='查看当前配置';
-    label.closest('button').removeAttribute('title');
-    try{
-      const response=await fetch('/api/integrations/message-settings');
-      if(!response.ok)return;
-      const {model,parser}=await response.json();
-      if(active&&actor===id){
-        label.textContent=model?`${parser==='cloud'?'云端':'本地'} · ${modelName(model)}`:'规则解析';
-        if(model)label.closest('button').title=model;
-      }
-    }catch{/* The model settings button remains available. */}
   }
   function sync(){
     const available=active&&Boolean(actor)&&isReady();
@@ -192,7 +233,8 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     input.value='';
     fitInput();
     thread.replaceChildren();
-    $('#assistant-empty').hidden=false;
+    commands.hidden=true;latest.hidden=true;
+    setBlank(true);cube?.set('idle');cube?.charge(0);
     sync();
   }
   function fitFrame(){
@@ -204,7 +246,11 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     // 否则 getBoundingClientRect().top 会偏小，算出的高度偏大，越滚越离谱。
     if(window.scrollY)window.scrollTo(0,0);
     const top=Math.round(layout.getBoundingClientRect().top);
-    const height=Math.min(Math.max(320,Math.round(window.innerHeight-top)),Math.round(window.innerHeight));
+    const viewBottom=viewport?Math.min(window.innerHeight,Math.round(viewport.height+viewport.offsetTop)):window.innerHeight;
+    const nav=document.querySelector('.mobile-nav');
+    const navRect=nav&&typeof getComputedStyle==='function'&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect():null;
+    const bottom=navRect&&navRect.height>0&&navRect.top>top+180?Math.min(viewBottom,Math.round(navRect.top)):viewBottom;
+    const height=Math.min(Math.max(280,bottom-top),bottom);
     const next=height+'px';
     if(view.style.getPropertyValue('--assistant-frame-height')!==next)view.style.setProperty('--assistant-frame-height',next);
   }
@@ -252,6 +298,8 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     dock.hidden=!dockOpen;
     close.hidden=expand.hidden=!dockOpen;
     active=fullPage||dockOpen;
+    if(active&&!cubeTried&&cubeBox.offsetParent){cubeTried=true;cube=mountCube(cubeBox);root.classList.toggle('no-cube',!cube);smooth(thread);}
+    cube?.show(active);
     adjustDock();
     scheduleFit();
     // 首屏时顶栏按钮/二级栏的显隐会在随后几百毫秒内改变上方高度，
@@ -261,7 +309,8 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     else sync();
     if(!fullPage)closeTools();
     if(!active||!isReady())modelOwner='';
-    else if(id&&modelOwner!==id){modelOwner=id;refreshModel(id);}
+    else if(id&&modelOwner!==id){modelOwner=id;companion.load();}
+    else if(active)companion.draw();
   }
   function dismiss({focus=true}={}){
     if(!dockOpen)return;
@@ -282,7 +331,7 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     if(event.key!=='Escape'||event.defaultPrevented)return;
     event.preventDefault();event.stopPropagation();dismiss();
   });
-  viewport?.addEventListener('resize',adjustDock);
+  viewport?.addEventListener('resize',()=>{adjustDock();scheduleFit();});
   viewport?.addEventListener('scroll',adjustDock);
   async function api(path,body,signal){
     const response=await fetch('/api/integrations/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body),signal});
@@ -397,20 +446,22 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     const pass=generation;
     const mine=new AbortController();
     controller=mine;
-    pending=true;sync();
+    pending=true;sync();cube?.set('think');
     bubble.innerHTML='<p class="assistant-thinking"><span aria-hidden="true"><i></i><i></i><i></i></span>正在处理你的消息…</p>';
     showEnd();
     try{
-      const reply=await api('assistant',request,mine.signal);
+      const {turn}=await api('companion/chat',request,mine.signal),reply=turn.via==='ledger'?turn.report:turn;
       if(pass===generation){
-        bubble.innerHTML=replyHTML(reply,getState().accounts,getUser()?.sharedRole==='read');
-        attachCopy(bubble);
+        if(turn.acts?.length||turn.remembered?.length)await companion.refresh();
+        bubble.innerHTML=turnBody(turn);
+        attachCopy(bubble);reveal(bubble);cube?.set('done');
         if(reply.status==='recorded')onRecorded?.(reply.id);
         if(['recorded','pending_confirmation'].includes(reply.status))onActivity?.();
         if(reply.status==='needs_input'&&reply.field==='model')retryButton(bubble,request);
       }
     }catch(error){
       if(pass!==generation)return;
+      cube?.set(error.name==='AbortError'?'idle':'error');
       if(error.name==='AbortError'){
         // 中止只停「等待」：服务端可能已经处理完，别让用户以为一定没记上。
         bubble.innerHTML='<p class="assistant-stopped">已停止等待。若服务端已经处理完，这笔仍会出现在账本里。</p>';
@@ -429,29 +480,40 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     event.preventDefault();
     const text=input.value.trim();
     if(!text||input.disabled||pending)return;
+    const typed=input.getBoundingClientRect();
     input.value='';
-    fitInput();
-    $('#assistant-empty').hidden=true;
+    fitInput();commands.hidden=true;
+    setBlank(false);
     const user=document.createElement('p');user.className='assistant-user';user.textContent=text;attachCopy(user,{inline:true});
     const bubble=document.createElement('article');bubble.className='assistant-reply';
     thread.append(user,bubble);
+    if(!calm()&&typed.width){const at=user.getBoundingClientRect();user.animate([{transform:`translate(${typed.left-at.left}px,${typed.top-at.top}px)`,opacity:.4},{transform:'none',opacity:1}],{duration:460,easing:'cubic-bezier(.16,1,.3,1)'});}
     const context=getContext();
     run({text,messageId:uid(),conversationId,messageAt:new Date().toISOString(),contextView:context.view,contextTab:context.tab},bubble);
     if(window.matchMedia('(pointer: coarse)').matches)input.blur();
     else input.focus({preventScroll:true});
   });
-  input.addEventListener('input',()=>{fitInput();sync();});
+  input.addEventListener('input',()=>{fitInput();sync();choice=0;drawCommands();cube?.charge(input.value.trim().length);});
   input.addEventListener('keydown',event=>{
+    if(!commands.hidden&&!event.isComposing){
+      const rows=matchCommands(input.value);
+      if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();choice=(choice+(event.key==='ArrowDown'?1:rows.length-1))%rows.length;drawCommands();return;}
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();commands.hidden=true;return;}
+      if((event.key==='Enter'&&!event.shiftKey||event.key==='Tab')&&rows[choice]){event.preventDefault();runCommand(rows[choice]);return;}
+    }
     if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
       event.preventDefault();
       composer.requestSubmit();
     }
   });
   root.addEventListener('click',event=>{
+    const command=event.target.closest('[data-assistant-command]');if(command){runCommand(COMMANDS[Number(command.dataset.assistantCommand)]);return;}
+    const fill=event.target.closest('[data-assistant-fill]');if(fill&&!input.disabled){runCommand({fill:fill.dataset.assistantFill});return;}
     const example=event.target.closest('[data-assistant-prompt]');
     if(example&&!input.disabled&&!pending){input.value=example.dataset.assistantPrompt;composer.requestSubmit();}
   });
-  $('#assistant-new').addEventListener('click',()=>{reset();if(!input.disabled)input.focus();});
+  scroll.addEventListener('scroll',()=>{latest.hidden=!thread.childElementCount||scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<160;},{passive:true});
+  latest.addEventListener('click',()=>scroll.scrollTo({top:scroll.scrollHeight,behavior:calm()?'auto':'smooth'}));
   async function review(form,action){
     const pass=generation;
     const controls=[...form.querySelectorAll('button:not(:disabled)')];
@@ -461,7 +523,7 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
     try{
       const result=await api('message-log/'+encodeURIComponent(form.dataset.assistantReview),captureReviewBody(form,action));
       if(pass===generation){
-        bubble.innerHTML=replyHTML(result,getState().accounts,false);
+        bubble.innerHTML=replyHTML(result,getState().accounts,false);reveal(bubble);cube?.set('done');
         if(result.status==='recorded')onRecorded?.(result.id);
         onActivity?.();
       }
@@ -491,5 +553,5 @@ export function createFinanceAssistantUI({getState,getUser,getContext,isReady,on
       analyze(button,{cloudModel});
     }
   });
-  return {render,reset};
+  return {render,reset,open:companion.open,refresh:companion.draw};
 }

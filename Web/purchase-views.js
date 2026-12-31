@@ -1,7 +1,7 @@
-import {purchaseSnapshot,linkedProfile,purchaseKinds} from './purchase-links.js?v=20261220.6';
-import { describePurchase } from './purchase-automation.js?v=20261220.6';
-import {formatMoney,spendingAmount} from './model.js?v=20261220.6';
-import {esc} from './life.js?v=20261220.6';
+import {purchaseSnapshot,linkedProfile,purchaseKinds} from './purchase-links.js?v=20261231.6';
+import { describePurchase } from './purchase-automation.js?v=20261231.6';
+import {formatMoney,spendingAmount} from './model.js?v=20261231.6';
+import {esc} from './life.js?v=20261231.6';
 
 const labels={digital:'账单中的数字购买',membership:'账单中的会员购买',game:'游戏平台付款',movie:'购票记录'};
 
@@ -31,7 +31,7 @@ export function purchasePanel(state,view,filter='all'){
       const action=profile?`<button type="button" class="link-button" data-purchase-profile="${type}" data-group-log="${esc(latest.id)}">打开档案</button>`:
         canManage && group.net>0 && group.kind!=='game'?`<button type="button" class="link-button" data-purchase-profile="${type}" data-group-log="${esc(latest.id)}">补充档案</button>`:'';
       return `<details class="purchase-group"><summary><span><b>${esc(group.name)}</b><small>${purchaseKinds[group.kind]}${view==='movie'&&yearOf(group)?' · '+yearOf(group)+' 年':''} · ${group.rows.length} 笔 · 最近 ${esc(latest.day)}</small></span><strong>${formatMoney(group.net)}</strong></summary><div class="purchase-history">${action}
-      ${group.rows.map(row=>`<button type="button" class="purchase-source" data-log-id="${esc(row.id)}"><span><b>${esc(row.title)}</b><small>${esc(row.day)}${row.refunded?' · 已退款 '+formatMoney(row.refunded):''}</small></span><span>${formatMoney(row.net)} ↗</span></button>`).join('')}</div></details>`;
+      ${group.rows.map(row=>`<button type="button" class="purchase-source" data-log-id="${esc(row.id)}"><span><b>${esc(row.title)}</b><small>${esc(row.day)}${row.refunded?' · 已退款 '+formatMoney(row.refunded):''}</small></span><span>${formatMoney(row.net)}</span></button>`).join('')}</div></details>`;
   };
   return `<section class="purchase-panel" aria-label="${labels[view]}"><header><div><h3>${labels[view]}</h3><small>按原始流水汇总，已扣关联退款</small></div><div><small>累计实付</small><strong>${formatMoney(net)}</strong></div></header>
     ${groups.slice(0,5).map(renderGroup).join('')}
@@ -48,11 +48,11 @@ export function purchaseLogControls(state,log){
   const membership=automation?.kind==='membership'&&state.memberships.find(row=>row.id===automation.profileID);
   const profile=possession||membership;
   const links=[
-    log.cardInstallmentTerms?`<button type="button" class="link-button" data-open-purchase-installments="${esc(log.id)}">${Number(log.cardInstallmentTerms)} 期 · 查看分期 ↗</button>`:'',
-    profile?`<button type="button" class="link-button" data-open-linked-purchase="${possession?'possession':'membership'}" data-linked-profile-id="${esc(profile.id)}">${possession?'实物档案':'订阅档案'} ↗</button>`:'',
+    log.cardInstallmentTerms?`<button type="button" class="link-button" data-open-purchase-installments="${esc(log.id)}">${Number(log.cardInstallmentTerms)} 期 · 查看分期</button>`:'',
+    profile?`<button type="button" class="link-button" data-open-linked-purchase="${possession?'possession':'membership'}" data-linked-profile-id="${esc(profile.id)}">${possession?'实物档案':'订阅档案'}</button>`:'',
     automation?.status==='review'?'<small>多个档案符合，待核对</small>':'',
     !profile&&!automation&&log.kind==='expense'&&describePurchase(log)?`<button type="button" class="link-button" data-sync-purchase-profile="${esc(log.id)}">补关联档案</button>`:'',
-    group?`<button type="button" class="link-button" data-purchase-go="${group.kind}">${esc(group.name)} · ${titles[group.kind]} ↗</button>`:'',
+    group?`<button type="button" class="link-button" data-purchase-go="${group.kind}">${esc(group.name)} · ${titles[group.kind]}</button>`:'',
   ].filter(Boolean).join('');
   const choices={auto:'自动识别',...purchaseKinds,ignore:'不展示在关联视图'};
   return `<section class="purchase-log"><div><strong>账单联动</strong> ${links||`<small>${mode==='ignore'?'已排除':'暂无匹配'}</small>`}</div>

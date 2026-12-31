@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const EXE = process.env.CHROMIUM_PATH;
 const BASE = process.env.PREVIEW_URL || `${process.env.PREVIEW_BASE || "http://127.0.0.1:4173"}/index.html`;
 // 路由从 index.html 解析，别手写（手写会漏掉后来加的 20 多个视图，也会留着改名的 profile）。
 const ROUTES = [...readFileSync(join(ROOT, "Web", "index.html"), "utf8").matchAll(/id="view-([a-z-]+)"/g)].map((match) => match[1]);
@@ -45,7 +46,7 @@ function collectPaddingRules(source) {
 }
 
 const declared = collectPaddingRules(css);
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXE });
 const findings = new Map(); // key: selector+prop -> { declared, rendered:Set }
 
 for (const vp of VIEWPORTS) {

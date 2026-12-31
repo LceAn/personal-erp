@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
 const CSV = [
   "微信支付账单明细,,,,,,,,,,",
@@ -27,7 +28,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "erp-statement-"));
 const csvPath = path.join(tmpDir, "wechat.csv");
 fs.writeFileSync(csvPath, `\uFEFF${CSV}`);
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
 const results = [];

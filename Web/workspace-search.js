@@ -1,8 +1,8 @@
-import { LOG_KINDS, logDisplayAmount, formatMoney } from './model.js?v=20261220.6';
-import { paymentAccountLabel, SYSTEM_TAGS, isRecordTag } from './record-options.js?v=20261220.6';
-import { financeDay } from './recurrence.js?v=20261220.6';
-import { navigationMatches, navigationSearchScore } from './navigation.js?v=20261220.6';
-import { phonePlanRows } from './phone-plans.js?v=20261220.6';
+import { LOG_KINDS, internalMovement, logDisplayAmount, formatMoney } from './model.js?v=20261231.6';
+import { nativeAmount, paymentAccountLabel, SYSTEM_TAGS, isRecordTag } from './record-options.js?v=20261231.6';
+import { financeDay } from './recurrence.js?v=20261231.6';
+import { navigationMatches, navigationSearchScore } from './navigation.js?v=20261231.6';
+import { phonePlanRows } from './phone-plans.js?v=20261231.6';
 
 const normalize = value => String(value ?? '').normalize('NFKC').trim().toLowerCase();
 const joined = parts => parts.filter(Boolean).join(' · ');
@@ -22,10 +22,12 @@ export function ledgerSearchRows(state) {
     const tags = (log.tags || []).map(visibleTag);
     const names = [...new Set(log.entries.map(line => accounts.get(line.accountID)).filter(Boolean))];
     const type = log.kind === 'commitmentTrigger' ? '周期入账' : kinds.get(log.kind) || '流水';
-    const amount = value == null ? '' : Math.abs(value).toFixed(2);
+    const movement=internalMovement(state,log);
+    const amount = value == null ? movement?.amount.toFixed(2)||'' : Math.abs(value).toFixed(2);
+    const installment=log.cardInstallmentTerms?`${Number(log.cardInstallmentTerms)}期 分期`:'';
     const text = normalize([day, type, log.title, log.category, log.counterparty, log.memo, log.statementMemo,
-      hobbies.get(log.hobbyID), trips.get(log.tripID), ...names, ...tags, ...(log.tags || []), amount].join(' '));
-    rows.set(log.id, {day, value, text, names, type, name:normalize(log.title)});
+      hobbies.get(log.hobbyID), trips.get(log.tripID), ...names, ...tags, ...(log.tags || []), amount, installment].join(' '));
+    rows.set(log.id, {day, value, movement, text, names, type, name:normalize(log.title)});
   }
   indexes.set(state,rows);
   return rows;
@@ -58,7 +60,11 @@ export function searchProfiles(state) {
   include(state.trips,'travel','旅行','travel',row => [row.destination,row.startDate]);
   include(state.loans,'loans','贷款档案','bank',row => [row.lender]);
   include(state.books,'books','书架','book',row => [row.author]);
-  include(state.movies,'movies','影视','film',row => [row.year]);
+  include(state.movies,'movies','影视','film',row => [row.year,row.genre,row.status==='wishlist'?'想看':'']);
+  // Never put certificate numbers, private notes or medical details in the global index.
+  include(state.documents?.filter(row=>row.title),'documents','证件档案','file',row => [row.eventYear,row.result,row.issuer,row.status==='archived'?'已归档':'']);
+  include(state.insurancePolicies,'insurance','保险中心','shield',row=>[row.insurer,row.expiresAt]);
+  include(state.pets,'pets','宠物','paw',row=>[row.species,row.breed]);
   include(state.games,'games','游戏库','game',row => [row.platform]);
   include(state.vehicles,'vehicles','车辆','car',row => [row.brand,row.model]);
   include(state.visions,'visions','愿景','target',row => [row.category]);
@@ -97,7 +103,7 @@ export function searchWorkspace(state, items, query, scope, limit) {
   const matches = results.slice(0,limit).map(({item,log,row}) => {
     if (item) return item;
     return {type:'log',id:log.id,label:log.title,hint:row.type,kind:log.kind,
-      detail:joined([row.day,row.names[0] || log.category]),amount:row.value == null ? '' : formatMoney(row.value)};
+      detail:joined([row.day,row.names[0] || log.category]),amount:row.movement?nativeAmount(row.movement.amount,row.movement.currency):row.value == null ? '' : formatMoney(row.value)};
   });
   return {matches,count:results.length};
 }

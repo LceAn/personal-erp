@@ -1,8 +1,60 @@
 # Personal ERP API 参考
 
+外部应用请先读 [应用授权](#应用授权) 和 [AI 使用指南](AI.md)。下方的 [网页接口](#api-一览) 使用登录会话，批量覆盖、恢复与重置会改写当前账本。
+
+<a id="plugins"></a>
+## 扩展插件管理
+
+[随附插件包](../server/plugin-kits/)包含字段映射、分类图和明细表示例。服务端通过以下接口处理包，版本和配置按账号隔离。
+
+- `GET /api/plugins/examples` 返回随附的插件包数组 `examples`。已安装包在 `GET /api/plugins` 的 `bot.package` 和 `apps[].package` 中，`previousVersion` 表示可回退的版本。导出文件仅序列化 `package`。
+- 下列写操作均使用 `POST /api/plugins`，携带最近读取的配置 `revision`。先发 `action: "inspect"` 和 `package` 对象，返回规范化的包。命中已安装 ID 时还会返回本账号对应的 `id` 和旧 `version`。此步骤不访问外部服务。
+- 安装或更新时发 `action: "install"`、`package`、`reviewedVersion`（新安装传空字符串，更新传刚确认的旧版本）及返回的 `id`。新安装可以配置 `url`、`token`、`pinned`、`name`，HTTP 看板可另配 `appURL`。库存插件重新安装时缺省只读。更新时沿用个人连接、令牌、只读、启停及固定设置。插件包内禁止配置 URL 或令牌。
+- `action: "rollback"` 和 `id` 恢复上一版包。`action: "uninstall"` 与 `id: "bot-list"` 卸载库存连接，`action: "remove"` 与实例 `id` 卸载其他插件。卸载不会删除外部服务数据。
+
+使用家底册管理员会话访问 `/#settings?tab=integrations&section=plugins`。每位管理员有独立配置，普通成员和业务令牌均无权访问，处于共享账本只读状态时不能修改配置。服务端将配置保存在数据目录下的 `plugin-connections/`。新令牌按账号、插件 ID 和地址加密保存，复用模型连接的密钥。整机迁移时一并保留密钥文件 `model-connections/.key` 或外部主密钥。插件配置与库存均不属于账本导出。
+
+| 接口 | 说明 |
+| --- | --- |
+| `GET /api/plugins` | 返回 `revision`、`bot`、`apps`、`defaultURL` 和 `locked`。令牌只展示是否已配置及来源。 |
+| `POST /api/plugins` | 使用 JSON 传当前配置版本 `revision` 和操作 `action`。版本过期返回 409，需刷新后重试。 |
+| `GET /api/plugins/dashboard/<id>` | 即时读取启用的看板，返回经过校验的 `metrics` 和 `note`。 |
+
+- `save` 新增时传 `kind`、`name`、`url`，可选 `description`、`icon`、`pinned`，默认启用并固定。编辑时还需传 `id`，类型不变。最多 40 个外置插件。
+- `test` 测试已保存的 `id`。测试草稿时传 `draft: true` 和表单字段。看板及 BOT_list 保存前都会试读，失败保留原配置。网页应用通过浏览器预览。
+- `toggle` 传 `id` 和布尔值 `enabled`。`remove` 只删除该账号的外置插件配置。`reset` 仅用于 `id: "bot-list"`，恢复服务器默认地址和令牌，保留开关和只读设置。
+- 看板与 BOT_list 可传 `token`。使用 HTTPS 或本机 localhost 页面录入。留空沿用相同地址的原令牌，换地址时需重新输入或明确选择 `clearToken: true`。地址不能带用户信息或查询参数，接口不能带片段。
+- `kind: "web"` 在浏览器新标签页打开 HTTP 或 HTTPS 地址。家底册不代理页面，不会运行外部插件脚本。
+- `kind: "dashboard"` 在打开或手动刷新时发起 GET。有令牌时附带 `Authorization: Bearer <token>`。服务应在 8 秒内返回 HTTP 200，JSON 上限 64 KiB，包含 1 至 12 项指标。每项需有 `label` 和数字或文本 `value`，`unit` 和顶层 `note` 可省略。示例响应如下。
+
+```json
+{"metrics":[{"label":"在线设备","value":8,"unit":"台"},{"label":"磁盘占用","value":68,"unit":"%"}],"note":"家庭网络"}
+```
+
+服务端只自动连接可解析到公网 IPv4 的 HTTPS 标准端口，不跟随重定向。已有 `ERP_BOTLIST_URL` 属于已授权地址。其他受信任内网接口需按源授权，例如 `ERP_PLUGIN_ORIGINS=http://metrics:8080,https://storage.local:8443`，并确保家底册容器可直接访问目标。修改环境变量后重建容器。只加入你控制并愿意提供给管理员访问的服务。网页应用通过浏览器访问，不需要此授权。
+
+<a id="bot-list"></a>
+## BOT_list 元器件库存插件
+
+在「设置 → 连接与自动化 → 扩展插件」配置并启用后，打开「资产与设备 → 元器件库存」。首次进入和点击「刷新」都会读取当前库存。可在插件配置或「视图偏好」选择本设备默认分区。服务端会拒绝已停用插件的库存访问及只读模式下的库存写入。管理员仍可从配置页发起只读试连。
+
+家底册服务端访问独立的 BOT_list 实例。显式设置 `ERP_BOTLIST_URL` 后默认启用。连接同一地址的管理员操作同一份库存。`save` 传 `id: "bot-list"`、`url` 和 `readOnly`，只改变家底册的连接方式，不移动库存、不改变外部服务的令牌。家底册不会将账本、Cookie 或账户资料发送给 BOT_list。
+
+| 家底册服务端变量 | 用法 |
+| --- | --- |
+| `ERP_BOTLIST_URL` | 留空仅允许管理员在服务器本机用回环地址直接访问，默认连接 `http://127.0.0.1:8000`。设置为 `off` 可在服务端全面停用。手机、反向代理、NAS、Docker 需显式指定家底册服务端能访问的根地址，不带路径、口令或查询参数。 |
+| `ERP_BOTLIST_TOKEN` | 对应 BOT_list 的 `BOTLIST_TOKEN` 或 `--token`。仅由家底册服务端发送为 `X-BOTList-Token`。 |
+
+例如，两个服务在同一台主机上运行、需要用手机访问家底册时，启动家底册前显式设置 `ERP_BOTLIST_URL=http://127.0.0.1:8000`。Docker Compose 通过环境变量或未提交的 `.env` 传入配置，容器内的回环地址指向容器本身。跨主机连接建议使用受保护的 HTTPS 服务和令牌。修改环境后重启对应服务或重建容器。
+
+- `GET /api/plugins/bot-list` 读取 BOT_list 的 `/api/data`，支持 schema v1 的库存、项目、流水、版本和回退状态。回退数据只读。
+- `POST /api/plugins/bot-list` 接收 JSON 单项操作，必填库存 `revision` 和 `action`。如果读取结果含 `connection`，也要原样携带。连接变更后旧页面的写入返回 409。操作包括 `addItem`、`editItem`、`restock`、`consume`、`reverse`、`addProject`、`addPart`、`status`、`allocate` 和 `return`。例如 `{"revision":15,"action":"restock","itemId":"i_example","quantity":3}`。
+- 保存前重新读取数据，以 `base_revision` 提交给 BOT_list。版本不一致返回 409，刷新后核对再操作。连接中断时也应先刷新，避免重复入库。插件不使用家底册离线写入队列。
+- 待购按项目和明细顺序匹配相同型号（缺省用名称）和封装的批次。只有能完整领用时才允许扣减，退回会按原批次追加冲销。停产库存跳过分配，闲置和停产规格不提示补货。补货线采用单项设置，未设置时使用内置值，不读取原站浏览器的类别偏好。
+
 ## 应用授权
 
-打开「设置 → 连接与导入 → API 与 MCP」，填写应用名称、选择有效期并创建令牌。将密钥保存在接入程序中。REST 与 MCP 共用同一枚业务令牌，所属账本、成员权限、到期时间和撤销状态在服务端校验。
+打开「设置 → 连接与自动化 → API 与 MCP」，填写应用名称、选择有效期并创建令牌。将密钥保存在接入程序中。REST 与 MCP 共用同一枚业务令牌，所属账本、成员权限、到期时间和撤销状态在服务端校验。
 
 | 授权 | 可执行的业务操作 |
 |---|---|
@@ -52,7 +104,7 @@ MCP 客户端使用 Streamable HTTP 地址 `$ERP_URL/mcp`，请求头为 `Author
 
 共享账本：管理员把成员标记 `sharedLedger` 后，其读写指向同一账本池（JSON 为 `state-shared.json`，MySQL 为 `state_id=shared`）。
 
-聊天记账的消息格式、Ollama 配置及各平台建议见 [聊天记账与本地模型](docs/chat-capture.md)。
+应用接入步骤与只读验证见 [AI 使用指南](AI.md)。
 
 ## Steam 订单与账单对账
 

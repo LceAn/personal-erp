@@ -1,7 +1,8 @@
-import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261220.6';
-import {financeDay} from './recurrence.js?v=20261220.6';
-import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261220.6';
-import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix } from './life-model.js?v=20261220.6';
+import {sortTickets,ticketTime,TICKET_MODES} from './tickets.js?v=20261231.6';
+import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
+import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261231.6';
+import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix, policyPhase, hasPremiumDue } from './life-model.js?v=20261231.6';
 
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 export function calendarDate(value = new Date()) {
@@ -117,7 +118,10 @@ export function calendarMonth(state, month, reference = new Date(), {adjacentDay
   }
   for(const trip of state.trips||[]) {
     if(['cancelled','archived'].includes(trip.status))continue;
+    for(const stop of trip.routeStops||[])if(stop.remind&&stop.day&&stop.visitID)
+      add({sourceID:trip.id,id:'trip-visit:'+trip.id+':'+stop.visitID,day:calendarDate(stop.day),type:'info',title:[stop.time,stop.name].filter(Boolean).join(' '),label:'到访安排',target:'travel',note:trip.title});
     if(trip.startDate)add({sourceID:trip.id,id:`trip-start:${trip.id}`,day:calendarDate(trip.startDate),type:'info',title:trip.title,label:trip.startDate===trip.endDate?'当天往返':'旅程出发',target:'travel',note:trip.destination||'查看行程安排'});
+    for(const ticket of sortTickets(trip.tickets))if(ticket.departAt)add({sourceID:trip.id,id:`ticket:${ticket.id}`,day:ticket.departAt.slice(0,10),type:'info',source:'ticket',title:`${ticket.from} → ${ticket.to}`,label:`${ticketTime(ticket.departAt)} ${ticket.code||TICKET_MODES[ticket.mode]}`,target:'travel',note:[ticket.arriveAt&&`${ticketTime(ticket.arriveAt)} 到达`,ticket.seat,trip.title].filter(Boolean).join('，')});
     if(trip.endDate&&trip.endDate!==trip.startDate)add({sourceID:trip.id,id:`trip-end:${trip.id}`,day:calendarDate(trip.endDate),type:'info',title:trip.title,label:'旅程返程',target:'travel',note:trip.destination||'查看行程安排'});
   }
   // ── 生活事实（info 层）：已经发生的事，只展示不产生待办 ──
@@ -153,7 +157,7 @@ export function calendarMonth(state, month, reference = new Date(), {adjacentDay
   }
   // Calendar and attention board project the same financial occurrences.
   for(const event of attentionEvents(state,{from:month+'-01',to:month+'-'+String(lastDay(month)).padStart(2,'0'),reference})){
-    if(['statement','warranty'].includes(event.eventType))continue;
+    if(event.id.startsWith('travel-visit:')||['statement','warranty'].includes(event.eventType))continue;
     if(month<currentMonth&&(['recurringIncome','recurringExpense'].includes(event.eventType)||event.certainty==='estimated'||event.certainty==='unknown'))continue;
     const source=({repayment:event.amount===null?'cardPlan':'card',membership:'membership',hobbyCard:'benefit',recurringIncome:'commitment',recurringExpense:'commitment',insurance:'policy',document:'document',medication:'medication',benefit:'benefit',travel:'travelBenefit',annualFee:'cardFee'})[event.eventType];
     const id=event.eventType.startsWith('recurring')?event.id.replace('recurring:','commitment:'):event.id;
@@ -231,15 +235,15 @@ export function lifePanoramaTiles(state, reference = new Date()) {
     push({ id: 'health', icon: 'health', view: 'health', label: '健康', primary: `今年自费 ${formatCompact(self)}`, note: `${healthYear.length} 次就诊 / 体检记录` });
   }
 
-  const policies = (state.insurancePolicies || []).filter(p => p.status === 'active');
+  const policies = (state.insurancePolicies || []).filter(p => policyPhase(p,today) === 'active');
   if (policies.length) {
-    const gaps = insuranceCoverageMatrix(state).reduce((sum, row) => sum + row.gaps.length, 0);
+    const gaps = insuranceCoverageMatrix(state,today).reduce((sum, row) => sum + row.gaps.length, 0);
     const coverage = policies.reduce((sum, p) => sum + Number(p.coverage || 0), 0);
-    const nextDue = policies.filter(p => p.nextDueDate && p.cycle !== 'single').sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))[0];
-    push({ id: 'insurance', icon: 'shield', view: 'insurance', label: '保障', primary: `保额 ${formatCompact(coverage)}`, note: `${gaps ? `${gaps} 项缺口 · ` : ''}${nextDue ? `最近续保 ${nextDue.nextDueDate.slice(5)}` : '核心险种齐全'}`, urgent: nextDue && daysUntil(nextDue.nextDueDate) <= 30 ? Math.max(0, daysUntil(nextDue.nextDueDate)) : undefined });
+    const nextDue = policies.filter(p => hasPremiumDue(p,today)).sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))[0];
+    push({ id: 'insurance', icon: 'shield', view: 'insurance', label: '保障', primary: `保额 ${formatCompact(coverage)}`, note: `${gaps ? `${gaps} 项缺口 · ` : ''}${nextDue ? `最近续保 ${nextDue.nextDueDate.slice(5)}` : '暂无缴费日'}`, urgent: nextDue && daysUntil(nextDue.nextDueDate) <= 30 ? Math.max(0, daysUntil(nextDue.nextDueDate)) : undefined });
   }
 
-  const donationsYear = (state.donations || []).filter(d => String(d.date || '').startsWith(year));
+  const donationsYear = (state.donations || []).filter(d => String(d.date || '').startsWith(year) && d.date <= today);
   if (donationsYear.length) push({ id: 'donation', icon: 'incoming', view: 'donations', label: '公益', primary: `今年 ${formatCompact(donationsYear.reduce((sum, d) => sum + Number(d.amount || 0), 0))}`, note: `${donationsYear.length} 笔善意` });
 
   const gamesYear = (state.games || []).filter(g => g.status === 'completed' && String(g.finishedAt || '').startsWith(year));
@@ -251,4 +255,22 @@ export function lifePanoramaTiles(state, reference = new Date()) {
     ...tiles.filter(t => t.urgent === undefined),
   ];
   return ordered.slice(0, 8);
+}
+
+// 跨天的行程：每一天落在行程的头、中间还是尾，用来在月历上画成连续的一段。
+export function calendarTrips(state,days){
+  const spans=new Map();
+  const trips=(state.trips||[]).filter(trip=>trip.startDate&&!['cancelled','archived'].includes(trip.status))
+    .map(trip=>({trip,start:trip.startDate,end:trip.endDate&&trip.endDate>trip.startDate?trip.endDate:trip.startDate}))
+    .sort((a,b)=>a.start.localeCompare(b.start));
+  for(const day of days){
+    const hit=trips.find(({start,end})=>start<=day&&day<=end);
+    if(hit)spans.set(day,{id:hit.trip.id,title:hit.trip.title||hit.trip.destination||'出行',first:day===hit.start,last:day===hit.end});
+  }
+  return spans;
+}
+// 当天花销占当月最高一天的深浅（0–1）。开平方后，一笔大额不会把其余日子压成同一个颜色。
+export function calendarHeat(amounts){
+  const top=Math.max(0,...Object.values(amounts));
+  return Object.fromEntries(Object.entries(amounts).map(([day,value])=>[day,top>0&&value>0?Math.round(Math.sqrt(value/top)*100)/100:0]));
 }

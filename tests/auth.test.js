@@ -455,6 +455,13 @@ test("admin role system: first user manages the platform", async (t) => {
   assert.ok(audit.events.length >= 2);
   assert.ok(audit.events.some((event) => event.event === "admin_user_updated"));
 
+  const byAdmin = await fetch(context.baseURL + "/api/admin/audit?user=boss&event=admin_password_reset&exact=1",
+    { headers: { cookie: adminCookie } }).then(r => r.json());
+  assert.equal(byAdmin.total, 1);
+  assert.equal(byAdmin.events[0].username, "staff");
+  assert.equal(byAdmin.events[0].by, "boss");
+  assert.equal(JSON.stringify(byAdmin).includes(temporaryPassword), false);
+
   // Admin deletion of the member works and the ledger disappears.
   const deleted = await fetch(`${context.baseURL}/api/admin/users/${memberUser.id}`, { method: "DELETE", headers: { cookie: adminCookie } });
   assert.equal(deleted.status, 200);
@@ -751,6 +758,24 @@ test("leaving a shared ledger preserves the shared pool for remaining members", 
     headers: { "content-type": "application/json", cookie: memberCookie },
     body: JSON.stringify({ kind: "expense", amount: 33, accountID: "cmb_debit", title: "共享池记录", occurredAt: "2026-08-03T09:00:00Z" }),
   });
+  // 管理详情使用当前生效的共享账本，过期会话不算作在线设备。
+  const runtime = context.server.runtime;
+  const activeCount = (await runtime.listSessions(memberID)).length;
+  const platformCount = runtime.sessions.size;
+  runtime.sessions.set("expired-sample", { userID: memberID, expiresAt: Date.now() - 10 });
+  const adminGet = path => fetch(context.baseURL + "/api/admin/" + path, {
+    headers: { cookie: adminCookie }
+  }).then(r => r.json());
+  const detail = await adminGet("users/" + memberID + "/detail");
+  const shared = await (await runtime.stateStoreFor({ id: memberID, sharedLedger: true })).load();
+  assert.equal(detail.ledger.logs, shared.logs.length);
+  const size = (await readFile(join(context.directory, "state-shared.json"))).length;
+  assert.equal(detail.user.ledgerSize, size);
+  assert.equal(detail.user.sessionCount, activeCount);
+  assert.equal(detail.sessions.length, activeCount);
+  assert.equal((await adminGet("stats")).sessionCount, platformCount);
+  const report = await adminGet("ledger-audit");
+  assert.equal(Object.keys(report.users).length, 1, "one audit for the shared ledger");
   await fetch(`${context.baseURL}/api/admin/users/${memberID}`, {
     method: "PATCH",
     headers: { "content-type": "application/json", cookie: adminCookie },

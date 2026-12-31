@@ -23,28 +23,28 @@
 
   /* Keep the geographic background quiet and distinguish the two data layers by shape and color. */
   .travel-map {
-    --map-water:#e4f0f8; --map-land:#f4f8fb; --map-border:#829daf;
-    --map-visited:#1a7568; --map-visited-fill:#a8d6c9; --map-visited-deep:#76bcae;
-    --map-planned:#976019; --map-planned-fill:#f6e7c9; --map-point-rim:#f8fbff;
-    --map-hover:#cee7f4; --map-tooltip:#f7fbfd;
+    --map-water:#ededef; --map-land:#f7f7f8; --map-border:#97979a;
+    --map-visited:#4b4b51; --map-visited-fill:#c4c4c7; --map-visited-deep:#9d9da1;
+    --map-planned:#976019; --map-planned-fill:#f6e7c9; --map-point-rim:#fbfbfb;
+    --map-hover:#e0e0e2; --map-tooltip:#fafafa;
     margin-bottom:16px; padding:18px;
   }
   [data-theme="dark"] .travel-map {
-    --map-water:#172d40; --map-land:#283d4e; --map-border:#577282;
-    --map-visited:#91dec6; --map-visited-fill:#2a655f; --map-visited-deep:#307e70;
-    --map-planned:#f1c477; --map-planned-fill:#634f35; --map-point-rim:#142637;
-    --map-hover:#38566c; --map-tooltip:#23394b;
+    --map-water:#2a2a2d; --map-land:#3a3a3c; --map-border:#6b6b6e;
+    --map-visited:#bcbcc0; --map-visited-fill:#4c4c50; --map-visited-deep:#5b5b60;
+    --map-planned:#f1c477; --map-planned-fill:#634f35; --map-point-rim:#242427;
+    --map-hover:#515054; --map-tooltip:#363638;
   }
   .travel-map-head { align-items:center; gap:9px; margin-bottom:14px; }
   .travel-map-title { display:flex; align-items:center; gap:11px; min-width:0; }
   .travel-map-title h2 { margin:0; font-size:17px; }
-  .travel-map-title p { margin:3px 0 0; font-size:11.5px; }
+  .travel-map-title p { margin:3px 0 0; font-size:12px; }
   .travel-map-actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .travel-map-actions .primary-button { min-height:39px; white-space:nowrap; }
   .travel-trip-tools { margin-bottom:15px; }
   .travel-map-source { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin-bottom:9px; }
   .travel-map-source .view-controls button { min-height:28px; }
-  .travel-map-source small,.travel-map-message { font-size:11px; color:var(--muted); }
+  .travel-map-source small,.travel-map-message { font-size:12px; color:var(--muted); }
   .travel-map-message { margin:0 0 9px; }
   .travel-map-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(205px,248px); gap:14px; }
   .travel-map-main { min-width:0; }
@@ -58,7 +58,7 @@
   .travel-street-loading {
     position:absolute; z-index:1; top:10px; left:10px; padding:4px 9px;
     border:1px solid var(--glass-edge); border-radius:8px; color:var(--text);
-    background:var(--glass-opaque); font-size:11px; pointer-events:none;
+    background:var(--glass-opaque); font-size:12px; pointer-events:none;
   }
   .travel-street-marker {
     display:grid; place-items:center; padding:0; width:30px; height:30px;
@@ -66,7 +66,7 @@
   }
   .travel-street-marker::before {
     content:""; width:13px; height:13px; border:2px solid var(--map-point-rim);
-    border-radius:50%; background:var(--map-visited); box-shadow:0 1px 5px rgb(9 24 33 / .4);
+    border-radius:50%; background:var(--map-visited); box-shadow:0 1px 5px rgb(20 20 22 / .4);
   }
   .travel-street-marker.is-planned::before { background:var(--map-planned); border-radius:3px; rotate:45deg; }
   .travel-street-marker.is-selected::before { outline:2px solid var(--map-point-rim); outline-offset:2px; }
@@ -78,7 +78,7 @@
   .travel-map-zoom button { width:34px; padding:4px; font-size:17px; }
   .travel-map-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 10px; margin-top:8px; }
   .travel-map-footer .calendar-legend { margin:0; }
-  .travel-map-footer > small { color:var(--muted); font-size:11px; }
+  .travel-map-footer > small { color:var(--muted); font-size:12px; }
   .travel-map .geo-dot.is-visited { flex:none; background:var(--map-visited); border-radius:50%; }
   .travel-map .geo-dot.is-planned { flex:none; border:0; background:var(--map-planned); border-radius:1px; transform:rotate(45deg); }
   .travel-map .geo-cell.is-planned { border-color:var(--map-planned); color:var(--map-planned); }
@@ -87,7 +87,7 @@
   .travel-destinations { min-width:0; min-height:0; padding:12px; border:1px solid var(--line); border-radius:16px; background:var(--glass-panel); }
   .travel-destination-head { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; margin:0 0 7px; }
   .travel-destination-head h3 { margin:0; font-size:14px; color:var(--text); overflow-wrap:anywhere; }
-  .travel-destination-head > span, .travel-destination-cities { font-size:11px; color:var(--muted); }
+  .travel-destination-head > span, .travel-destination-cities { font-size:12px; color:var(--muted); }
   .travel-destination-head button { margin-bottom:6px; }
   .travel-destination-cities { margin:0 0 8px; }
   .travel-destination-list { max-height:clamp(330px,48dvh,550px); overflow:auto; overscroll-behavior:contain; }
@@ -100,7 +100,7 @@
   .travel-destination-row:focus-visible { outline-offset:-2px; }
   .travel-destination-row > span:nth-child(2) { flex:1; min-width:0; }
   .travel-destination-row strong { display:block; font-size:12px; font-weight:650; overflow-wrap:anywhere; }
-  .travel-destination-row small, .travel-map-empty { display:block; color:var(--muted); font-size:11px; }
+  .travel-destination-row small, .travel-map-empty { display:block; color:var(--muted); font-size:12px; }
   .travel-destination-count { flex:none; font-variant-numeric:tabular-nums; }
   .travel-map-provinces { padding-top:9px; border-top:1px solid var(--line); }
   .trip-card { scroll-margin-top:10px; }
@@ -116,7 +116,7 @@
   .travel-map { padding:12px; }
   .travel-map-canvas { height:310px; }
   .travel-map-canvas > .travel-map-inset { width:69px; height:78px; }
-  .travel-map-footer .calendar-legend { font-size:10px; }
+  .travel-map-footer .calendar-legend { font-size:12px; }
   .travel-map-grid { grid-template-columns:repeat(9,minmax(27px,1fr)); overflow-x:auto; }
   .travel-map-zoom button, .net-canvas-tools .view-controls button { min-height:36px; }
 }

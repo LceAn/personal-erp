@@ -140,7 +140,7 @@
   #clear-log-filters { margin-left:auto; }
   #log-filter-chips { flex-wrap:wrap; gap:4px; }
   #log-filter-chips button { font-size:12px; min-height:26px; padding:3px 7px; white-space:normal; overflow-wrap:anywhere; }
-  .log-date small { white-space:nowrap; font-size:10px; }
+  .log-date small { white-space:nowrap; font-size:12px; }
   #all-logs :is(.log-row,.log-table-head) { grid-template-columns:72px minmax(0,1fr) minmax(125px,.64fr) minmax(105px,.47fr) minmax(105px,auto); gap:12px; padding-inline:12px; }
   #all-logs .log-value { overflow-wrap:anywhere; max-width:17ch; }
   #all-logs .log-row { padding-block:14px; }

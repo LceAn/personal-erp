@@ -4,9 +4,9 @@
   background:color-mix(in srgb,var(--surface-raised) 76%,transparent);
 }
 #monthly-bell:hover {color:var(--primary);background:var(--primary-soft)}
-#monthly-count:not([hidden]) {position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;line-height:1;font-size:11px;font-weight:720;color:white;background:#d83349;box-shadow:0 0 0 2px var(--surface);border-radius:20px}
-.mr-dialog {padding:0;width:min(570px,calc(100vw - 24px));max-width:none;max-height:88dvh;border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 80px #07272736;overflow:auto;color:var(--text);background:var(--surface-raised)}
-.mr-dialog::backdrop {background:#102a3138;backdrop-filter:blur(4px)}
+#monthly-count:not([hidden]) {position:absolute;top:-5px;right:-5px;display:grid;place-items:center;min-width:19px;height:19px;padding:0 4px;line-height:1;font-size:12px;font-weight:720;color:white;background:#d83349;box-shadow:0 0 0 2px var(--surface);border-radius:20px}
+.mr-dialog {padding:0;width:min(570px,calc(100vw - 24px));max-width:none;max-height:88dvh;border:1px solid var(--line);border-radius:24px;box-shadow:0 20px 80px #1c1c1f36;overflow:auto;color:var(--text);background:var(--surface-raised)}
+.mr-dialog::backdrop {background:#26262838;backdrop-filter:blur(4px)}
 .mr-body,#monthly-config {padding:22px}
 #monthly-inbox {margin:86px max(14px,3vw) auto auto;width:min(495px,calc(100vw - 28px));max-height:calc(100dvh - 104px)}
 .mr-head,.mr-row,.mr-actions,.mr-links,.mr-strip {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -42,7 +42,7 @@
 @media(max-width:650px){
   #monthly-bell{width:33px;height:35px;border:0;background:none}
   #monthly-bell svg{width:19px}
-  #monthly-count:not([hidden]){top:-1px;right:-1px;min-width:16px;height:16px;font-size:10px;box-shadow:0 0 0 1px var(--surface)}
+  #monthly-count:not([hidden]){top:-1px;right:-1px;min-width:16px;height:16px;font-size:12px;box-shadow:0 0 0 1px var(--surface)}
   .mr-body,#monthly-config {padding:16px}
   .mr-row,.mr-strip {padding:12px}
   .mr-row>.mr-actions,.mr-strip>.mr-actions {flex:1 1 100%;justify-content:flex-end}

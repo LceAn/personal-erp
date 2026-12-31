@@ -1,3 +1,4 @@
+import {archiveFor} from './attachment-backup.js';
 import {DatabaseSync} from 'node:sqlite';
 import {randomBytes,createHash} from 'node:crypto';
 import {mkdirSync,openSync,closeSync} from 'node:fs';
@@ -6,7 +7,7 @@ import {Worker} from 'node:worker_threads';
 import {financeDay} from '../Web/recurrence.js';
 import {planStatement,suggestedAccount} from '../Web/statement-import.js';
 import {statementCommitment} from '../Web/model.js';
-import {GoogleDrive} from './google-drive.js';
+import {GoogleDrive,googleConfigured} from './google-drive.js';
 
 const now=()=>new Date().toISOString();
 const hash=val=>createHash('sha256').update(val).digest('hex');
@@ -46,10 +47,12 @@ export function dueBackup(c,at=new Date()){
   return c.backup!=='off'&&(!!c.job||hhmm>=c.time&&c.lastDay!==financeDay(at.toISOString())&&(!c.retry||Date.now()>c.retry));
 }
 // Never include credential stores, raw chat, purchase images or push endpoints.
-export function portableBackup(state){
-  const {chatCaptures,purchaseScreenshots,statementUndo,notificationSettings, ...data}=state;
-  return JSON.stringify({...data,exportedAt:now()},(k,v)=>
+export function portableBackup(state,archive,exportedAt=now()){
+  const {attachmentArchive,chatCaptures,purchaseScreenshots,statementUndo,notificationSettings, ...data}=state;
+  const ledger=JSON.stringify({...data,exportedAt},(k,v)=>
     /^(password|secret|authorization|token|webhook|steamKey|apiKey|accessToken|refreshToken|privateKey|clientSecret|pushSubscriptions)$/i.test(k)?undefined:v);
+  if(!archive)return ledger;
+  return ledger.slice(0,-1)+',"attachmentArchive":'+JSON.stringify({...archive,ledgerHash:hash(ledger)})+'}';
 }
 
 export class CloudService {
@@ -57,7 +60,7 @@ export class CloudService {
     Object.assign(this,{directory,env,integrations,vault,apply});
     this.google=new GoogleDrive(fetcher);
     this.busy=new Set();
-    this.codes=new Map();
+    this.codes=new Map();this.relays=new Map();
   }
   db(){
     if(!this.database){
@@ -94,11 +97,13 @@ export class CloudService {
     }finally{this.busy.delete(id);}
   }
   summary(user,c){
-    const {device,box,job,...visible}=c;
+    const {device,box,job,relayID,...visible}=c;
+    const relay=this.relays.get(user.id);
+    const canRelay=!!relay&&Date.now()-relay.at<180000&&(!relayID||relayID===relay.tokenID);
     const entries=this.db().prepare(`SELECT digest,name,at,source,result,content IS NOT NULL AS pending
       FROM inbox WHERE owner=? ORDER BY pending DESC,at DESC LIMIT 50`).all(user.id)
       .map(({result,...r})=>({...r,...JSON.parse(result)}));
-    return {...visible,paired:!!device,folderTag:hash(user.id).slice(0,8),pending:!!job,entries,configured:!!(this.env.ERP_GOOGLE_CLIENT_ID&&this.env.ERP_GOOGLE_CLIENT_SECRET)};
+    return {...visible,canRelay,viaRelay:!!relayID,paired:!!device,folderTag:hash(user.id).slice(0,8),pending:!!job,entries,configured:googleConfigured(this.env)};
   }
   async ingest(user,c,source,name,bytes){
     if(!/\.(csv|xlsx)$/i.test(name)||name.length>255||!bytes.length||bytes.length>max)fail('只支持 12 MB 以内的 CSV 和 XLSX。');
@@ -148,7 +153,8 @@ export class CloudService {
   }
   async snapshot(user,c){
     const store=await this.integrations.runtime.stateStoreFor(user);
-    const content=portableBackup(await store.load());
+    const state=await store.load();
+    const content=portableBackup(state,c.includeFiles?archiveFor(this.directory,user,state):null);
     const name='Jiadice-'+hash(user.id).slice(0,8)+'-'+now().replace(/[:.]/g,'-')+'.json';
     c.job={name,digest:hash(content)};
     return {name,content,digest:c.job.digest};
@@ -185,6 +191,31 @@ export class CloudService {
       }
     }finally{this.running=false;}
   }
+  // A Notes relay may only submit statements after explicit per-ledger opt-in.
+  // It cannot obtain a backup or a general device token.
+  relayTask(user,tokenID){
+    this.relays.set(user.id,{tokenID,at:Date.now()});
+    const row=this.db().prepare('SELECT stamp,config FROM profiles WHERE id=?').get(user.id);
+    if(!row||row.stamp!==stamp(user))return null;
+    const c=JSON.parse(row.config);
+    if(!c.mac||c.relayID!==tokenID||c.device||Date.now()-Date.parse(c.macChecked)<290000)return null;
+    return {folder:hash(user.id).slice(0,8)};
+  }
+  async relay(id,tokenID,input){
+    return this.run(id,async(user,c,save)=>{
+      if(c.device||!c.mac||!tokenID||c.relayID!==tokenID)fail('尚未开启 Mac 云盘收取。',403);
+      if(input?.action==='upload')await this.ingest(user,c,'icloud',String(input.name),Buffer.from(String(input.data||''),'base64'));
+      else if(input?.action==='report'){this.report(c,input);save();}
+      else fail('当前设备仅允许收取账单。',403);
+      return {ok:true};
+    });
+  }
+  report(c,input){
+    c.macError=({drive:'iCloud 云盘不可用，请在 Mac 启用云盘并检查权限。',file:'账单读取失败，请检查文件、大小或收件箱容量。',backup:'写入备份失败，请检查云盘空间和权限。'})[input.problem]||'';
+    c.macChecked=now();
+    if(c.mac&&!input.problem)c.macReady=c.macChecked;
+    else if(input.problem==='drive'||input.problem==='file')delete c.macReady;
+  }
   async device(bearer,input){
     if(!input||typeof input!=='object')fail('请提供操作类型。');
     if(input.action==='pair'){
@@ -195,7 +226,7 @@ export class CloudService {
       return this.run(p.id,async(user,c,save)=>{
         if(stamp(user)!==p.stamp)fail('账号状态已变更。',403);
         const token=randomBytes(32).toString('base64url');
-        c.device=hash(token);c.heartbeat=now();save();
+        c.device=hash(token);c.heartbeat=now();delete c.relayID;delete c.macReady;save();
         return {token,folder:hash(user.id).slice(0,8)};
       });
     }
@@ -211,8 +242,7 @@ export class CloudService {
           save();return {collect:c.mac,backup};
         }
         case 'report':
-          c.macError=({drive:'iCloud 云盘不可用或未下载，请检查 Mac。',file:'账单读取失败，请检查文件、大小或收件箱容量。',backup:'写入备份失败，请检查云盘空间和权限。'})[input.problem]||'';
-          c.macChecked=now();break;
+          this.report(c,input);break;
         case 'upload':
           if(!c.mac)fail('收件已关闭。',403);
           await this.ingest(user,c,'icloud',String(input.name),Buffer.from(String(input.data||''),'base64'));
@@ -242,15 +272,19 @@ export class CloudService {
         }
         case 'unlink':
           for(const [k,p] of this.codes)if(p.id===id)this.codes.delete(k);
-          delete c.device;delete c.heartbeat;delete c.macError;delete c.macChecked;c.mac=false;
+          delete c.device;delete c.heartbeat;delete c.macError;delete c.macChecked;delete c.macReady;delete c.relayID;c.mac=false;
           if(c.backup==='icloud'){c.backup='off';delete c.job;}save();break;
+        case 'checkGoogle':{
+          const credentials=c.box?await this.credentials(user,c):null;
+          return this.google.check(credentials,c.email);
+        }
         case 'connect':return {url:this.google.begin(id,session,origin,input,this.env)};
         case 'callback':
           try{
             const {email,features,credentials}=await this.google.finish(id,session,query);
             c.box=await this.vault.encrypt(JSON.stringify(credentials),id,'google-drive');
             Object.assign(c,{email,features,pull:false,folder:'',scanError:'',oauthError:''});
-            delete c.checked;delete c.lastScan;
+            delete c.checked;delete c.lastScan;delete c.folderName;if(!c.mac)c.auto=false;
             if(c.backup==='google')c.backup='off';
           }catch(e){c.oauthError=reason(e);}
           save();break;
@@ -260,12 +294,47 @@ export class CloudService {
           if(c.box)try{await this.google.revoke(await this.credentials(user,c));}
           catch{c.oauthError='本机授权已删除。Google 未确认撤销，请在 Google 账号的第三方连接中移除访问权限。';}
           for(const k of ['box','email','features','folder','checked','lastScan','scanError'])delete c[k];
-          c.pull=false;
+          c.pull=false;delete c.folderName;if(!c.mac)c.auto=false;
           if(c.backup==='google')c.backup='off';
           save();break;
         case 'calendar':
           if(!c.features?.includes('calendar'))fail('请先授权日历只读。',403);
           return {events:await this.google.events(await this.google.token(await this.credentials(user,c)))};
+        case 'enable':{
+          if(!['icloud','google'].includes(input.source))fail('请选择云盘。');
+          if(c.auto&&input.confirmAuto!==true)fail('请确认新目录也使用自动入账。');
+          if(input.source==='icloud'){
+            const relay=this.relays.get(id);
+            if(!c.device){
+              if(!relay||Date.now()-relay.at>=180000)fail('请先连接 Mac，稍后刷新重试。');
+              c.relayID=relay.tokenID;
+            }
+            delete c.macChecked;delete c.macError;delete c.macReady;
+            c.mac=true;
+          }else{
+            if(!c.features?.includes('pull'))fail('请先授权读取 Google Drive。');
+            const token=await this.google.token(await this.credentials(user,c));
+            const manual=String(input.folder||'').trim();
+            if(!manual&&!c.features.includes('provision'))fail('请重新授权 Google 创建专用目录，或选择已有文件夹。');
+            const folder=manual|| (await this.google.inbox(token,hash(user.id).slice(0,8))).id;
+            const meta=await this.google.verifyFolder(token,folder);
+            c.folder=folder;c.folderName=meta.name||'账单收件箱';c.pull=true;
+            delete c.scanError;delete c.checked;delete c.lastScan;
+          }
+          if(c.auto)c.since=financeDay();
+          save();break;
+        }
+        case 'pause':{
+          if(input.source==='icloud'){c.mac=false;delete c.relayID;delete c.macReady;}
+          else if(input.source==='google')c.pull=false;
+          else fail('请选择云盘。');
+          if(!c.pull&&!c.mac)c.auto=false;
+          save();break;
+        }
+        case 'policy':
+          if(!c.mac&&!c.pull)fail('请先开启账单收取。');
+          if(input.auto&&!c.auto)c.since=financeDay();
+          c.auto=input.auto===true;save();break;
         case 'intake':
           if(input.mac&&!c.device)fail('请先配对 Mac。');
           if(input.pull&&(!c.features?.includes('pull')||!/^[\w-]{8,180}$/.test(input.folder||'')))fail('请连接 Google Drive 并填写文件夹 ID。');
@@ -277,7 +346,8 @@ export class CloudService {
         case 'schedule':
           if(!['off','google','icloud'].includes(input.backup)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time))fail('请选择备份目标与时间。');
           if(input.backup==='google'&&!c.features?.includes('backup')||input.backup==='icloud'&&!c.device)fail('请先连接所选备份目标。');
-          if(c.backup!==input.backup)delete c.lastDay;
+          if(c.backup!==input.backup||!!c.includeFiles!==(input.includeFiles===true))delete c.lastDay;
+          c.includeFiles=input.includeFiles===true;
           c.backup=input.backup;c.time=input.time;
           delete c.job;delete c.backupError;delete c.retry;save();break;
         case 'backup':await this.backup(user,c);save();break;

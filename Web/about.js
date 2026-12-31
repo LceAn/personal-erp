@@ -1,7 +1,7 @@
-import { uiIcon } from './icons.js?v=20261220.6';
-import { PRODUCT } from './product-config.js?v=20261220.6';
-import { CHANGELOG, ROADMAP } from './changelog.js?v=20261220.6';
-import { WIKI } from './wiki-content.js?v=20261220.6';
+import { uiIcon } from './icons.js?v=20261231.6';
+import { PRODUCT } from './product-config.js?v=20261231.6';
+import { CHANGELOG, ROADMAP } from './changelog.js?v=20261231.6';
+import { WIKI } from './wiki-content.js?v=20261231.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalized=value=>String(value??'').normalize('NFKC').trim().toLocaleLowerCase();
@@ -104,6 +104,7 @@ export function releaseListHTML(query,expanded=false){
 }
 
 export function roadmapHTML(){
+  if(!ROADMAP.length)return '<p>欢迎在 <a href="https://github.com/LceAn/personal-erp/issues" target="_blank" rel="noopener noreferrer">GitHub Issues</a> 讨论下一步需求。请用虚构数据描述场景。</p>';
   return ['当前进行','计划','未来'].map((phase,index)=>{
     const entries=ROADMAP.filter(entry=>entry.phase===phase);
     return `<section class="ab-road-column ab-card" data-phase="${index}"><h3><i aria-hidden="true"></i>${phase}</h3><ul>

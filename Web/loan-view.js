@@ -1,7 +1,7 @@
-import {loanPlan,repricingDays,lprThrough,lprSource} from './loan-plan.js?v=20261220.6';
-import {formatMoney as money} from './model.js?v=20261220.6';
-import {financeDay,recurrenceLabel} from './recurrence.js?v=20261220.6';
-import {LOAN_TYPES} from './life-model.js?v=20261220.6';
+import {loanPlan,repricingDays,lprThrough,lprSource} from './loan-plan.js?v=20261231.6';
+import {formatMoney as money} from './model.js?v=20261231.6';
+import {financeDay,recurrenceLabel} from './recurrence.js?v=20261231.6';
+import {LOAN_TYPES} from './life-model.js?v=20261231.6';
 
 const pct=bp=>(bp/100).toFixed(2)+'%';
 const stat=(title,value,hint)=>`<div><small>${title}</small><strong>${value}</strong><small>${hint}</small></div>`;
@@ -84,7 +84,7 @@ export function loanCardHTML(loan,account,balance,schedule,focus,esc){
       <div><small>${recent.date} · 第 ${recent.no} 期测算</small><strong>${money(recent.payment)}</strong><span>${pct(recent.rate)}</span></div>
       <div><small>本金</small><b>${money(recent.principal)}</b></div><div><small>利息</small><b>${money(recent.interest)}</b></div>
       <div><small>${reference?'登记月供':'下期测算'}</small><b>${reference?money(reference):sim?money(sim.payment):'—'}</b></div>
-      ${schedule?`<button class="link-button" data-related-target="commitments" data-related-record="${esc(schedule.id)}">每月 ${Number(schedule.dueDay)||1} 日 · 周期还款 →</button>`:''}</div>
+      ${schedule?`<button class="link-button" data-related-target="commitments" data-related-record="${esc(schedule.id)}">每月 ${Number(schedule.dueDay)||1} 日 · 周期还款</button>`:''}</div>
 
       ${plan.last&&paid!=null&&Math.abs(paid-plan.paidPrincipal)>=0.005?`<p class="lp-variance">账面已还本金比测算${delta(paid-plan.paidPrincipal)} · <button type="button" class="link-button" data-loan-compare>查看核对依据 ↓</button></p>`:''}
       <div class="lp-detail">
@@ -95,9 +95,9 @@ export function loanCardHTML(loan,account,balance,schedule,focus,esc){
         </section>${rateHistory(plan)}
       </div>
       ${evidence(loan,plan,schedule,balance,esc)}`:
-      `<p class="lp-hint">${!account?'请核对关联负债账户。':settled?'已结清，提前结清时点和实际利息请以银行为准。':!native||schedule?.frequency==='weekly'?'逐期测算目前适用于人民币按月还款的贷款。':'编辑档案，填写放款日及利率或银行余额以查看逐期测算。'}${schedule?` <button class="link-button" data-related-target="commitments" data-related-record="${esc(schedule.id)}">${esc(recurrenceLabel(schedule))} · 编辑周期还款 →</button>`:''}</p>`}
+      `<p class="lp-hint">${!account?'请核对关联负债账户。':settled?'已结清，提前结清时点和实际利息请以银行为准。':!native||schedule?.frequency==='weekly'?'逐期测算目前适用于人民币按月还款的贷款。':'编辑档案，填写放款日及利率或银行余额以查看逐期测算。'}${schedule?` <button class="link-button" data-related-target="commitments" data-related-record="${esc(schedule.id)}">${esc(recurrenceLabel(schedule))} · 编辑周期还款</button>`:''}</p>`}
     ${sim?`<details class="lp-fold loan-sim" data-loan-id="${esc(loan.id)}" data-rate="${sim.rate/100}" data-payment="${sim.regular}"><summary>提前还款模拟 <small>按账面余额和下期利率，假设此后利率不变</small></summary><label class="loan-sim-input">每月多还 ¥<input type="number" min="0" step="100" value="1000" data-loan-extra /></label><div class="loan-sim-result" data-loan-sim-result>调整金额查看对比</div></details>`:''}
     ${loan.notes?`<details class="lp-fold"><summary>合同备注</summary><p>${esc(loan.notes)}</p></details>`:''}
-    ${account?`<footer>${esc(account.name)}<button type="button" class="link-button" data-account-ledger="${esc(account.id)}">查看账户流水 →</button></footer>`:''}
+    ${account?`<footer>${esc(account.name)}<button type="button" class="link-button" data-account-ledger="${esc(account.id)}">查看账户流水</button></footer>`:''}
   </article>`;
 }

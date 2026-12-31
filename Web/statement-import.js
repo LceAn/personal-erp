@@ -1,5 +1,5 @@
-import { financeDay } from './recurrence.js?v=20261220.6';
-import { workspaceHash } from './workspace.js?v=20261220.6';
+import { financeDay } from './recurrence.js?v=20261231.6';
+import { workspaceHash } from './workspace.js?v=20261231.6';
 
 export const STATEMENT_SOURCES = Object.freeze({ wechat: '微信支付', alipay: '支付宝', table:'通用表格' });
 
@@ -56,8 +56,8 @@ export function statementMonthsHTML(year, sources) {
   }).join('');
 }
 
-import {mealFundingAccount,bankCardSuffix,paymentType} from './record-options.js?v=20261220.6';
-import {logDisplayAmount} from './model.js?v=20261220.6';
+import {mealFundingAccount,bankCardSuffix,paymentType} from './record-options.js?v=20261231.6';
+import {logDisplayAmount} from './model.js?v=20261231.6';
 
 const clean=value=>String(value||'').normalize('NFKC').replace(/\s/g,'').toLowerCase();
 export const fundingKey=(source,method)=>source+'|'+clean(method);

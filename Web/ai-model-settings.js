@@ -44,7 +44,7 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
     for(const field of [backupVision,backupVisionModel])field.closest('label').hidden=!vision;
     backupForm.querySelector('[type=submit]').textContent=vision?'保存图片识别':'保存文本备用';
     backupStatus.textContent='';
-    $('#ai-secondary-help').textContent=vision?'钉钉购物截图只交给这里指定的本地多模态模型。留空时沿用文本备用。':'主力模型超时或结果未通过校验时，使用本地 Ollama 再试一次。';
+    $('#ai-secondary-help').textContent=vision?'Mac 优先读取图中文字。信息不足时，用本地多模态模型辅助识别收支、商品和地点。留空时沿用文本备用模型。':'主力模型超时或结果未通过校验时，使用本地 Ollama 再试一次。';
     for(const button of routes)button.setAttribute('aria-pressed',String(button.dataset.aiRole===role));
     if(!primary){
       if(window.matchMedia('(max-width: 700px)').matches)$('.ai-fallback-panel').scrollIntoView({block:'center'});
@@ -62,7 +62,7 @@ export function createAIModelSettings({getUser,isReady,onExpired,confirmAction})
     $('#ai-backup-name').textContent=fallback.model||'尚未配置';
     $('#ai-backup-note').textContent=!fallback.enabled?'未启用':data.active==='off'?'仅规则模式 · 已暂停':identical?'与主力相同 · 跳过回退':'主力失败或校验不通过时调用';
     $('#ai-vision-name').textContent=fallback.visionModel||fallback.model||'尚未配置';
-    $('#ai-vision-note').textContent=fallback.vision?(fallback.visionModel?'已启用 · 钉钉截图':'已启用 · 沿用文本备用'):'未启用';
+    $('#ai-vision-note').textContent=fallback.vision?(fallback.visionModel?'已启用 · 钉钉识图':'已启用 · 沿用文本备用'):'未启用';
     $('#ai-model-current').textContent=data.model||'仅内置规则';
     const call=data.lastCall;
     const stage=({vision:'图片识别',fallback:'文本备用',capture:'记账',route:'意图识别',workflow:'任务拆分',analysis:'分析'})[call?.stage]||'文本';

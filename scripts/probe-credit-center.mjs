@@ -15,9 +15,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 const SHOT_DIR = process.env.SHOT_DIR || "";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
 
 const problems = [];
@@ -40,21 +41,21 @@ async function fresh(hash) {
 }
 
 const groupLabels = () => page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-group-head h3")].map((item) => item.textContent.trim()));
-const rowNames = () => page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-card-copy strong")].map((item) => item.textContent.trim()));
+const rowNames = () => page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-card-copy h4")].map((item) => item.textContent.trim()));
 
-// 四张卡：两家银行（其中一家两张，用来验证分组）、一张资料不全的。
+// 保留一张无待办且额度最高的卡，以区分待办排序和额度排序。
 const CARDS = [
   { name: "招行经典白金卡", bank: "招商银行", code: "CMB", last4: "1111", statementDay: "5", dueDay: "23", limit: "50000", benefits: "贵宾厅, 延误险", fee: { policy: "waiver", method: "points", threshold: "1000", amount: "3600", points: "2" } },
   { name: "工行环球旅行卡", bank: "中国工商银行", code: "ICBC", last4: "2222", statementDay: "17", dueDay: "10", limit: "30000", benefits: "机场贵宾室" },
   { name: "招行附属卡", bank: "招商银行", code: "CMB", last4: "3333", statementDay: "5", dueDay: "23", limit: "50000", benefits: "" },
-  // 账单日/还款日现在是必填（账期计算要用），空值会被原生校验拦下、弹窗不关闭。
-  // 想造「资料待补」的卡只能靠历史数据或导入，界面上已经建不出来。
-  { name: "建行龙卡", bank: "中国建设银行", code: "CCB", last4: "4444", statementDay: "8", dueDay: "26", limit: "20000", benefits: "" },
+  // 卡面测试已为建设银行建过共享额度，选另一家银行独立验证 8 万额度与排序。
+  { name: "中信标准信用卡", bank: "中信银行", code: "CITIC", last4: "4444", statementDay: "8", dueDay: "26", limit: "80000", benefits: "" },
 ];
 
+page.setDefaultTimeout(4500);
 await fresh("cards-manage");
 for (const item of CARDS) {
-  await page.click("#add-card-button-manage");
+  await page.click("[data-view-primary][data-new-credit-card]");
   await page.waitForTimeout(240);
   await page.fill("#card-name", item.name);
   await page.fill("#card-bank", item.bank);
@@ -62,7 +63,8 @@ for (const item of CARDS) {
   await page.evaluate(() => document.querySelectorAll("#card-dialog details:not([open])").forEach((item) => { item.open = true; }));
   await page.fill("#card-bank-code", item.code);
   await page.fill("#card-last-four", item.last4);
-  await page.fill("#card-limit", item.limit);
+  if(await page.locator('#card-limit').isEditable())await page.fill("#card-limit", item.limit);
+  else check('同银行复用已有额度',Number(await page.inputValue('#card-limit'))===Number(item.limit),item.name);
   if (item.statementDay) await page.fill("#card-statement-day", item.statementDay);
   else await page.fill("#card-statement-day", "");
   if (item.dueDay) await page.fill("#card-due-day", item.dueDay);
@@ -81,7 +83,7 @@ for (const item of CARDS) {
     await page.fill("#card-points-per-yuan", item.fee.points);
   }
   await page.click("#submit-card");
-  await page.waitForTimeout(280);
+  await page.locator('#card-dialog').waitFor({state:'hidden'});
 }
 
 // ── 1. 二级菜单 ────────────────────────────────────────────────
@@ -128,7 +130,7 @@ check("各维度计数不超过总数", filterCounts.every((item) => item.count 
 
 await page.click('#card-portfolio-filters [data-portfolio-filter="attention"]');
 await page.waitForTimeout(260);
-const attentionRows = await page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-row")].map((row) => ({ name: row.querySelector(".portfolio-card-copy strong")?.textContent?.trim(), attention: row.classList.contains("is-attention") })));
+const attentionRows = await page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-account")].map((row) => ({ name: row.querySelector(".portfolio-card-copy h4")?.textContent?.trim(), attention: Boolean(row.querySelector(".status-tag")) })));
 check("「需要处理」筛出的行都带强调", attentionRows.length === attentionChip.count && attentionRows.every((item) => item.attention), attentionRows.map((item) => item.name).join(" / "));
 await page.click('#card-portfolio-filters [data-portfolio-filter="fee"]');
 await page.waitForTimeout(260);
@@ -160,13 +162,13 @@ await page.waitForTimeout(300);
 const afterSort = await rowNames();
 check("排序切换会重排", beforeSort.join() !== afterSort.join(), `前 ${beforeSort[0]} → ${afterSort[0]}`);
 // 不认具体卡名（示例账本随时会加卡），直接验额度序列单调不增。
-const sortedLimits = await page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-row .portfolio-money-cell strong")]
+const sortedLimits = await page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-account .portfolio-account-money > div:last-child strong")]
   .map((el) => {
     const raw = (el.textContent || "").replace(/[¥,\s]/g, "");
     const value = Number(raw.replace("万", ""));
     return raw.includes("万") ? value * 10000 : value;
   }));
-const monotonic = sortedLimits.every((value, index) => index === 0 || sortedLimits[index - 1] >= value);
+const monotonic = sortedLimits.length===totalCards && sortedLimits[0]===80000 && sortedLimits.every((value, index) => index === 0 || sortedLimits[index - 1] >= value);
 check("按额度排序时大额在前", monotonic, sortedLimits.slice(0, 6).join(" ≥ "));
 await page.selectOption("#card-portfolio-sort", "attention");
 await page.waitForTimeout(300);
@@ -174,22 +176,22 @@ await page.waitForTimeout(300);
 await page.click('#card-portfolio-group [data-portfolio-group="bank"]');
 await page.waitForTimeout(260);
 const attentionFirst = await page.evaluate(() => {
-  const row = document.querySelector("#card-portfolio-list .portfolio-row");
-  return { name: row?.querySelector(".portfolio-card-copy strong")?.textContent?.trim() || "", attention: row?.classList.contains("is-attention") };
+  const row = document.querySelector("#card-portfolio-list .portfolio-account");
+  return { name: row?.querySelector(".portfolio-card-copy h4")?.textContent?.trim() || "", attention: Boolean(row?.querySelector(".status-tag")) };
 });
 check("默认排序把需要处理的排最前", attentionFirst.attention === true, attentionFirst.name);
 
 // ── 5. 每行的待办标签 ───────────────────────────────────────────
-const issues = await page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-row")].map((row) => ({
-  name: row.querySelector(".portfolio-card-copy strong")?.textContent?.trim(),
-  tags: [...row.querySelectorAll(".portfolio-issues i")].map((item) => item.textContent.trim()),
-  attention: row.classList.contains("is-attention"),
-  actions: [...row.querySelectorAll(".portfolio-actions button")].map((item) => item.textContent.trim()),
+const issues = await page.evaluate(() => [...document.querySelectorAll("#card-portfolio-list .portfolio-account")].map((row) => ({
+  name: row.querySelector(".portfolio-card-copy h4")?.textContent?.trim(),
+  tags: [...row.querySelectorAll(".status-tag")].map((item) => item.textContent.trim()),
+  attention: Boolean(row.querySelector(".status-tag")),
+  actions: [...row.querySelectorAll(".portfolio-account-actions button")].map((item) => item.textContent.trim()),
 })));
 // 阻塞型缺口（不补就算不出账期/年费）与提醒型事项分开：前者要「补资料」，后者只是提示。
 const BLOCKING = ["未设额度", "缺账单日", "缺还款日", "缺卡号后四位"];
 const tagged = issues.filter((item) => item.tags.length > 0);
-check("每张卡都标出待办事项或「一切正常」", tagged.length > 0, `${tagged.length} 张有标签`);
+check("有待办的卡片显示状态标签", tagged.length > 0, `${tagged.length} 张有标签`);
 check("需要处理的行都有视觉强调", issues.filter((item) => item.attention).length === attentionChip.count, `${issues.filter((item) => item.attention).length} / ${attentionChip.count}`);
 const blockingRow = issues.find((item) => item.tags.some((tag) => BLOCKING.includes(tag)));
 check("缺资料的卡给「补资料」入口，其余给「看账单」", !blockingRow ? true : blockingRow.actions.includes("补资料"), blockingRow ? `${blockingRow.name}: ${blockingRow.actions.join("/")}` : "当前没有缺资料的卡");
@@ -228,7 +230,7 @@ const billing = await page.evaluate(() => ({
 check("还款日历列出有账期的卡", billing.dueRows >= 1, `${billing.dueRows} 行`);
 check("每行都带还款入口", billing.repayButtons === billing.dueRows, `${billing.repayButtons} 个`);
 check("本期账单面板有合计", Boolean(billing.total), billing.total);
-check("分期档案仍在该页", billing.installment >= 0, `${billing.installment} 行`);
+check("分期档案仍在该页", billing.installment > 0, `${billing.installment} 行`);
 if (SHOT_DIR) await page.screenshot({ path: `${SHOT_DIR}/cards-billing.png`, fullPage: true });
 
 // ── 8. 用卡策略页 ───────────────────────────────────────────────

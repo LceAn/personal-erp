@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { aiSpending } from '../Web/ai-spending.js';
+import { digitalCenterHTML } from '../Web/digital-center.js';
 import { parseStatementCSV } from '../Web/model.js';
 
 // 两个平台导出的原始文件都在明细表头前留了若干行说明（昵称、时间范围、汇总）。
@@ -270,4 +272,71 @@ test('only consistent recent monthly bills can suggest a new plan',()=>{
   assert.equal(draft.start,'2026-07-01');assert.equal(draft.day,5);
   assert.equal(monthlyCandidates(s,'2026-09-12').length,0);
   assert.equal(monthlyCandidates({...s,commitments:[{name:draft.name}]},'2026-06-12').length,0);
+});
+
+function aiExpense(id, title, amount, fields={}) {
+  return {id,title,kind:'expense',occurredAt:'2026-03-05T12:00:00+08:00',
+    entries:[{accountID:'cash',monetaryDelta:-amount}],...fields};
+}
+function aiLedger(logs, fields={}) {
+  return {accounts:[{id:'cash',kind:'cash'},{id:'card',kind:'creditCard',currency:'USD'}],
+    exchangeRates:{USD:7.2},logs,...fields};
+}
+
+test('AI 开销只计实际扣款，同一账单关联会员和软件时保留两侧线索且只计一次',()=>{
+  const app=aiExpense('app','应用商店',12.99);
+  const state=aiLedger([app,app,aiExpense('plan','自动扣费',10,{kind:'commitmentTrigger',commitmentID:'billing'}),
+    aiExpense('future','ChatGPT Plus',8,{occurredAt:'2026-04-05'})],{
+    memberships:[{id:'m',name:'Claude Pro',price:299,sourceLogIDs:['app']},{id:'m2',name:'ChatGPT Plus',price:99}],
+    digitalAssets:[{id:'d',name:'应用商店',sourceLogID:'app'}],
+    commitments:[{id:'billing',kind:'fixedCost',name:'Cursor Pro',amount:199}]});
+  const {all}=aiSpending(state,'2026-03-06');
+  assert.equal(all.net,2299);
+  assert.equal(all.count,2);
+  assert.deepEqual(all.groups.map(g=>g.service),['Claude','Cursor']);
+  assert.deepEqual(all.types,[{type:'订阅会员',net:2299}]);
+});
+
+test('AI 开销以北京时间分期，信用卡折算人民币，跨月退款按到账日扣减',()=>{
+  const refund=aiExpense('r','部分退款',-4.25,{kind:'purchaseRefund',refundOfID:'app'});
+  const {all,year,month}=aiSpending(aiLedger([refund,refund,
+    aiExpense('app','AI 模型订阅',15,{occurredAt:'2025-12-31T15:59:00Z'}),
+    aiExpense('api','DeepSeek API 充值',0,{occurredAt:'2025-12-31T16:00:00Z',entries:[{accountID:'card',monetaryDelta:2.1}]}),
+    aiExpense('unlinked','退款',-15,{kind:'purchaseRefund',refundOfID:'unknown'})
+  ]),'2026-03-05');
+  assert.deepEqual([all.paid,all.refunds,all.net,all.count],[3012,425,2587,2]);
+  assert.equal(year.net,1087);
+  assert.deepEqual([month.net,month.count,month.groups[0].rows[0].refund],[-425,0,true]);
+});
+
+test('AI 开销不误计 AI 记账来源、非服务商品、还款、转账和手动排除的流水',()=>{
+  const logs=[aiExpense('food','午餐',15,{tags:['AI记账']}),aiExpense('pc','AI 电脑 Copilot 笔记本电脑',99),
+    aiExpense('book','ChatGPT 使用教程',8),aiExpense('mixed','Kimi 会员等多件',50),
+    aiExpense('transfer','Claude',20,{kind:'transfer'}),aiExpense('debt','OpenAI',6,{kind:'commitmentTrigger',tags:['debtService']}),
+    aiExpense('skip','Gemini',100,{tags:['AI开销','不计AI开销']}),aiExpense('empty','ChatGPT',0),
+    aiExpense('tagged','应用商店',3.08,{tags:['AI开销']})];
+  const {all}=aiSpending(aiLedger(logs),'2026-03-06');
+  assert.deepEqual([all.net,all.count,all.groups[0].rows[0].manual],[308,1,true]);
+});
+
+test('AI 开销识别不同平台、导入备注和全角品牌，分开汇总订阅和用量',()=>{
+  const {all}=aiSpending(aiLedger([
+    aiExpense('sub','续费',10,{statementMemo:'ＣｈａｔＧＰＴ Plus'}),
+    aiExpense('plan','阿里云百炼 Coding Plan',2.3),
+    aiExpense('tokens','充值',0.1,{counterparty:'SiliconCloud'}),
+    aiExpense('api','OpenRouter',0.2)
+  ]),'2026-03-06');
+  assert.deepEqual(all.types,[{type:'订阅会员',net:1230},{type:'API 与用量',net:30}]);
+  assert.deepEqual(all.groups.map(g=>g.service),['ChatGPT','阿里云百炼','OpenRouter','硅基流动']);
+});
+
+test('虚拟资产总览和订阅会员提供 AI 卡片，只读共享隐藏新增，流水标题安全展示',async()=>{
+  const {seededState}=await import('../Web/model.js');
+  const state={...seededState(),...aiLedger([aiExpense('x','<script>ChatGPT Plus</script>',1)])};
+  const ai=aiSpending(state,'2026-03-06');
+  assert.match(digitalCenterHTML(state,'all',{ai}),/data-ai-toggle/);
+  const html=digitalCenterHTML(state,'subscriptions',{ai,period:'month',readOnly:true});
+  assert.match(html,/data-log-id="x"/);
+  assert.doesNotMatch(html,/data-ai-add|<script>/);
+  assert.doesNotMatch(digitalCenterHTML(state,'rights'),/data-ai-toggle/);
 });

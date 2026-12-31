@@ -1,0 +1,252 @@
+/* 活水：账本里的记录本来就叫流水。
+   一屏只有一个会动的主角（水面 / 河流 / 时间尺），其余安静。
+   弹性只用来回应手指；没有人操作时，画面几秒内归于平静。 */
+:root {
+  --spring:linear(0,.053,.18,.343,.514,.672,.807,.913,.99,1.042,1.071,1.082,1.082,1.074,1.061,1.047,1.033,1.021,1.011,1.003,.998,.995,.993,.993,.993,.994,.996,.997,.998,.999,1);
+  --glide:linear(0,.06,.194,.352,.507,.643,.753,.839,.902,.946,.976,.994,1.004,1.009,1.011,1.011,1.009,1.008,1.006,1.004,1.003,1.002,1.001,1.001,1,1,1);
+  --radius-card:22px; --radius-panel:16px; --radius-overlay:28px; --radius-control:12px;
+  --river-water:#515157; --river-1:#84848c; --river-2:#d9822b; --river-3:#cf4f5f; --river-4:#8f5fc9; --river-5:#797982; --river-6:#7d8f2e; --river-rest:#a3a3a4; --river-draw:#b9643a;
+  --number:ui-rounded,"SF Pro Rounded",-apple-system,"SF Pro Display","PingFang SC",sans-serif;
+}
+[data-theme=dark] { --river-water:#65656d; --river-1:#97969f; --river-2:#c87a20; --river-3:#de5f6c; --river-4:#a274de; --river-5:#6b6b74; --river-6:#94a63a; --river-rest:#8a8a8b; --river-draw:#cf7a4d; }
+[data-river-slot="1"] { --slot:var(--river-1); } [data-river-slot="2"] { --slot:var(--river-2); } [data-river-slot="3"] { --slot:var(--river-3); } [data-river-slot="4"] { --slot:var(--river-4); } [data-river-slot="5"] { --slot:var(--river-5); } [data-river-slot="6"] { --slot:var(--river-6); }
+
+@media screen {
+  /* ── 手感：按下去会陷，松开弹回 ── */
+  .view { animation:none; }
+  .mo-digit { display:inline-block; white-space:pre; will-change:transform; }
+  :is(button,.primary-button,.secondary-button,a.secondary-button,summary):not(:disabled) { transition:transform .42s var(--spring),background-color .2s,border-color .2s,color .2s,box-shadow .25s,opacity .2s; }
+  :is(.primary-button,.secondary-button,.close-button,.icon-button,.rc-template,.metric-card,.quick-action,.kind-option,.mobile-nav button,.water-switch button,.rc-year-pick button,.life-tabs button,.nav-item,.nav-sub-item,.payment-overview article,.pay-overview > *):active { transform:scale(.955); transition-duration:.09s; }
+  :is(.log-row,.rc-cost-list button,.garage-expense-row):active { transform:scale(.985); transition-duration:.09s; }
+  .reduce-motion :is(button,a,summary):active { transform:none !important; }
+  .net-worth-value,.water-caption,.metric-value,.life-metrics strong,.rc-hero h2,.log-value,.summary-item strong,.period-kpi strong,.scrub-bubble,.river-label strong { font-family:var(--number); font-variant-numeric:tabular-nums; }
+
+  /* ── 首页水面 ── */
+  #view-dashboard .hero-grid { grid-template-columns:minmax(0,1.14fr) minmax(0,1fr); gap:16px; }
+  :root #view-dashboard .card.net-worth-card { display:flex; flex-direction:column; min-height:452px; padding:0; overflow:hidden; border:0; border-radius:30px; color:#fbfbfb; background:radial-gradient(120% 90% at 82% -10%,#626268 0,transparent 58%),linear-gradient(168deg,#333337 0,#28282b 46%,#1f1f22); box-shadow:0 18px 44px rgb(33 33 36 / .24); }
+  .net-worth-card::after,.net-worth-card::before { display:none !important; }
+  .water-head { padding:24px 26px 0; }
+  .water-head .card-heading { align-items:center; }
+  .water-head .card-kicker { color:#dcdcde; font-size:14px; font-weight:500; letter-spacing:0; }
+  .water-head .info-dot { color:#dcdcde; border-color:rgb(220 220 222 / .4); }
+  #view-dashboard .net-worth-value { margin:12px 0 0; color:#fff; font-size:clamp(38px,4.3vw,62px); font-weight:560; line-height:1.06; letter-spacing:-.045em; white-space:nowrap; }
+  .water-caption { min-height:1.5em; margin:7px 0 0; color:#d6d6d8; font-size:14px; }
+  .water-switch { display:inline-flex; gap:2px; padding:3px; border-radius:99px; background:rgb(255 255 255 / .12); }
+  .water-switch button { min-height:32px; padding:4px 14px; border:0; border-radius:99px; background:none; color:#e8e8e9; font:inherit; font-size:13px; font-weight:550; cursor:pointer; }
+  .water-switch button[aria-pressed=true] { background:#fff; color:#2b2b2e; box-shadow:0 2px 8px rgb(16 16 17 / .22); }
+  .water-switch.is-small button { min-height:32px; padding:2px 12px; font-size:12px; }
+  .water-stage { position:relative; flex:1; min-height:206px; margin-top:2px; touch-action:pan-y; cursor:ew-resize; outline:none; -webkit-user-select:none; user-select:none; }
+  .water-stage canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .water-stage:focus-visible { box-shadow:inset 0 0 0 2px #dedee1; border-radius:18px; }
+  .water-foot { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 26px 0; }
+  :root #view-dashboard .net-worth-card > :is(.water-foot,#goal-slot,.worth-foot) { margin:0; background:#27272a; }
+  #view-dashboard .water-foot .worth-breakdown { display:flex; flex-wrap:wrap; gap:4px 24px; margin:0; color:#c3c3c6; font-size:12px; }
+  #view-dashboard .water-foot .worth-breakdown span { display:block; color:inherit; }
+  #view-dashboard .water-foot .worth-breakdown strong { display:block; margin:1px 0 0; color:#fbfbfb; font-family:var(--number); font-size:15px; font-weight:600; }
+  .net-worth-card > #goal-slot { padding:10px 26px 0; }
+  #view-dashboard .net-worth-card .goal-line,#view-dashboard .net-worth-card #goal-slot > * { margin:0; }
+  #view-dashboard .net-worth-card .worth-foot { flex-direction:row; align-items:center; margin:0; padding:9px 26px 16px; border:0; color:#b7b7ba; }
+  #view-dashboard .net-worth-card .link-button { color:#e3e3e5; }
+
+  /* ── 钱的河流 ── */
+  #view-dashboard .period-overview { display:flex; flex-direction:column; margin:0; padding:22px 24px 16px; border-radius:30px; }
+  #view-dashboard .period-overview .section-heading { margin-bottom:12px; }
+  #view-dashboard .period-overview .section-heading h2 { font-size:18px; font-weight:620; letter-spacing:-.02em; }
+  #view-dashboard .period-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px 14px; }
+  #view-dashboard .period-kpi { padding:0; border:0; background:none; }
+  #view-dashboard .period-kpi p { display:none; }
+  #view-dashboard .period-kpi strong { margin-top:2px; font-size:clamp(16px,1.35vw,20px); font-weight:620; letter-spacing:-.03em; }
+  .river { position:relative; flex:1; display:grid; align-content:center; min-height:250px; margin-top:10px; }
+  .river[hidden] { display:none; }
+  .river-stage { position:relative; }
+  .river svg { display:block; overflow:visible; }
+  .river-body { stroke:none; cursor:pointer; transition:opacity .3s; }
+  .river-trunk { fill:var(--river-water); stroke:none; }
+  /* 水流：几道细长的反光顺着河道走，快慢不一 */
+  .river-thread { fill:none; stroke:rgb(246 246 246 / .34); stroke-width:1.1; stroke-linecap:round; stroke-dasharray:64 124; pointer-events:none; animation:river-run var(--s) linear infinite; animation-delay:var(--d); transition:opacity .3s; }
+  @keyframes river-run { to { stroke-dashoffset:-188; } }
+  .river[data-paused] .river-thread { animation-play-state:paused; }
+  .river-label { position:absolute; display:grid; gap:0; padding:3px 0; border:0; background:none; color:var(--text); font:inherit; line-height:1.3; text-align:left; cursor:pointer; translate:0 -50%; transition:opacity .3s,transform .42s var(--spring); }
+  .river-label.is-in { text-align:right; }
+  .river-label span { overflow:hidden; color:var(--text-soft); font-size:12.5px; text-overflow:ellipsis; white-space:nowrap; }
+  .river-label strong { font-size:14.5px; font-weight:620; letter-spacing:-.02em; white-space:nowrap; }
+  .river-label[data-kind=keep] strong { color:var(--green); }
+  .river-label:focus-visible { outline:var(--focus-ring); outline-offset:2px; border-radius:6px; }
+  .river[data-picked] [data-river]:not([data-on]) { opacity:.2; }
+  .river[data-picked] .river-label:not([data-on]) { opacity:.42; }
+  .river-trunk,.river-sheen { transition:opacity .3s; }
+  .river-sheen { stroke:none; pointer-events:none; }
+  .river[data-picked] .river-sheen:not([data-on]) { opacity:0; }
+  .river[data-picked] .river-trunk { opacity:.2; }
+  .river-note { min-height:3.4em; margin:8px 0 0; color:var(--text-soft); font-size:13px; line-height:1.7; text-wrap:pretty; }
+  .river-note[hidden] { display:none; }
+  #view-dashboard .period-ledger-link { margin-top:4px; padding-top:10px; }
+  .river.is-arriving svg { animation:river-arrive 1.15s cubic-bezier(.3,.1,.2,1) both; }
+  .river.is-arriving .river-label { animation:river-label .5s var(--spring) both; animation-delay:calc(.52s + var(--i) * .06s); }
+  .river.is-arriving .river-label.is-in { animation-delay:calc(var(--i) * .06s); }
+  @keyframes river-arrive { from { clip-path:inset(-4% 100% -4% 0); } to { clip-path:inset(-4% -2% -4% 0); } }
+  @keyframes river-label { from { opacity:0; transform:translateX(-10px); } to { opacity:1; transform:none; } }
+
+  /* ── 账本：按天分组的流水 ── */
+  .log-list .log-row { display:grid; grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"icon copy value"; align-items:center; gap:13px; min-height:66px; padding:9px 14px; border:0; border-radius:16px; }
+  #all-logs .log-row { grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"icon copy value"; gap:13px; padding:9px 12px; }
+  .log-list :is(.log-table-head,.log-date,.log-tags,.log-account,.log-memo) { display:none !important; }
+  .log-row .log-copy { grid-area:copy; min-width:0; }
+  .log-row .log-value { grid-area:value; font-size:15.5px; font-weight:600; letter-spacing:-.02em; white-space:nowrap; }
+  .log-row .log-value.is-out { color:var(--text); }
+  .log-icon { --slot:var(--river-rest); grid-area:icon; display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:color-mix(in srgb,var(--slot) 14%,var(--surface)); color:color-mix(in srgb,var(--slot) 88%,var(--text)); }
+  .log-icon[data-river-slot="1"] { --slot:var(--river-1); } .log-icon[data-river-slot="2"] { --slot:var(--river-2); } .log-icon[data-river-slot="3"] { --slot:var(--river-3); } .log-icon[data-river-slot="4"] { --slot:var(--river-4); } .log-icon[data-river-slot="5"] { --slot:var(--river-5); } .log-icon[data-river-slot="6"] { --slot:var(--river-6); }
+  .log-icon[data-tone=in] { --slot:var(--river-water); }
+  .log-icon .ui-icon,.log-icon svg { width:21px; height:21px; }
+  .log-title { display:block; overflow:hidden; font-size:15px; font-weight:570; text-overflow:ellipsis; white-space:nowrap; }
+  .log-sub { display:block; overflow:hidden; margin-top:2px; color:var(--muted); font-size:12.5px; text-overflow:ellipsis; white-space:nowrap; }
+  .log-day { display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:16px 12px 5px; }
+  .log-day h3 { margin:0; font-size:15px; font-weight:640; letter-spacing:-.01em; }
+  .log-day > span { display:flex; gap:12px; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+  .log-day b { font-family:var(--number); font-weight:580; }
+
+  #view-logs .log-workspace { overflow:visible; }
+
+  /* ── 时间尺 ── */
+  #ledger-ruler { position:sticky; top:calc(var(--topbar-end,0px) + 6px); z-index:6; margin:4px -4px 0; }
+  #ledger-ruler:empty { display:none; }
+  .day-ruler { padding:12px 14px 8px; border-radius:20px; color:#f8f8f9; background:linear-gradient(160deg,#333337,#242427); box-shadow:0 8px 22px rgb(33 33 36 / .18); }
+  .day-ruler-read { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  .day-ruler-read strong { font-size:15px; font-weight:620; }
+  .day-ruler-read span { color:#d6d6d8; font-family:var(--number); font-size:13px; font-variant-numeric:tabular-nums; }
+  .day-ruler-window { position:relative; margin:4px -14px 0; mask:linear-gradient(90deg,transparent,#000 12%,#000 92%,transparent); }
+  .day-ruler { --at:74%; }
+  .day-ruler-track { display:flex; align-items:flex-end; height:72px; padding:0 calc(100% - var(--at) - 5.5px) 0 calc(var(--at) - 5.5px); overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; scroll-snap-type:x proximity; outline:none; cursor:grab; }
+  .day-ruler-track::-webkit-scrollbar { display:none; }
+  .day-ruler-track i { position:relative; flex:0 0 11px; height:58px; scroll-snap-align:center; }
+  .day-ruler-track i::before { content:''; position:absolute; left:4px; bottom:16px; width:3px; height:var(--h); border-radius:3px; background:#b8b8bc; opacity:.62; transition:opacity .2s,transform .3s var(--spring),background-color .2s; transform-origin:bottom; }
+  .day-ruler-track i.is-empty::before { opacity:.25; }
+  .day-ruler-track i.has-income::after { content:''; position:absolute; left:3px; bottom:calc(21px + var(--h)); width:5px; height:5px; border-radius:50%; background:#ffd28a; }
+  .day-ruler-track i[data-month] { background:linear-gradient(#ffffff40,#ffffff40) 0 100%/1px 12px no-repeat; }
+  .day-ruler-track i.is-now::before { background:#fff; opacity:1; transform:scaleX(1.7) scaleY(1.06); }
+  .day-ruler-needle { position:absolute; left:var(--at); bottom:3px; width:0; height:0; margin-left:-5px; border:5px solid transparent; border-bottom:7px solid #f08c3a; border-top:0; pointer-events:none; }
+  .day-ruler-track:focus-visible + .day-ruler-needle { filter:drop-shadow(0 0 4px #fff); }
+
+  /* ── 划过图表时的读数 ── */
+  .scrub-bubble { position:fixed; left:0; top:0; z-index:120; max-width:min(300px,calc(100vw - 20px)); padding:8px 13px; border-radius:14px; background:rgb(35 35 36 / .92); color:#fbfbfb; font-size:13px; line-height:1.5; pointer-events:none; opacity:0; transition:opacity .16s,transform .22s var(--glide); box-shadow:0 8px 24px rgb(23 23 25 / .3); backdrop-filter:blur(14px) saturate(150%); }
+  .scrub-bubble.is-on { opacity:1; }
+  [data-scrubbing] > * { transition:opacity .18s; }
+  [data-scrubbing] > *:not([data-scrubbed]) { opacity:.42; }
+  :is(.rc-year ol,.rc-premium ol,.rc-sprouts,#cashflow-chart) { touch-action:pan-y; }
+
+  /* ── 底部导航：高亮滑过去 ── */
+  .mobile-nav { position:fixed; }
+  .nav-pill { position:absolute; left:0; top:0; z-index:0; border-radius:16px; background:var(--primary-soft); opacity:0; pointer-events:none; transition:transform .5s var(--spring),width .4s var(--glide),opacity .2s; }
+  .mobile-nav > button { position:relative; z-index:1; }
+  :root .mobile-nav > button:not(.mobile-add).active { background:none; }
+
+  /* ── 图形入场：从零线长出来 ── */
+  .is-entering #cashflow-chart .bar { animation:grow-up .8s var(--glide) backwards; transform-origin:bottom; }
+  .is-entering #cashflow-chart > :nth-child(2) .bar { animation-delay:.06s; } .is-entering #cashflow-chart > :nth-child(3) .bar { animation-delay:.12s; } .is-entering #cashflow-chart > :nth-child(4) .bar { animation-delay:.18s; } .is-entering #cashflow-chart > :nth-child(5) .bar { animation-delay:.24s; } .is-entering #cashflow-chart > :nth-child(6) .bar { animation-delay:.3s; }
+  .is-entering :is(.rc-year-bar,.rc-premium-bar) i { animation:grow-up .85s var(--glide) backwards; transform-origin:bottom; }
+  .is-entering .line-chart .line { stroke-dasharray:2400; animation:draw-line 1.3s cubic-bezier(.4,0,.2,1) backwards; }
+  .is-entering .line-chart .area { animation:fade-in .7s .5s backwards; }
+  .is-entering .donut { animation:donut-open 1s cubic-bezier(.3,0,.2,1) backwards; }
+  .is-entering .rc-sprouts .is-grown svg { animation:grow-up .9s var(--spring) backwards; transform-origin:bottom; }
+  .is-entering .rc-spine b { animation:drop-in .6s var(--spring) backwards; }
+  .is-entering .rc-flag { animation:flag-up .7s var(--spring) backwards; transform-origin:0 100%; }
+  .is-entering .rc-rail-pin { animation:fade-in .5s .2s backwards; }
+  .is-entering .rc-rail-pin i { animation:grow-up .7s var(--spring) backwards; transform-origin:bottom; }
+  .is-entering .rc-blister-foil i.is-full { animation:pill-in .5s var(--spring) backwards; }
+  .is-entering .rc-wall .is-done { animation:wall-fill 1.4s cubic-bezier(.4,0,.2,1) backwards; }
+  .is-entering .rc-stamp:not(.is-missing) { animation:stamp .5s .25s var(--spring) backwards; }
+  .is-entering .rc-pet-tag { animation:swing 1.5s ease-out backwards; transform-origin:50% -12px; }
+  .is-entering .rc-doc-stack .rc-doc-cover:last-child { animation:card-deal .8s var(--spring) backwards; }
+  .is-entering .rc-blocks button { animation:grow-up .8s var(--glide) backwards; transform-origin:bottom; }
+  .is-entering .rc-cover td.is-covered { animation:pill-in .5s var(--spring) backwards; }
+  @keyframes grow-up { from { transform:scaleY(0); } }
+  @keyframes draw-line { from { stroke-dashoffset:2400; } to { stroke-dashoffset:0; } }
+  @keyframes fade-in { from { opacity:0; } }
+  @property --open { syntax:"<angle>"; inherits:false; initial-value:360deg; }
+  .donut { mask:conic-gradient(#000 var(--open),transparent 0); }
+  @keyframes donut-open { from { --open:0deg; } to { --open:360deg; } }
+  @keyframes drop-in { from { transform:translateY(-34px); opacity:0; } }
+  @keyframes flag-up { from { opacity:0; transform:scaleY(.2); } }
+  @keyframes pill-in { from { transform:scale(.2); opacity:0; } }
+  @keyframes wall-fill { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0 0 0 0); } }
+  @keyframes stamp { from { opacity:0; transform:rotate(-30deg) scale(1.9); } }
+  @keyframes swing { 0% { transform:rotate(-13deg); } 25% { transform:rotate(9deg); } 50% { transform:rotate(-5deg); } 75% { transform:rotate(2deg); } 100% { transform:none; } }
+  @keyframes card-deal { from { transform:rotate(-24deg) translate(-40px,44px); opacity:0; } }
+
+  #calendar-grid { touch-action:pan-y; }
+
+  /* ── 卡包 ── */
+  .card-stack { position:relative; margin:0 0 20px; transition:height .5s var(--glide); }
+  .stack-card { position:absolute; left:0; top:0; width:var(--card-w); height:var(--card-h); transform-origin:50% 0; }
+  .card-stack.is-live .stack-card,.card-stack.is-live .stack-actions { transition:transform .62s var(--spring); }
+  .stack-face { position:relative; display:block; width:100%; height:100%; padding:0; overflow:hidden; border:0; border-radius:20px; background:linear-gradient(135deg,var(--from),var(--to)); color:#fff; font:inherit; text-align:left; cursor:pointer; box-shadow:0 -1px 0 rgb(255 255 255 / .28) inset,0 -6px 18px rgb(25 25 26 / .16),0 8px 22px rgb(25 25 26 / .2); }
+  .stack-face .card-art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .stack-shade { position:absolute; inset:0; background:linear-gradient(180deg,rgb(12 12 12 / .5),transparent 40% 62%,rgb(12 12 12 / .46)); }
+  .stack-top,.stack-foot { position:absolute; left:18px; right:18px; display:flex; align-items:baseline; justify-content:space-between; gap:12px; text-shadow:0 1px 3px rgb(0 0 0 / .36); }
+  .stack-top { top:15px; } .stack-foot { bottom:14px; }
+  .stack-top strong { overflow:hidden; font-size:15.5px; font-weight:620; text-overflow:ellipsis; white-space:nowrap; }
+  .stack-top b { flex:none; font-family:var(--number); font-size:17px; font-weight:640; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  .stack-foot small { font-size:12.5px; }
+  .stack-face:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+  .stack-actions { position:absolute; left:0; top:0; z-index:0; display:flex; gap:8px; width:100%; }
+  .stack-actions button { flex:1; min-height:40px; padding:6px 8px; border-radius:99px; font-size:13px; white-space:nowrap; animation:river-label .4s .12s var(--spring) backwards; }
+  .card-stack.has-open .stack-card:not(.is-open) .stack-face { filter:brightness(.86); }
+  /* 抽出一张后，其余的收进下沿，只露个头 */
+  .card-stack.is-upright.has-open { clip-path:inset(-30px -30px 0 round 0 0 20px 20px); }
+  .is-calm .stack-card { transition:none !important; }
+  .is-entering .card-stack:not(.has-open) .stack-face { animation:deal-in .7s var(--spring) backwards; }
+  .is-entering .stack-card:nth-child(2) .stack-face { animation-delay:.07s; } .is-entering .stack-card:nth-child(3) .stack-face { animation-delay:.14s; } .is-entering .stack-card:nth-child(4) .stack-face { animation-delay:.21s; } .is-entering .stack-card:nth-child(5) .stack-face { animation-delay:.28s; }
+  @keyframes deal-in { from { transform:translateY(60px) rotate(3deg); opacity:0; } }
+
+  /* ── 收支分析里的河流 ── */
+  #view-insights .insight-river { margin-bottom:16px; padding:22px 24px 14px; border-radius:30px; }
+  #view-insights .insight-river .panel-heading { margin-bottom:2px; }
+  .insight-river .river { min-height:0; }
+  .insight-river[hidden] { display:none; }
+
+  /* ── 弹窗 ── */
+  dialog { transition:opacity .22s,translate .46s var(--glide),scale .46s var(--glide),display .3s allow-discrete,overlay .3s allow-discrete; }
+  dialog:not([open]) { opacity:0; scale:.965; translate:0 10px; pointer-events:none; }
+  dialog[open] { opacity:1; scale:1; }
+  dialog::backdrop { transition:opacity .28s,display .28s allow-discrete,overlay .28s allow-discrete; opacity:0; }
+  dialog[open]::backdrop { opacity:1; }
+  @starting-style { dialog[open] { opacity:0; scale:.94; translate:0 18px; } dialog[open]::backdrop { opacity:0; } }
+
+  @media (max-width:1180px) {
+    #view-dashboard .hero-grid { grid-template-columns:minmax(0,1fr); }
+    :root #view-dashboard .card.net-worth-card { min-height:430px; }
+  }
+  @media (max-width:760px) {
+    #view-dashboard .hero-grid { gap:14px; }
+    :root #view-dashboard .card.net-worth-card { min-height:468px; margin-inline:-4px; }
+    .water-head { padding:20px 20px 0; }
+    #view-dashboard .net-worth-value { font-size:clamp(38px,11.6vw,50px); }
+    .water-stage { min-height:220px; }
+    .water-foot { padding:10px 20px 0; }
+    .net-worth-card > #goal-slot { padding-inline:20px; }
+    #view-dashboard .net-worth-card .worth-foot { padding:8px 20px 14px; }
+    #view-dashboard .period-overview { margin-inline:-4px; padding:20px 16px 14px; }
+    #view-dashboard .period-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 14px; }
+    #view-dashboard .period-kpi strong { font-size:20px; }
+    .river { margin-top:14px; }
+    .river-label strong { font-size:14px; }
+    #view-logs .log-workspace { padding-inline:10px; }
+    #all-logs .log-row { padding-inline:4px; }
+    #all-logs .log-value { font-size:15.5px; }
+    .log-day { padding-inline:4px; }
+  }
+  /* 手机上弹窗是从底部升起的一张纸，抓住顶端就能拖走 */
+  @media (max-width:640px) {
+    dialog:not(.atlas):not(.command-palette):not(.confirm-dialog):not(.mobile-more-sheet) { width:100% !important; max-width:none; max-height:min(92dvh,860px); margin:auto 0 0 !important; border-radius:30px 30px 0 0 !important; border-width:0; padding-bottom:env(safe-area-inset-bottom); }
+    dialog:not(.atlas):not(.command-palette):not(.confirm-dialog):not(.mobile-more-sheet)::before { content:''; position:sticky; top:7px; z-index:9; display:block; width:38px; height:5px; margin:8px auto -5px; border-radius:5px; background:var(--line-strong); }
+    dialog:not(.atlas):not(.command-palette):not(.confirm-dialog):not([open]) { opacity:1; scale:1; translate:0 100%; }
+    @starting-style { dialog:not(.atlas):not(.command-palette):not(.confirm-dialog)[open] { opacity:1; scale:1; translate:0 100%; } }
+    .dialog-heading,.detail-content > :first-child { touch-action:none; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .river-thread,.is-entering *,.river.is-arriving *,.river.is-arriving svg { animation:none !important; }
+    dialog,dialog::backdrop,.nav-pill,button { transition-duration:.01s !important; }
+  }
+}
+.reduce-motion .river-thread,.reduce-motion .is-entering *,.reduce-motion .river.is-arriving :is(svg,.river-label) { animation:none !important; }
+.reduce-motion :is(dialog,.nav-pill,button) { transition-duration:.01s !important; }

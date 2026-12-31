@@ -1,21 +1,26 @@
-import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261220.6';
-import {normalizeTripContext} from './attention-rules.js?v=20261220.6';
-import {reviewPeriod,reviewMatches} from './review-period.js?v=20261220.6';
-import {normalizeTravelStops} from './travel-route.js?v=20261220.6';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261220.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
+import {PHONE_CYCLES, PHONE_CURRENCIES, phonePlanID, phonePlanFormModel, phonePrice} from './phone-plans.js?v=20261231.6';
+import {normalizeTripContext} from './attention-rules.js?v=20261231.6';
+import {normalizeTicket,MAX_TICKETS} from './tickets.js?v=20261231.6';
+import {reviewPeriod,reviewMatches} from './review-period.js?v=20261231.6';
+import {normalizeTravelStops,validateVisitDates} from './travel-route.js?v=20261231.6';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.6';
 // Additive personal-life records. These mutations never create financial entries.
-import {loanTerms,loanPlan} from './loan-plan.js?v=20261220.6';
-export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans'];
+import {applyTask} from './tasks.js?v=20261231.6';
+import {loanTerms,loanPlan} from './loan-plan.js?v=20261231.6';
+export const LIFE_COLLECTIONS = ['books','movies','trips','visions','annualReviews','insurancePolicies','investments','documents','healthRecords','loans','vehicles','vehicleCosts','pets','petCosts','donations','pensions','medications','networkDevices','networkSites','digitalAssets','phones','phonePlans','tasks'];
 export const BOOK_STATES = { planned:'想读', reading:'在读', completed:'已读', paused:'暂放', archived:'已归档' };
 // 电影以「看过」为主：想看的进候选，看完的留评分与观后感。
 export const MOVIE_STATES = { wishlist:'想看', watched:'看过', archived:'已归档' };
 // 影视而不是电影：纪录片和剧集用同一套档案，只靠 kind 区分。
-export const MOVIE_KINDS = { film:'电影', series:'剧集', documentary:'纪录片' };
-export const MOVIE_FORMATS = { streaming:'流媒体', cinema:'影院', download:'下载', disc:'影碟', tv:'电视', other:'其他' };
+export const MOVIE_KINDS = { film:'电影', series:'剧集', documentary:'纪录片', variety:'综艺', animation:'动漫' };
+export const MOVIE_FORMATS = { streaming:'流媒体', cinema:'影院', download:'下载', disc:'影碟', tv:'电视', other:'其他', undecided:'未定' };
 export const TRIP_STATES = { planned:'想去', booked:'已安排', travelling:'旅途中', completed:'已完成', cancelled:'已取消', archived:'已归档' };
 export const PHONE_KINDS = { physical:'实体卡', virtual:'虚拟卡', esim:'eSIM' };
 // 状态是「这张卡现在还能不能用」的直接答案，所以按「在用 / 可恢复 / 已结束」三段排。
 export const PHONE_STATUS = { active:'在用', idle:'闲置待用', expired:'已到期', unpaid:'欠费停用', sold:'已出售', retired:'已注销' };
+// 归档保留历史事实。进行中、计划中和暂缓的条目即使残留日期也不能计入已完成。
+export const recordedStatus = item => item.status === 'archived' ? item.archivedFrom : item.status;
 export const VISION_STATES = { active:'进行中', completed:'已实现', paused:'暂缓', archived:'已归档' };
 // 人生保障四板块：保险看的是保障与续费，投资只做持仓快照（不动净资产），
 // 证件管效期提醒，健康记录自费与报销口径分开——全部不生成账本流水。
@@ -23,7 +28,8 @@ export const POLICY_TYPES = { life:'寿险', critical:'重疾', medical:'医疗'
 export const POLICY_STATUS = { active:'生效中', lapsed:'停缴', expired:'已到期' };
 export const POLICY_CYCLES = { yearly:'年缴', monthly:'月缴', single:'趸缴' };
 export const HOLDING_TYPES = { stock:'股票', fund:'基金', bond:'债券', deposit:'存款理财', gold:'黄金', crypto:'数字资产', other:'其他' };
-export const DOCUMENT_TYPES = { idcard:'身份证', passport:'护照', visa:'签证', license:'驾照', vehicle:'行驶证', policy:'保单', contract:'合同', other:'其他' };
+export const ARCHIVE_CREDENTIALS=['qualification','competition','honor','appointment'];
+export const DOCUMENT_TYPES = { idcard:'身份证', passport:'护照', visa:'签证', license:'驾照', vehicle:'行驶证', qualification:'资格与等级', competition:'赛事获奖', honor:'荣誉表彰', appointment:'聘书', policy:'保单', contract:'合同', other:'其他' };
 export const HEALTH_TYPES = { visit:'就诊', checkup:'体检', dental:'牙科', medicine:'购药', vaccine:'疫苗', vision:'视力', other:'其他' };
 export const LOAN_TYPES = { mortgage:'房贷', car:'车贷', consumer:'消费贷', business:'经营贷', other:'其他' };
 export const VEHICLE_ENERGY = { fuel:'燃油', electric:'纯电', hybrid:'混动', human:'人力' };
@@ -60,7 +66,8 @@ export function normalizeLifeState(state) {
 }
 export function applyLifeRecord(next,input,ErrorType=Error) {
   const type=input.recordType;
-  if(!['book','movie','trip','tripRoute','vision','annualReview','review','lifeArchive','tripLogLink','policy','holding','document','healthRecord','loan','vehicle','vehicleCost','pet','petCost','donation','pensionRecord','medication','networkDevice','networkSite','phone','phonePlan','phonePlanDelete','digitalAsset'].includes(type))return false;
+  if(applyTask(next,input,ErrorType))return true;
+  if(!['book','movie','trip','tripRoute','tripTicket','tripTicketDelete','vision','annualReview','review','lifeArchive','tripLogLink','policy','holding','document','healthRecord','loan','vehicle','vehicleCost','pet','petCost','donation','pensionRecord','medication','networkDevice','networkSite','phone','phonePlan','phonePlanDelete','digitalAsset'].includes(type))return false;
   normalizeLifeState(next);
   const fail=message=>{throw new ErrorType(message);};
   const text=(key,max=200)=>String(input[key]??'').trim().slice(0,max);
@@ -68,7 +75,7 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
   const day=key=>{const v=text(key,20);if(!v)return '';const d=new Date(`${v}T12:00:00Z`);if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==v||v<'1900-01-01')fail('请填写有效日期');return v;};
   const id=String(input.id||globalThis.crypto?.randomUUID?.()||`life-${Date.now()}-${Math.random().toString(16).slice(2)}`);
   const now=new Date().toISOString();
-  const collection={book:'books',movie:'movies',trip:'trips',tripRoute:'trips',vision:'visions',annualReview:'annualReviews',policy:'insurancePolicies',holding:'investments',document:'documents',healthRecord:'healthRecords',loan:'loans',vehicle:'vehicles',vehicleCost:'vehicleCosts',pet:'pets',petCost:'petCosts',donation:'donations',pensionRecord:'pensions',medication:'medications',networkDevice:'networkDevices',networkSite:'networkSites',phone:'phones',phonePlan:'phonePlans',digitalAsset:'digitalAssets'}[type];
+  const collection={book:'books',movie:'movies',trip:'trips',tripRoute:'trips',tripTicket:'trips',tripTicketDelete:'trips',vision:'visions',annualReview:'annualReviews',policy:'insurancePolicies',holding:'investments',document:'documents',healthRecord:'healthRecords',loan:'loans',vehicle:'vehicles',vehicleCost:'vehicleCosts',pet:'pets',petCost:'petCosts',donation:'donations',pensionRecord:'pensions',medication:'medications',networkDevice:'networkDevices',networkSite:'networkSites',phone:'phones',phonePlan:'phonePlans',digitalAsset:'digitalAssets'}[type];
   const current=collection?next[collection].find(row=>row.id===id):null;
   const save=row=>{const i=next[collection].findIndex(r=>r.id===row.id);const record={...current,...row,createdAt:current?.createdAt||now,updatedAt:now};if(i>=0)next[collection][i]=record;else next[collection].push(record);};
   const status=allowed=>{const v=text('status');if(!Object.hasOwn(allowed,v)||v==='archived')fail('请选择有效状态');return v;};
@@ -109,12 +116,42 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     if(s==='completed'&&!startDate)fail('已完成旅行需要填写出发日期');
     const context=normalizeTripContext({...current,...input},ErrorType);
     const routeStops=normalizeTravelStops(input.routeStops??current?.routeStops??[],ErrorType);
-    save({id,title:title(),destination:text('destination'),places:text('places',200),status:s,startDate,endDate,budget:number('budget'),itinerary:text('itinerary',6000),notes:text('notes',6000),routeStops,...context,...(['cancelled','completed','archived'].includes(s)?{benefitPlans:[]}:{} )});
+    validateVisitDates(routeStops,{startDate,endDate},ErrorType);
+    save({id,planVersion:(current?.planVersion||0)+1,...(current?.spendLinks?{spendLinks:current.spendLinks.filter(l=>routeStops.some(stop=>stop.visitID===l.visitID))}:{}),title:title(),destination:text('destination'),places:text('places',200),status:s,startDate,endDate,budget:number('budget'),itinerary:text('itinerary',6000),notes:text('notes',6000),routeStops,...context,...(['cancelled','completed','archived'].includes(s)?{benefitPlans:[]}:{} )});
   } else if(type==='tripRoute') {
     if(!current)fail('这趟旅行已不存在。');
     const routeStops=normalizeTravelStops(input.routeStops,ErrorType);
     if(!routeStops.length)fail('请至少填一个路线站点。');
-    save({id,routeStops});
+    if(input.expectedVersion!==undefined&&input.expectedVersion!==(current.planVersion||0))fail('行程有新修改，请刷新后再编辑。');
+    validateVisitDates(routeStops,current,ErrorType);
+    const plan={id,routeStops,planVersion:(current.planVersion||0)+1};
+    if(input.tripIdeas!==undefined){
+      if(!Array.isArray(input.tripIdeas)||input.tripIdeas.length>60)fail('最多收藏 60 个候选地点。');
+      plan.tripIdeas=input.tripIdeas.map(idea=>{
+        const [{name,lng,lat,confirmedPin,memo}]=normalizeTravelStops([idea],ErrorType);
+        return {name,...(lng!==undefined?{lng,lat,confirmedPin:!!confirmedPin}:{}),...(memo?{memo}:{})};
+      });
+    }
+    if(current.spendLinks)plan.spendLinks=current.spendLinks.filter(l=>routeStops.some(stop=>stop.visitID===l.visitID));
+    save(plan);
+  } else if(type==='tripTicket') {
+    if(!current)fail('这趟旅行已不存在。');
+    const row=normalizeTicket(input,{fail}),tickets=[...(current.tickets||[])],ticketID=text('ticketID',120),at=tickets.findIndex(item=>item.id===ticketID);
+    if(ticketID&&at<0&&current.tickets?.length>=MAX_TICKETS||!ticketID&&tickets.length>=MAX_TICKETS)fail(`一趟旅行最多登记 ${MAX_TICKETS} 张票据。`);
+    if(row.logID&&row.logID!==tickets[at]?.logID){
+      const i=next.logs.findIndex(log=>log.id===row.logID&&log.kind==='expense');
+      if(i<0)fail('请选择一笔已有支出');
+      if(next.logs[i].tripID&&next.logs[i].tripID!==id)fail('这笔支出已经关联到另一趟旅行');
+      if(next.trips.some(trip=>(trip.tickets||[]).some(item=>item.logID===row.logID&&!(trip.id===id&&item.id===ticketID))))fail('这笔支出已经关联到另一张票据');
+      // 只补上归属，不新增也不修改金额。
+      next.logs[i]={...next.logs[i],tripID:id};
+    }
+    const ticket={...tickets[at],...row,id:ticketID||globalThis.crypto?.randomUUID?.()||`ticket-${Date.now()}-${Math.random().toString(16).slice(2)}`};
+    if(at>=0)tickets[at]=ticket;else tickets.push(ticket);
+    save({id,tickets});
+  } else if(type==='tripTicketDelete') {
+    if(!current)fail('这趟旅行已不存在。');
+    save({id,tickets:(current.tickets||[]).filter(item=>item.id!==text('ticketID',120))});
   } else if(type==='vision') {
     const s=status(VISION_STATES),completedAt=day('completedAt');
     if(s==='completed'&&!completedAt)fail('请填写实现日期，便于回顾');
@@ -131,11 +168,11 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     const row={id:existing?.id||`review-${year}`,year,wins:text('wins',6000),lessons:text('lessons',6000),nextYear:text('nextYear',6000),updatedAt:now};
     const i=next.annualReviews.findIndex(r=>(!r.period||r.period==='year')&&Number(r.year)===year);if(i>=0)next.annualReviews[i]={...existing,...row};else next.annualReviews.push(row);
   } else if(type==='lifeArchive') {
-    const key=text('collection');if(!['books','movies','trips','visions'].includes(key))fail('资料类型无效');
+    const key=text('collection');if(!['books','movies','trips','visions','documents'].includes(key))fail('资料类型无效');
     const i=next[key].findIndex(r=>r.id===id);if(i<0)fail('未找到资料');
     const row=next[key][i];
     if(typeof input.archived!=='boolean')fail('请明确归档或恢复操作');
-    next[key][i]=input.archived?{...row,archivedFrom:row.status==='archived'?row.archivedFrom:row.status,status:'archived',updatedAt:now}:{...row,status:row.status==='archived'?(row.archivedFrom||({books:'planned',movies:'wishlist',trips:'planned',visions:'active'}[key])):row.status,updatedAt:now};
+    next[key][i]=input.archived?{...row,archivedFrom:row.status==='archived'?row.archivedFrom:row.status,status:'archived',updatedAt:now}:{...row,status:row.status==='archived'?(row.archivedFrom||({books:'planned',movies:'wishlist',trips:'planned',visions:'active',documents:'active'}[key])):row.status,updatedAt:now};
   } else if(type==='policy') {
     const insType=text('insType');if(!Object.hasOwn(POLICY_TYPES,insType))fail('请选择保险类型');
     const s=status(POLICY_STATUS),cycle=text('cycle')||'yearly';if(!Object.hasOwn(POLICY_CYCLES,cycle))fail('请选择缴费周期');
@@ -155,9 +192,14 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
   } else if(type==='document') {
     const docType=text('docType');if(!Object.hasOwn(DOCUMENT_TYPES,docType))fail('请选择证件类型');
     const issuedAt=day('issuedAt'),expiresAt=day('expiresAt'),remindBefore=Math.min(180,Math.max(1,Math.floor(number('remindBefore',180))||30));
-    if(!expiresAt)fail('证件到期日必填，用于到期提醒');
-    if(issuedAt&&expiresAt<issuedAt)fail('到期日不能早于签发日期');
-    save({id,title:title(),docType,number:text('number',80),issuer:text('issuer',120),issuedAt,expiresAt,remindBefore,notes:text('notes',6000)});
+    const credential=ARCHIVE_CREDENTIALS.includes(docType);
+    const year=text('eventYear',10),evidence=text('evidence')||'personal';
+    if(year&&!/^(19|20|21)\d{2}$/.test(year))fail('请填写四位年份');
+    if(!['personal','original','timeline','check'].includes(evidence))fail('请选择凭证来源');
+    if(!expiresAt&&!credential)fail('证件到期日必填，用于到期提醒');
+    if(expiresAt&&issuedAt&&expiresAt<issuedAt)fail('到期日不能早于签发日期');
+    save({id,title:title(),docType,number:text('number',80),issuer:text('issuer',120),issuedAt,expiresAt,remindBefore,
+      eventYear:credential?year:'',result:credential?text('result',90):'',evidence:credential?evidence:'personal',notes:text('notes',6000)});
   } else if(type==='healthRecord') {
     const on=day('date');if(!on)fail('请填写日期');
     const healthType=text('healthType')||'other';if(!Object.hasOwn(HEALTH_TYPES,healthType))fail('请选择记录类型');
@@ -266,7 +308,8 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     if(prescribedAt&&expiresAt<prescribedAt)fail('有效期不能早于开方 / 购买日期');
     const stock=number('stock',1000000),dailyUse=number('dailyUse',1000);
     // 库存与日消耗都是「片/粒/毫升」，允许小数（半片、5ml）。
-    if(dailyUse>0&&stock<=0)fail('填写了每日用量就请同时填写剩余库存');
+    // 初次登记有消耗量时必须提供库存。之后数到零也应能保存，不要求用户虚填一片。
+    if(dailyUse>0&&stock<=0&&(!current||input.stock==null||String(input.stock).trim()===''))fail('填写了每日用量就请同时填写剩余库存');
     const remindBefore=Math.min(180,Math.max(1,Math.floor(number('remindBefore',180))||30));
     save({id,title:title(),medType,dosageForm,frequency,stockUnit,status:s,spec:text('spec',120),dosage:text('dosage',60),stock,dailyUse,expiresAt,prescribedAt,prescriber:text('prescriber',120),forWhom:text('forWhom',40),remindBefore,notes:text('notes',6000)});
   } else if(type==='pensionRecord') {
@@ -323,7 +366,20 @@ export function applyLifeRecord(next,input,ErrorType=Error) {
     const tripID=text('tripID'),logID=text('logID');
     if(tripID&&!next.trips.some(r=>r.id===tripID))fail('未找到旅行');
     const i=next.logs.findIndex(r=>r.id===logID&&r.kind==='expense');if(i<0)fail('请选择一笔已有支出');
-    next.logs[i]={...next.logs[i],tripID:tripID||undefined};
+    const previous=next.logs[i].tripID;
+    if(input.expectedTrip!==undefined&&(previous||'')!==input.expectedTrip)fail('账单归属已变化，请刷新后重试。');
+    const visitID=text('visitID',80);
+    if(visitID&&!next.trips.find(t=>t.id===tripID)?.routeStops?.some(s=>s.visitID===visitID))fail('找不到该站点，请先保存路线。');
+    if(previous&&tripID&&previous!==tripID)fail('这笔支出已属于其他行程，请先取消原关联。');
+    next.trips=next.trips.map(t=>{
+      if(t.id!==previous&&t.id!==tripID)return t;
+      const spendLinks=(t.spendLinks||[]).filter(l=>l.logID!==logID);
+      if(t.id===tripID&&visitID)spendLinks.push({logID,visitID});
+      return {...t,spendLinks,planVersion:(t.planVersion||0)+1,updatedAt:now};
+    });
+    if((previous||'')!==tripID)next.logs[i]={...next.logs[i],tripID:tripID||undefined};
+    // 流水移出行程后，票据上的账单关联一并解除。
+    next.trips=next.trips.map(trip=>trip.id!==tripID&&(trip.tickets||[]).some(item=>item.logID===logID)?{...trip,tickets:trip.tickets.map(item=>item.logID===logID?{...item,logID:''}:item)}:trip);
   }
   return true;
 }
@@ -354,11 +410,23 @@ export function prepaymentSimulation({ remaining, annualRate, monthlyPayment }, 
 }
 
 // 家庭保障矩阵：按被保人汇总各险种保额，标记常见人身险的缺口。
-export function insuranceCoverageMatrix(state) {
+export function policyPhase(row, today=financeDay()) {
+  if (row.status !== 'active') return row.status;
+  if (row.expiresAt && row.expiresAt < today) return 'expired';
+  if (row.effectiveAt && row.effectiveAt > today) return 'pending';
+  return 'active';
+}
+
+export function hasPremiumDue(row, today=financeDay()) {
+  return ['active', 'pending'].includes(policyPhase(row,today)) && row.cycle !== 'single' &&
+    Boolean(row.nextDueDate) && (!row.expiresAt || row.nextDueDate <= row.expiresAt);
+}
+
+export function insuranceCoverageMatrix(state, today=financeDay()) {
   const CORE_TYPES = { life: "寿险", critical: "重疾", medical: "医疗", accident: "意外" };
   const people = new Map();
   for (const policy of state.insurancePolicies || []) {
-    if (policy.status !== "active") continue;
+    if (policyPhase(policy,today) !== "active") continue;
     const name = (policy.insured || "").trim() || "未填写被保人";
     const entry = people.get(name) || { name, byType: {}, totalCoverage: 0, annualPremium: 0, policies: 0 };
     entry.policies += 1;
@@ -383,25 +451,22 @@ export function medicationStockDays(row) {
   return Math.floor((Number(row?.stock) || 0) / daily);
 }
 
-const localDay = (date) => {
-  const d = new Date(date);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
 const dayGap = (from, to) => Math.round((new Date(`${to}T12:00:00Z`) - new Date(`${from}T12:00:00Z`)) / 86_400_000);
 
 export function medicationSnapshot(state, reference = new Date()) {
-  const today = localDay(reference);
+  const today = financeDay(reference);
   const all = Array.isArray(state?.medications) ? state.medications : [];
   // 库存告急与临近过期只看「服用中」：停用的药不需要补货提醒。
   const active = all.filter((row) => row.status === "active");
   const expiringIn = (row) => (row.expiresAt ? dayGap(today, row.expiresAt) : null);
   const lowStockRows = active.filter((row) => {
     const days = medicationStockDays(row);
-    return days !== null && days <= MEDICATION_LOW_STOCK_DAYS;
+    return days !== null && days <= MEDICATION_LOW_STOCK_DAYS && !(row.expiresAt && row.expiresAt < today);
   });
   const expiringSoonRows = active.filter((row) => {
     const days = expiringIn(row);
-    return days !== null && days >= 0 && days <= MEDICATION_EXPIRY_SOON_DAYS;
+    const threshold=Math.min(180,Math.max(1,Number(row.remindBefore)||MEDICATION_EXPIRY_SOON_DAYS));
+    return days !== null && days >= 0 && days <= threshold;
   });
   const expiredRows = all.filter((row) => {
     // 已停用的药不再计入「该清理」：它可能早就扔了，只是档案留着。
@@ -597,4 +662,3 @@ export function networkSiteSummary(state, name) {
   const devices = (state?.networkDevices || []).filter((d) => d.status !== 'retired' && networkLocation(d) === name);
   return { total: devices.length, online: devices.filter((d) => d.status === 'online').length };
 }
-

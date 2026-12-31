@@ -4,7 +4,7 @@ const time=value=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/S
 export function createAppleInbox(getUser,getSummary,confirmAction){
   const root=document.querySelector('#apple-inbox'),form=root.querySelector('form');
   const find=s=>root.querySelector(s);
-  let user='',epoch=0,timer,filter='note',state={items:[],jobs:[],sync:[]};
+  let lastJob='',sending=false,user='',epoch=0,timer,filter='note',state={items:[],jobs:[],sync:[]};
   async function api(body){
     const response=await fetch('/api/integrations/apple',body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
     const value=await response.json();if(!response.ok)throw Error(value.error||'连接失败');return value;
@@ -32,14 +32,22 @@ export function createAppleInbox(getUser,getSummary,confirmAction){
     find('[data-health-create]').disabled=readOnly;
     find('[data-apple-pause]').hidden=readOnly;
     find('[data-apple-pause]').textContent=stopped?'恢复同步':'暂停同步';
-    form.querySelector('[type=submit]').disabled=readOnly||paused.includes(form.elements.kind.value);
+    form.querySelector('[type=submit]').disabled=readOnly||sending||paused.includes(form.elements.kind.value);
     for(const option of form.elements.kind.options)option.disabled=paused.includes(option.value);
     for(const button of root.querySelectorAll('[data-apple-kind]'))button.setAttribute('aria-pressed',String(button.dataset.appleKind===filter));
+    find('[data-apple-default]').hidden=!state.systemDefault||paused.includes('reminder');
+    const last=lastJob&&state.jobs.find(j=>j.id===lastJob);
+    if(last)find('[data-apple-receipt]').textContent=last.status==='sent'?'已写入 Mac '+names[last.kind]+'「家底册收件箱」。':
+      last.status==='pending'?'已加入队列，等待 Mac 接收。':last.detail||'写入失败，请在发送记录中重试。';
     find('[data-apple-live]').innerHTML=Object.keys(names).map(kind=>{
       const entry=state.sync.find(s=>s.kind===kind),paused=state.paused?.includes(kind);
       const recent=entry&&Date.now()-Date.parse(entry.at)<5*60000;
       const note=paused?'已暂停':entry?.detail||(recent?'已同步 · '+time(entry.at):entry?'上次连接 '+time(entry.at):'等待 Mac 连接');
-      return '<div><strong>'+names[kind]+(kind==='reminder'&&state.binding?' · 已绑定 '+esc(state.binding):'')+'</strong><small>'+esc(note)+'</small></div>';
+      const rows=state.items.filter(item=>item.kind===kind);
+      const count=kind==='reminder'?rows.filter(r=>!r.done).length+' 条待办 · '+rows.filter(r=>r.done).length+' 条已完成':rows.length+' 条备忘录';
+      const status=paused?'已暂停':entry?.detail?'需检查':recent?'已连接':entry?'等待连接':'未连接';
+      return '<div><strong>'+names[kind]+'<span class="cx-pill '+(status==='已连接'?'on':'')+'">'+status+'</span></strong>'+
+        '<small>'+esc(count)+(kind==='reminder'&&state.binding?' · 清单尾号 '+esc(state.binding):'')+'</small><small>'+esc(note)+'</small></div>';
     }).join('');
     const sync=state.sync.find(s=>s.kind===filter);
     find('[data-apple-sync]').textContent=stopped?'已暂停 · 保留此前快照':sync?.detail?'请检查上方连接状态':state.items.filter(r=>r.kind===filter).length+' 项';
@@ -79,21 +87,29 @@ export function createAppleInbox(getUser,getSummary,confirmAction){
     if(button.hasAttribute('data-apple-refresh'))await refresh();
     if(button.dataset.appleRetry){try{await api({action:'retry',id:button.dataset.appleRetry});await refresh();}catch(e){find('[data-apple-sync]').textContent=e.message;}}
   };
-  form.elements.kind.onchange=()=>{form.querySelector('[type=submit]').disabled=getUser()?.sharedRole==='read'||Boolean(state.paused?.includes(form.elements.kind.value));form.querySelector('[data-apple-due]').hidden=form.elements.kind.value!=='reminder';};
+  form.elements.kind.onchange=()=>{form.querySelector('[type=submit]').disabled=sending||getUser()?.sharedRole==='read'||Boolean(state.paused?.includes(form.elements.kind.value));form.querySelector('[data-apple-due]').hidden=form.elements.kind.value!=='reminder';};
   let submission;
   form.onsubmit=async event=>{
-    event.preventDefault();const at=epoch,btn=form.querySelector('[type=submit]');btn.disabled=true;
+    event.preventDefault();
+    if(sending||getUser()?.sharedRole==='read')return;
+    const at=epoch,receipt=find('[data-apple-receipt]');
+    sending=true;lastJob='';form.elements.kind.onchange();receipt.textContent='正在提交…';
     const values=Object.fromEntries(new FormData(form)),data={kind:values.kind,title:values.title.trim(),body:values.body.trim(),dueAt:values.kind==='reminder'&&values.due?values.due+':00+08:00':''};
     const payload=JSON.stringify(data);
     if(submission?.payload!==payload)submission={payload,id:crypto.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
-    try{await api({...data,externalId:'web-'+submission.id});if(at!==epoch)return;submission=null;form.reset();form.elements.kind.onchange();await refresh();}
-    catch(e){if(at===epoch)find('[data-apple-sync]').textContent=e.message;}
-    finally{if(at===epoch)form.elements.kind.onchange();}
+    try{
+      const job=await api({...data,externalId:'web-'+submission.id});
+      if(at!==epoch)return;
+      lastJob=job.id;filter=data.kind;submission=null;
+      receipt.textContent='已加入队列，等待 Mac 接收。';
+      form.reset();await refresh();
+    }catch(e){if(at===epoch)receipt.textContent=e.message;}
+    finally{if(at===epoch){sending=false;form.elements.kind.onchange();}}
   };
   return function render(active){
     const owner=active?getUser()?.id||'':'';if(owner===user)return;
     clearSecret();notice.textContent='';find('[data-health-tokens]').replaceChildren();
-    user=owner;epoch++;clearInterval(timer);submission=null;state={items:[],jobs:[],sync:[]};form.reset();form.elements.kind.onchange();display();
+    user=owner;epoch++;clearInterval(timer);sending=false;lastJob='';find('[data-apple-receipt]').textContent='';submission=null;state={items:[],jobs:[],sync:[]};form.reset();form.elements.kind.onchange();display();
     if(owner){const at=epoch;healthTokens().catch(error=>{if(epoch===at)notice.textContent=error.message;});form.querySelector('[type=submit]').disabled=getUser()?.sharedRole==='read';refresh();timer=setInterval(refresh,30000);}
   };
 }

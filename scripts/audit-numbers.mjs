@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
+const CHROME = process.env.CHROMIUM_PATH;
 
 const arg = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);
@@ -28,7 +29,7 @@ const parseMoney = (text) => {
   return Math.round(value * unit * 100) / 100;
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: CHROME });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 if (USER) {
   const response = await context.request.post(`${BASE}/api/auth/login`, {

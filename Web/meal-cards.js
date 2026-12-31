@@ -1,7 +1,8 @@
-import {isMealCard,mealFundingAccount,paymentAccountLabel} from './record-options.js?v=20261220.6';
-import {mealCardSummary,formatMoney,paymentAccountRemoval} from './model.js?v=20261220.6';
-import {financeDay} from './recurrence.js?v=20261220.6';
-import {uiIcon} from './icons.js?v=20261220.6';
+import {isMealCard,mealFundingAccount,paymentAccountLabel} from './record-options.js?v=20261231.6';
+import {mealCardSummary,formatMoney,paymentAccountRemoval} from './model.js?v=20261231.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
+import {starterHTML} from './record-scenes.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>formatMoney(Math.abs(value));
@@ -19,7 +20,7 @@ export function mealCardsHTML(state,{writable}){
     const history=s.history.slice(0,8).map(({row,day,delta,held})=>{
       const other=state.accounts.find(a=>a.id===row.entries.find(e=>e.accountID!==card.id)?.accountID);
       const label=other?paymentAccountLabel(other):row.kind==='expense'?'餐饮':'消费退款';
-      return '<button type="button" data-account-ledger="'+id+'"><time>'+day.slice(5)+'</time><span>'+esc(row.title)+'<small>'+esc(label)+(row.mealPending?' · 押金待核对':held?' · 押金 '+money(held):'')+'</small></span><b>'+(delta<0?'−':'+')+money(delta)+'</b></button>';
+      return '<button type="button" data-log-id="'+esc(row.id)+'"><time>'+day.slice(5)+'</time><span>'+esc(row.title)+'<small>'+esc(label)+(row.mealPending?' · 押金待核对':held?' · 押金 '+money(held):'')+'</small></span><b>'+(delta<0?'−':'+')+money(delta)+'</b></button>';
     }).join('');
     return `<article class="card meal-card">
       <div class="meal-intro"><div class="meal-face"><div>${uiIcon('meal')}<strong>${esc(card.name)}</strong></div>
@@ -29,18 +30,25 @@ export function mealCardsHTML(state,{writable}){
         ${writable?`<div class="meal-actions">${button('spend',id,true)}${button('charge',id)}</div>`:''}
       </div>
       <div class="meal-records">${s.pending?`<div class="meal-warning">充值款里是否包含 ${money(s.pending)} 押金？核对前先预留这部分。${writable?button('resolve',id):''}</div>`:''}
-      <header><strong>最近流水</strong><button class="link-button" data-account-ledger="${id}">全部流水 ↗</button></header>
+      <header><strong>最近流水</strong><button class="link-button" data-account-ledger="${id}">全部流水</button></header>
       <div class="meal-list">${history||'<p class="data-caption">充值后再记用餐，只有实际用餐计入餐饮支出。</p>'}</div>
       ${writable?`<div class="meal-actions">${button('edit',id)}${button('refund',id)}${!s.pending?button('deposit',id):''}${s.deposit?button('release',id):''}
         <button type="button" class="link-button" data-payment-remove="${id}">${paymentAccountRemoval(state,card)==='delete'?'删除':'归档'}</button></div>`:''}</div></article>`;
   }).join('');
-  return (rows||'<article class="card meal-blank">'+uiIcon('meal')+'<h2>单独管理餐费和押金</h2><p>充值只在账户之间转移资金。每次刷卡用餐才计入餐饮消费。</p>'+(writable?button('add','',true):'')+'</article>')+
+  const starter=()=>starterHTML({tone:'meal',title:'单独管理餐费和押金',
+    note:'充值只在账户之间转移资金。可退押金单独保留，每次刷卡用餐才计入餐饮消费。',
+    heading:'从哪一步开始',
+    options:[
+      {icon:'card',label:'新办一张饭卡',hint:'建档后再登记首笔充值',attrs:'data-meal-action="add" data-meal-start="new"'},
+      {icon:'wallet',label:'已有余额的饭卡',hint:'从当前可用餐费开始',attrs:'data-meal-action="add" data-meal-start="existing"'}
+    ]});
+  return (rows||starter())+
     archived.map(a=>'<article class="card meal-actions">已归档 · '+esc(a.name)+(writable?'<button class="link-button" data-payment-restore="'+esc(a.id)+'">恢复使用</button>':'')+'</article>').join('');
 }
 
 export function mealCardUI({getState,writable,commitLog,commitRecord,renderAfterMutation,toast,openLogDialog}){
   const dialog=document.querySelector('#meal-dialog'),form=dialog.querySelector('form');
-  function open(action,id){
+  function open(action,id,start){
     if(!writable()||!Object.hasOwn(actions,action))return;
     const state=getState(),card=state.accounts.find(a=>a.id===id&&isMealCard(a));
     if(action!=='add'&&(!card||card.archived))return;
@@ -49,7 +57,7 @@ export function mealCardUI({getState,writable,commitLog,commitRecord,renderAfter
     const pending=info?.history.find(item=>item.row.mealPending);
     const profile=['add','edit'].includes(action),resolve=action==='resolve',outgoing=['refund','release'].includes(action);
     const source=state.accounts.filter(mealFundingAccount).map(a=>'<option value="'+esc(a.id)+'">'+esc(paymentAccountLabel(a))+'</option>').join('');
-    const hint=profile?'期初只填开始记账前的可用餐费。新办卡请填 0，再登记充值。':
+    const hint=profile?(start==='new'?'保存后点击充值，可同时登记可退押金。':'期初只填开始记账前的可用餐费，不含可退押金。'):
       resolve?'这笔付款共 '+money(pending.delta)+'。选择已含押金不会再次扣款，另付则会新增一笔押金转账。':
       outgoing?'原路退回只减少饭卡资产，不计收入。':'充值和可退押金都不计消费。信用支付仍会增加待还金额。';
     form.innerHTML=`<header><h2 id="meal-title">${actions[action]}</h2><button type="button" class="secondary-button" data-meal-close>取消</button></header>
@@ -84,11 +92,13 @@ export function mealCardUI({getState,writable,commitLog,commitRecord,renderAfter
         dialog.close();renderAfterMutation();toast('饭卡记录已保存');
       }catch(error){feedback.textContent=error.message||'保存失败';}finally{submit.disabled=false;}
     };
+    if(start==='new')f.opening.closest('label').hidden=true;
+    if(start==='existing')f.opening.value='';
     dialog.showModal();
   }
   document.addEventListener('click',event=>{
     const target=event.target.closest('[data-meal-action]');
-    if(target)open(target.dataset.mealAction,target.dataset.mealId);
+    if(target)open(target.dataset.mealAction,target.dataset.mealId,target.dataset.mealStart);
   });
   return {open};
 }

@@ -1,13 +1,14 @@
-import {comparePayday} from './payday.js?v=20261220.6';
+import {comparePayday} from './payday.js?v=20261231.6';
 // Structured message content is shared by the settings preview and dispatchers.
 // Template values are plain text. No evaluation or recursive interpolation.
-import {financeDay} from './recurrence.js?v=20261220.6';
-import {REMINDER_TYPES} from './reminder-options.js?v=20261220.6';
+import {financeDay} from './recurrence.js?v=20261231.6';
+import {REMINDER_TYPES} from './reminder-options.js?v=20261231.6';
 
 export const templateGroups=[
   ['工资与收支',['payday','income','recurringIncome','recurringExpense','budget']],
   ['账单与还款',['repayment','loanRepayment','statement','annualFee']],
-  ['订阅与保障',['membership','benefit','insurance','warranty']],
+  ['自己记的',['task']],
+  ['订阅与保障',['membership','hobbyCard','benefit','insurance','warranty']],
   ['生活与档案',['travel','document','medication','profile']],
   ['合并简报',['month','week','digest']],
 ];
@@ -21,8 +22,10 @@ const definitions={
   statement:['🧾','信用卡出账提醒','请查看本期账单，确认应还金额和最后还款日。'],
   annualFee:['💳','信用卡年费核对','{说明}'],
   membership:['🔔','会员续费提醒','{说明}'],
+  hobbyCard:['🎟️','兴趣卡券到期','{说明}'],
   benefit:['🎫','权益提醒','{说明}'],
   insurance:['🛡️','保险续保提醒','请核对保障期限、保费和续保安排。'],
+  task:['✅','今天要做的事','做完了记得回来勾掉。'],
   warranty:['📦','保修即将到期','请检查设备状况，留好购买凭证。'],
   travel:['🚄','出行准备','{说明}'],
   document:['📄','证件到期提醒','请检查有效期，按需提前办理换证。'],
@@ -126,7 +129,7 @@ function itemContent(event,saved,today,payroll) {
   const valid=date && Number.isFinite(date.getTime());
   const unit=valid?'周'+'日一二三四五六'[date.getUTCDay()]:'';
   const delta=valid?Math.round((date-new Date(today+'T12:00:00Z'))/86400000):null;
-  const when=delta===0?'今天':delta===1?'明天':delta===2?'后天':delta<0?'已过 '+(-delta)+' 天':'';
+  const when=delta===0?'今天':delta===1?'明天':delta===2?'后天':delta<0?'已过 '+(-delta)+' 天':delta>2?'还有 '+delta+' 天':'';
   const day=valid?Number(event.day.slice(5,7))+'月'+Number(event.day.slice(8))+'日':'';
   const displayDate=valid?[when,(event.day.slice(0,4)===today.slice(0,4)?'':event.day.slice(0,4)+'年')+day,unit].filter(Boolean).join(' · '):'';
   if(type==='payday')return paydayContent(config,payroll?.month===event.day?.slice(0,7)?payroll:null,displayDate,{日期:day||'日期待定',星期:unit||'待定'});

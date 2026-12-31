@@ -1,5 +1,5 @@
-import {uiIcon} from './icons.js?v=20261220.6';
-import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261220.6';
+import {uiIcon} from './icons.js?v=20261231.6';
+import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261231.6';
 
 // Tasks share a home in the sidebar; page-local tabs retain detailed controls.
 export const NAVIGATION_GROUPS = [
@@ -23,10 +23,10 @@ export const NAVIGATION_GROUPS = [
   ]},
   {id:'inventory',label:'资产与设备',icon:'box',description:'实物、数字资产与家庭设备',items:[
     {id:'possessions',label:'实物资产',view:'assets',tab:'possessions'},
-    {id:'digital',label:'虚拟资产',view:'digital'},
+    {id:'digital',label:'虚拟资产',view:'digital',views:['digital','phones']},
     {id:'vehicles',label:'车辆',view:'vehicles'},
-    {id:'phones',label:'手机号',view:'phones'},
     {id:'network',label:'网络拓扑',view:'network'},
+    {id:'bot-list',label:'元器件库存',view:'bot-list'},
   ]},
   {id:'life',label:'兴趣与计划',icon:'compass',description:'兴趣收藏、出行与愿景',items:[
     {id:'hobbies',label:'兴趣爱好',view:'hobbies'},
@@ -60,9 +60,10 @@ export const PRIMARY_NAVIGATION=WORKSPACE_GROUPS.home.map(([view,label])=>({
   id:view,label,view,icon:dailyIcons[view],description:WORKSPACE_VIEWS[view].description,
 }));
 const details={
+  'bot-list':['chip','BOT_list botlist BOM 电子元件 器件 零件 项目 待购 采购 领用 入库 补货 插件'],
   activity:['file','日志 机器人 模型 安全 审计 通知 记账 交互'],
   ledger:['wallet','流水 明细 记录 记账'],income:['incoming','工资 个税 税前 实发 年收入'],recurring:['repeat','固定收入 固定支出 每周 每月 分期'],budget:['target','月度 预算 储蓄'],annual:['calendar','年度 预算 计划'],analysis:['chart','消费 趋势 统计'],dashboard:['chart','净资产 总资产 资产总览 我的钱 现金余量 应急金 负债结构'],payments:['card','信用卡 储蓄卡 支付宝 微信'],accounts:['wallet','账户余额 核对 负余额 溢缴 银行 欠款 负债 校准'],possessions:['box','固资 物品 设备 购买'],insurance:['shield','保单 续保 保障'],loans:['bank','贷款 房贷 车贷'],investments:['trend','股票 基金 理财 持仓'],security:['badge','五险一金 缴费 公积金 基数 比例 社保'],benefits:['ticket','福利 贵宾室 次数 到期'],hobbies:['target','爱好 装备 课程'],games:['game','Steam Epic UPLAY 游戏 花费'],movies:['film','影视 电影 剧集 纪录片 看片 观影 评分 观后感 影单'],
-  books:['book','阅读 读书 书架'],travel:['travel','行程 出行 旅行 预算'],visions:['sparkles','愿景 购物 心愿 计划'],vehicles:['car','车辆 用车 保养'],network:['router','局域网 设备 路由器 网络拓扑'],phones:['phone','手机号 号码 手机卡 SIM 电话 运营商 实体卡 虚拟卡'],pets:['paw','宠物 养宠'],documents:['file','证件 护照 合同 到期'],digital:['cloud','虚拟资产 软件 游戏 授权 订阅会员 自动续费 套餐 预付余额 云 域名 网盘 数字'],health:['health','医疗 就诊 报销 体检'],medications:['pill','药物 药品 吃药 用药 剂量 库存 过期 药箱'],donations:['heart','公益 捐款'],review:['archive','回顾 周 月 年'],
+  books:['book','阅读 读书 书架'],travel:['travel','行程 出行 旅行 预算'],visions:['sparkles','愿景 购物 心愿 计划'],vehicles:['car','车辆 用车 保养'],network:['router','局域网 设备 路由器 网络拓扑'],phones:['phone','手机号 号码 手机卡 SIM eSIM 电话 运营商 实体卡 虚拟卡 手机套餐 话费 通信费'],pets:['paw','宠物 养宠'],documents:['file','证件 护照 合同 到期 证书 获奖 资格 表彰 聘书 荣誉'],digital:['cloud','虚拟资产 软件 游戏 授权 订阅会员 自动续费 套餐 预付余额 云 域名 网盘 数字'],health:['health','医疗 就诊 报销 体检'],medications:['pill','药物 药品 吃药 用药 剂量 库存 过期 药箱'],donations:['heart','公益 捐款'],review:['archive','回顾 周回顾 月度回顾 年度回顾 月报 年报 复盘 年终总结'],
 };
 const enrich=(item,group)=>{
   const meta=workspacePage(item.view,{tab:item.tab}),[icon,keywords]=details[item.id]||[item.icon||'sliders',''];
@@ -97,10 +98,10 @@ export function visibleNavigationGroups(hidden=[]){
 // keep 为 null 表示全保留；其余为要保留的 item.id，未列出的即隐藏。
 export const NAVIGATION_PRESETS=[
   {id:'money',label:'记账为主',description:'日常收支、预算与账户',keep:['calendar','dashboard','assistant','notifications','ledger','income','budget','accounts','payments']},
-  {id:'wealth',label:'家庭资产',description:'资产、负债与保障权益',keep:['calendar','dashboard','notifications','accounts','payments','insurance','loans','investments','security','benefits','digital','phones']},
+  {id:'wealth',label:'家庭资产',description:'资产、负债与保障权益',keep:['calendar','dashboard','notifications','accounts','payments','insurance','loans','investments','security','benefits','digital']},
   {id:'life',label:'生活记录',description:'兴趣、旅行与身体健康',keep:['calendar','dashboard','notifications','hobbies','games','books','travel','visions','vehicles','pets','documents','health','medications','donations','review']},
   {id:'minimal',label:'极简',description:'只留日历、总览与待办',keep:['calendar','dashboard','notifications']},
-  {id:'tech',label:'技术 / 运维',description:'记账之外，重点管理网络与设备',keep:['calendar','dashboard','notifications','ledger','budget','accounts','payments','network','phones']},
+  {id:'tech',label:'技术 / 运维',description:'记账之外，重点管理网络与设备',keep:['calendar','dashboard','notifications','ledger','budget','accounts','payments','network','digital','bot-list']},
 ];
 export function presetHidden(preset){
   if(!preset||!preset.keep)return [];
@@ -124,7 +125,7 @@ export function navigationDestinations({admin=false,hidden=[]}={}){
   const registered=new Set([...PRIMARY_NAVIGATION,...NAVIGATION_GROUPS.flatMap(group=>group.items)].map(item=>item.view));
   for(const group of NAVIGATION_GROUPS)for(const item of group.items)if(hidden.includes(item.id))for(const view of item.views||[])registered.add(view);
   for(const item of items)registered.add(item.view);
-  for(const [view,meta] of Object.entries(WORKSPACE_VIEWS))if(!registered.has(view)&&(view!=='admin'||admin))items.push(enrich({id:view,view,label:meta.title,icon:view==='admin'?'shield':'card'},meta.group));
+  for(const [view,meta] of Object.entries(WORKSPACE_VIEWS))if(!registered.has(view)&&(view!=='admin'||admin))items.push(enrich({id:view,view,label:meta.title,icon:view==='admin'?'shield':view==='phones'?'phone':'card'},meta.group));
   return items;
 }
 export function navigationMatches(item,query=''){

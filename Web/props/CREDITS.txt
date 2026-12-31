@@ -1,0 +1,114 @@
+物品道具图来源
+
+图片由开源 3D 模型统一灯光、机位渲染而成，只保留渲染结果，不包含模型文件。渲染时调整过角度，部分去掉了附件或背景。
+标 CC BY 4.0 的作品按署名要求列出作者和原始链接，许可全文见 https://creativecommons.org/licenses/by/4.0/
+
+署名（CC BY 4.0）
+backpack.webp  《Rucksack》 sudreyskr  https://sketchfab.com/3d-models/ba8cd12090ce40ca8a649cf6d8cf8096
+badminton.webp  《Badminton Racket And Shuttlecock (Low Poly)》 game_travel  https://sketchfab.com/3d-models/795e4cca2e544d7ab86a8e5c7ded2362
+ball.webp  《Football》 BSlegt  https://sketchfab.com/3d-models/072a7e8d610f4143aa510256112d97cf
+basketball.webp  《Basketball》 deki518  https://sketchfab.com/3d-models/09577224c1ea4fadb86beb282daaf1b9
+bicycle.webp  《Bicycle》 TheDrone  https://sketchfab.com/3d-models/197dd882a69846e0825e80566996cbba
+boot.webp  《Old Shoes》 ThePro97  https://sketchfab.com/3d-models/c100d8b9e4684e6e9be20c16c74cc257
+cap.webp  《Khalil's Tow Truck Hat》 mrvegify  https://sketchfab.com/3d-models/f2ef719daead4527bffbb11ecb01ea7c
+car.webp  《CarConcept》 Eric Chadwick、Non-copyrightable logo  https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+chrono.webp  《ChronographWatch》 Eric Chadwick、Non-copyrightable logo、Copyrightable logo  https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ChronographWatch
+coat.webp  《Bryant_David_Jacket》 DavidBryant  https://sketchfab.com/3d-models/a79c9239487b4bb99bf6b8f8f85ca162
+coffee.webp  《Coffee Machine》 darthrevan271  https://sketchfab.com/3d-models/b2b3622f96464f23bf3c3c0b10950194
+daypack.webp  《Diaper Bags》 fabbear  https://sketchfab.com/3d-models/040089295e3a4ee684d4562a8fabce9f
+drone.webp  《Drone - Ortwin Van der Stappen - 2DAE02》 OrtwinVanDerStappen  https://sketchfab.com/3d-models/edc8a7c4d58b461db769b046b5297687
+dumbbell.webp  《Dumbbell》 RoutineStudio  https://sketchfab.com/3d-models/60d1d4b3fb494bfb971a920f16187b2b
+earbuds.webp  《Airpods Pro》 Lars Gonikman  https://sketchfab.com/3d-models/e0ae8199a19b4f8c9cb7ff05e5f94030
+fan.webp  《Electric Fan》 Lillya  https://sketchfab.com/3d-models/c27f71e432b84353a245fb9b65dcdbf2
+fridge.webp  《Refrigerator》 Márcio Nunes  https://sketchfab.com/3d-models/15a583ac9db84a529e7ea1d2bd7eadbe
+gem.webp  《Brilliand Diamond》 Multipainkiller Studio  https://sketchfab.com/3d-models/5bd1a6a26ed449868db8151d506c533e
+guitar.webp  《Guitar》 Ivan Dnistrian  https://sketchfab.com/3d-models/a44930f9c14544a6ae6967d5544417e8
+hairdryer.webp  《Dryer》 jollyr0ger  https://sketchfab.com/3d-models/34270b2281e641deb39b16f69ed84346
+handbag.webp  《Purse》 Jogetsu  https://sketchfab.com/3d-models/1e2b45735eb340588a4adecbb4bf5ef0
+headphones.webp  《"Woodies" headphone concept》 tamminen  https://sketchfab.com/3d-models/e300f013cafd491f980bf091423c3e92
+helmet.webp  《motorcycle HELMET》 djengala  https://sketchfab.com/3d-models/1d489db9cdc24161a7537926a20bb17b
+jacket.webp  《Wilt Bomber Jacket》 abbyrobb1417  https://sketchfab.com/3d-models/0f3749cd30f143f9a3f2ae50fd8237e9
+jeans.webp  《Blue Jeans Pants》 Sirenko  https://sketchfab.com/3d-models/6fe45842b1924f6fbf9e8bb021c034c6
+keyboard.webp  《Keyboard TX-130》 Shelest  https://sketchfab.com/3d-models/a884bf6ce8b74648b6813564a443824a
+kickscooter.webp  《Electric Scooter》 Gest.lt  https://sketchfab.com/3d-models/f3785071e9244d83ba311b7da48a1085
+knife.webp  《Knife》 Arnelyn  https://sketchfab.com/3d-models/8c26b93091484fbf84d47d54a2254fec
+laptop.webp  《Laptop(JPkey)》 kerohiko  https://sketchfab.com/3d-models/b1dcc2e6d6f54aaa90c15d9092d0a32e
+leather.webp  《Jacket》 BrianCarpenter  https://sketchfab.com/3d-models/794712e7d8a14367bafbeb2864f2695e
+microwave.webp  《Microwave Oven》 MustafaYerebasmaz  https://sketchfab.com/3d-models/3421e492257f40959859104f46128304
+moka.webp  《Low-Poly Percolator Coffee Kettle (Moka)》 PickledCactusAlan  https://sketchfab.com/3d-models/0eb7364f34e546bb987fb1b098467d51
+motorcycle.webp  《WW2 Ural M-63 Motorbike》 willdudley  https://sketchfab.com/3d-models/60d4c55e88d14755935e6351dd46ebff
+mouse.webp  《PC Mouse type-R》 rubykamen  https://sketchfab.com/3d-models/b782768a5ec1453fb2587bd9d82aaf7e
+mug.webp  《Aluminum mug (lowpoly)》 Mikhail Antonov  https://sketchfab.com/3d-models/7bc2b14a48d1413e9375c32a53e3ee6f
+necklace.webp  《NECKLACE BROOCH》 eeelabvisual  https://sketchfab.com/3d-models/87750322cddf4274bd5bb02a0c3190ff
+pen.webp  《Simple Pen 2.0》 Blender3D  https://sketchfab.com/3d-models/1f9aed934b2f4ca59eb2f8bf6e4b8290
+perfume.webp  《FrascoEUDORA》 Thiago.Carrer.Jorge  https://sketchfab.com/3d-models/11aea877a138495a8acb2f1c27c5d72e
+piano.webp  《Grand Piano》 farhad.Guli  https://sketchfab.com/3d-models/371090c279ff4e77a59acdebc25b5892
+racket.webp  《Raqueta de tenis》 albacaizaresalvrz  https://sketchfab.com/3d-models/d204c0b5d862426fa5c04b262d6b4cad
+ring.webp  《Memories Wooden Ring》 Spark  https://sketchfab.com/3d-models/9b847dab1734499aaf6a1893b0d63865
+scarf.webp  《Socks》 oscarherry3d  https://sketchfab.com/3d-models/3d79cc9684bd4c6094e1c0778e334ce4
+shirt.webp  《wdwwwwwwwwww》 mxuri666  https://sketchfab.com/3d-models/d48a4041a6694f368c67e968b7a2c00d
+shoe.webp  《MaterialsVariantsShoe》 Shopify  https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MaterialsVariantsShoe
+skateboard.webp  《Skate》 Tiago Lopes  https://sketchfab.com/3d-models/936e79f2935c4b28a93a88480d8aa44d
+suitcase.webp  《Travel Bag_Blue》 HalfCarrot  https://sketchfab.com/3d-models/eea8846fdeec47e0a218d7778513a74b
+sunglasses.webp  《SunglassesKhronos》 Eric Chadwick、Non-copyrightable logo  https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/SunglassesKhronos
+sweater.webp  《Sweater》 ARize  https://sketchfab.com/3d-models/2dfa849756dc45f2bf6c6b2d8100905a
+teddy.webp  《teddy bear》 andree  https://sketchfab.com/3d-models/1b99b250bced4666b709b6d911f1f152
+telescope.webp  《Telescope》 Francesco Coldesina  https://sketchfab.com/3d-models/7220b6283360440fbbf8ccff08e25a7f
+trousers.webp  《Capri Khaki Royalton Excursions》 albertoch  https://sketchfab.com/3d-models/33ec066dd147462494ff1ab544bcc469
+tshirt.webp  《DEMO》 Himanshu Sharma  https://sketchfab.com/3d-models/9b361dcecae9477cadb486b0886bd7ff
+umbrella.webp  《Umbrella》 Individualist  https://sketchfab.com/3d-models/798ffbb44f334de79b6f7185d762cce0
+vacuum.webp  《Mop》 Matthew_Games  https://sketchfab.com/3d-models/047c214241fa48ce80c955cdf66e9b97
+violin.webp  《Violin》 RafalTlalka  https://sketchfab.com/3d-models/06f60e7f2ccb48d1a6dbf15fbb1cebfb
+
+公共领域（CC0，Poly Haven 等）
+armchair.webp  《Modern Arm Chair 01》 Vibrant Nordic  https://polyhaven.com/a/modern_arm_chair_01
+bed.webp  《Old Bed Frame》 Luca B  https://polyhaven.com/a/old_bed_frame
+binoculars.webp  《Vintage Binoculars》 Luke  https://polyhaven.com/a/vintage_binocular
+books.webp  《Book Encyclopedia Set 01》 John Malcolm  https://polyhaven.com/a/book_encyclopedia_set_01
+box.webp  《Cardboard Box 01》 Rahul Chaudhary  https://polyhaven.com/a/cardboard_box_01
+bulb.webp  《Lightbulb Led》 Josh Dean  https://polyhaven.com/a/lightbulb_led
+cabinet.webp  《Modern Wooden Cabinet》 Patrik Pangerl  https://polyhaven.com/a/modern_wooden_cabinet
+camera.webp  《Camera 01》 Rajil Jose Macatangay  https://polyhaven.com/a/Camera_01
+chair.webp  《Mid Century Lounge Chair》 Kuutti Siitonen  https://polyhaven.com/a/mid_century_lounge_chair
+chess.webp  《Chess Set》 Riley Queen  https://polyhaven.com/a/chess_set
+chest.webp  《Treasure Chest》 Rico Cilliers  https://polyhaven.com/a/treasure_chest
+console.webp  《Gaming Console》 Sean Buckley  https://polyhaven.com/a/gaming_console
+dartboard.webp  《Dartboard》 Satyaki Mandal  https://polyhaven.com/a/dartboard
+desk.webp  《Metal Office Desk》 Ulan Cabanilla  https://polyhaven.com/a/metal_office_desk
+drill.webp  《Drill 01》 Fernando Quinn  https://polyhaven.com/a/Drill_01
+gamepad.webp  《Gamepad》 Josh Dean  https://polyhaven.com/a/gamepad
+glasses.webp  《Round Spectacles》 Sean Buckley  https://polyhaven.com/a/round_spectacles
+gloves.webp  《Garden Gloves 01》 Satyaki Mandal  https://polyhaven.com/a/garden_gloves_01
+hammer.webp  《Wooden Hammer 01》 James Ray Cock  https://polyhaven.com/a/wooden_hammer_01
+hat.webp  《Fishermans Hat》 PierreB3D  https://polyhaven.com/a/fishermans_hat
+katana.webp  《Antique Katana 01》 Tal Swicegood  https://polyhaven.com/a/antique_katana_01
+kettle.webp  《Vintage Electric Kettle》 SV Garip  https://polyhaven.com/a/vintage_electric_kettle
+lamp.webp  《Desk Lamp Arm 01》 Yann Kervran、Kuutti Siitonen  https://polyhaven.com/a/desk_lamp_arm_01
+lighter.webp  《Vintage Lighter》 Slinc  https://polyhaven.com/a/vintage_lighter
+medkit.webp  《Medical Box》 Ulan Cabanilla  https://polyhaven.com/a/medical_box
+microscope.webp  《Industrial Microscope》 Lukas Walzer  https://polyhaven.com/a/industrial_microscope
+pan.webp  《Brass Pan 01》 Rico Cilliers  https://polyhaven.com/a/brass_pan_01
+pillow.webp  《Throw Pillows 01》 Serhii Khromov  https://polyhaven.com/a/throw_pillows_01
+plant.webp  《Potted Plant 04》 James Ray Cock  https://polyhaven.com/a/potted_plant_04
+player.webp  《Portable Cassette Player》 Mateusz Sadek  https://polyhaven.com/a/portable_cassette_player
+pocketwatch.webp  《Pocket Watch》 PierreB3D  https://polyhaven.com/a/pocket_watch
+pot.webp  《Pot Enamel 01》 Kuutti Siitonen  https://polyhaven.com/a/pot_enamel_01
+seccam.webp  《Security Camera 01》 Alexander Otterbeck、Yann Kervran  https://polyhaven.com/a/security_camera_01
+sofa.webp  《Sofa 02》 Kirill Sannikov  https://polyhaven.com/a/sofa_02
+speaker.webp  《Boombox》 Thomas Paul Mouilleron  https://polyhaven.com/a/boombox
+stove.webp  《Electric Stove》 Kuutti Siitonen  https://polyhaven.com/a/electric_stove
+table.webp  《Chinese Tea Table》 Kirill Sannikov  https://polyhaven.com/a/chinese_tea_table
+tape.webp  《Measuring Tape 01》 Kuutti Siitonen  https://polyhaven.com/a/measuring_tape_01
+teaset.webp  《Tea Set 01》 James Ray Cock、Rico Cilliers、Jurita Burger  https://polyhaven.com/a/tea_set_01
+thermos.webp  《Modified Thermos》 Alex Weber  https://polyhaven.com/a/modified_thermos
+toolbox.webp  《Metal Toolbox》 Mateusz Sadek  https://polyhaven.com/a/metal_toolbox
+toy.webp  《Rubber Duck Toy》 Plat251  https://polyhaven.com/a/rubber_duck_toy
+tv.webp  《Television 02》 Benny Weimer  https://polyhaven.com/a/television_02
+ukulele.webp  《Ukulele 01》 Joseph Burgan  https://polyhaven.com/a/Ukulele_01
+vase.webp  《Ceramic Vase 02》 James Ray Cock  https://polyhaven.com/a/ceramic_vase_02
+videocam.webp  《Vintage Video Camera》 James Ray Cock、Jenelle van Heerden  https://polyhaven.com/a/vintage_video_camera
+watch.webp  《Digital Wrist Watch》 Adrian C  https://polyhaven.com/a/digital_wrist_watch
+wine.webp  《Wine Bottles 01》 Rico Cilliers、Jurita Burger  https://polyhaven.com/a/wine_bottles_01
+
+本项目自行建模
+ap.webp firewall.webp iot.webp modem.webp modernTV.webp monitor.webp nas.webp pc.webp phone.webp power.webp printer.webp router.webp server.webp speaker2.webp ssd.webp switch.webp tablet.webp tent.webp

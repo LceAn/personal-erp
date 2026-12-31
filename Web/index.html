@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#eef3f2" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#edeef2" />
+    <script src="./theme-start.js?v=20261231.6"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="家底册" />
     <meta name="description" content="家底册：一个人的账本、资产与生活档案。" />
@@ -12,58 +14,83 @@
     <link rel="icon" href="./app-icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="modulepreload" href="./model.js?v=20261220.6" />
-    <link rel="stylesheet" href="./styles.css?v=20261220.6" />
-    <link rel="stylesheet" href="./tokens.css?v=20261220.6" />
-    <link rel="stylesheet" href="./theme.css?v=20261220.6" />
-    <link rel="stylesheet" href="./ui.css?v=20261220.6" />
-    <link rel="stylesheet" href="./calendar.css?v=20261220.6" />
-    <link rel="stylesheet" href="./digital-center.css?v=20261220.6" />
-    <link rel="stylesheet" href="./loans.css?v=20261220.6" />
-    <link rel="stylesheet" href="./life.css?v=20261220.6" />
-    <link rel="stylesheet" href="./connections.css?v=20261220.6" />
-    <link rel="stylesheet" href="./workflow.css?v=20261220.6" />
-    <link rel="stylesheet" href="./games.css?v=20261220.6" />
-    <link rel="stylesheet" href="./navigation.css?v=20261220.6" />
-    <link rel="stylesheet" href="./preferences.css?v=20261220.6" />
-    <link rel="stylesheet" href="./attention.css?v=20261220.6" />
-    <link rel="stylesheet" href="./review-security.css?v=20261220.6" />
-    <link rel="stylesheet" href="./view-settings.css?v=20261220.6" />
-    <link rel="stylesheet" href="./foundation.css?v=20261220.6" />
-    <link rel="stylesheet" href="./glass.css?v=20261220.6" />
-    <link rel="stylesheet" href="./map-topology.css?v=20261220.6" />
-    <link rel="stylesheet" href="./network.css?v=20261220.6" />
-    <link rel="stylesheet" href="./quick-entry.css?v=20261220.6" />
-    <link rel="stylesheet" href="./assistant.css?v=20261220.6" />
-    <link rel="stylesheet" href="./rule-settings.css?v=20261220.6" />
-    <link rel="stylesheet" href="./storage-settings.css?v=20261220.6" />
-    <link rel="stylesheet" href="./cloud.css?v=20261220.6" />
-    <link rel="stylesheet" href="./statement-import.css?v=20261220.6" />
-    <link rel="stylesheet" href="./account-shell.css?v=20261220.6" />
-    <link rel="stylesheet" href="./travel.css?v=20261220.6" />
-    <link rel="stylesheet" href="./progress.css?v=20261220.6" />
-    <link rel="stylesheet" href="./status.css?v=20261220.6" />
-    <link rel="stylesheet" href="./backup.css?v=20261220.6" />
-    <link rel="stylesheet" href="./about.css?v=20261220.6" />
-    <link rel="stylesheet" href="./character.css?v=20261220.6" />
-    <link rel="stylesheet" href="./achievements.css?v=20261220.6" />
-    <link rel="stylesheet" href="./hobbies.css?v=20261220.6" />
-    <link rel="stylesheet" href="./phones.css?v=20261220.6" />
-    <link rel="stylesheet" href="./inventory.css?v=20261220.6" />
-    <link rel="stylesheet" href="./money.css?v=20261220.6" />
-    <link rel="stylesheet" href="./vehicles.css?v=20261220.6" />
-    <link rel="stylesheet" href="./control-center.css?v=20261220.6" />
-    <link rel="stylesheet" href="./workspace-frame.css?v=20261220.6" />
-    <link rel="stylesheet" href="./monthly-review.css?v=20261220.6" />
-    <link rel="stylesheet" href="./message-editor.css?v=20261220.6" />
-    <link rel="stylesheet" href="./account-center.css?v=20261220.6" />
-    <link rel="stylesheet" href="./sidebar.css?v=20261220.6" />
-    <link rel="stylesheet" href="./welcome.css?v=20261220.6" />
-    <link rel="stylesheet" href="./workspace-tools.css?v=20261220.6" />
-    <link rel="stylesheet" href="./payments.css?v=20261220.6" />
+    <link rel="modulepreload" href="./model.js?v=20261231.6" />
+    <!-- 既有模块样式统一放进底层；sheet.css 是当前的设计语言，写普通选择器就能覆盖，不必再比权重。 -->
+    <style>
+      @import url("./styles.css?v=20261231.6") layer(base);
+      @import url("./tokens.css?v=20261231.6") layer(base);
+      @import url("./theme.css?v=20261231.6") layer(base);
+      @import url("./ui.css?v=20261231.6") layer(base);
+      @import url("./calendar.css?v=20261231.6") layer(base);
+      @import url("./digital-center.css?v=20261231.6") layer(base);
+      @import url("./loans.css?v=20261231.6") layer(base);
+      @import url("./life.css?v=20261231.6") layer(base);
+      @import url("./connections.css?v=20261231.6") layer(base);
+      @import url("./workflow.css?v=20261231.6") layer(base);
+      @import url("./games.css?v=20261231.6") layer(base);
+      @import url("./navigation.css?v=20261231.6") layer(base);
+      @import url("./preferences.css?v=20261231.6") layer(base);
+      @import url("./attention.css?v=20261231.6") layer(base);
+      @import url("./review-security.css?v=20261231.6") layer(base);
+      @import url("./view-settings.css?v=20261231.6") layer(base);
+      @import url("./foundation.css?v=20261231.6") layer(base);
+      @import url("./glass.css?v=20261231.6") layer(base);
+      @import url("./map-topology.css?v=20261231.6") layer(base);
+      @import url("./network.css?v=20261231.6") layer(base);
+      @import url("./quick-entry.css?v=20261231.6") layer(base);
+      @import url("./assistant.css?v=20261231.6") layer(base);
+      @import url("./rule-settings.css?v=20261231.6") layer(base);
+      @import url("./storage-settings.css?v=20261231.6") layer(base);
+      @import url("./cloud.css?v=20261231.6") layer(base);
+      @import url("./statement-import.css?v=20261231.6") layer(base);
+      @import url("./account-shell.css?v=20261231.6") layer(base);
+      @import url("./travel.css?v=20261231.6") layer(base);
+      @import url("./progress.css?v=20261231.6") layer(base);
+      @import url("./status.css?v=20261231.6") layer(base);
+      @import url("./backup.css?v=20261231.6") layer(base);
+      @import url("./about.css?v=20261231.6") layer(base);
+      @import url("./character.css?v=20261231.6") layer(base);
+      @import url("./achievements.css?v=20261231.6") layer(base);
+      @import url("./hobbies.css?v=20261231.6") layer(base);
+      @import url("./phones.css?v=20261231.6") layer(base);
+      @import url("./inventory.css?v=20261231.6") layer(base);
+      @import url("./money.css?v=20261231.6") layer(base);
+      @import url("./vehicles.css?v=20261231.6") layer(base);
+      @import url("./control-center.css?v=20261231.6") layer(base);
+      @import url("./workspace-frame.css?v=20261231.6") layer(base);
+      @import url("./monthly-review.css?v=20261231.6") layer(base);
+      @import url("./message-editor.css?v=20261231.6") layer(base);
+      @import url("./account-center.css?v=20261231.6") layer(base);
+      @import url("./sidebar.css?v=20261231.6") layer(base);
+      @import url("./welcome.css?v=20261231.6") layer(base);
+      @import url("./workspace-tools.css?v=20261231.6") layer(base);
+      @import url("./payments.css?v=20261231.6") layer(base);
+      @import url("./records.css?v=20261231.6") layer(base);
+      @import url("./flow.css?v=20261231.6") layer(base);
+      @import url("./workspace-polish.css?v=20261231.6") layer(base);
+      @import url("./document-files.css?v=20261231.6") layer(base);
+      @import url("./travel-board.css?v=20261231.6") layer(base);
+    </style>
+    <link rel="stylesheet" href="./sheet.css?v=20261231.6" />
+    <link rel="stylesheet" href="./appearance.css?v=20261231.6" />
+    <link rel="stylesheet" href="./admin.css?v=20261231.6" />
+    <link rel="stylesheet" href="./plugin-center.css?v=20261231.6" />
+    <link rel="stylesheet" href="./controls.css?v=20261231.6" />
+    <link rel="stylesheet" href="./record-desk.css?v=20261231.6" />
+    <link rel="stylesheet" href="./account-activity.css?v=20261231.6" />
+    <link rel="stylesheet" href="./dashboard.css?v=20261231.6" />
+    <link rel="stylesheet" href="./annual-plan.css?v=20261231.6" />
+    <link rel="stylesheet" href="./recurring-desk.css?v=20261231.6" />
+    <link rel="stylesheet" href="./income-desk.css?v=20261231.6" />
+    <link rel="stylesheet" href="./activity.css?v=20261231.6" />
+    <link rel="stylesheet" href="./collections.css?v=20261231.6" />
+    <link rel="stylesheet" href="./atlas.css?v=20261231.6" />
+    <link rel="stylesheet" href="./review.css?v=20261231.6" />
   </head>
   <body class="entry-pending">
-    <div id="entry-loading" role="status"><img src="./app-icon.svg" width="48" height="48" alt=""><span>正在检查连接</span></div>
+    <div id="entry-loading" role="status"><img src="./app-icon.svg" width="48" height="48" alt=""><span>正在检查连接</span>
+      <button id="startup-retry" class="secondary-button" type="button" hidden>重新加载</button>
+    </div>
     <section class="entry-surface" id="welcome-screen" aria-labelledby="welcome-heading" hidden>
       <div class="entry-frame">
         <header class="entry-top">
@@ -210,11 +237,9 @@
         <div class="app-loading" id="app-loading" aria-hidden="true"><span></span></div>
 
         <section class="view active" id="view-calendar" aria-labelledby="page-title">
+          <nav id="review-invitations" aria-label="本期回顾" hidden></nav>
           <div class="calendar-workspace">
             <article class="card calendar-board" aria-labelledby="calendar-month-title">
-              <div class="calendar-landscape">
-                <div class="calendar-summary" id="calendar-summary" role="group" aria-label="所选月汇总"></div>
-              </div>
               <header class="calendar-board-heading">
                 <div class="calendar-month-control">
                   <label class="calendar-picker">
@@ -226,6 +251,14 @@
                   <button type="button" class="icon-button" data-calendar-month-step="1" aria-label="查看下个月"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
                   <button type="button" class="secondary-button calendar-today-jump" data-calendar-today>今天</button>
                 </div>
+                <div class="segmented calendar-shape" role="group" aria-label="日历视角">
+                  <button type="button" data-calendar-shape="year" aria-pressed="false">全年</button>
+                  <button type="button" data-calendar-shape="month" aria-pressed="true">地形</button>
+                  <button type="button" data-calendar-shape="flat" aria-pressed="false">平面</button>
+                </div>
+              </header>
+              <div class="calendar-brief">
+                <div class="calendar-summary" id="calendar-summary" role="group" aria-label="所选月汇总"></div>
                 <div class="calendar-board-tools">
                   <div class="calendar-filters" role="group" aria-label="日历内容">
                     <button type="button" class="active" data-calendar-filter="all" aria-pressed="true">全部</button>
@@ -233,13 +266,20 @@
                     <button type="button" data-calendar-filter="plans" aria-pressed="false">待办</button>
                   </div>
                 </div>
-              </header>
+              </div>
               <div class="calendar-weekdays" aria-hidden="true"></div>
-              <div class="calendar-grid" id="calendar-grid" role="group" aria-label="选择日期"></div>
+              <div class="calendar-sheet">
+                <div class="terrain" id="calendar-terrain" hidden></div>
+                <div class="calendar-grid" id="calendar-grid" role="group" aria-label="选择日期"></div>
+                <i class="calendar-pick" id="calendar-pick" aria-hidden="true"></i>
+              </div>
+              <div class="calendar-foot"><footer class="calendar-legend" id="calendar-legend"></footer></div>
               <p class="calendar-holiday-unavailable" id="calendar-holiday-unavailable" hidden></p>
-              <footer class="calendar-legend" id="calendar-legend"><span><i class="is-record"></i>流水</span><span><i class="is-plan"></i>待办</span><span><i class="is-info"></i>档案</span></footer>
             </article>
-            <aside class="calendar-agenda" id="calendar-agenda" aria-label="所选日期详情"></aside>
+            <div class="calendar-leaf">
+              <div class="calendar-landscape"></div>
+              <aside class="calendar-agenda" id="calendar-agenda" aria-label="所选日期详情"></aside>
+            </div>
           </div>
         </section>
 
@@ -249,32 +289,26 @@
               <header class="assistant-header" data-topbar>
                 <div class="assistant-identity"><span data-assistant-icon="chat" class="assistant-header-icon"></span><h2 id="finance-assistant-title">工作台助手</h2></div>
                 <div class="assistant-header-actions">
-                  <button class="assistant-tools-jump" type="button" aria-label="查看助手工具" aria-controls="assistant-tools"><span data-assistant-icon="sliders"></span></button>
-                  <button class="secondary-button" id="assistant-new" type="button"><span data-assistant-icon="plus"></span>新对话</button>
+                  <button class="assistant-tools-jump" data-assistant-jump type="button" aria-label="打开助手工作台" aria-controls="companion-desk"><span data-assistant-icon="grid"></span></button>
+
                   <a class="assistant-dock-control" id="assistant-expand" href="#assistant" aria-label="打开完整对话页" title="打开完整对话页" hidden><span data-assistant-icon="outgoing"></span></a>
                   <button class="assistant-dock-control" id="assistant-close" type="button" aria-label="关闭助手面板" title="关闭助手面板" hidden>×</button>
                 </div>
               </header>
               <div class="assistant-scroll" id="assistant-scroll" tabindex="0" aria-label="对话记录">
                 <div class="assistant-empty" id="assistant-empty">
-                  <div class="assistant-welcome-header">
-                    <span class="assistant-welcome-mark" data-assistant-icon="sparkles"></span>
-                    <h3>有什么要查或记录？</h3>
-                    <p>查财务和生活档案，找页面，或说一句话记下刚发生的收支。</p>
-                  </div>
-                  <div class="assistant-starters" aria-label="快捷提问">
-                    <button type="button" data-assistant-prompt="有哪些旅行计划？"><span class="assistant-starter-icon is-travel" data-assistant-icon="travel"></span><span class="assistant-starter-copy"><strong>旅行计划</strong><small>地点、日期和路线</small></span><span class="assistant-starter-arrow" data-assistant-icon="chevron"></span></button>
-                    <button type="button" data-assistant-prompt="这个月花了多少钱？"><span class="assistant-starter-icon is-spending" data-assistant-icon="chart"></span><span class="assistant-starter-copy"><strong>看看本月支出</strong><small>按分类汇总流水</small></span><span class="assistant-starter-arrow" data-assistant-icon="chevron"></span></button>
-                    <button type="button" data-assistant-prompt="我正在读哪些书？"><span class="assistant-starter-icon is-budget" data-assistant-icon="target"></span><span class="assistant-starter-copy"><strong>正在读的书</strong><small>查看阅读进度</small></span><span class="assistant-starter-arrow" data-assistant-icon="chevron"></span></button>
-                    <button type="button" data-assistant-prompt="未来有哪些还款和续费？"><span class="assistant-starter-icon is-plans" data-assistant-icon="calendar"></span><span class="assistant-starter-copy"><strong>查还款与续费</strong><small>查看接下来的待办</small></span><span class="assistant-starter-arrow" data-assistant-icon="chevron"></span></button>
-                  </div>
+                  <div class="assistant-cube-home" id="assistant-cube-home"><div class="assistant-cube" id="assistant-cube"></div></div>
                 </div>
+                <div class="companion-brief" id="companion-brief"></div>
                 <div id="assistant-thread" class="assistant-thread" role="log" aria-live="polite"></div>
               </div>
+              <button type="button" class="assistant-latest" id="assistant-latest" hidden>回到最新</button>
               <form id="assistant-form" class="assistant-composer">
+                <div class="assistant-commands" id="assistant-commands" role="listbox" aria-label="快捷指令" hidden></div>
                 <div class="assistant-composer-box">
+                  <div class="assistant-cube-seat" id="assistant-cube-seat" aria-hidden="true"></div>
                   <label class="sr-only" for="assistant-input">给工作台助手发消息</label>
-                  <textarea id="assistant-input" rows="1" maxlength="360" placeholder="询问任何问题，例如「这个月花了多少」"></textarea>
+                  <textarea id="assistant-input" rows="1" maxlength="360" placeholder="想让我做什么？也可以直接说「午餐 36 元」"></textarea>
                   <div class="assistant-composer-actions">
                     <p id="assistant-status" role="status">连接服务器并登录后即可使用。</p>
                     <div class="assistant-composer-buttons">
@@ -284,34 +318,20 @@
                   </div>
                 </div>
               </form>
-            </section>
-            <aside class="assistant-tools" id="assistant-tools" aria-label="助手工具" tabindex="-1">
-              <section class="card assistant-tool-card" aria-labelledby="assistant-tool-title">
-                <h2 id="assistant-tool-title">助手设置</h2>
-                <button type="button" class="assistant-tool" data-settings-tab="integrations" data-settings-section="models">
-                  <span class="assistant-tool-icon" data-assistant-icon="chip"></span>
-                  <span class="assistant-tool-copy"><strong>AI 模型</strong><small id="assistant-model-label">查看当前配置</small></span><span data-assistant-icon="chevron"></span>
-                </button>
-                <button type="button" class="assistant-tool" data-settings-tab="integrations" data-settings-section="bots">
-                  <span class="assistant-tool-icon" data-assistant-icon="transfer"></span>
-                  <span class="assistant-tool-copy"><strong>机器人接入</strong><small>管理聊天渠道</small></span><span data-assistant-icon="chevron"></span>
-                </button>
-                <button type="button" class="assistant-tool" data-settings-tab="integrations" data-settings-section="rules">
-                  <span class="assistant-tool-icon" data-assistant-icon="sliders"></span>
-                  <span class="assistant-tool-copy"><strong>规则整理</strong><small>查看助手机制和分类规则</small></span><span data-assistant-icon="chevron"></span>
-                </button>
               </section>
-              <a class="card assistant-tool" id="assistant-log-shortcut" href="#activity?tab=entries">
-                <span class="assistant-tool-icon" data-assistant-icon="file"></span>
-                <span class="assistant-tool-copy"><strong>AI 记账日志</strong><small>核对待确认和已入账记录</small></span><span data-assistant-icon="chevron"></span>
-              </a>
+            <aside class="companion-desk" id="companion-desk" aria-label="助手工作台">
+              <header><div class="cp-tabs" role="tablist" aria-label="助手工作台分区">
+                <button type="button" role="tab" data-desk="today" aria-selected="true">今天<b hidden></b></button><button type="button" role="tab" data-desk="acts" aria-selected="false">等你点头<b hidden></b></button><button type="button" role="tab" data-desk="next" aria-selected="false">接下来</button><button type="button" role="tab" data-desk="done" aria-selected="false">做过的</button><button type="button" role="tab" data-desk="mind" aria-selected="false">记得的</button>
+              </div><button type="button" class="close-button" data-desk-close aria-label="收起工作台">×</button></header>
+              <div class="cp-desk-body" role="tabpanel" tabindex="0"></div>
+              <a class="cp-journal" id="assistant-log-shortcut" href="#activity?tab=entries">核对 AI 记账记录</a>
             </aside>
           </div>
         </section>
         <section class="view" id="view-activity" aria-labelledby="page-title">
           <nav class="activity-tabs" aria-label="日志类别">
             <a href="#activity?tab=bots" data-activity-tab="bots">机器人交互</a>
-            <a href="#activity?tab=entries" data-activity-tab="entries">AI 记账</a><a href="#activity?tab=screenshots" data-activity-tab="screenshots">购物截图</a>
+            <a href="#activity?tab=entries" data-activity-tab="entries">AI 记账</a><a href="#activity?tab=screenshots" data-activity-tab="screenshots">图片存档</a>
             <a href="#activity?tab=models" data-activity-tab="models">模型调用</a>
             <a href="#activity?tab=delivery" data-activity-tab="delivery">通知发送</a>
             <a href="#activity?tab=security" data-activity-tab="security">登录与安全</a>
@@ -319,15 +339,17 @@
           </nav>
           <div class="activity-panel" data-activity-panel="bots">
             <article class="card activity-card" id="activity-bots">
-              <div class="activity-heading"><div><h2>机器人交互</h2><p>打开一条记录，核对收到的消息、ERP 处理结果和回复。</p></div><div class="activity-actions"><button class="secondary-button" id="bot-events-refresh" type="button">刷新</button><a class="secondary-button" href="#settings?tab=integrations&section=bots">机器人设置</a></div></div>
+              <div class="activity-heading"><div><h2>机器人交互</h2><p>展开一条记录，核对收到的消息和回复。</p></div><div class="activity-actions"><button class="secondary-button" id="bot-events-refresh" type="button">刷新</button><a class="secondary-button" href="#settings?tab=integrations&section=bots">机器人设置</a></div></div>
               <div class="activity-controls">
+                <label>时间<select id="bot-event-days"><option value="">近 30 天</option><option value="7">近 7 天</option><option value="1">近 24 小时</option></select></label>
                 <label>渠道<select id="bot-event-channel"><option value="">全部渠道</option><option value="dingtalk">钉钉</option><option value="wecom">企业微信</option><option value="feishu">飞书</option><option value="telegram">Telegram</option></select></label>
-                <label>记录类型<select id="bot-event-filter"><option value="">全部记录</option><option value="messages">对话与记账</option><option value="probe">到达探测</option><option value="issues">失败或需补充</option></select></label>
+                <label>记录类型<select id="bot-event-filter"><option value="">全部记录</option><option value="messages">对话与记账</option><option value="probe">到达探测</option><option value="recorded">已入账</option><option value="pending">待确认</option><option value="issues">失败或需补充</option></select></label>
               </div>
+              <div class="log-scope" id="bot-event-stats" aria-label="按回复状态筛选" hidden></div>
               <p class="data-caption" id="bot-events-note" role="status"></p>
               <div id="bot-events"></div>
               <button type="button" class="secondary-button" id="bot-events-more" hidden>加载更多</button>
-              <p class="activity-foot">保留最近 30 天、最多 300 条记录。这里的回复是 ERP 处理结果，送达情况以聊天平台为准。</p>
+              <p class="activity-foot">保留近 30 天最多 300 条交互。统计按回复次数计算，实际送达以聊天平台为准。</p>
             </article>
           </div>
           <article class="card activity-card activity-panel" data-activity-panel="entries" hidden>
@@ -342,15 +364,16 @@
               <article class="card settings-card">
                 <div class="card-heading"><div><h2>模型交互日志</h2><p>查看本账号发给模型的请求、服务原始响应和助手的处理结果。</p></div><button type="button" class="secondary-button" data-history-refresh>刷新</button></div>
                 <div class="history-controls">
-                  <label>调用用途<select data-history-stage><option value="">全部用途</option><option value="capture">记账提取</option><option value="workflow">复合动作拆解</option><option value="fallback">备用模型回退</option><option value="vision">截图识别</option><option value="route">意图识别</option><option value="analysis">账本分析</option><option value="test">连接测试</option></select></label>
+                  <label>调用用途<select data-history-stage><option value="">全部用途</option><option value="capture">记账提取</option><option value="workflow">复合动作拆解</option><option value="fallback">备用模型回退</option><option value="vision">图片识别</option><option value="route">意图识别</option><option value="analysis">账本分析</option><option value="test">连接测试</option></select></label>
                   <label>处理状态<select data-history-status><option value="">全部状态</option><option value="problem">失败或需补充</option></select></label>
                 </div>
                 <p class="data-caption" data-history-note role="status"></p>
                 <div class="history-list" data-history-list></div>
                 <button type="button" class="secondary-button" data-history-more hidden>加载更早记录</button>
               </article>
-              <article class="card settings-card">
-                <div class="card-heading"><div><h2>日志留存</h2><p>原文保存在 ERP 服务器，每个账号最多保留最近 500 次调用。</p></div></div>
+              <details class="log-retention">
+                <summary>日志留存设置</summary>
+                <p>模型请求和响应原文保存在服务器，每个账号最多保留最近 500 次调用。可在这里暂停记录、修改期限或清除历史。</p>
                 <form class="history-controls" data-history-form>
                   <label>记录方式<select name="enabled"><option value="on">记录模型交互</option><option value="off">暂停新增记录</option></select></label>
                   <label>保留期限<select name="days"><option value="7">7 天</option><option value="30" selected>30 天</option><option value="90">90 天</option></select></label>
@@ -358,36 +381,83 @@
                   <button type="button" class="link-button" data-history-clear>清空我的日志</button>
                 </form>
                 <p data-history-feedback class="data-caption" role="status"></p>
-              </article>
+              </details>
             </div>
           <article class="card activity-card activity-panel" data-activity-panel="screenshots" hidden>
-            <div class="activity-heading"><div><h2>购物截图存档</h2><p>通过钉钉保存的原图，以及待核对的截图。</p></div><button type="button" class="secondary-button" id="screenshot-archive-refresh">刷新</button></div>
+            <div class="activity-heading"><div><h2>钉钉图片存档</h2><p>核对支付凭证、待买物品和想去地点。原图仅本人可见。</p></div><button type="button" class="secondary-button" id="screenshot-archive-refresh">刷新</button></div>
+            <div class="screenshot-filters" id="screenshot-archive-filters" role="group" aria-label="按图片用途筛选" hidden></div>
             <p class="data-caption" id="screenshot-archive-status" role="status"></p><div id="screenshot-archive-items"></div>
             <button type="button" class="secondary-button" id="screenshot-archive-more" hidden>加载更多</button>
           </article>
           <article class="card activity-card activity-panel" data-activity-panel="delivery" hidden>
-            <div class="activity-heading"><div><h2>通知发送记录</h2><p>查看提醒渠道的实际发送结果。</p></div><div class="activity-actions"><button class="secondary-button" type="button" id="activity-delivery-refresh">刷新</button><a class="secondary-button" href="#settings?tab=notifications">通知设置</a></div></div>
+            <div class="activity-heading"><div><h2>通知发送记录</h2><p>「已接收」表示服务商已接收请求。</p></div><div class="activity-actions"><button class="secondary-button" type="button" id="activity-delivery-refresh">刷新</button><a class="secondary-button" href="#settings?tab=notifications&section=channels">通知设置</a></div></div>
             <div id="activity-delivery"></div>
           </article>
             <div class="activity-panel" data-activity-panel="security" hidden><article class="card settings-card">
-                <div class="card-heading"><div><h2>登录与安全活动</h2><p>最近与账户相关的安全事件；发现异常登录请立即改密并退出其他设备。</p></div></div>
+                <div class="card-heading"><div><h2>登录与安全活动</h2><p>查看近期登录和验证记录，检查访问时间与设备。</p></div>
+                  <div class="activity-actions"><button type="button" id="refresh-security-log" class="secondary-button">刷新</button>
+                  <a class="secondary-button" href="#settings?tab=account&section=devices">管理登录设备</a></div></div>
                 <div class="doc-list" id="security-events"><p class="muted" style="font-size:12px">加载中…</p></div>
               <div class="security-events-pager" id="security-events-pager"></div></article></div>
-          <div class="activity-panel" data-activity-panel="admin" hidden>      <div class="card admin-audit-card">
-        <div class="panel-heading"><div><h2>安全事件</h2><p>登录失败、改密与账户操作记录（JSON 模式落盘审计）。</p></div><div class="heading-actions admin-filters"><input id="audit-event-filter" class="admin-filter-input" placeholder="事件类型" /><input id="audit-user-filter" class="admin-filter-input" placeholder="用户名" /><button class="secondary-button" id="audit-apply-filter" type="button">筛选</button><button class="secondary-button" id="export-audit-csv" type="button">导出 CSV</button></div></div>
-        <div class="admin-table-wrap" id="admin-audit-table"></div>
-      </div></div>
+          <div class="activity-panel" data-activity-panel="admin" hidden>
+            <div class="admin-audit-card">
+              <div class="adm-title"><h2>安全事件</h2><a href="#admin">返回成员管理</a></div>
+              <form id="audit-query" class="admin-filters">
+                <input type="search" id="audit-event-filter" list="audit-options" placeholder="选择事件或输入事件代码" aria-label="筛选事件类型" autocomplete="off" />
+                <datalist id="audit-options"></datalist>
+                <input type="search" id="audit-user-filter" placeholder="操作人或成员" aria-label="筛选用户名" />
+                <button class="secondary-button" id="audit-apply-filter" type="submit">筛选</button>
+                <button class="secondary-button" id="audit-clear-filter" type="button">清除</button>
+                <button class="secondary-button" id="export-audit-csv" type="button">导出 CSV</button>
+              </form>
+              <div class="admin-table-wrap" id="admin-audit-table"></div>
+            </div>
+          </div>
         </section>
-        <section class="view" id="view-dashboard" aria-labelledby="page-title"><div class="welcome-row"><h2 id="welcome-title">早上好</h2><p id="today-label">数据正在汇总</p></div><div id="onboarding-slot"></div><div class="dashboard-workspace"><div class="hero-grid dashboard-summary"><article class="card net-worth-card">
-              <div class="card-heading"><div><span class="card-kicker">账面净资产</span><button class="info-dot" title="现金、受限资产与实物参考价值，减去全部待还负债；未估值实物暂按购入原值">?</button></div><span class="live-pill"><i></i>账本汇总</span></div>
-              <div class="net-worth-value" id="net-worth">¥0</div>
-              <div class="worth-breakdown"><span>总资产 <strong id="total-assets">¥0</strong></span><span>总负债 <strong id="total-debt-inline">¥0</strong></span></div>
-              <div id="goal-slot"></div><div class="worth-foot"><span></span><button class="link-button" data-asset-jump="accounts">账户明细 →</button></div>
-            </article><section class="period-overview card" aria-labelledby="dashboard-period-title">
-            <div class="section-heading"><div><h2 id="dashboard-period-title">本月概况</h2></div><div class="heading-actions"><label class="month-picker"><span>查看月份</span><input id="dashboard-month" type="month" /></label><a class="link-button" id="dashboard-calendar-link" href="#calendar">按日看 ↗</a><button class="secondary-button" data-dashboard-insights>查看分析 ↗</button></div></div>
-            <div class="period-kpis" id="dashboard-period-kpis"></div>
-            <div class="period-ledger-link"><p class="data-caption" id="dashboard-period-caption"></p><a href="#logs" class="link-button" id="dashboard-ledger-link">查看流水 ↗</a></div>
-          </section></div><div class="metric-grid" id="asset-metrics"></div><section class="card funds-panel" id="funds-panel" aria-label="现金余量与负债"></section><div class="dashboard-main"><div class="chart-grid">
+        <section class="view" id="view-dashboard" aria-labelledby="page-title"><div class="welcome-row"><h2 id="welcome-title">早上好</h2><p id="today-label">数据正在汇总</p></div><div id="onboarding-slot"></div><div class="dashboard-workspace"><div class="hero-grid dashboard-summary">
+            <section class="period-overview card" aria-labelledby="dashboard-period-title">
+              <div class="section-heading"><div class="period-picker">
+                <h2 id="dashboard-period-title">本月概况</h2>
+                <div class="dash-period-steps"><button type="button" data-dashboard-step="-1" aria-label="查看上月" data-shell-icon="chevron"></button>
+                  <label class="month-picker"><span class="sr-only">查看月份</span><input id="dashboard-month" type="month" min="1900-01" max="9999-12" /></label>
+                  <button type="button" data-dashboard-step="1" aria-label="查看下月" data-shell-icon="chevron"></button></div>
+                <button class="link-button" id="dashboard-now" type="button" hidden>回到本月</button>
+              </div><div class="heading-actions"><a class="link-button" id="dashboard-calendar-link" href="#calendar">按日看</a>
+                <button class="secondary-button" type="button" data-dashboard-insights>查看分析</button></div></div>
+              <div class="period-kpis" id="dashboard-period-kpis"></div>
+              <div class="period-ledger-link"><p class="data-caption" id="dashboard-period-caption"></p>
+                <div><button type="button" class="link-button" id="dashboard-flow-toggle" aria-expanded="false" aria-controls="dashboard-flow">资金流向</button>
+                <a href="#logs" class="link-button" id="dashboard-ledger-link">查看流水</a></div></div>
+              <div id="dashboard-flow" hidden><div class="river" id="dashboard-river" aria-label="本月资金流向"></div><p class="river-note" id="river-note" role="status"></p></div>
+            </section>
+            <article class="card net-worth-card">
+              <div class="worth-chart">
+                <div class="worth-chart-head"><h2>资产趋势</h2>
+                  <div class="water-switch" role="group" aria-label="选择资产趋势"><button type="button" data-water-metric="net" aria-pressed="true">净资产</button><button type="button" data-water-metric="cash" aria-pressed="false">现金</button></div>
+                </div>
+                <div class="worth-dial" id="worth-dial" data-depth>
+                  <div class="water-head">
+                    <div class="card-heading"><span class="card-kicker" id="water-title">账面净资产</span></div>
+                    <div class="net-worth-value" id="net-worth">¥0</div>
+                    <p class="water-caption" id="water-caption"></p>
+                  </div>
+                  <span class="ring-ratio" aria-hidden="true"></span>
+                </div>
+                <div class="worth-time">
+                  <div class="water-switch is-small" role="group" aria-label="时间范围"><button type="button" data-water-days="30" aria-pressed="true">30 天</button><button type="button" data-water-days="90" aria-pressed="false">90 天</button></div>
+                  <div class="water-stage" id="water-stage" aria-label="每天的数额，左右拖动查看任意一天"></div>
+                </div>
+                <div id="goal-slot"></div>
+              </div>
+              <div class="worth-ledger">
+                <div class="worth-chart-head"><h2 id="worth-list-label">当前构成</h2><button type="button" class="link-button" data-asset-jump="accounts">账户明细</button></div>
+                <section class="worth-group is-have"><h3><span>资产</span><strong id="total-assets">¥0</strong></h3><div id="worth-have"></div></section>
+                <section class="worth-group is-owe"><h3><span>负债</span><strong id="total-debt-inline">¥0</strong></h3><div id="worth-owe"></div></section>
+                <div id="worth-empty" hidden>登记账户余额后，这里会显示金额和来源。</div>
+                <div class="worth-foot"><span></span><button type="button" class="link-button" id="worth-expand" aria-expanded="false" aria-controls="worth-have worth-owe" hidden>展开全部</button></div>
+              </div>
+            </article>
+          </div><div class="metric-grid" id="asset-metrics"></div><section class="card funds-panel" id="funds-panel" aria-label="现金余量与负债"></section><div class="dashboard-main"><div class="chart-grid">
             <article class="card panel-card trend-card">
               <div class="panel-heading"><div><h2>净资产趋势</h2><p id="trend-caption">按日快照</p></div></div>
               <div class="chart-frame" id="networth-chart" aria-label="净资产趋势折线图"></div>
@@ -399,7 +469,7 @@
                 <div class="donut-legend" id="networth-donut-legend"></div>
               </div>
             </article>
-          </div><article class="card panel-card activity-panel"><div class="panel-heading"><div><h2>最近收支</h2><p>最近 6 条记录，点击可核对详情</p></div><button class="link-button" data-view="logs">查看全部 →</button></div><div class="log-list" id="dashboard-logs"></div></article></div><aside class="dashboard-rail"><article class="card panel-card quick-panel"><div class="panel-heading"><div><h2>快速记录</h2><p>常用操作一步直达</p></div></div><div class="quick-grid" id="quick-actions"></div></article><article class="card panel-card" id="prompt-card"></article><article class="card health-card">
+          </div><article class="card panel-card activity-panel"><div class="panel-heading"><div><h2>最近收支</h2><p>最近 6 条记录，点击可核对详情</p></div><button class="link-button" data-view="logs">查看全部</button></div><div class="log-list" id="dashboard-logs"></div></article></div><aside class="dashboard-rail"><article class="card panel-card quick-panel"><div class="panel-heading"><div><h2>快速记录</h2><p>常用操作一步直达</p></div></div><div class="quick-grid" id="quick-actions"></div></article><article class="card panel-card" id="prompt-card"></article><article class="card health-card">
               <div class="card-heading"><span class="card-kicker">财务健康度</span><span class="health-label" id="health-label">分析中</span></div>
               <div class="health-body"><div class="ring" id="debt-ring"><div><strong id="debt-ratio-ring">0%</strong><small>资产负债率</small></div></div><div><strong class="health-title">负债结构</strong><p class="muted" id="health-tip">正在根据资产与现金流生成建议。</p></div></div>
               <div class="health-scale">
@@ -430,7 +500,8 @@
         <section class="view" id="view-achievements" aria-labelledby="page-title"><div id="achievements-content"></div></section>
         <section class="view" id="view-phones" aria-labelledby="page-title"><div id="phones-content"></div></section>
 <section class="view" id="view-donations" aria-labelledby="page-title"><div id="donations-content"></div></section>
-<section class="view" id="view-review" aria-labelledby="page-title"><div class="review-toolbar" data-topbar><div class="segmented" role="group" aria-label="回顾周期"><button data-review-period="week">周</button><button data-review-period="month">月</button><button data-review-period="year">年</button></div><div class="review-date-controls"><button class="secondary-button" data-review-shift="-1" aria-label="上一周期">‹</button><label id="review-year-field">年份<input id="review-year" type="number" min="1900" max="9999" step="1" aria-label="回顾年份" /></label><label id="review-month-field">月份<input id="review-month" type="month" min="1900-01" aria-label="回顾月份" /></label><label id="review-week-field">选择周内日期<input id="review-week" type="date" min="1900-01-01" aria-label="回顾周日期" /></label><button class="secondary-button" data-review-shift="1" aria-label="下一周期">›</button><button class="secondary-button" data-review-current>本期</button></div></div><div id="review-content"></div></section>
+<section class="view" id="view-review" aria-labelledby="page-title"><div class="review-toolbar" data-topbar><div class="segmented" role="group" aria-label="回顾周期"><button data-review-period="week">周回顾</button><button data-review-period="month">月度回顾</button><button data-review-period="year">年度回顾</button></div><div class="review-date-controls"><button class="secondary-button" data-review-shift="-1" aria-label="上一周期">‹</button><label id="review-year-field">年份<input id="review-year" type="number" min="1900" max="9999" step="1" aria-label="回顾年份" /></label><label id="review-month-field">月份<input id="review-month" type="month" min="1900-01" aria-label="回顾月份" /></label><label id="review-week-field">选择周内日期<input id="review-week" type="date" min="1900-01-01" aria-label="回顾周日期" /></label><button class="secondary-button" data-review-shift="1" aria-label="下一周期">›</button><button class="secondary-button" data-review-current>本期</button></div></div><div id="review-content"></div></section>
+<section class="view" id="view-bot-list" aria-labelledby="page-title"><div id="bot-list-content"></div></section>
 <section class="view" id="view-network" aria-labelledby="page-title"><div id="network-content"></div></section>
 <section class="view" id="view-notifications" aria-labelledby="page-title">
   <div class="attention-workspace-nav">
@@ -475,6 +546,7 @@
             </div>
             <div id="log-summary" aria-label="筛选结果汇总，折合人民币"></div>
           </div>
+          <div class="scene river-scene" id="ledger-scene" hidden></div>
           <div class="statement-log-scope" id="statement-log-scope" hidden><span id="statement-log-source"></span><button class="link-button" id="clear-log-source" type="button">取消来源筛选</button><a href="#settings?tab=integrations&amp;section=access">返回账单导入</a></div>
           <div class="card log-workspace">
             <div class="ledger-toolbar">
@@ -491,12 +563,13 @@
             <div class="ledger-meta"><span id="log-result-count" aria-live="polite"></span>
               <div id="log-filter-chips"></div><button type="button" class="link-button" id="clear-log-filters" hidden>清空筛选</button>
             </div>
+            <div id="ledger-ruler"></div>
             <div class="log-list all-log-list" id="all-logs"></div>
           </div>
         </section>
 
         <section class="view" id="view-cards" aria-labelledby="page-title">
-          <div class="section-heading" data-topbar><div><h2>卡片总览</h2><p>额度、待还与年费一眼看完；要改档案去「卡片管理」，要看账期去「账单与还款」。</p></div><div class="heading-actions"><button class="secondary-button" data-view="cards-manage">卡片管理 →</button></div></div>
+          <div class="section-heading" data-topbar><div><h2>卡片总览</h2><p>额度、待还与年费一眼看完；要改档案去「卡片管理」，要看账期去「账单与还款」。</p></div><div class="heading-actions"><button class="secondary-button" data-view="cards-manage">卡片管理</button></div></div>
           <div class="credit-overview" id="credit-overview"></div>
             <div class="card portfolio-health-badge" id="portfolio-health-badge" hidden></div>
           <div class="credit-layout">
@@ -530,7 +603,7 @@
             <article class="card credit-calendar" id="credit-calendar"></article>
             <aside class="billing-rail"><article class="card card-billing-panel" id="card-billing-panel"></article></aside>
           </div>
-          <article class="card installment-panel"><div class="panel-heading"><div><h2>分期明细</h2><p>信用卡订单分期与周期还款档案</p></div><button class="link-button" data-view="assets" data-asset-target="commitments">全部周期收支 →</button></div><div id="installment-list"></div></article>
+          <article class="card installment-panel"><div class="panel-heading"><div><h2>分期明细</h2><p>信用卡订单分期与周期还款档案</p></div><button class="link-button" data-view="assets" data-asset-target="commitments">全部周期收支</button></div><div id="installment-list"></div></article>
         </section>
 
         <section class="view" id="view-cards-strategy" aria-labelledby="page-title">
@@ -544,10 +617,16 @@
         </section>
 
         <section class="view" id="view-assets" aria-labelledby="page-title">
-          <div class="asset-module-nav"><div class="asset-module-heading"><div class="asset-module-copy"><h3 id="asset-module-title">账户明细</h3><p id="asset-module-description">区分可动用资金、受限资产和债务账户。</p></div><div class="asset-module-actions"><label class="asset-period-control" id="asset-period-control" hidden><span>查看月份</span><input id="security-month-filter" type="month" min="1900-01" aria-label="查看社保公积金月份" /></label><button class="primary-button" id="add-asset-record"><span>＋</span> 新增账户</button></div></div></div>
+          <div class="asset-module-nav"><div class="asset-module-heading"><div class="asset-module-copy"><h3 id="asset-module-title">账户明细</h3><p id="asset-module-description">区分可动用资金、受限资产和债务账户。</p></div><div class="asset-module-actions"><div class="asset-period-control" id="asset-period-control" hidden>
+            <input id="security-month-filter" type="month" min="1900-01" max="9999-12" aria-label="查看社保公积金月份" />
+            <button class="secondary-button" data-security-current>本月</button>
+            <button class="secondary-button" data-security-export title="导出所选年份截至所选月的已录入缴费">导出缴费</button></div><button class="primary-button" id="add-asset-record"><span>＋</span> 新增账户</button></div></div></div>
           <div id="asset-dashboard"></div>
           <div class="asset-overview" id="asset-overview"></div>
-          <header class="inventory-heading" id="asset-inventory-heading" hidden><div><h2 id="asset-inventory-title">物品档案</h2><p id="asset-inventory-count" role="status"></p></div><div class="inventory-heading-actions"><div id="inventory-layout" class="inventory-layout" role="group" aria-label="物品布局"><button type="button" data-inventory-layout="list" aria-pressed="true">列表</button><button type="button" data-inventory-layout="cards" aria-pressed="false">卡片</button></div><button type="button" class="primary-button" data-open-possession-add data-primary-inline aria-haspopup="dialog">＋ 添加物品</button></div></header>
+          <header class="inventory-heading" id="asset-inventory-heading" hidden><div><h2 id="asset-inventory-title">物品档案</h2><p id="asset-inventory-count" role="status"></p></div><div class="inventory-heading-actions"><div id="inventory-layout" class="inventory-layout" role="group" aria-label="物品布局"><button type="button" data-inventory-layout="list" aria-pressed="true">列表</button><button type="button" data-inventory-layout="cards" aria-pressed="false">卡片</button></div><button type="button" class="secondary-button" data-asset-stage="possessions" aria-controls="possessions-scene" aria-expanded="false">展示架</button><button type="button" data-asset-export="possessions" class="secondary-button">导出 CSV</button><button type="button" class="primary-button" data-open-possession-add data-primary-inline aria-haspopup="dialog">＋ 添加物品</button></div></header>
+          <header id="asset-ledger-heading" hidden><h2>账户清单</h2><div><button type="button" class="secondary-button" data-asset-stage="accounts" aria-controls="accounts-scene" aria-expanded="false">立体抽屉</button><button type="button" data-asset-export="accounts" class="secondary-button">导出 CSV</button></div></header>
+          <div class="scene showroom" id="possessions-scene" hidden></div>
+          <div class="scene drawer-scene" id="accounts-scene" hidden></div>
           <div class="asset-directory-toolbar" id="asset-directory-toolbar" hidden><label class="asset-directory-search"><span>⌕</span><input id="asset-search" type="search" aria-label="搜索账户或资产" placeholder="搜索账户名称、机构或尾号" /></label><label><span id="asset-kind-label">分类</span><select id="asset-kind-filter" aria-label="资产明细分类"></select></label><label id="asset-category-field" hidden><span>分类</span><select id="asset-category-filter" aria-label="按物品分类筛选"></select></label><label id="asset-location-field" hidden><span>存放位置</span><select id="asset-location-filter" aria-label="按存放位置筛选"></select></label><label><span>排序</span><select id="asset-sort" aria-label="资产明细排序"><option value="value">金额从高到低</option><option value="name">名称顺序</option></select></label><label class="asset-nonzero" id="asset-nonzero-field"><input id="asset-nonzero" type="checkbox" /> 隐藏零余额</label><button class="link-button" data-reset-asset-filters>重置</button></div>
           <p class="asset-directory-caption" id="asset-directory-caption" hidden></p>
           <div class="asset-layout" id="asset-directory-layout"><div class="card asset-list" id="asset-content" aria-labelledby="asset-module-title"></div><aside class="card asset-side" id="asset-side"></aside></div>
@@ -556,7 +635,7 @@
         <section class="view" id="view-income" aria-labelledby="page-title">
 
           <article class="card income-year income-annual" id="income-year" aria-labelledby="income-year-title">
-            <div class="income-annual-heading"><div><p class="eyebrow">ANNUAL OVERVIEW</p><h2 id="income-year-title">年度累计</h2><p>按所选年份汇总已录入金额，可展开分项或进入某个月核对。</p></div><label class="month-picker"><span>统计年份</span><select id="income-year-select" aria-label="年度累计统计年份"></select></label></div>
+            <div class="income-annual-heading"><h2 id="income-year-title">年度累计</h2><div><select id="income-year-select" aria-label="年度累计统计年份"></select><button type="button" class="secondary-button" data-income-export>导出 CSV</button></div></div>
             <div id="income-year-data" aria-live="polite"><p class="data-caption">正在汇总年度记录…</p></div>
           </article>
         </section>
@@ -566,7 +645,7 @@
           <div class="report-toolbar income-month-toolbar"><div id="income-period" class="income-period" role="status"></div><div class="income-month-controls"><button class="income-period-arrow" data-income-month-step="-1" aria-label="上个月">‹</button><label class="month-picker"><span>收入 / 扣缴月份</span><input type="month" id="income-month" min="1900-01" max="9999-12" /></label><button class="income-period-arrow" data-income-month-step="1" aria-label="下个月">›</button><button class="secondary-button" data-income-current-month>本月</button></div></div>
           <div id="monthly-salary"></div>
           <div class="income-overview">
-            <article class="card income-cash-hero"><div class="income-net-main"><div class="income-net-heading"><span id="income-pay-source" class="income-source-tag">工资单实发</span></div><h2 id="income-cash-title">本月工资实发</h2><strong id="income-cash-total">—</strong><p id="income-net-caption" class="income-net-caption">读取工资单实发记录…</p><div id="income-cash-split" class="income-pay-equation"></div></div><div class="income-hero-actions"><button class="income-hero-button" data-open-payslip disabled>补录 / 编辑工资单 <span aria-hidden="true">↗</span></button><span>五险一金与单位缴费单独列示</span></div></article>
+            <article class="card income-cash-hero"><div class="income-net-main"><div class="income-net-heading"><span id="income-pay-source" class="income-source-tag">工资单实发</span></div><h2 id="income-cash-title">本月工资实发</h2><strong id="income-cash-total">—</strong><p id="income-net-caption" class="income-net-caption">读取工资单实发记录…</p><div id="income-cash-split" class="income-pay-equation"></div></div><div class="income-hero-actions"><button class="income-hero-button" data-open-payslip disabled>补录 / 编辑工资单 <span aria-hidden="true"></span></button><span>五险一金与单位缴费单独列示</span></div></article>
             <article class="card income-ledger-card" id="income-ledger"></article>
           </div>
           <div class="insight-kpis" id="income-kpis"></div>
@@ -575,7 +654,7 @@
         </section>
 
         <section class="view" id="view-insights" aria-labelledby="page-title">
-          <div class="section-heading" data-topbar><div><p class="eyebrow">FINANCIAL INSIGHTS</p><h2>每一笔变化，都有依据</h2><p>按月、年度或自选区间，查看收支、现金变动与消费结构。</p></div><button class="secondary-button" data-copy-briefing>复制报表摘要</button></div>
+          <div class="section-heading" data-topbar><div><p class="eyebrow">FINANCIAL INSIGHTS</p><h2>每一笔变化，都有依据</h2><p>按月、年度或自选区间，查看收支、现金变动与消费结构。</p></div></div>
           <div class="report-toolbar">
             <div class="notification-filter" id="stats-mode-group" role="group" aria-label="报表模式"><button class="filter active" data-stats-mode="month">月度</button><button class="filter" data-stats-mode="year">年度</button><button class="filter" data-stats-mode="range">区间</button></div>
             <div class="report-date-controls"><button class="icon-button" id="stats-month-prev" aria-label="上个月" title="上个月">‹</button><label class="month-picker"><span>统计月份</span><input type="month" id="stats-month" /></label><label class="month-picker" id="stats-year-wrap" hidden><span>统计年份</span><input type="number" id="stats-year" min="1900" max="9999" step="1" /></label><button class="icon-button" id="stats-month-next" aria-label="下个月" title="下个月">›</button><label class="month-picker" id="stats-range-start-wrap" hidden><span>开始日期</span><input type="date" id="stats-range-start" /></label><label class="month-picker" id="stats-range-end-wrap" hidden><span>结束日期</span><input type="date" id="stats-range-end" /></label><button class="primary-button" id="stats-range-apply" hidden>应用区间</button></div>
@@ -583,6 +662,13 @@
           <div class="report-context" id="report-context" role="status"></div>
           <p class="form-error" id="report-error" role="alert" hidden></p>
           <div class="insight-kpis" id="insight-kpis"></div>
+          <div class="ix-actions" id="insight-actions">
+            <a id="insight-ledger" class="link-button" href="#logs">核对流水</a>
+            <button id="insight-flow-toggle" type="button" aria-controls="insight-river-card" aria-expanded="false" class="secondary-button">资金流向</button>
+            <button class="secondary-button" type="button" data-copy-briefing>复制摘要</button>
+            <button id="insight-csv" type="button" class="secondary-button">导出报表</button>
+          </div>
+          <article class="card insight-river" id="insight-river-card" hidden><div class="river" id="insight-river" aria-label="这段时间的钱从哪来，流去了哪"></div><p class="river-note" id="insight-river-note" role="status"></p></article>
           <div class="insight-layout"><article class="card chart-card wide"><div class="panel-heading"><div><h2 id="cashflow-title">月度现金流</h2><p id="cashflow-subtitle">收入、支出与净现金流趋势</p></div><div class="chart-legend"><span class="income">收入</span><span class="expense">支出</span><span class="refund">退款</span></div></div><div id="cashflow-chart" class="cashflow-chart"></div></article><article class="card chart-card"><div class="panel-heading"><div><h2 id="expense-structure-title">本月支出结构</h2><p>按消费分类自动归纳</p></div></div><div id="expense-chart" class="expense-chart"></div><div id="expense-mom" class="expense-mom"></div></article></div>
           <div class="insight-bottom"><div class="card budget-card" id="budget-card"></div><div class="card" id="payroll-card"></div><div class="card" id="commitment-card"></div><div class="card" id="forecast-card"></div><div class="card" id="annual-card"></div></div>
         </section>
@@ -603,6 +689,7 @@
             </div>
           </div>
           <div class="bg-hero" id="budget-summary"></div>
+          <div class="scene tank-scene" id="budget-scene" hidden></div>
           <div class="budget-layout">
             <article class="card budget-alloc-card">
               <div class="panel-heading">
@@ -613,7 +700,7 @@
                 <label class="budget-income-field"><span>本月计划收入</span><input id="budget-income" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label>
                 <p class="budget-income-note" id="budget-income-note"></p>
               </div>
-              <div class="budget-alloc-head"><span>预算项</span><span>每月预算</span></div>
+              <div class="budget-alloc-head"><span>预算项</span><span>金额 / 占收入比例</span></div>
               <div class="budget-alloc-list" id="budget-alloc-list"></div>
               <div class="budget-alloc-foot" id="budget-alloc-foot"></div>
               <p class="budget-form-error" id="budget-form-error" role="alert"></p>
@@ -633,19 +720,13 @@
         </section>
 
         <section class="view" id="view-hobbies" aria-labelledby="page-title">
+          <div id="hobby-start" hidden></div>
           <div class="hobby-kpis" id="hobby-kpis"></div>
-          <div class="card hobby-toolbar"><label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="hobby-search" type="search" placeholder="搜索兴趣、分类或目标" aria-label="搜索兴趣" /></label><label class="select-control"><span>状态</span><select id="hobby-status-filter"><option value="all">全部状态</option><option value="active">进行中</option><option value="paused">已暂停</option><option value="completed">已完成</option></select></label><label class="select-control"><span>排序</span><select id="hobby-sort"><option value="recent">最近活动</option><option value="cost">累计投入最高</option><option value="month">本月开销最高</option><option value="name">名称</option></select></label><button class="secondary-button" data-hobby-expense="">记兴趣开销</button></div>
+          <div class="card hobby-toolbar"><label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="hobby-search" type="search" placeholder="搜索兴趣、分类或目标" aria-label="搜索兴趣" /></label><label class="select-control"><span>状态</span><select id="hobby-status-filter"><option value="all">全部状态</option><option value="active">进行中</option><option value="paused">已暂停</option><option value="completed">已完成</option></select></label><label class="select-control"><span>排序</span><select id="hobby-sort"><option value="recent">最近活动</option><option value="cost">累计投入最高</option><option value="month">本月开销最高</option><option value="name">名称</option></select></label><button class="secondary-button" id="hobby-csv" type="button">导出开销</button><button class="secondary-button" data-hobby-expense="">记兴趣开销</button></div>
           <p class="hobby-scope" id="hobby-scope"></p><div class="hobby-grid" id="hobby-list"></div>
         </section>
     <section class="view" id="view-admin" aria-labelledby="page-title">
-      <div class="section-heading is-actions" data-topbar><button class="secondary-button" id="admin-refresh" type="button">刷新</button></div>
-      <div id="admin-ops" class="admin-ops"></div>
-      <div class="summary-strip" id="admin-stats"></div>
-      <div class="card admin-users-card">
-        <div class="panel-heading"><div><h2>用户管理</h2><p>禁用、授权、重置密码或移除账户。</p></div></div>
-        <div class="admin-table-wrap" id="admin-user-table"></div>
-      </div>
-      <a class="secondary-button" href="#activity?tab=admin">查看系统审计 ↗</a>
+      <div id="admin-console"></div>
     </section>
     <section class="view" id="view-settings" aria-labelledby="page-title">
       <div class="settings-layout">
@@ -719,7 +800,7 @@
                   <button class="card ac-tile" data-ac-goto="devices"><i data-shell-icon="device"></i><span>登录设备<strong id="ac-count">查询中</strong><small id="ac-local">查看登录会话</small></span><i data-shell-icon="chevron"></i></button>
                 </div>
                 <section class="card ac-block">
-                  <div class="ac-head"><h3>最近登录动态</h3><a class="link-button" href="#activity?tab=security">全部活动 ↗</a></div>
+                  <div class="ac-head"><h3>最近登录动态</h3><a class="link-button" href="#activity?tab=security">全部活动</a></div>
                   <div id="ac-events" aria-live="polite"></div>
                 </section>
               </div>
@@ -772,7 +853,7 @@
                 <section class="card ac-block">
                   <div class="ac-head"><div><h3>活跃会话 <span id="ac-device-count"></span></h3><p>同一设备使用不同浏览器登录会分别显示。</p></div><button class="secondary-button" id="ac-refresh" type="button">刷新</button></div>
                   <div id="session-list" aria-live="polite"></div>
-                  <div class="ac-foot"><a class="link-button" href="#activity?tab=security">查看登录活动 ↗</a><button class="secondary-button danger-text" id="revoke-sessions" type="button" disabled>退出其他设备</button></div>
+                  <div class="ac-foot"><a class="link-button" href="#activity?tab=security">查看登录活动</a><button class="secondary-button danger-text" id="revoke-sessions" type="button" disabled>退出其他设备</button></div>
                 </section>
               </div>
             </div>
@@ -787,13 +868,14 @@
             </div>
             <div class="settings-subpage" data-settings-subpage-panel="theme">
               <article class="card settings-card appearance-studio">
-                <header class="appearance-heading"><h2>工作台外观</h2><small>保存在此设备</small></header>
+                <header class="appearance-heading"><h2>工作台外观</h2><small id="theme-status" role="status"></small></header>
                 <fieldset class="appearance-themes" id="preference-theme"><legend class="appearance-sr">主题模式</legend>
-                  <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="light"><span class="appearance-mini" data-mode="light" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name">浅色<i aria-hidden="true"></i></span></label>
-                  <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="dark"><span class="appearance-mini" data-mode="dark" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name">深色<i aria-hidden="true"></i></span></label>
-                  <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="system"><span class="appearance-mini" data-mode="system" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name">跟随系统<i aria-hidden="true"></i></span></label>
+                  <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="light"><span class="appearance-mini" data-mode="light" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name"><span data-shell-icon="sun"></span>浅色<i aria-hidden="true"></i></span></label>
+                  <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="dark"><span class="appearance-mini" data-mode="dark" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name"><span data-shell-icon="moon"></span>深色<i aria-hidden="true"></i></span></label>
+                  <label class="appearance-theme-option"><input type="radio" name="appearance-theme" value="system"><span class="appearance-mini" data-mode="system" aria-hidden="true"><i class="mini-window"><i class="mini-rail"></i><i class="mini-canvas"><i class="mini-line"></i><i class="mini-chart"></i><i class="mini-line"></i></i></i></span><span class="appearance-theme-name"><span data-shell-icon="device"></span>跟随系统<i aria-hidden="true"></i></span></label>
                 </fieldset>
                 <div class="appearance-palette"><h3>强调色</h3><div id="preference-accent" role="group" aria-label="强调色">
+                    <button type="button" data-accent-option="mono" class="appearance-color" aria-label="黑白橙" aria-pressed="false"><i aria-hidden="true"></i>黑白橙</button>
                     <button type="button" data-accent-option="forest" class="appearance-color" aria-label="森林绿" aria-pressed="false"><i aria-hidden="true"></i>森林绿</button>
                     <button type="button" data-accent-option="blue" class="appearance-color" aria-label="靛蓝" aria-pressed="false"><i aria-hidden="true"></i>靛蓝</button>
                     <button type="button" data-accent-option="amber" class="appearance-color" aria-label="琥珀" aria-pressed="false"><i aria-hidden="true"></i>琥珀</button>
@@ -804,6 +886,8 @@
               <div class="appearance-columns">
                 <article class="card settings-card"><header class="appearance-heading"><h2>阅读与动效</h2></header>
                   <label class="appearance-field" for="preference-font-scale"><span>界面缩放</span><select id="preference-font-scale"><option value="compact">紧凑 · 93%</option><option value="standard">标准 · 100%</option><option value="large">大号 · 110%</option></select></label>
+                  <label class="appearance-field" for="preference-contrast"><span>文字对比度</span><select id="preference-contrast" aria-describedby="appearance-contrast-note"><option value="system">跟随系统</option><option value="standard">标准</option><option value="more">增强</option></select></label>
+                  <p class="appearance-footnote" id="appearance-contrast-note" role="status"></p>
                   <div class="appearance-field"><span id="appearance-motion-label">减弱动效</span><button type="button" id="preference-motion" class="appearance-switch" role="switch" aria-labelledby="appearance-motion-label" aria-describedby="appearance-motion-note" aria-checked="false"></button></div>
                   <p class="appearance-footnote" id="appearance-motion-note"></p>
                 </article>
@@ -869,8 +953,8 @@
                 <div class="settings-rows">
                   <div class="settings-row"><div><strong>提醒提前天数</strong><small>还款日、到期日与续费提前多少天开始提示</small></div><select id="preference-days" aria-label="提醒提前天数"><option value="1">1 天</option><option value="3">3 天</option><option value="7">7 天</option><option value="14">14 天</option><option value="30">30 天</option></select></div>
                   <div class="settings-row"><div><strong>每日开始推送时间</strong><small>北京时间；开始后每 5 分钟检查，同一提醒按天去重</small></div><select id="notification-start-hour" aria-label="每日开始推送时间"><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></div>
-                  <div class="settings-row"><div><strong>免打扰时段</strong><small>该时段内（北京时间）不向外部渠道推送；起止都选择才生效，支持跨夜</small></div><div style="display:flex;gap:6px;align-items:center"><select id="notification-quiet-start" aria-label="免打扰开始"><option value="">关闭</option></select><span style="font-size:11px;color:var(--muted)">至</span><select id="notification-quiet-end" aria-label="免打扰结束"><option value="">关闭</option></select></div></div>
-                  <div class="settings-row"><div><strong>月初、周初与事项提醒</strong><small>统一设置提醒节奏、提前天数，并预览通知内容</small></div><button class="secondary-button" data-view="notifications">打开待办与提醒 →</button></div>
+                  <div class="settings-row"><div><strong>免打扰时段</strong><small>北京时间，支持跨夜；外部渠道与后台推送都会暂停，落在其中的提醒改在当天最近的整点发送</small></div><div style="display:flex;gap:6px;align-items:center"><select id="notification-quiet-start" aria-label="免打扰开始"><option value="">关闭</option></select><span style="font-size:11px;color:var(--muted)">至</span><select id="notification-quiet-end" aria-label="免打扰结束"><option value="">关闭</option></select></div></div>
+                  <div class="settings-row"><div><strong>月初、周初与事项提醒</strong><small>统一设置提醒节奏、提前天数，并预览通知内容</small></div><button class="secondary-button" data-view="notifications">打开待办与提醒</button></div>
                 </div>
               </article>
               <p class="muted settings-footnote">提醒内容与发送记录在「待办与提醒」；这里的设置只决定什么时候提醒。</p>
@@ -885,6 +969,7 @@
           </div><div class="settings-panel" data-settings-panel="integrations">
             <div class="settings-subnav" role="tablist" aria-label="接入方式">
               <button class="settings-subnav-item active" data-settings-subpage="access" role="tab" aria-selected="true">数据导入</button>
+              <button class="settings-subnav-item" data-settings-subpage="plugins" role="tab" aria-selected="false">扩展插件</button>
               <button class="settings-subnav-item" data-settings-subpage="rules" role="tab" aria-selected="false">规则整理</button>
               <button class="settings-subnav-item" data-settings-subpage="bots" role="tab" aria-selected="false">机器人</button>
               <button class="settings-subnav-item" data-settings-subpage="models" role="tab" aria-selected="false">AI 模型</button>
@@ -892,9 +977,13 @@
               <button class="settings-subnav-item" data-settings-subpage="apple" role="tab" aria-selected="false">账号与日历</button>
               <button class="settings-subnav-item" data-settings-subpage="api" role="tab" aria-selected="false">API 与 MCP</button>
           </div>
+            <div class="settings-subpage" data-settings-subpage-panel="plugins" hidden>
+              <div id="bot-list-settings" class="pc-root" aria-label="扩展插件"></div>
+              <template id="plugin-open-stock"><button type="button" class="primary-button" data-view="bot-list">打开库存</button></template>
+            </div>
             <div class="settings-subpage" data-settings-subpage-panel="apple" hidden><div class="cx" data-cloud="apple"></div><div id="apple-inbox">
               <article class="card settings-card apple-health">
-                <div class="card-heading"><div><h2>天气与 Apple 健康</h2><p data-health-summary></p></div><a href="#settings?tab=views&amp;section=calendar" class="secondary-button">日历设置 ↗</a></div>
+                <div class="card-heading"><div><h2>天气与 Apple 健康</h2><p data-health-summary></p></div><a href="#settings?tab=views&amp;section=calendar" class="secondary-button">日历设置</a></div>
                 <p class="data-caption">在 iPhone 上授权快捷指令读取健康数据，按天发送到当前账本。共享账本成员也能看到汇总。无需提供 Apple 账户密码。</p>
                 <details class="health-pair"><summary>设置 iPhone 每日同步</summary>
                   <ol>
@@ -910,11 +999,13 @@
                   <p class="data-caption" data-health-notice role="status"></p><div data-health-tokens></div>
                 </details>
               </article>
-              <article class="card settings-card"><div class="card-heading"><div><h2>备忘录与提醒事项</h2><p>由 Mac 收件箱服务同步。仅读写原有的「家底册收件箱」，未绑定时遇到重名会暂停。</p></div><button type="button" class="secondary-button" data-apple-refresh>刷新</button></div>
-                <div class="apple-health-grid" data-apple-live></div><div class="api-console-nav"><button type="button" data-apple-kind="note">备忘录</button><button type="button" data-apple-kind="reminder">提醒事项</button></div><div class="apple-status"><small role="status" data-apple-sync></small><button type="button" class="link-button" data-apple-pause>暂停同步</button></div><div data-apple-items></div>
+              <article class="card settings-card"><div class="card-heading"><div><h2>备忘录与提醒事项</h2><p>仅同步「家底册收件箱」。首次匹配到唯一可写清单后锁定它，清单失效时暂停，不自动新建。</p></div><button type="button" class="secondary-button" data-apple-refresh>刷新</button></div>
+                <div class="apple-health-grid" data-apple-live></div>
+                <p data-apple-default hidden>「家底册收件箱」也是这台 Mac 的默认提醒列表。未指定列表的新提醒也会同步到平台。如需分开，请在 Mac 的「提醒事项 → 设置」中更改默认列表。</p>
+                <div class="api-console-nav"><button type="button" data-apple-kind="note">备忘录</button><button type="button" data-apple-kind="reminder">提醒事项</button></div><div class="apple-status"><small role="status" data-apple-sync></small><button type="button" class="link-button" data-apple-pause>暂停同步</button></div><div data-apple-items></div>
               </article>
-              <article class="card settings-card"><h2>发送到 Mac</h2><form class="profile-form"><label>存入<select name="kind"><option value="note">备忘录</option><option value="reminder">提醒事项</option></select></label><label>标题<input name="title" required maxlength="180"></label><label>正文<textarea name="body" rows="3" maxlength="10000"></textarea></label><label data-apple-due hidden>提醒时间（北京时间）<input type="datetime-local" name="due"></label><button class="primary-button" type="submit">发送</button></form>
-                <details><summary>钉钉用法与发送记录</summary><p>私聊发送「备忘录：想看的展览」，或在图文消息里写「存到备忘录」。发送「明天 09:00 提醒我续费」可设置提醒。单独发送商品图会识别为待买物品。五分钟内回复「把刚才的截图存到备忘录」可另存原图。</p><ul data-apple-jobs></ul></details>
+              <article class="card settings-card"><h2>发送到 Mac</h2><form class="profile-form"><label>存入<select name="kind"><option value="note">备忘录</option><option value="reminder">提醒事项</option></select></label><label>标题<input name="title" required maxlength="180"></label><label>正文<textarea name="body" rows="3" maxlength="10000"></textarea></label><label data-apple-due hidden>提醒时间（北京时间）<input type="datetime-local" name="due"></label><button class="primary-button" type="submit">发送</button><small role="status" data-apple-receipt></small></form>
+                <details><summary>钉钉用法与发送记录</summary><p>私聊发送「备忘录：想看的展览」，或在图文消息里写「存到备忘录」。发送「明天 09:00 提醒我续费」可设置提醒。单独发图可核对收支、收藏待买物品或想去地点。五分钟内回复「把刚才的截图存到备忘录」可另存原图。</p><ul data-apple-jobs></ul></details>
               </article></div></div>
             <div class="settings-subpage" data-settings-subpage-panel="access">
               <section class="card im-welcome" aria-labelledby="statement-start-title">
@@ -958,7 +1049,7 @@
                   <details class="statement-guide" data-source="alipay"><summary><span class="statement-platform-mark" aria-hidden="true">支</span><strong>支付宝</strong><span class="statement-chevron" aria-hidden="true">⌄</span></summary>
                     <p>我的 → 账单 → 右上角菜单 → 开具交易流水证明。选择用于个人对账，解压后直接使用原始 CSV，避免用 Excel 另存导致单号丢失。</p></details>
                 </div>
-                <footer>其他平台可按模板整理。交易时间按北京时间填写，收/支填「收入」或「支出」，金额填正数，每条流水使用固定且唯一的编号。请勿填入完整卡号或密码。<a href="#settings?tab=data&amp;section=backup">恢复完整账本备份 ↗</a></footer>
+                <footer>其他平台可按模板整理。交易时间按北京时间填写，收/支填「收入」或「支出」，金额填正数，每条流水使用固定且唯一的编号。请勿填入完整卡号或密码。<a href="#settings?tab=data&amp;section=backup">恢复完整账本备份</a></footer>
               </section>
             </div>
             <div class="settings-subpage" data-settings-subpage-panel="tokens" hidden>
@@ -994,7 +1085,7 @@
           </div>
             <div class="settings-subpage bot-console" data-settings-subpage-panel="bots" hidden>
             <article class="card settings-card chat-channels">
-              <div class="card-heading"><div><h2>机器人渠道</h2><p>选择平台，管理它的单聊连接。</p></div><div class="msg-links"><a class="secondary-button" href="#settings?tab=notifications&amp;section=templates">推送模板</a><a class="secondary-button" id="bot-history-link" href="#activity?tab=bots">查看交互日志 ↗</a></div></div>
+              <div class="card-heading"><div><h2>机器人渠道</h2><p>选择平台，管理它的单聊连接。</p></div><div class="msg-links"><a class="secondary-button" href="#settings?tab=notifications&amp;section=templates">推送模板</a><a class="secondary-button" id="bot-history-link" href="#activity?tab=bots">查看交互日志</a></div></div>
               <div class="chat-channel-grid" role="group" aria-label="选择聊天记账渠道">
                 <button class="chat-channel" type="button" data-chat-channel="dingtalk" aria-pressed="true" aria-controls="chat-channel-config"><span class="bot-platform-mark" aria-hidden="true">钉</span><span class="bot-platform-copy"><strong>钉钉</strong><small data-chat-status>读取中…</small></span></button>
                 <button class="chat-channel" type="button" data-chat-channel="wecom" aria-pressed="false" aria-controls="chat-channel-config"><span class="bot-platform-mark" aria-hidden="true">企</span><span class="bot-platform-copy"><strong>企业微信</strong><small data-chat-status>读取中…</small></span></button>
@@ -1004,7 +1095,7 @@
             </article>
             <div class="bot-settings-layout">
             <article class="card settings-card" id="chat-channel-config" data-token-manager="chat">
-              <div class="card-heading"><div><h2 id="chat-channel-title">钉钉配置</h2><p id="chat-channel-description"></p></div><a class="secondary-button" id="chat-platform-doc" href="#" target="_blank" rel="noopener noreferrer">平台接入文档 ↗</a></div>
+              <div class="card-heading"><div><h2 id="chat-channel-title">钉钉配置</h2><p id="chat-channel-description"></p></div><a class="secondary-button" id="chat-platform-doc" href="#" target="_blank" rel="noopener noreferrer">平台接入文档</a></div>
               <p class="muted" data-integration-unavailable>连接服务器并登录后即可配置。</p>
               <div data-integration-controls hidden>
                 <div class="bot-panel-head"><h3>已建连接</h3><button class="link-button" data-refresh-tokens type="button">刷新</button></div>
@@ -1079,7 +1170,7 @@
               <article class="card settings-card"><div class="api-method-label">MCP</div><h3>AI 客户端</h3><code id="mcp-endpoint" class="api-url"></code><p>客户端选择 Streamable HTTP。将配置中的占位符替换为同一枚业务令牌。</p><pre id="api-config-example"></pre><button type="button" class="secondary-button" id="mcp-copy-config">复制配置模板</button></article>
             </div>
             <div data-api-panel="catalog" hidden>
-              <article class="card settings-card" id="api-catalogue"><div class="card-heading"><div><h3>业务能力目录</h3><p>选择资源可查看请求路径和所需权限。</p></div><a class="link-button" href="/api/v1/catalog" target="_blank" rel="noopener">JSON 目录 ↗</a></div>
+              <article class="card settings-card" id="api-catalogue"><div class="card-heading"><div><h3>业务能力目录</h3><p>选择资源可查看请求路径和所需权限。</p></div><a class="link-button" href="/api/v1/catalog" target="_blank" rel="noopener">JSON 目录</a></div>
                 <div class="api-catalog-tools"><label class="api-search">搜索资源或动作<input type="search" placeholder="输入旅行、资产或 transactions"></label><label>最低权限<select data-api-scope><option value="">全部权限</option><option value="read">只读</option><option value="write">读写</option><option value="manage">完整管理</option></select></label><label>请求方式<select data-api-method><option value="">全部方式</option><option>GET</option><option>POST</option><option>PATCH</option><option>DELETE</option></select></label></div><p class="data-caption" role="status"></p><div data-api-endpoints></div>
               </article>
             </div>
@@ -1094,7 +1185,7 @@
             <div class="ai-control">
               <article class="card ai-current">
                 <div><span class="ai-current-label">当前生效的主力模型</span><div class="ai-current-title"><strong id="ai-model-current">正在读取…</strong><span id="ai-model-badge" class="ai-model-badge"></span></div><p id="ai-model-hero-note"></p><p id="ai-recent-call"></p></div>
-                <div class="activity-actions"><button class="secondary-button" id="ai-model-test" type="button" disabled>测试当前模型</button><a class="secondary-button" href="#activity?tab=models">查看调用日志 ↗</a></div>
+                <div class="activity-actions"><button class="secondary-button" id="ai-model-test" type="button" disabled>测试当前模型</button><a class="secondary-button" href="#activity?tab=models">查看调用日志</a></div>
               </article>
               <div class="ai-routing" aria-label="模型分工">
                 <button type="button" data-ai-role="primary" aria-pressed="true"><small>主力模型</small><strong id="ai-primary-name">—</strong><span id="ai-primary-note"></span></button>
@@ -1107,8 +1198,8 @@
                 <form id="ai-fallback-form" hidden>
                   <label>文本备用模型<input id="ai-fallback-model" list="ai-fallback-models" maxlength="150" autocomplete="off" placeholder="选择已安装的本地模型，例如 qwen2.5 3B"></label><datalist id="ai-fallback-models"></datalist>
                   <label class="check-field"><input type="checkbox" id="ai-fallback-enabled">启用文本回退</label>
-                  <label>图片识别模型<input id="ai-fallback-vision-model" list="ai-fallback-models" maxlength="150" autocomplete="off" placeholder="留空则沿用文本备用模型；截图识别需要多模态模型"></label>
-                  <label class="check-field"><input type="checkbox" id="ai-fallback-vision">启用钉钉购物截图识别</label>
+                  <label>图片识别模型<input id="ai-fallback-vision-model" list="ai-fallback-models" maxlength="150" autocomplete="off" placeholder="留空时沿用文本备用模型，请选择多模态模型"></label>
+                  <label class="check-field"><input type="checkbox" id="ai-fallback-vision">启用钉钉图片的本地视觉模型</label>
                   <div class="activity-actions"><button type="button" class="secondary-button" id="ai-fallback-local">读取本地模型</button><button class="primary-button" type="submit">保存文本备用</button></div>
                 </form>
                 <p class="ai-feedback" id="ai-fallback-status" role="status"></p>
@@ -1176,7 +1267,7 @@
                 <section class="card rules-tools">
                   <h2>规则数据</h2>
                   <button type="button" class="link-button" id="rule-reload">重新载入</button>
-                  <a class="link-button" href="/api/integrations/assistant/rules" target="_blank" rel="noopener">查看规则 JSON ↗</a>
+                  <a class="link-button" href="/api/integrations/assistant/rules" target="_blank" rel="noopener">查看规则 JSON</a>
                 </section>
               </aside>
             </div>
@@ -1234,6 +1325,11 @@
                   <button type="button" data-storage-mode="json"><i data-disk-icon="server"></i><strong>仅用 JSON</strong><small>数据保存在本机服务器</small></button>
                   <button type="button" data-storage-mode="sync"><i data-disk-icon="refresh"></i><strong>定时同步</strong><small>JSON 主存储，MySQL 副本</small></button>
                   <button type="button" data-storage-mode="mysql"><i data-disk-icon="database"></i><strong>MySQL 主存储</strong><small>直接读写远程数据库</small></button>
+                </div>
+                <div class="storage-coverage" id="storage-coverage" hidden>
+                  <div class="vault-icon" data-disk-icon="archive"></div>
+                  <div><strong id="storage-file-summary"></strong><p id="storage-file-verified"></p></div>
+                  <button type="button" class="secondary-button" id="storage-download" hidden>下载我的副本</button>
                 </div>
                 <p id="storage-load-message" class="storage-message" role="status" hidden></p>
                 <div class="storage-context" id="storage-context" hidden>
@@ -1308,7 +1404,10 @@
                     <div class="vault-label"><span data-shell-icon="shield"></span>当前账本<span id="vault-source"></span></div>
                     <h2>备份与恢复</h2>
                     <p id="vault-last"></p>
-                    <div class="vault-download"><button type="button" class="primary-button" data-export-backup><span data-shell-icon="incoming"></span>导出 JSON 备份</button><small id="export-size-hint"></small></div>
+                    <div class="vault-download">
+                      <button type="button" class="primary-button" id="vault-full"><span data-shell-icon="incoming"></span>导出完整备份</button>
+                      <button type="button" class="link-button" data-export-backup>仅导出账本 <small id="export-size-hint"></small></button>
+                    </div>
                   </div>
                   <svg aria-hidden="true" class="vault-art" viewBox="0 0 234 154" fill="none">
                     <defs>
@@ -1327,11 +1426,16 @@
                 </header>
                 <div id="vault-stats" class="vault-stats"></div>
               </article>
-              <div class="cx" data-cloud="backup"></div>
+              <article class="card vault-attachments">
+                <header><h3>附件清单</h3><strong id="vault-summary" role="status">正在核对…</strong></header>
+                <div id="vault-files"></div>
+                <p id="vault-scope">完整备份包含原件、预览图和关联记录。备份文件未加密，请妥善保管。</p>
+              </article>
               <div class="vault-pair">
-                <article class="card vault-action"><span class="vault-icon" data-shell-icon="archive"></span><h3>从备份恢复</h3><p>选择 JSON 文件，核对差异后替换当前账本。</p><button type="button" class="secondary-button" data-import-backup>选择备份文件</button></article>
+                <article class="card vault-action"><span class="vault-icon" data-shell-icon="archive"></span><h3>从备份恢复</h3><p>可恢复整本账，也可只补回缺失附件。兼容旧版 JSON。</p><button type="button" class="secondary-button" data-import-backup>选择备份文件</button></article>
                 <article class="card vault-action"><span class="vault-icon" data-shell-icon="wallet"></span><h3>追加收支流水</h3><p>导入微信、支付宝或通用表格，预览并去重后追加。</p><button type="button" class="secondary-button" data-import-statement>导入 CSV / XLSX</button></article>
               </div>
+              <div class="cx" data-cloud="backup"></div>
               <article class="card vault-rows">
                 <div class="vault-row"><span class="vault-icon" data-shell-icon="clock"></span><div><h3>本机恢复点</h3><p id="vault-point" role="status">正在检查当前浏览器…</p></div><button class="secondary-button" id="restore-pre-import" data-restore-pre-import hidden>查看与恢复</button></div>
                 <div class="vault-row"><span class="vault-icon" data-shell-icon="trend"></span><div><h3>历史净值快照</h3><p id="vault-snapshots"></p></div><button class="secondary-button" data-backfill-snapshots>回填缺失月份</button></div>
@@ -1400,7 +1504,8 @@
                     <a href="#calendar"><b>每天</b><span><strong>记账与确认到期事项</strong><small>看今天的收支，登记消费或确认周期收支。</small></span></a>
                     <a href="#notifications"><b>每周</b><span><strong>看待办与提醒</strong><small>检查本周还款、续费和待核对记录。</small></span></a>
                     <a href="#income-monthly"><b>每月</b><span><strong>核对工资与个税</strong><small>检查实发工资、个税和个人缴纳的五险一金。</small></span></a>
-                    <a href="#review?period=year"><b>每年</b><span><strong>回顾全年变化</strong><small>查看年度收支与资产变化，整理备份。</small></span></a>
+                    <a href="#review?period=month"><b>月末</b><span><strong>打开月度回顾</strong><small>看看钱花在了哪里，写下本月收获和下月计划。</small></span></a>
+                    <a href="#review?period=year"><b>年末</b><span><strong>打开年度回顾</strong><small>回看逐月收支、生活足迹和手记，保存纪念卡。</small></span></a>
                   </section>
                 </div>
               </div>
@@ -1417,7 +1522,7 @@
                 </div>
               </div>
               <div data-about-panel="roadmap" hidden>
-                <div class="ab-list-head"><div><h2>产品迭代方向</h2><p>查看正在完善的工作和后续计划。</p></div></div>
+                <div class="ab-list-head"><div><h2>产品迭代方向</h2><p>查看公开讨论或提出建议。</p></div></div>
                 <div class="ab-road-grid" id="about-roadmap"></div>
               </div>
               <div data-about-panel="changelog" hidden>
@@ -1454,7 +1559,14 @@
         <button type="button" data-settings-tab="appearance" data-settings-section="theme"><span data-shell-icon="sliders"></span>设置与偏好</button>
         <button type="button" data-settings-tab="data" data-settings-section="storage"><span data-shell-icon="server"></span>数据与备份</button>
         <button type="button" data-view="activity"><span data-shell-icon="file"></span>日志中心</button>
-        <button type="button" id="theme-toggle"><span data-shell-icon="moon"></span><span>切换主题</span><small id="account-menu-theme"></small></button>
+        <div class="theme-quick">
+          <div><span>外观</span><small id="account-menu-theme"></small></div>
+          <div role="group" aria-label="切换主题" id="theme-toggle">
+            <button type="button" data-theme-choice="light"><span data-shell-icon="sun"></span>浅色</button>
+            <button type="button" data-theme-choice="dark"><span data-shell-icon="moon"></span>深色</button>
+            <button type="button" data-theme-choice="system" aria-label="跟随系统"><span data-shell-icon="device"></span>自动</button>
+          </div>
+        </div>
         <button type="button" data-view="about"><span data-shell-icon="info"></span>关于与指南<small id="app-version" title="版本与构建号">—</small></button>
       </div>
       <button type="button" id="logout-button" class="account-menu-logout" hidden><span data-shell-icon="logout"></span>退出登录</button>
@@ -1478,9 +1590,24 @@
 
     <dialog class="log-dialog" id="log-dialog" aria-labelledby="log-dialog-title">
       <form method="dialog" id="log-form">
-        <div class="dialog-heading"><div><h2 id="log-dialog-title">记一笔</h2></div><button type="button" class="close-button" id="close-dialog" aria-label="关闭">×</button></div>
+        <div class="dialog-heading"><div><h2 id="log-dialog-title">记一笔</h2></div><button type="button" id="show-entry-sentence" aria-expanded="false" aria-controls="quick-entry"><i data-shell-icon="assistant"></i>一句话填写</button><button type="button" class="close-button" id="close-dialog" aria-label="关闭">×</button></div>
         <div class="kind-picker" id="kind-picker"></div>
-        <div class="amount-stage" id="amount-field"><label><span id="amount-label">金额</span><span class="amount-input"><b id="amount-prefix">¥</b><input id="log-amount" name="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" /></span></label></div>
+        <section class="quick-entry" id="quick-entry" hidden>
+          <div class="quick-entry-input"><label class="sr-only" for="quick-entry-text">用一句话填写收支</label><input id="quick-entry-text" maxlength="240" autocomplete="off" placeholder="昨天买菜花了 38.5 元，用的微信余额"><button type="button" class="primary-button" id="quick-entry-apply">识别</button></div>
+          <div class="quick-entry-examples" aria-label="记账示例"><button type="button" data-quick-example="午饭 38.50">午饭 38.50</button><button type="button" data-quick-example="昨天买菜 56">昨天买菜 56</button><button type="button" data-quick-example="收入 5000 工资">收入 5000 工资</button></div>
+          <p class="quick-entry-help">可用 @ 指定账户，# 指定分类。<button type="button" class="link-button" id="open-chat-entry-settings">打开工作台助手</button></p>
+          <p class="form-error" id="quick-entry-error" role="alert"></p>
+        </section>
+        <p id="income-entry-context" class="data-caption" hidden></p>
+        <div class="amount-stage" id="amount-field"><label><span id="amount-label">金额</span><span class="amount-input"><b id="amount-prefix">¥</b><input id="log-amount" name="amount" inputmode="decimal" placeholder="0.00" autocomplete="off" /></span></label><label class="entry-when"><span>发生日期</span><input id="log-date" name="occurredAt" type="date" required></label></div>
+        <section id="entry-subject">
+          <div id="entry-names">
+            <label id="entry-title-field"><span id="entry-title-label">用途</span><input id="log-title" name="title" maxlength="120" placeholder="买了什么" autocomplete="off"></label>
+            <label id="entry-merchant-field"><span id="entry-merchant-label">商户</span><input id="log-merchant" list="entry-parties" name="counterparty" maxlength="80" autocomplete="off" placeholder="选填"><datalist id="entry-parties"></datalist></label>
+          </div>
+          <div id="entry-title-options" role="group" aria-label="常用名称" hidden></div>
+          <button type="button" class="link-button" id="entry-split" hidden>识别这句话，填入各项</button>
+        </section>
         <div class="form-grid" id="entry-core">
           <section class="span-two" id="transaction-category-field" aria-label="消费分类" hidden>
             <div class="entry-field-head"><strong>消费分类</strong><button type="button" id="entry-category-toggle" class="link-button" aria-expanded="false" aria-controls="entry-category-panel">全部分类</button></div>
@@ -1495,35 +1622,30 @@
               <div class="entry-choice-panel"><div id="entry-region-switch" aria-label="账户地区" role="group"></div><input type="search" id="entry-account-search" aria-label="查找付款账户" placeholder="搜索账户、银行或卡号后四位">
               <div id="entry-account-results" class="entry-choice-list"></div><button type="button" id="entry-all-accounts" class="link-button" hidden>查看其他付款方式</button></div>
             </details><small id="account-hint"></small></div>
-          <label id="from-account-field" hidden><span id="from-account-label">转出账户</span><select id="log-from-account" name="fromAccountID"></select></label><label id="to-account-field" hidden>转入账户<select id="log-to-account" name="toAccountID"></select></label><label id="credit-account-field" hidden>还款信用卡<select id="log-credit-account" name="creditAccountID"></select></label><label id="benefit-field" hidden>权益<select id="log-benefit" name="benefitID"></select></label><label id="category-field" hidden>物品分类<select id="log-category" name="category"><option>一般物品</option><option>数码</option><option>家电</option><option>家具</option><option>摄影器材</option><option>运动装备</option><option>交通工具</option><option>其他</option></select></label><label id="commitment-field" hidden>周期承诺<select id="log-commitment" name="commitmentID"></select></label><label id="payroll-social-field" hidden>社保个人扣除<input id="log-payroll-social" name="employeeSocialSecurity" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label><label id="payroll-fund-field" hidden>公积金个人存入<input id="log-payroll-fund" name="providentFund" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label><label id="payroll-medical-field" hidden>医保个人存入<input id="log-payroll-medical" name="medicalInsurance" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label><label id="payroll-special-field" hidden>专项附加扣除<input id="log-payroll-special" name="specialAdditionalDeduction" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label>
+          <label id="from-account-field" hidden><span id="from-account-label">转出账户</span><select id="log-from-account" name="fromAccountID"></select></label><label id="to-account-field" hidden>转入账户<select id="log-to-account" name="toAccountID"></select></label><label id="credit-account-field" hidden>还款信用卡<select id="log-credit-account" name="creditAccountID"></select></label><label id="benefit-field" hidden>权益<select id="log-benefit" name="benefitID"></select></label><label id="category-field" hidden>物品分类<select id="log-category" name="category"><option>一般物品</option><option>数码</option><option>家电</option><option>家具</option><option>摄影器材</option><option>运动装备</option><option>交通工具</option><option>其他</option></select></label><label id="commitment-field" hidden>周期计划<select id="log-commitment" name="commitmentID"></select></label>
+          <label id="plan-payer-field" hidden>本次付款账户<select id="log-plan-payer" name="paymentAccountID"></select></label><label id="payroll-social-field" hidden>社保个人扣除<input id="log-payroll-social" name="employeeSocialSecurity" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label><label id="payroll-fund-field" hidden>公积金个人存入<input id="log-payroll-fund" name="providentFund" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label><label id="payroll-medical-field" hidden>医保个人存入<input id="log-payroll-medical" name="medicalInsurance" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label><label id="payroll-special-field" hidden>专项附加扣除<input id="log-payroll-special" name="specialAdditionalDeduction" type="number" min="0" step="0.01" placeholder="实际金额，零填 0" /></label>
         </div>
         <p class="data-caption payroll-entry-note" id="payroll-entry-note" hidden>填写实际个人扣款，实际为零填 0。个税使用累计预扣测算；到账与实缴税款仍需核对工资单。</p>
+        <div id="credit-installment-field" hidden></div>
+        <div id="repay-options" hidden></div>
         <div class="entry-preview" id="entry-preview"></div>
-        <section id="entry-tag-picker"><div class="tag-heading"><label for="log-tag-search">标签</label><small id="log-tag-count">可选</small><button type="button" class="link-button" id="log-tag-more" aria-expanded="false">全部标签</button></div><section id="tags-field" class="span-two entry-tags"><label class="sr-only" for="log-tag-search">查找或创建标签</label>
-            <input id="log-tags" type="hidden" name="tags"><div class="entry-tag-search"><input type="search" id="log-tag-search" maxlength="24" placeholder="输入标签，按回车添加" autocomplete="off"><button type="button" class="secondary-button" id="log-tag-add" hidden>创建并选中</button></div>
+        <section id="entry-tag-picker"><div class="tag-heading"><label for="log-tag-search">标签</label><small id="log-tag-count">可选</small><div class="entry-tag-search"><input type="search" id="log-tag-search" maxlength="24" placeholder="输入或新建标签" autocomplete="off"><button type="button" class="secondary-button" id="log-tag-add" hidden>创建并选中</button></div><button type="button" class="link-button" id="log-tag-more" aria-expanded="false">全部标签</button></div><section id="tags-field" class="span-two entry-tags"><label class="sr-only" for="log-tag-search">查找或创建标签</label>
+            <input id="log-tags" type="hidden" name="tags">
             <div id="log-tag-options" class="log-create-tags" role="group" aria-label="选择记录标签"></div><small role="status" id="log-tag-message"></small></section></section>
-        <details id="entry-details" class="entry-disclosure"><summary><span>更多明细</span><small id="entry-details-summary"></small></summary>
+        <details id="entry-details" class="entry-disclosure"><summary><span>备注与关联</span><small id="entry-details-summary"></small></summary>
           <div class="form-grid" id="entry-extra-grid">
-            <label id="entry-title-field">名称 / 用途<input id="log-title" name="title" placeholder="商户或用途" autocomplete="off"></label>
-            <label>发生日期<input id="log-date" name="occurredAt" type="date" required></label>
-            <label id="credit-installment-field" hidden>信用卡分期期数<input type="number" name="cardInstallmentTerms" id="log-installment-terms" min="2" max="60" step="1" inputmode="numeric" disabled placeholder="留空为一次付清" /><small>金额填写订单总额。每期本金在分期明细中查看。</small></label>
+            <label class="span-two" id="entry-note-field">备注<input id="log-note" name="memo" maxlength="2000" autocomplete="off" placeholder="订单说明、尺寸或其他补充信息"></label>
+
             <label id="hobby-field" hidden>兴趣项目<select id="log-hobby" name="hobbyID"></select><small>把这笔费用归入一个兴趣项目</small></label><label id="hobby-cost-type-field" hidden>兴趣用途<select id="log-hobby-cost-type" name="hobbyCostType"><option value="venue">场地活动</option><option value="course">课程培训</option><option value="supplies">耗材配件</option><option value="travel">交通出行</option><option value="equipment">装备购置</option><option value="recurring">周期费用</option><option value="other">其他开销</option></select><small>用途用于兴趣分析；管理装备档案可使用“添加装备”</small></label><label class="span-two" id="log-trip-field">关联旅行<select id="log-trip"></select><small>仅建立开销归属，不额外扣款</small></label>
           </div>
-        <details id="entry-tools" class="entry-disclosure"><summary><span>快捷填写</span><small>一句话、金额与模板</small></summary>
-          <details class="quick-entry" id="quick-entry">
-          <summary><span>一句话填写</span><span class="quick-entry-summary-detail">自动填金额、分类和日期</span></summary>
-          <div class="quick-entry-input"><label class="sr-only" for="quick-entry-text">用一句话填写收支</label><input id="quick-entry-text" maxlength="240" autocomplete="off" placeholder="例如：昨天 午饭 38.50 @支付宝"><button type="button" class="primary-button" id="quick-entry-apply">填入表单</button></div>
-          <div class="quick-entry-examples" aria-label="记账示例"><button type="button" data-quick-example="午饭 38.50">午饭 38.50</button><button type="button" data-quick-example="昨天 打车 56">昨天 打车 56</button><button type="button" data-quick-example="收入 5000 工资">收入 5000 工资</button></div>
-          <p class="quick-entry-help">用 @ 指定账户，用 # 指定分类。填好后可检查和修改。<button type="button" class="link-button" id="open-chat-entry-settings">打开工作台助手</button></p>
-          <p class="form-error" id="quick-entry-error" role="alert"></p>
-        </details>
+        <details id="entry-tools" class="entry-disclosure"><summary><span>金额与模板</span><small>复用常用记录</small></summary>
           <div class="entry-tools-amounts"><div class="amount-chips" aria-label="快捷金额"><button type="button" data-amount-chip="10">+10</button><button type="button" data-amount-chip="50">+50</button><button type="button" data-amount-chip="100">+100</button><button type="button" data-amount-chip="500">+500</button></div><div class="amount-chips" id="recent-amounts" aria-label="最近金额"></div></div><div class="amount-chips template-row" id="template-chips"></div>
         </details>
         </details>
         <details id="entry-existing" class="entry-disclosure"><summary><span>周期收支与核销</span><small id="entry-existing-count"></small></summary><div id="entry-existing-list"></div></details>
         <p class="quick-entry-status" id="quick-entry-status" role="status" hidden></p>
         <p class="form-error" id="form-error" role="alert"></p>
-        <div class="dialog-actions"><button type="button" class="secondary-button" id="cancel-dialog">取消</button><button class="primary-button" id="submit-log" value="default">保存记录</button></div>
+        <div class="dialog-actions"><small id="entry-saved-name" role="status"></small><button type="button" class="secondary-button" id="cancel-dialog">取消</button><button class="primary-button" id="submit-log" value="default">保存记录</button></div>
       </form>
     </dialog>
     <dialog class="hobby-link-dialog" id="hobby-link-dialog" aria-labelledby="hobby-link-title"><div class="hobby-detail-content"><div class="dialog-heading"><div><p class="eyebrow">关联已有开销</p><h2 id="hobby-link-title">选择账本支出</h2></div><button type="button" class="close-button" data-close-hobby-link aria-label="关闭关联支出">×</button></div><p class="data-caption">从尚未关联兴趣的已发生支出中选择。只改变兴趣归属，金额、账户和账本条数保持不变。</p><label class="search-box hobby-link-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="hobby-link-search" type="search" placeholder="搜索用途、分类或账户" aria-label="搜索已有支出" /></label><div id="hobby-link-list"></div></div></dialog>
@@ -1539,6 +1661,7 @@
             <div class="segmented" role="group" aria-label="兴趣开销统计范围"><button data-hobby-period="all">全部</button><button data-hobby-period="year">按年</button><button data-hobby-period="month">按月</button></div>
             <label class="month-picker" id="hobby-detail-year-wrap" hidden><span>统计年份</span><input id="hobby-detail-year" type="number" min="1900" max="9999" step="1" aria-label="兴趣统计年份" /></label>
             <label class="month-picker" id="hobby-detail-month-wrap" hidden><span>统计月份</span><input id="hobby-detail-month" type="month" min="1900-01" aria-label="兴趣统计月份" /></label>
+            <button type="button" class="secondary-button" id="hobby-range-csv">导出明细</button>
           </div>
           <div id="hobby-detail-body"></div>
           <div class="dialog-actions" id="hobby-spending-actions"><button class="primary-button" data-hobby-detail-expense>记一笔开销</button></div>
@@ -1557,7 +1680,7 @@
     <dialog class="record-dialog" id="refund-dialog" aria-labelledby="refund-title">
       <form id="refund-form">
         <div class="dialog-heading"><div><h2 id="refund-title">登记消费退款</h2><p id="refund-original"></p></div><button class="close-button" type="button" data-close-refund aria-label="关闭退款">×</button></div>
-        <p class="data-caption" id="refund-balance"></p>
+        <p class="data-caption" id="refund-balance"></p><button type="button" class="link-button" id="refund-all"></button>
         <input id="refund-original-id" type="hidden" />
         <div class="form-grid">
           <label>退款金额（账户原币）<input id="refund-amount" type="number" min="0.01" step="0.01" required /></label>
@@ -1570,8 +1693,16 @@
         <div class="dialog-actions"><button class="secondary-button" type="button" data-close-refund>取消</button><button class="primary-button" id="refund-submit" type="submit">确认退款</button></div>
       </form>
     </dialog>
-    <dialog id="monthly-inbox" class="mr-dialog" aria-label="待确认"><div class="mr-body"><div class="mr-head"><h2>待确认</h2><button type="button" data-mr-close class="close-button" aria-label="关闭">×</button></div><div id="monthly-items" class="mr-list"></div><footer class="mr-head"><button type="button" class="link-button" data-monthly-plan>流程设置</button><a href="#notifications?tab=review">查看全部待确认 ↗</a></footer></div></dialog>
+    <dialog id="monthly-inbox" class="mr-dialog" aria-label="待确认"><div class="mr-body"><div class="mr-head"><h2>待确认</h2><button type="button" data-mr-close class="close-button" aria-label="关闭">×</button></div><div id="monthly-items" class="mr-list"></div><footer class="mr-head"><button type="button" class="link-button" data-monthly-plan>流程设置</button><a href="#notifications?tab=review">查看全部待确认</a></footer></div></dialog>
     <dialog id="monthly-settings" class="mr-dialog" aria-label="每月工资与缴费"></dialog>
+    <dialog id="review-export-dialog" aria-labelledby="review-export-title" aria-describedby="review-export-info">
+      <header><h2 id="review-export-title">导出回顾</h2><button type="button" class="close-button" aria-label="关闭" data-close-review-export>×</button></header>
+      <img alt="" width="1080" height="1440" />
+      <p id="review-export-info">纪念卡仅展示统计数量。完整回顾包含金额、生活记录和当前手记。</p>
+      <button type="button" class="primary-button" data-save-review-card>保存纪念卡 <small>PNG</small></button>
+      <button type="button" class="secondary-button" data-save-review-markdown>导出完整回顾 <small>Markdown</small></button>
+      <div role="status"></div>
+    </dialog>
     <dialog class="record-dialog" id="payslip-dialog" aria-labelledby="payslip-title"><form id="payslip-form"><div class="dialog-heading"><div><p class="eyebrow">PAYSLIP RECORD</p><h2 id="payslip-title">工资单与个税记录</h2></div><button type="button" class="close-button" data-close-payslip aria-label="关闭工资单">×</button></div><p class="data-caption">金额单位为人民币。用于核对，不会新增收入流水或改变账户余额。未知金额留空，实际为零请填 0；按发薪 / 扣缴月份记录。</p><input type="hidden" id="payslip-id" /><div class="form-grid"><h3 class="form-group-title span-two">归属信息</h3><label>统计月份（发薪 / 扣缴月）<input id="payslip-month" type="month" required /></label><label>发薪单位<input id="payslip-employer" maxlength="120" placeholder="可留空" /></label><h3 class="form-group-title span-two">收入与扣款</h3><label>税前应发<input id="payslip-gross" type="number" min="0" max="1000000000" step="0.01" placeholder="未录入" /></label><label>工资单实发<input id="payslip-net" type="number" min="0" max="1000000000" step="0.01" placeholder="未录入" /></label><label>个人社保扣除（不含公积金）<input id="payslip-social" type="number" min="0" max="1000000000" step="0.01" placeholder="未录入" /></label><label>个人公积金<input id="payslip-fund" type="number" min="0" max="1000000000" step="0.01" placeholder="未录入" /></label><label>当月个人所得税<input id="payslip-tax" type="number" min="0" max="1000000000" step="0.01" placeholder="未录入" /></label><label>其他扣款<input id="payslip-other" type="number" min="0" max="1000000000" step="0.01" placeholder="未录入" /></label><h3 class="form-group-title span-two">核对信息</h3><label>个税确认状态<select id="payslip-tax-status"><option value="withheld">工资单已扣（未确认税务实缴）</option><option value="paid">税务记录已缴</option><option value="estimated">仅为测算</option></select></label><label>实发金额来源<select id="payslip-net-status"><option value="recorded">工资单或到账金额</option><option value="estimated">仅为测算</option></select></label><label>关联已有收入<select id="payslip-log"></select></label><label class="span-two">备注<textarea id="payslip-note" rows="2" maxlength="1000" placeholder="工资单来源、补扣税或其他说明"></textarea></label></div><p class="form-error" id="payslip-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-payslip>取消</button><button type="submit" class="primary-button" id="payslip-save">保存薪税记录</button></div></form></dialog>
     <dialog class="record-dialog error-dialog" id="error-dialog" aria-labelledby="error-dialog-title">
       <form method="dialog">
@@ -1588,7 +1719,7 @@
         <div class="form-grid record-form-grid">
           <label id="record-name-field">名称<input id="record-name" autocomplete="off" /></label>
           <label data-record-group="account">账户类型<select id="record-account-kind"><option value="cash">现金/储蓄账户</option><option value="restrictedAsset">限制性资产</option><option value="liability">长期负债</option></select></label><label data-record-group="account">账户用途<select id="record-payment-type"><option value="debit">储蓄卡 / 银行账户</option><option value="virtual">虚拟账户（支付宝 / 微信等）</option><option value="cash">现金</option></select></label><label data-record-group="account">账户地区<select id="record-payment-region"><option value="">自动识别</option><option value="mainland">境内</option><option value="overseas">境外（含港澳台）</option></select></label><label data-record-group="account">机构/银行<input id="record-institution" list="payment-institutions" /></label><datalist id="payment-institutions"><option value="农业银行"></option><option value="招商银行"></option><option value="工商银行"></option><option value="建设银行"></option><option value="中国银行"></option><option value="交通银行"></option><option value="支付宝"></option><option value="微信支付"></option></datalist><label data-record-group="account">卡号后四位（可选）<input id="record-account-lastfour" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" /></label><label data-record-group="account">期初余额<input id="record-opening-balance" type="number" min="0" step="0.01" /></label><label data-record-group="account">币种<select id="record-account-currency"><option>人民币</option><option>美元</option><option>港币</option><option>欧元</option></select></label>
-          <label data-record-group="benefit">权益分类<input id="record-benefit-category" value="生活" /></label><label data-record-group="benefit">初始数量<input id="record-benefit-quantity" type="number" min="0" step="1" /></label><label data-record-group="benefit">单次参考价值<input id="record-benefit-value" type="number" min="0" step="0.01" /></label><label data-record-group="benefit">有效期至<input id="record-benefit-expires" type="date" /></label><label data-record-group="benefit">重置周期<select id="record-benefit-cycle"><option>不重置</option><option>每月</option><option>每季度</option><option>每年</option></select></label><label data-record-group="benefit">所属账户<select id="record-benefit-account"></select></label>
+          <label data-record-group="benefit">权益分类<input id="record-benefit-category" value="生活" list="benefit-categories" /></label><datalist id="benefit-categories"><option value="生活"><option value="出行"><option value="餐饮"><option value="住宿"><option value="运动"><option value="购物"><option value="影音"><option value="其他"></datalist><label data-record-group="benefit">总次数 / 每期<input id="record-benefit-quantity" type="number" min="0" step="1" /></label><label data-record-group="benefit">单次参考价值<input id="record-benefit-value" type="number" min="0" step="0.01" /></label><label data-record-group="benefit">有效期至<input id="record-benefit-expires" type="date" /></label><label data-record-group="benefit">重置周期<select id="record-benefit-cycle"><option>不重置</option><option>每月</option><option>每季度</option><option>每年</option></select></label><label data-record-group="benefit">所属账户<select id="record-benefit-account"></select></label>
           <label data-record-group="possession">物品分类<input id="record-possession-category" value="一般物品" /></label>
           <div class="inventory-icon-setting span-two" data-record-group="possession" hidden>
             <label for="record-possession-icon">物品图标
@@ -1629,13 +1760,18 @@
           <div class="profile-step"><strong>2 · 主要用途</strong><div class="nav-presets profile-presets" id="profile-presets" role="group" aria-label="使用场景"></div></div>
           <div class="profile-actions"><button type="button" class="link-button" id="profile-skip">先都看看，之后再说</button><button type="submit" class="primary-button" id="profile-apply">按此定制</button></div>
         </form>
-      </dialog><dialog class="record-dialog life-dialog" id="life-dialog" aria-labelledby="life-dialog-title"><form id="life-form"><div class="dialog-heading"><div><h2 id="life-dialog-title">新增资料</h2></div><button type="button" class="close-button" data-close-life aria-label="关闭">×</button></div><input type="hidden" name="recordType" id="life-type"/><input type="hidden" name="id" id="life-id"/><div class="form-grid" id="life-fields"></div><p class="form-error" id="life-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-life>取消</button><button class="primary-button" id="save-life" type="submit">保存</button></div></form></dialog>
+      </dialog><dialog id="document-file-dialog" class="df-dialog" aria-labelledby="df-heading"></dialog>
+      <dialog class="record-dialog life-dialog" id="life-dialog" aria-labelledby="life-dialog-title"><form id="life-form"><div class="dialog-heading"><div><h2 id="life-dialog-title">新增资料</h2></div><button type="button" class="close-button" data-close-life aria-label="关闭">×</button></div><input type="hidden" name="recordType" id="life-type"/><input type="hidden" name="id" id="life-id"/><div class="form-grid" id="life-fields"></div><p class="form-error" id="life-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-life>取消</button><button class="primary-button" id="save-life" type="submit">保存</button></div></form></dialog>
     <dialog class="record-dialog" id="travel-detail-dialog" aria-labelledby="travel-detail-title">
       <header class="travel-detail-heading">
         <div><p>行程资料与开销</p><h2 id="travel-detail-title" tabindex="-1"></h2></div>
-        <button class="close-button" type="button" data-close-travel-detail aria-label="关闭行程资料">×</button>
+        <div class="travel-detail-tools">
+          <button class="secondary-button" type="button" data-life-edit="trip" aria-haspopup="dialog">编辑行程</button>
+          <button class="close-button" type="button" data-close-travel-detail aria-label="关闭行程资料">×</button>
+        </div>
         <div class="travel-detail-tabs" role="tablist" aria-label="查看行程">
           <button type="button" role="tab" id="travel-detail-info-tab" data-travel-panel="info" aria-selected="true" aria-controls="travel-detail-body">行程资料</button>
+          <button type="button" role="tab" id="travel-detail-tickets-tab" data-travel-panel="tickets" aria-selected="false" aria-controls="travel-detail-body" tabindex="-1">机票车票</button>
           <button type="button" role="tab" id="travel-detail-expenses-tab" data-travel-panel="expenses" aria-selected="false" aria-controls="travel-detail-body" tabindex="-1">关联开销</button>
         </div>
       </header>
@@ -1645,7 +1781,7 @@
       <form>
         <div class="dialog-heading"><div><h2 id="travel-editor-title" tabindex="-1">编辑路线</h2><p id="travel-editor-trip"></p></div><button class="close-button" type="button" data-close-travel-editor aria-label="关闭">×</button></div>
         <fieldset><legend class="sr-only">路线站点</legend>
-          <p class="travel-editor-order">用 ↑ ↓ 调整站点在地图上的顺序。</p>
+          <p class="travel-editor-order">同一天内可调整顺序。跨天或锁定站点请在「编辑本站」中修改。</p>
           <ol aria-label="按行程顺序排列的站点"></ol>
           <div class="travel-editor-actions"><button class="secondary-button" type="button" data-route-editor="add">＋ 添加站点</button><button class="secondary-button" type="button" data-route-editor="return">回到第一站</button></div>
           <small class="travel-editor-hint">需要精确定位时，可填写「地点 | 经度, 纬度」。</small>
@@ -1718,7 +1854,7 @@
       <form method="dialog" id="card-form">
         <div class="dialog-heading"><div><p class="eyebrow">信用卡中心</p><h2 id="card-dialog-title">新增信用卡</h2></div><button type="button" class="close-button" id="close-card-dialog" aria-label="关闭">×</button></div>
         <input id="card-id" name="id" type="hidden" />
-        <p class="data-caption">先填写额度和账期，更多卡片资料、年费与权益可以稍后完善。</p><div class="form-grid card-form-grid"><label>卡片名称 <b class="required-mark">*</b><input id="card-name" name="name" required placeholder="例如：经典白金卡" /></label><label>所属银行 <b class="required-mark">*</b><input id="card-bank" name="bankName" required placeholder="例如：招商银行" /></label><label>卡号后四位<input id="card-last-four" name="lastFour" inputmode="numeric" maxlength="4" placeholder="8888" /></label><label>币种<select id="card-currency" name="currency"><option>人民币</option><option>美元</option><option>欧元</option><option>日元</option><option>英镑</option><option>港币</option></select></label><label>银行额度<input id="card-limit" name="creditLimit" type="number" required min="0" step="0.01" placeholder="50000" /><small id="card-limit-hint">同银行共享额度，账单和年费分开</small></label><label>期初待还<input id="card-opening-balance" name="openingBalance" type="number" min="0" step="0.01" value="0" /><small>后续待还金额由日志自动计算</small></label><label>账单日<input id="card-statement-day" name="statementDay" type="number" min="1" max="31" placeholder="按银行实际账单日填写" /></label><label>还款日<input id="card-due-day" name="dueDay" type="number" min="1" max="31" placeholder="按银行实际还款日填写" /></label></div><details class="advanced-fields" id="card-identity-details"><summary>更多卡片资料 · 套卡、有效期与卡组织</summary><div class="form-grid card-form-grid"><label>银行简称<input id="card-bank-code" name="bankCode" placeholder="CMB" /></label><label>卡组织<select id="card-network" name="cardNetwork"><option>银联</option><option>Visa</option><option>Mastercard</option><option>American Express</option><option>JCB</option><option>无</option></select></label><label>账户等级<select id="card-tier" name="cardTier"><option>普卡</option><option>金卡</option><option>白金卡</option><option>钻石卡</option><option>世界卡</option><option>无</option></select></label><label>发卡国别<input id="card-country" name="country" value="中国" /></label><label>同银行套卡<select id="card-pair" name="pairedCardID"></select><small>可配对银联和万事达等两张独立卡</small></label><label>附属关系（选填）<select id="card-shared-source" name="sharedSourceID"></select><small>仅真正的附属卡需要选择主卡</small></label><label>开卡日期<input id="card-opened-at" name="openedAt" type="date" /></label><label>有效期至<input id="card-expires-at" name="expiresAt" type="date" /></label></div></details>
+        <p class="data-caption">先填写额度和账期，更多卡片资料、年费与权益可以稍后完善。</p><div class="form-grid card-form-grid"><label><span>卡片名称 <b class="required-mark" aria-hidden="true">*</b></span><input id="card-name" name="name" required placeholder="例如：经典白金卡" /></label><label><span>所属银行 <b class="required-mark" aria-hidden="true">*</b></span><input id="card-bank" name="bankName" required placeholder="例如：招商银行" /></label><label>卡号后四位<input id="card-last-four" name="lastFour" inputmode="numeric" maxlength="4" placeholder="8888" /></label><label>币种<select id="card-currency" name="currency"><option>人民币</option><option>美元</option><option>欧元</option><option>日元</option><option>英镑</option><option>港币</option></select></label><label>银行额度<input id="card-limit" name="creditLimit" type="number" required min="0" step="0.01" placeholder="50000" /><small id="card-limit-hint">同银行共享额度，账单和年费分开</small></label><label>期初待还<input id="card-opening-balance" name="openingBalance" type="number" min="0" step="0.01" value="0" /><small>后续待还金额由日志自动计算</small></label><label>账单日<input id="card-statement-day" name="statementDay" type="number" min="1" max="31" placeholder="按银行实际账单日填写" /></label><label>还款日<input id="card-due-day" name="dueDay" type="number" min="1" max="31" placeholder="按银行实际还款日填写" /></label></div><details class="advanced-fields" id="card-identity-details"><summary>更多卡片资料 · 套卡、有效期与卡组织</summary><div class="form-grid card-form-grid"><label>银行简称<input id="card-bank-code" name="bankCode" placeholder="CMB" /></label><label>卡组织<select id="card-network" name="cardNetwork"><option>银联</option><option>Visa</option><option>Mastercard</option><option>American Express</option><option>JCB</option><option>无</option></select></label><label>账户等级<select id="card-tier" name="cardTier"><option>普卡</option><option>金卡</option><option>白金卡</option><option>钻石卡</option><option>世界卡</option><option>无</option></select></label><label>发卡国别<input id="card-country" name="country" value="中国" /></label><label>同银行套卡<select id="card-pair" name="pairedCardID"></select><small>可配对银联和万事达等两张独立卡</small></label><label>附属关系（选填）<select id="card-shared-source" name="sharedSourceID"></select><small>仅真正的附属卡需要选择主卡</small></label><label>开卡日期<input id="card-opened-at" name="openedAt" type="date" /></label><label>有效期至<input id="card-expires-at" name="expiresAt" type="date" /></label></div></details>
 <details class="advanced-fields" id="card-fee-details"><summary>年费与免年费</summary><div class="form-grid card-form-grid">
           <label>年费政策<select id="card-fee-policy" name="annualFeePolicy"><option value="none">无年费</option><option value="lifetimeFree">终身免年费</option><option value="waiver">达标免年费（刷免）</option><option value="hardFee">刚性年费（不可免）</option></select><small>决定年费是否可以在持卡周期内减免</small></label>
           <label>标准年费<input id="card-annual-fee" name="annualFee" type="number" min="0" step="0.01" value="0" /></label>
@@ -1822,10 +1958,13 @@
     </dialog>
     <dialog class="confirm-dialog" id="goal-dialog" aria-labelledby="goal-title"><div class="confirm-content"><h2 id="goal-title">净资产目标</h2><p class="muted">达到多少算财务安全线？留空清除目标。</p><input id="goal-input" type="number" min="0" step="1000" style="width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:11px;background:var(--surface-soft);color:var(--text);font:inherit" /><div class="dialog-actions"><button type="button" class="secondary-button" data-close-goal>取消</button><button type="button" class="primary-button" id="goal-save">保存</button></div></div></dialog>
     <dialog class="confirm-dialog" id="vault-preview" aria-labelledby="vault-title">
-      <form method="dialog" class="confirm-content"><h2 id="vault-title"></h2><p id="vault-origin"></p><div id="vault-diff"></div><p>确认后将覆盖当前账本，并在本浏览器保存覆盖前的恢复点。每个账户只保留最近一次。</p><div class="dialog-actions"><button class="secondary-button" value="cancel" autofocus>取消</button><button class="primary-button danger-text" value="replace" id="vault-accept">确认替换</button></div></form>
+      <form method="dialog" class="confirm-content"><h2 id="vault-title"></h2><p id="vault-origin"></p><div id="vault-diff"></div><section id="vault-import-files" hidden>
+        <strong id="vault-import-summary"></strong>
+        <label><input type="checkbox" id="vault-files-only">只补回缺失附件，保留当前账本</label>
+      </section><p id="vault-consequence"></p><div class="dialog-actions"><button class="secondary-button" value="cancel" autofocus>取消</button><button class="primary-button danger-text" value="replace" id="vault-accept">确认替换</button></div></form>
     </dialog>
-    <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title">
-      <div class="confirm-content"><h2 id="confirm-title">确认操作</h2><p class="muted" id="confirm-text"></p><div class="dialog-actions"><button type="button" class="secondary-button" id="confirm-cancel">取消</button><button type="button" class="primary-button" id="confirm-accept">确认</button></div></div>
+    <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <div class="confirm-content"><h2 id="confirm-title">确认操作</h2><p class="muted" id="confirm-text"></p><div class="dialog-actions"><button type="button" class="secondary-button" id="confirm-cancel" autofocus>取消</button><button type="button" class="primary-button" id="confirm-accept">确认</button></div></div>
     </dialog>
     <dialog class="data-dialog vitals-dialog" id="vitals-dialog" aria-labelledby="vitals-title">
       <div class="data-dialog-content vitals-content">
@@ -1844,7 +1983,7 @@
           <strong id="vitals-health-current"></strong>
           <p class="data-caption">iPhone「健康」→ 头像 → 导出所有健康数据。文件在本机解析，只将步数、睡眠、锻炼与活动能量的每日汇总写入账本，共享成员可见。</p>
           <input id="vitals-health-file" type="file" accept=".xml,.zip,application/zip,text/xml,application/xml" hidden />
-          <button type="button" class="secondary-button" id="vitals-import-health">导入健康 ZIP / XML</button><a href="#settings?tab=integrations&amp;section=apple" id="vitals-connect" class="link-button">设置 iPhone 同步与 Mac 收件箱 ↗</a>
+          <button type="button" class="secondary-button" id="vitals-import-health">导入健康 ZIP / XML</button><a href="#settings?tab=integrations&amp;section=apple" id="vitals-connect" class="link-button">设置 iPhone 同步与 Mac 收件箱</a>
           <p class="vitals-status" id="vitals-health-status" role="status"></p>
         </section>
       </div>
@@ -1864,9 +2003,29 @@
         <div class="command-footer"><span id="command-count" role="status"></span><button type="button" class="link-button" id="command-more" hidden>显示更多</button><span>↑ ↓ 选择　↵ 打开</span></div>
       </div>
     </dialog>
+    <dialog id="annual-goal-dialog" aria-labelledby="annual-goal-title">
+      <form method="post">
+        <div class="dialog-heading"><h2 id="annual-goal-title">年度预算</h2><button class="close-button" type="button" data-ap-close aria-label="关闭年度预算">×</button></div>
+        <div class="ap-pair">
+          <label>储蓄目标（元）<input name="savingsGoal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="今年想存多少" /></label>
+          <label>支出上限（元）<input name="expenseBudget" type="number" min="0" step="0.01" inputmode="decimal" placeholder="今年最多花多少" /></label>
+        </div>
+        <output aria-live="polite"></output>
+        <button type="button" class="link-button" data-ap-copy hidden>带入月度计划</button>
+        <label>备注<textarea rows="3" name="notes" maxlength="2000" placeholder="可选，写下今年的安排"></textarea></label>
+        <p role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="link-button" data-ap-remove hidden>移除目标</button>
+          <button type="button" class="secondary-button" data-ap-close>取消</button>
+          <button type="submit" class="primary-button">保存目标</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog class="detail-dialog" id="account-ledger-dialog" aria-label="账户流水">
       <div class="detail-content"><button class="close-button" id="close-account-ledger" aria-label="关闭">×</button><div id="account-ledger-body"></div></div>
     </dialog>
+<dialog class="record-dialog" id="movie-detail-dialog" aria-labelledby="mv-title"></dialog>
 <dialog class="game-library-dialog" id="game-dialog" aria-labelledby="game-form-title"><form id="game-form" method="post"><div class="dialog-heading"><h2 id="game-form-title">添加游戏</h2><button type="button" class="close-button" data-close-game="game-dialog" aria-label="关闭">×</button></div><div id="game-form-body"></div><p class="form-error" id="game-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-game="game-dialog">取消</button><button type="submit" class="primary-button">保存</button></div></form></dialog>
 <dialog class="game-library-dialog" id="game-detail-dialog" aria-labelledby="game-detail-title"><div class="dialog-heading"><h2 id="game-detail-title">游戏详情</h2><button type="button" class="close-button" data-close-game="game-detail-dialog" aria-label="关闭">×</button></div><div id="game-detail-body"></div></dialog>
 <dialog class="game-library-dialog" id="game-cost-dialog" aria-labelledby="game-cost-title"><form id="game-cost-form" method="post"><div class="dialog-heading"><h2 id="game-cost-title">游戏开销记录</h2><button type="button" class="close-button" data-close-game="game-cost-dialog" aria-label="关闭">×</button></div><input type="hidden" name="costID"/><div class="form-grid"><label>开销类型<select name="costKind"></select></label><label>记录来源<select name="source"><option value="historical">补录历史开销</option><option value="ledger">关联已有账本流水</option></select></label><div class="span-two" data-cost-history><label>实际金额（人民币）<input name="amount" type="number" min="0" max="1000000000" step="0.01"/></label><label>发生日期（可留空）<input name="date" type="date" min="1900-01-01"/></label></div><div class="span-two" data-cost-ledger><label>搜索账本<input type="search" data-game-log-search placeholder="流水名称、金额、日期或商户" autocomplete="off"></label><label>选择已有流水<select name="logID"></select></label><small data-game-log-count role="status"></small><small>金额和日期沿用原流水，不新增账本记录。退款请选择收入。</small></div><label class="span-two">备注<textarea name="note" rows="2" maxlength="1000"></textarea></label></div><p class="form-error" id="game-cost-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-game="game-cost-dialog">取消</button><button type="submit" class="primary-button">保存</button></div></form></dialog>
@@ -1876,7 +2035,7 @@
  <div class="dialog-heading"><h2 id="steam-heading">同步 Steam 购买记录</h2><button type="button" class="close-button" data-close-game="steam-history-dialog" aria-label="关闭">×</button></div>
  <div class="receipt-import">
    <p>在 Steam 简体中文页面加载所需记录，按 ⌘A、⌘C 或 Ctrl+A、Ctrl+C 全选复制，回到这里粘贴。</p>
-   <div><a href="https://store.steampowered.com/account/history/?l=schinese" target="_blank" rel="noreferrer">打开消费历史 ↗</a><a href="https://store.steampowered.com/account/licenses/?l=schinese" target="_blank" rel="noreferrer">打开许可清单 ↗</a></div>
+   <div><a href="https://store.steampowered.com/account/history/?l=schinese" target="_blank" rel="noreferrer">打开消费历史</a><a href="https://store.steampowered.com/account/licenses/?l=schinese" target="_blank" rel="noreferrer">打开许可清单</a></div>
    <textarea id="steam-paste" rows="3" aria-label="粘贴 Steam 表格" placeholder="粘贴消费历史或许可表格，自动预览"></textarea>
    <label>或选择保存的网页<input type="file" accept=".html,.htm,.tsv" id="steam-file"></label>
    <p>重复订单自动跳过。多商品订单只有总价时保留整单，未显示单价的商品留待拆分。只保存交易字段和匹配到的许可。</p>
@@ -1889,8 +2048,10 @@
 <dialog class="game-library-dialog" id="epic-sync-dialog" aria-labelledby="epic-sync-title"><div class="dialog-heading"><h2 id="epic-sync-title">从 Epic 同步游戏库</h2><button type="button" class="close-button" data-close-game="epic-sync-dialog" aria-label="关闭">×</button></div><p class="game-import-intro">① 点下面的按钮，在 Epic 官方页面登录（服务端不接触你的密码）。② 登录成功后页面会显示一段 JSON，把里面的 <code>authorizationCode</code> 整段复制过来。授权码 <strong>5 分钟内有效</strong>。</p><div class="game-import-actions"><a class="secondary-button" id="epic-login-link" href="#" target="_blank" rel="noreferrer">打开 Epic 登录页</a><button type="button" class="link-button" id="epic-refresh">用已保存的登录态重新拉取</button></div><label>授权码<textarea id="epic-code" rows="4" spellcheck="false" placeholder="粘贴整段 JSON 也行，会自动提取 authorizationCode"></textarea></label><div class="dialog-actions"><button class="secondary-button" data-close-game="epic-sync-dialog">取消</button><button class="primary-button" id="epic-sync-run">开始同步</button></div><p id="epic-sync-status" class="form-error" role="alert"></p></dialog>
 <dialog id="security-settings-dialog" class="security-settings-dialog" aria-labelledby="security-settings-title"><form id="security-settings-form" method="post"><div class="dialog-heading"><div><h2 id="security-settings-title">缴费设置</h2><p>设置基数和比例，预览每月五险一金。</p></div><button type="button" class="close-button" data-close-security-settings aria-label="关闭缴费设置">×</button></div><div id="security-settings-body"></div><p class="security-settings-save-note">保存设置后可生成当月记录核对，已保存的历史缴费不会重算。</p><p id="security-settings-error" class="form-error" role="alert"></p><div class="dialog-actions"><button type="button" class="secondary-button" data-close-security-settings>取消</button><button type="submit" class="primary-button">保存缴费设置</button></div></form></dialog>
     <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+    <dialog id="plugin-dialog" class="pc-root" aria-labelledby="plugin-title"></dialog>
     <!-- 设备详情的浮层：点拓扑节点后在它旁边弹出，而不是塞到页面底部。 -->
     <dialog id="network-detail-dialog" class="nt-dialog" aria-label="设备详情"><div id="network-mobile-detail"></div></dialog>
-    <script type="module" src="./app.js?v=20261220.6"></script>
+    <script src="./startup.js?v=20261231.6"></script>
+    <script type="module" src="./app.js?v=20261231.6"></script>
   </body>
 </html>

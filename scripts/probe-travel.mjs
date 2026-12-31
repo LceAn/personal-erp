@@ -1,15 +1,15 @@
 // 旅行视图回归：列表 / 地图 / 路线面板 三块是否协同。
 //
-// 这一版旅行页是「左侧行程列表 + 右侧路线地图 + 底部停靠点」的工作台结构，
-// 旧的省级点阵已被街景地图取代，断言随之改为围绕这三块展开。
+// 总览保留列表和地图。进入某趟行程后，日期、站点时间线、地图与开销保持联动。
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 
 const results = [];
@@ -50,7 +50,9 @@ check("地图下方有图例", state.legend === true);
 
 // ── 新增一条行程，列表与地图标题都应跟上 ────────────────────
 const addTrip = async ({ title, destination, places, status, start, end }) => {
-  await page.click('[data-life-add="trip"]:visible');
+  const emptyAdd=page.locator('.travel-no-results [data-life-add="trip"]');
+  if(await emptyAdd.isVisible())await emptyAdd.click();
+  else await page.getByRole('button',{name:'新增行程',exact:true}).first().click();
   await page.waitForTimeout(450);
   await page.fill("#life-title", title);
   await page.fill("#life-destination", destination);
@@ -74,6 +76,49 @@ const route = await page.evaluate(() => ({
 }));
 check("给出路线停靠点面板", route.panel === true, route.text);
 
+// ── 到访时间、逐日切换和候选地点，全部基于隔离测试账本 ────────
+const choose = selector => page.locator(selector).first().click({timeout:5000});
+const submitPlan = async () => {
+  await choose('.tp-dialog button[type=submit]');
+  await page.locator('.tp-dialog').waitFor({state:'hidden',timeout:5000});
+};
+await choose('[data-tp=edit]');
+await page.fill('.tp-dialog input[name=day]','2026-04-03');
+await page.fill('.tp-dialog input[name=time]','09:30');
+await submitPlan();
+await choose('[data-tp-day="2026-04-03"]');
+check('逐日时间线与地址同步', await page.locator('.tp-step').count()===1 && page.url().includes('day=2026-04-03'));
+await page.reload({waitUntil:'networkidle'});
+check('刷新保留到访日期和时间',await page.locator('.tp-step time').first().textContent()==='09:30');
+await choose('[data-tp=ideas]');
+await page.fill('.tp-dialog input[name=place]','湖州');
+await submitPlan();
+await choose('[data-tp=ideas]');
+await choose('[data-plan-action^="schedule/"]');
+await submitPlan();
+check('候选地点安排到所选日期',await page.locator('.tp-step').count()===2);
+await choose('[data-tp=undo]');
+await page.waitForSelector('.tp-step:nth-of-type(2)',{state:'detached',timeout:5000});
+check('撤销不改变其余到访记录',await page.locator('.tp-step').count()===1 && await page.locator('.tp-step time').first().textContent()==='09:30');
+await choose('[data-tp-day="2026-04-04"]');
+check('空白日期保留添加入口',await page.locator('.tp-step').count()===0 && await page.locator('.tp-add').isVisible());
+await choose('.trip-edit');
+check('标题栏直接编辑所选行程',await page.inputValue('#life-title')==='杭州周末'&&!(await page.locator('#travel-detail-dialog').isVisible()));
+await page.fill('#life-title','杭州周末 · 春游');
+await choose('#save-life');
+await page.waitForSelector('#life-dialog',{state:'hidden',timeout:5000});
+check('保存后仍在选中日期',page.url().includes('day=2026-04-04')&&await page.locator('#travel-map-heading h2').textContent()==='杭州周末 · 春游');
+await choose('[data-tp-day=""]');
+await choose('.trip-return');
+await page.waitForURL(url=>url.hash==="#travel",{timeout:5000});
+check('返回总览后大屏在地图标题区',await page.locator('#travel-map-heading [data-open-atlas]').isVisible());
+await page.fill('[data-life-search="travel"]','春游');
+await choose('.travel-trip-list [data-map-trip]');
+await page.goBack();
+await page.waitForSelector('#travel-map-heading [data-open-atlas]',{timeout:5000});
+check('浏览器后退恢复行程搜索',await page.inputValue('[data-life-search="travel"]')==='春游');
+await choose('.travel-trip-list [data-map-trip]');
+
 // ── 行程状态筛选与搜索 ─────────────────────────────────────
 // 状态筛选是下拉（select[data-travel-status]），搜索框的键是 travel 而不是 trips。
 const filters = await page.evaluate(() => ({
@@ -85,6 +130,7 @@ check("提供状态筛选与搜索", filters.states >= 2 && filters.search === t
 // ── 窄屏：地图与列表要能各自使用，不能横向溢出 ──────────────
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForTimeout(700);
+check('手机可直接返回和编辑',await page.locator('.trip-return').isVisible()&&await page.locator('.trip-edit').isVisible());
 const narrow = await page.evaluate(() => ({
   overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
   canvasHeight: Math.round(document.getElementById("travel-map-canvas")?.getBoundingClientRect().height || 0),

@@ -1,20 +1,23 @@
 import {paydayBreakdown} from '../Web/payday.js';
 import {createHash,randomUUID} from 'node:crypto';
-import {attentionReminderGroups,attentionEvents,ATTENTION_TYPES} from '../Web/attention-model.js';
+import {attentionReminderGroups,attentionEvents,attentionHorizon,ATTENTION_TYPES} from '../Web/attention-model.js';
 import {reminderBatch} from '../Web/message-templates.js';
 import {notificationChannels,deliverChannel} from './notifications.js';
 import {financeDay,addFinanceDays} from '../Web/recurrence.js';
+import {inQuietHours} from '../Web/reminder-options.js';
 const hash=v=>createHash('sha256').update(v).digest('hex').slice(0,40);
 const prune=(map,now)=>Object.fromEntries(Object.entries(map||{}).filter(([,v])=>Date.parse(v.at||v.createdAt||'')>now-90*86400000).slice(-5000));
 const short=(value,max)=>{let out='',n=0;for(const c of String(value||'')){n+=Buffer.byteLength(c);if(n>max)return out+'…';out+=c;}return out;};
 export function attentionMessageParts(events,title){
  const parts=[];let current=[],bytes=0;
- for(const e of events){const row={...e,title:short(e.title,180)+'【'+ATTENTION_TYPES[e.eventType]+'】',note:e.day+' · '+(e.amount===null?'':Number(e.amount).toFixed(2)+' 元 · ')+short(e.note,700),digestTitle:title};const size=Buffer.byteLength(row.title+row.note);if(current.length&&(bytes+size>1250||current.length>=12)){parts.push(current);current=[];bytes=0;}current.push(row);bytes+=size;}
+ for(const e of events){const row={...e,title:short(e.title,180)+'【'+ATTENTION_TYPES[e.eventType]+'】',note:e.day+' · '+(Number.isFinite(e.amount)?e.amount.toFixed(2)+' 元 · ':'')+short(e.note,700),digestTitle:title};const size=Buffer.byteLength(row.title+row.note);if(current.length&&(bytes+size>1250||current.length>=12)){parts.push(current);current=[];bytes=0;}current.push(row);bytes+=size;}
  if(current.length)parts.push(current);return parts;
 }
 function updateDelivery(state,change){const settings=state.notificationSettings||{},delivery=settings.attentionDelivery||{};return {...state,notificationSettings:{...settings,attentionDelivery:change(delivery)}};}
 export async function dispatchAttention(runtime,userID,store,{reference=new Date(),fetchImpl=fetch,browserDeliver,dingtalk}={}){
  const now=reference.getTime(),at=reference.toISOString(),day=financeDay(reference),state=await store.load();if(!state.notificationSettings?.attention?.enabled)return [];
+ // 免打扰内不认领任务，结束后的下一轮检查照常发送。
+ if(inQuietHours(state.notificationSettings,reference))return [];
  const groups=attentionReminderGroups(state,reference);
  const channels=notificationChannels(state.notificationSettings).filter(c=>c.enabled),reports=[];
  if(browserDeliver&&state.notificationSettings?.pushEnabled===true)for(const subscription of await runtime.listPushSubscriptions(userID))channels.push({id:'browser-'+hash(subscription.endpoint),type:'webpush',name:'浏览器后台推送',eventTypes:Object.keys(ATTENTION_TYPES),subscription});
@@ -23,7 +26,7 @@ export async function dispatchAttention(runtime,userID,store,{reference=new Date
   const merged=new Map(groups.map(g=>[g.id,g]));
   // Retry an uncompleted event milestone across midnight, within its 24-hour window.
   for(const job of Object.values(latest.notificationSettings?.attentionDelivery?.jobs||{}))if(job.channelID===channel.id&&job.state!=='accepted'&&job.expiresAt>at&&(!job.nextAttemptAt||job.nextAttemptAt<=at)&&(!job.leaseUntil||job.leaseUntil<=at)){
-    const live=attentionEvents(latest,{from:day,to:addFinanceDays(day,31),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id));
+    const live=attentionEvents(latest,{from:day,to:addFinanceDays(day,attentionHorizon(latest)),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id));
     for(const id of job.groupIDs||[])if(id.startsWith('event:')&&!merged.has(id)&&latest.notificationSettings.attention.event!==false)merged.set(id,{id,title:'补发临近事项',events:live.filter(e=>(job.groupEventIDs?.[id]||job.eventIDs||[]).includes(e.id)&&(latest.notificationSettings.attention.categories||Object.keys(ATTENTION_TYPES)).includes(e.eventType))});
   }
   const chosen=[...merged.values()].filter(g=>!receipts[hash(channel.id+':'+g.id)]).map(g=>({...g,events:g.events.filter(e=>channelTypes.includes(e.eventType))})).filter(g=>g.events.length);if(!chosen.length)continue;
@@ -42,7 +45,7 @@ export async function dispatchAttention(runtime,userID,store,{reference=new Date
     if(!current.notificationSettings?.attention?.enabled)break;
     if(channel.type!=='webpush'&&!notificationChannels(current.notificationSettings).some(c=>c.id===channel.id&&c.enabled))break;
     const progress=current.notificationSettings.attentionDelivery.progress||{},currentGroups=attentionReminderGroups(current,reference);
-    const recovery=attentionEvents(current,{from:day,to:addFinanceDays(day,31),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id));
+    const recovery=attentionEvents(current,{from:day,to:addFinanceDays(day,attentionHorizon(current)),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id));
     const live=chosen.map(g=>currentGroups.find(c=>c.id===g.id)||{...g,events:g.id.startsWith('event:')&&current.notificationSettings.attention?.event!==false?recovery.filter(e=>(job.groupEventIDs?.[g.id]||job.eventIDs||[]).includes(e.id)&&(current.notificationSettings.attention?.categories||Object.keys(ATTENTION_TYPES)).includes(e.eventType)):[]}),events=[...new Map(live.flatMap(g=>g.events.filter(e=>!progress[hash(channel.id+':'+g.id)]?.ids.includes(e.id))).filter(e=>channelTypes.includes(e.eventType)).map(e=>[e.id,e])).values()];
     if(!events.length)break;
     const settings=current.notificationSettings;
@@ -72,7 +75,7 @@ export async function dispatchAttention(runtime,userID,store,{reference=new Date
   }catch(e){error=short(e.message,200);}
   await store.update(current=>updateDelivery(current,d=>{
    const job=d.jobs?.[key];if(job?.token!==token)return d;
-   const currentGroups=attentionReminderGroups(current,reference),recovery=current.notificationSettings?.attention?.enabled?attentionEvents(current,{from:day,to:addFinanceDays(day,31),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id)):[],live=chosen.map(g=>currentGroups.find(c=>c.id===g.id)||{...g,events:g.id.startsWith('event:')&&current.notificationSettings.attention?.event!==false?recovery.filter(e=>(job.groupEventIDs?.[g.id]||job.eventIDs||[]).includes(e.id)&&(current.notificationSettings.attention?.categories||Object.keys(ATTENTION_TYPES)).includes(e.eventType)):[]}),pending=live.flatMap(g=>g.events.filter(e=>channelTypes.includes(e.eventType)&&!d.progress?.[hash(channel.id+':'+g.id)]?.ids.includes(e.id)));
+   const currentGroups=attentionReminderGroups(current,reference),recovery=current.notificationSettings?.attention?.enabled?attentionEvents(current,{from:day,to:addFinanceDays(day,attentionHorizon(current)),reference,includeOverdue:true}).filter(e=>(job.eventIDs||[]).includes(e.id)):[],live=chosen.map(g=>currentGroups.find(c=>c.id===g.id)||{...g,events:g.id.startsWith('event:')&&current.notificationSettings.attention?.event!==false?recovery.filter(e=>(job.groupEventIDs?.[g.id]||job.eventIDs||[]).includes(e.id)&&(current.notificationSettings.attention?.categories||Object.keys(ATTENTION_TYPES)).includes(e.eventType)):[]}),pending=live.flatMap(g=>g.events.filter(e=>channelTypes.includes(e.eventType)&&!d.progress?.[hash(channel.id+':'+g.id)]?.ids.includes(e.id)));
    const complete=!error&&!pending.length,attempts=job.attempts,delay=[1,5,15,60][Math.min(attempts-1,3)];
    return {...d,jobs:{...d.jobs,[key]:{...job,state:complete?'accepted':error?.includes('超时')?'unknown':'pending',leaseUntil:null,nextAttemptAt:complete?null:new Date(now+delay*60000).toISOString(),lastError:error}},receipts:complete?{...prune(d.receipts,now),...Object.fromEntries(ids.map(id=>[hash(channel.id+':'+id),{at,day}]))}:d.receipts};
   }));

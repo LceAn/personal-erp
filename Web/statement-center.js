@@ -1,10 +1,10 @@
-import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261220.6';
-import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261220.6';
-import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261220.6';
-import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261220.6';
-import {readStatementFile,importTemplate} from './statement-files.js?v=20261220.6';
-import {categoryOptions} from './log-editor.js?v=20261220.6';
-import {uiIcon} from './icons.js?v=20261220.6';
+import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261231.6';
+import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261231.6';
+import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261231.6';
+import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261231.6';
+import {readStatementFile,importTemplate} from './statement-files.js?v=20261231.6';
+import {categoryOptions} from './log-editor.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
 
 const $=id=>document.getElementById(id);
 const txt=(id,value)=>{$(id).textContent=value;};
@@ -414,7 +414,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       if(result.applied&&context().online){
         const source=result.state.statementBatches[0].sources;
         const b=result.state.statementBatches[0];
-        area.innerHTML=`<div class="im-heading"><a href="#logs?month=${esc(b.last.slice(0,7))}${source.length===1?'&amp;source='+esc(source[0]):''}" data-im-done>查看 ${esc(b.last.slice(0,7))} 流水 ↗</a><button type="button" class="link-button" data-im-revert>撤销本批</button></div>`;
+        area.innerHTML=`<div class="im-heading"><a href="#logs?month=${esc(b.last.slice(0,7))}${source.length===1?'&amp;source='+esc(source[0]):''}" data-im-done>查看 ${esc(b.last.slice(0,7))} 流水</a><button type="button" class="link-button" data-im-revert>撤销本批</button></div>`;
         area.querySelector('a').onclick=()=>dialog.close();
         const undoButton=area.querySelector('button');
         undoButton.onclick=()=>undo(undoButton);

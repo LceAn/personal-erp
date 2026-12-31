@@ -31,19 +31,24 @@ export class JsonFileStore {
 
   async init(initialState = null) {
     await mkdir(dirname(this.filePath), { recursive: true });
+    let stored, normalized;
     try {
-      const stored = JSON.parse(await readFile(this.filePath, "utf8"));
-      const normalized = validateState(stored);
-      if (JSON.stringify(stored) !== JSON.stringify(normalized)) await this.save(normalized);
-      else this.cache = { fingerprint: await fileFingerprint(this.filePath), state: normalized };
+      stored = JSON.parse(await readFile(this.filePath, "utf8"));
+      normalized = validateState(stored);
     } catch (error) {
+      // 读不到文件（权限、磁盘错误）不等于内容损坏，原样抛出，绝不能换成空账本。
+      if (error?.code && error.code !== "ENOENT") throw new PersistenceError("无法读取本地 ERP 数据", error);
       if (error?.code !== "ENOENT") {
         // Preserve a broken file for recovery, then start from a clean seed.
         const backupPath = `${this.filePath}.invalid-${Date.now()}`;
         try { await rename(this.filePath, backupPath); } catch (_) { /* best effort */ }
       }
       await this.save(initialState || seededState());
+      return;
     }
+    // 账本本身是好的，只是要补上新版本的字段。这一步失败就让调用方重试，旧文件保持不动。
+    if (JSON.stringify(stored) !== JSON.stringify(normalized)) await this.save(normalized);
+    else this.cache = { fingerprint: await fileFingerprint(this.filePath), state: normalized };
   }
 
   async load() {
@@ -63,7 +68,7 @@ export class JsonFileStore {
   async save(state) {
     const normalized = validateState(state);
     await mkdir(dirname(this.filePath), { recursive: true });
-    const temporaryPath = `${this.filePath}.tmp-${process.pid}`;
+    const temporaryPath = `${this.filePath}.tmp-${process.pid}-${randomBytes(4).toString('hex')}`;
     try {
       // fsync before rename: a crash right after the rename can then never
       // leave an empty or half-written ledger behind.
@@ -457,7 +462,7 @@ export class MultiUserJsonStore {
     // Cap concurrent sessions per user; evict the oldest beyond the limit.
     const MAX_SESSIONS = 20;
     const own = [...this.sessions.entries()]
-      .filter(([, entry]) => entry.userID === userID)
+      .filter(([, entry]) => entry.userID === userID && entry.expiresAt > Date.now())
       .sort((a, b) => (a[1].createdAt || a[1].expiresAt) - (b[1].createdAt || b[1].expiresAt));
     for (const [hash] of own.slice(0, Math.max(0, own.length + 1 - MAX_SESSIONS))) {
       this.sessions.delete(hash);
@@ -475,7 +480,7 @@ export class MultiUserJsonStore {
 
   async listSessions(userID) {
     return [...this.sessions.entries()]
-      .filter(([, entry]) => entry.userID === userID)
+      .filter(([, entry]) => entry.userID === userID && entry.expiresAt > Date.now())
       .map(([hash, entry]) => ({ id: hash.slice(0, 12), expiresAt: new Date(entry.expiresAt).toISOString(), createdAt: entry.createdAt || null, userAgent: entry.userAgent || "" }))
       .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   }
@@ -596,8 +601,14 @@ export class MultiUserJsonStore {
       this.stateStores.set(ledgerID, store);
     }
     if (!this.initializedStores.has(ledgerID)) {
-      await store.init(ledgerID === "shared" ? starterState() : starterState());
-      this.initializedStores.add(ledgerID);
+      // 打开页面时会同时来好几个请求；同一账本只初始化一次，其余等它完成。
+      this.initializing ||= new Map();
+      let pending = this.initializing.get(ledgerID);
+      if (!pending) {
+        pending = store.init(starterState()).then(() => { this.initializedStores.add(ledgerID); }).finally(() => this.initializing.delete(ledgerID));
+        this.initializing.set(ledgerID, pending);
+      }
+      await pending;
     }
     return store;
   }
@@ -627,10 +638,15 @@ export class MultiUserJsonStore {
 
   async adminListUsers() {
     const rows = [];
+    const sessionCounts = new Map();
+    const now = Date.now();
+    for (const session of this.sessions.values()) {
+      if (session.expiresAt > now) sessionCounts.set(session.userID, (sessionCounts.get(session.userID) || 0) + 1);
+    }
     for (const user of this.users) {
       let ledgerSize = 0;
-      try { ledgerSize = (await stat(join(this.directory, `state-${user.id}.json`))).size; } catch (_) { /* no ledger yet */ }
-      const sessionCount = [...this.sessions.values()].filter((entry) => entry.userID === user.id).length;
+      try { ledgerSize = (await stat(join(this.directory, `state-${user.sharedLedger ? "shared" : user.id}.json`))).size; } catch (_) { /* no ledger yet */ }
+      const sessionCount = sessionCounts.get(user.id) || 0;
       rows.push({ ...toPublicUser(user), ledgerSize, sessionCount, lastLoginAt: user.lastLoginAt || null });
     }
     return rows;
@@ -829,13 +845,23 @@ export class MultiUserJsonStore {
       const auditText = await readFile(join(this.directory, "auth-events.jsonl"), "utf8").catch(() => "");
       auditEvents = auditText.trim() ? auditText.trim().split("\n").length : 0;
     } catch (_) { /* directory missing */ }
-    return { storage: "json", userCount: this.users.length, sessionCount: this.sessions.size, auditEvents, storageBytes };
+    return { storage: "json", userCount: this.users.length, sessionCount: [...this.sessions.values()].filter(entry => entry.expiresAt > Date.now()).length, auditEvents, storageBytes };
   }
 
   async close() {}
   get name() { return "json"; }
   get userCount() { return this.users.length; }
   publicUser(user) { return toPublicUser(user); }
+}
+
+// Expose the same role and active ledger at sign-in, session refresh and in the directory.
+function mysqlPublicUser(row) {
+  return toPublicUser({
+    id: row.id, username: row.username, displayName: row.display_name, role: row.role,
+    disabled: Boolean(row.disabled), totpEnabled: Boolean(row.totp_enabled),
+    sharedLedger: Boolean(row.shared_ledger), sharedRole: row.shared_ledger ? row.shared_role : undefined,
+    createdAt: row.created_at ? new Date(row.created_at).toISOString() : null
+  });
 }
 
 export class MultiUserMySQLStore {
@@ -891,7 +917,7 @@ export class MultiUserMySQLStore {
       if (error?.code === "ER_DUP_ENTRY") throw Object.assign(new Error("该用户名已被注册"), { statusCode: 409 });
       throw new PersistenceError("无法创建用户", error);
     }
-    const user = { id, username: normalized, displayName: String(displayName || "").trim().slice(0, 64) || normalized };
+    const user = toPublicUser(await this.getAuthUser(id));
     await this.importLegacyStateOnce(id);
     await this.stateStoreFor(user);
     return user;
@@ -949,14 +975,14 @@ export class MultiUserMySQLStore {
   async login({ username, password }) {
     try {
       const normalized = String(username || "").trim().toLowerCase();
-      const [rows] = await this.pool.execute("SELECT id, username, password_hash, display_name, role, disabled, last_login_at, totp_enabled FROM erp_user WHERE username = ? LIMIT 1", [normalized]);
+      const [rows] = await this.pool.execute("SELECT id, username, password_hash, display_name, role, disabled, last_login_at, totp_enabled, shared_ledger, shared_role, created_at FROM erp_user WHERE username = ? LIMIT 1", [normalized]);
       const row = rows[0];
       const ok = verifyPassword(password, row ? row.password_hash : dummyPasswordHash());
       if (!row || !ok) throw Object.assign(new Error("用户名或密码不正确"), { statusCode: 401 });
       if (row.disabled) throw Object.assign(new Error("账户已被禁用，请联系管理员"), { statusCode: 403 });
       const previousLoginAt = row.last_login_at ? new Date(row.last_login_at).toISOString() : null;
       await this.pool.execute("UPDATE erp_user SET last_login_at = NOW() WHERE id = ?", [row.id]);
-      return { user: { id: row.id, username: row.username, displayName: row.display_name || row.username, role: row.role === "admin" ? "admin" : "member", disabled: Boolean(row.disabled), totpEnabled: Boolean(row.totp_enabled) }, previousLoginAt };
+      return { user: mysqlPublicUser(row), previousLoginAt };
     } catch (error) {
       if (error?.statusCode) throw error;
       throw new PersistenceError("无法读取用户数据", error);
@@ -966,7 +992,7 @@ export class MultiUserMySQLStore {
   async createSession(userID, meta = {}) {
     const MAX_SESSIONS = 20;
     const [rows] = await this.pool.execute(
-      "SELECT token_hash FROM erp_session WHERE user_id = ? ORDER BY COALESCE(created_at, expires_at) ASC",
+      "SELECT token_hash FROM erp_session WHERE user_id = ? AND expires_at > NOW() ORDER BY COALESCE(created_at, expires_at) ASC",
       [userID]
     );
     const excess = rows.slice(0, Math.max(0, rows.length + 1 - MAX_SESSIONS));
@@ -983,7 +1009,7 @@ export class MultiUserMySQLStore {
 
   async listSessions(userID) {
     const [rows] = await this.pool.execute(
-      "SELECT token_hash, expires_at, created_at, user_agent FROM erp_session WHERE user_id = ? ORDER BY COALESCE(created_at, expires_at) DESC",
+      "SELECT token_hash, expires_at, created_at, user_agent FROM erp_session WHERE user_id = ? AND expires_at > NOW() ORDER BY COALESCE(created_at, expires_at) DESC",
       [userID]
     );
     return rows.map((row) => ({
@@ -1032,10 +1058,10 @@ export class MultiUserMySQLStore {
         digest,
       ]);
     }
-    const [users] = await this.pool.execute("SELECT id, username, display_name, role, disabled, shared_ledger, shared_role FROM erp_user WHERE id = ? LIMIT 1", [row.user_id]);
+    const [users] = await this.pool.execute("SELECT id, username, display_name, role, disabled, shared_ledger, shared_role, totp_enabled, created_at FROM erp_user WHERE id = ? LIMIT 1", [row.user_id]);
     const user = users[0];
     if (!user || user.disabled) return null;
-    return { id: user.id, username: user.username, displayName: user.display_name || user.username, role: user.role === "admin" ? "admin" : "member", disabled: Boolean(user.disabled),sharedLedger:Boolean(user.shared_ledger),sharedRole:user.shared_role==="read"?"read":undefined };
+    return mysqlPublicUser(user);
   }
 
   async destroySession(token) {
@@ -1108,20 +1134,14 @@ export class MultiUserMySQLStore {
 
   async adminListUsers() {
     const [rows] = await this.pool.execute(
-      `SELECT u.id, u.username, u.display_name, u.role, u.disabled, u.created_at, u.last_login_at,
+      `SELECT u.id, u.username, u.display_name, u.role, u.disabled, u.created_at, u.last_login_at, u.shared_ledger, u.shared_role, u.totp_enabled,
               OCTET_LENGTH(st.state_json) AS ledger_size,
-              (SELECT COUNT(*) FROM erp_session s WHERE s.user_id = u.id) AS session_count
-       FROM erp_user u LEFT JOIN erp_state st ON st.state_id = u.id
+              (SELECT COUNT(*) FROM erp_session s WHERE s.user_id = u.id AND s.expires_at > NOW()) AS session_count
+       FROM erp_user u LEFT JOIN erp_state st ON st.state_id = IF(u.shared_ledger = 1, 'shared', u.id)
        ORDER BY COALESCE(u.last_login_at, u.created_at) DESC`
     );
     return rows.map((row) => ({
-      id: row.id,
-      username: row.username,
-      displayName: row.display_name || row.username,
-      role: row.role === "admin" ? "admin" : "member",
-      disabled: Boolean(row.disabled),
-      sharedRole: row.shared_role === "read" ? "read" : undefined,
-      createdAt: row.created_at ? new Date(row.created_at).toISOString() : null,
+      ...mysqlPublicUser(row),
       lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
       ledgerSize: Number(row.ledger_size || 0),
       sessionCount: Number(row.session_count || 0),
@@ -1149,7 +1169,7 @@ export class MultiUserMySQLStore {
       await this.pool.execute("UPDATE erp_user SET display_name = ? WHERE id = ?", [String(patch.displayName || "").trim().slice(0, 64), userID]);
     }
     if (patch.sharedLedger !== undefined) {
-      await this.pool.execute("UPDATE erp_user SET shared_ledger = ? WHERE id = ?", [patch.sharedLedger === true ? 1 : 0, userID]);
+      await this.pool.execute("UPDATE erp_user SET shared_ledger = ?, shared_role = '' WHERE id = ?", [patch.sharedLedger === true ? 1 : 0, userID]);
       this.stateStores.delete(userID);
     }
     if (patch.sharedRole !== undefined) {
@@ -1157,10 +1177,9 @@ export class MultiUserMySQLStore {
       await this.pool.execute("UPDATE erp_user SET shared_ledger = 1, shared_role = ? WHERE id = ?", [patch.sharedRole, userID]);
       this.stateStores.delete(userID);
     }
-    const [rows] = await this.pool.execute("SELECT id, username, display_name, role, disabled, shared_ledger, shared_role FROM erp_user WHERE id = ? LIMIT 1", [userID]);
+    const [rows] = await this.pool.execute("SELECT id, username, display_name, role, disabled, shared_ledger, shared_role, totp_enabled, created_at FROM erp_user WHERE id = ? LIMIT 1", [userID]);
     if (!rows.length) throw Object.assign(new Error("用户不存在"), { statusCode: 404 });
-    const row = rows[0];
-    return { id: row.id, username: row.username, displayName: row.display_name || row.username, role: row.role === "admin" ? "admin" : "member", disabled: Boolean(row.disabled) };
+    return mysqlPublicUser(rows[0]);
   }
 
   async adminResetPassword(userID) {
@@ -1287,7 +1306,10 @@ export class MultiUserMySQLStore {
     try {
       await this.pool.execute(
         "INSERT INTO erp_audit (event, username, detail) VALUES (?, ?, ?)",
-        [String(event).slice(0, 48), String(fields.username || fields.by || "").slice(0, 64), String(fields.detail || fields.ip || "").slice(0, 255)]
+        [String(event).slice(0, 48), String(fields.username || fields.by || "").slice(0, 64),
+          fields.by && fields.username && event.startsWith("admin_") && !fields.detail
+            ? JSON.stringify({ by: fields.by, userId: fields.userId })
+            : String(fields.detail || fields.ip || "").slice(0, 255)]
       );
     } catch (_) { /* audit is best-effort and must never block auth flows */ }
   }
@@ -1298,12 +1320,21 @@ export class MultiUserMySQLStore {
         "SELECT logged_at, event, username, detail FROM erp_audit ORDER BY id DESC LIMIT ?",
         [limit]
       );
-      return rows.map((row) => ({
-        at: new Date(row.logged_at).toISOString(),
-        event: row.event,
-        username: row.username || undefined,
-        detail: row.detail || undefined,
-      }));
+      return rows.map(row => {
+        const entry = { at: new Date(row.logged_at).toISOString(), event: row.event,
+          username: row.username || undefined, detail: row.detail || undefined };
+        if (row.event.startsWith("admin_") && row.detail?.startsWith("{")) {
+          try {
+            const meta = JSON.parse(row.detail);
+            if (typeof meta.by === "string") {
+              entry.by = meta.by;
+              if (typeof meta.userId === "string") entry.userId = meta.userId;
+              delete entry.detail;
+            }
+          } catch { /* earlier versions wrote plain text */ }
+        }
+        return entry;
+      });
     } catch (_) {
       return [];
     }
@@ -1311,7 +1342,7 @@ export class MultiUserMySQLStore {
 
   async stats() {
     const [users] = await this.pool.execute("SELECT COUNT(*) AS total FROM erp_user");
-    const [sessions] = await this.pool.execute("SELECT COUNT(*) AS total FROM erp_session");
+    const [sessions] = await this.pool.execute("SELECT COUNT(*) AS total FROM erp_session WHERE expires_at > NOW()");
     const [stateBytes] = await this.pool.execute("SELECT COALESCE(SUM(OCTET_LENGTH(state_json)), 0) AS total FROM erp_state");
     const [auditRows] = await this.pool.execute("SELECT COUNT(*) AS total FROM erp_audit");
     return {

@@ -1,0 +1,18 @@
+{
+  "format": "jiadice.plugin/v1",
+  "id": "workshop.stock-report",
+  "kind": "dashboard",
+  "source": "bot-list",
+  "version": "1.0.0",
+  "name": "库存统计",
+  "author": "家底册",
+  "description": "直接使用已连接的 BOT_list，按分类统计批次，无需另填地址或令牌。",
+  "icon": "chart",
+  "report": {
+    "metrics": [
+      {"label": "库存批次", "path": "inventory", "op": "count", "unit": "批"},
+      {"label": "项目", "path": "projects", "op": "count", "unit": "个"}
+    ],
+    "groups": {"title": "按分类统计批次", "path": "inventory", "field": "category", "limit": 8}
+  }
+}

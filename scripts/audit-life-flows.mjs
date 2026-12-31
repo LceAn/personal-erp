@@ -10,7 +10,8 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("playwright-core");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright-core");
+const CHROME = process.env.CHROMIUM_PATH;
 
 const arg = (name, fallback) => {
   const index = process.argv.indexOf(`--${name}`);
@@ -28,18 +29,18 @@ const MODULES = [
   { route: "visions", label: "愿景", action: /新增愿景/ },
   { route: "vehicles", label: "车辆", action: /新增车辆/ },
   { route: "pets", label: "宠物", action: /新增宠物/ },
-  { route: "digital", label: "虚拟资产", action: /新增虚拟资产/ },
+  { route: "digital?tab=rights", label: "虚拟资产", action: /新增资产|新增虚拟资产/ },
   { route: "documents", label: "证件档案", action: /新增证件/ },
   { route: "health", label: "健康医疗", action: /新增健康记录/ },
   { route: "insurance", label: "保险中心", action: /新增保单/ },
   { route: "investments", label: "投资理财", action: /新增持仓/ },
-  { route: "loans", label: "贷款负债", action: /新增贷款/ },
+  { route: "loans", label: "贷款档案", action: /新增贷款/ },
   { route: "donations", label: "公益捐赠", action: /新增捐赠/ },
   { route: "games", label: "游戏库", action: /新增游戏/ },
   { route: "hobbies", label: "兴趣爱好", action: /新增兴趣/ },
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: CHROME });
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
 const page = await context.newPage();
 if (USER) {
@@ -63,7 +64,7 @@ for (const module of MODULES) {
     await page.goto("about:blank");
     await page.goto(`${BASE}/index.html#${module.route}`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(900);
-    record.rowsBefore = await page.evaluate((route) => document.querySelectorAll(`#view-${route} [data-life-open], #view-${route} .life-card, #view-${route} .life-row, #view-${route} tbody tr`).length, module.route);
+    record.rowsBefore = await page.evaluate((route) => document.querySelectorAll(`#view-${route} [data-life-open], #view-${route} .life-card, #view-${route} .life-row, #view-${route} tbody tr`).length, module.route.split("?")[0]);
 
     if(REGISTER && module.route==='loans' && await page.locator('[data-setup-liability]').first().isVisible()){
       await page.locator('[data-setup-liability]').first().click();
@@ -106,6 +107,8 @@ for (const module of MODULES) {
           count += 1;
           continue;
         }
+        // 首期与余额校验均为可选项，不能用同日放款与还款作为有效样本。
+        if (["life-firstDue","life-checkpointDate","life-checkpointBalance"].includes(field.id)) continue;
         if (field.value) { count += 1; continue; }
         if (field.type === "date") field.value = today;
         else if (field.type === "month") field.value = today.slice(0, 7);
@@ -134,7 +137,7 @@ for (const module of MODULES) {
       await page.goto("about:blank");
       await page.goto(`${BASE}/index.html#${module.route}`, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(900);
-      record.persisted = await page.evaluate((route) => (document.querySelector(`#view-${route}`)?.innerText || "").includes("探针体检"), module.route);
+      record.persisted = await page.evaluate((route) => (document.querySelector(`#view-${route}`)?.innerText || "").includes("探针体检"), module.route.split("?")[0]);
     }
     record.feedback = await page.evaluate(() => {
       const openDialog = [...document.querySelectorAll("dialog")].find((item) => item.open);
@@ -142,7 +145,7 @@ for (const module of MODULES) {
       const toast = [...document.querySelectorAll(".toast")].map((el) => el.textContent.trim()).join(" / ");
       return [error && `error:${error}`, toast && `toast:${toast}`].filter(Boolean).join(" · ");
     });
-    record.rowsAfter = await page.evaluate((route) => document.querySelectorAll(`#view-${route} [data-life-open], #view-${route} .life-card, #view-${route} .life-row, #view-${route} tbody tr`).length, module.route);
+    record.rowsAfter = await page.evaluate((route) => document.querySelectorAll(`#view-${route} [data-life-open], #view-${route} .life-card, #view-${route} .life-row, #view-${route} tbody tr`).length, module.route.split("?")[0]);
   } catch (error) {
     record.error = String(error.message || error).split("\n")[0].slice(0, 80);
   }

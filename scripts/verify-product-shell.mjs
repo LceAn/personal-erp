@@ -31,6 +31,8 @@ Object.defineProperty(win.navigator,'clipboard',{configurable:true,value:{writeT
 const mediaListeners=[];
 let desktopTools=false;
 win.matchMedia=query=>({get matches(){return query==='(min-width: 901px)'?desktopTools:query==='(display-mode: standalone)'&&standalone;},addEventListener:(_,fn)=>{if(query==='(display-mode: standalone)')mediaListeners.push(fn);},removeEventListener(){}});
+// jsdom has no drawing surface. Exercise the accessible fallback here.
+win.HTMLCanvasElement.prototype.getContext=()=>null;
 win.URL.createObjectURL=()=> 'blob:synthetic';win.URL.revokeObjectURL=()=>{};
 const clickAnchor=win.HTMLAnchorElement.prototype.click;
 win.HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute('download'))downloads.push({name:this.download,url:this.href});else clickAnchor.call(this);};
@@ -54,6 +56,10 @@ try{
   await import('../Web/app.js?product-shell-qa');await until(()=>$('#workspace').dataset.ledgerStatus==='ready');
   assert.equal(document.body.classList.contains('is-admin'),false);
   const ids=all('[id]').map(el=>el.id);assert.equal(new Set(ids).size,ids.length);passed.push('unique shell IDs and isolated member session');
+  await navigate('notifications');await navigate('insights');
+  assert.deepEqual(all('[data-stats-mode]').map(el=>el.textContent.trim()),['月度','年度','区间']);
+  assert.ok(all('[data-notification-filter]').every(el=>/^(全部|未读|高优先级) \d+$/.test(el.textContent)));
+  await navigate('calendar');passed.push('message filters leave report mode labels intact');
 
   click('[data-open-features]');assert.ok($('#mobile-more-sheet').open);assert.equal(document.activeElement.id,'feature-search');
   input('#feature-search','五险一金');assert.equal($('[data-feature-item=security]').hidden,false);assert.equal($('[data-feature-item=games]').hidden,true);assert.equal($('[data-feature-item=admin]').hidden,true);
@@ -278,17 +284,18 @@ try{
   desktopTools=true;
   click('#workspace-subnav [data-view="assistant"]');
   await until(()=>$('#page-title').textContent==='工作台助手');
-  assert.ok($('.workspace-commands #assistant-new'));
+  assert.ok($('.workspace-commands [data-assistant-jump]'));
   assert.equal(location.hash,'#assistant');
   input('#assistant-input','这个月花了多少钱？');
   $('#assistant-form').dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));
   await until(()=>$('#assistant-thread').textContent.includes('净支出'));
   assert.match($('#assistant-thread').textContent,/查看收支流水/);
+  click('#companion-desk [data-desk="mind"]');
   click('#view-assistant [data-settings-section="bots"]');
   await until(()=>$('[data-chat-channel="dingtalk"] [data-chat-status]').textContent==='待授权');
   assert.equal(location.hash,'#settings?tab=integrations&section=bots');
-  assert.ok($('#view-assistant #assistant-new'));
-  assert.equal($('.workspace-commands #assistant-new'),null);
+  assert.ok($('#view-assistant [data-assistant-jump]'));
+  assert.equal($('.workspace-commands [data-assistant-jump]'),null);
   desktopTools=false;
   passed.push('leaving the desktop assistant returns its header controls to the chat');
   assert.equal(all('[data-chat-channel]').length,4);
@@ -380,10 +387,10 @@ try{
   assert.equal($('#asset-sort').value,'recent');
   click('[data-inventory-layout=cards]');
   assert.ok($('.inventory-tile[data-open-possession=camera]'));
-  assert.ok($('.inventory-tile[data-open-possession=camera] .inventory-art[data-inventory-icon=camera][aria-hidden=true] svg'));
+  assert.ok($('.inventory-tile[data-open-possession=camera] img.object[alt=""][src*="props/camera.webp"]'));
   click('[data-inventory-layout=list]');
   assert.ok($('.inventory-row[data-open-possession=camera]'));
-  assert.equal($('.inventory-row .inventory-art'), null);
+  assert.equal($('.inventory-row .inventory-stage'), null);
   $('#asset-location-filter').value='none';
   $('#asset-location-filter').dispatchEvent(new win.Event('change',{bubbles:true}));
   assert.doesNotMatch($('#asset-content').textContent,/合成相机/);
@@ -409,7 +416,7 @@ try{
   assert.equal((await (await server.runtime.stateStoreFor(user)).load()).possessions.find(item=>item.id==='camera').displayIcon,'solidDrive');
   $('#possession-detail-dialog').close();
   click('[data-inventory-layout=cards]');
-  assert.ok($('.inventory-tile[data-open-possession=camera] .inventory-art[data-inventory-icon=solidDrive]'));
+  assert.ok($('.inventory-tile[data-open-possession=camera] img.object[src*="props/ssd.webp"]'));
   click('[data-open-possession="camera"]');
   click('[data-edit-record="camera"][data-record-type="possession"]');
   assert.equal(iconPicker.value,'solidDrive');
@@ -417,7 +424,7 @@ try{
   assert.ok($('#record-possession-icon-preview [data-inventory-icon=camera] svg'));
   click('#submit-record');
   await until(()=>!$('#record-dialog').open);
-  assert.ok($('.inventory-tile[data-open-possession=camera] .inventory-art[data-inventory-icon=camera]'));
+  assert.ok($('.inventory-tile[data-open-possession=camera] img.object[src*="props/camera.webp"]'));
   $('#possession-detail-dialog').close();
   passed.push('inventory filtering, inspection, saved icon override in list and cards, and return to automatic');
 

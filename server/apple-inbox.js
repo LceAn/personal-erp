@@ -9,7 +9,7 @@ const kinds=['note','reminder'];
 const clean=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
 
 export class AppleInbox {
-  constructor(directory){this.directory=directory;}
+  constructor(directory){this.directory=directory;this.defaultLists=new Set();}
   paired(secret){
     try{return Boolean(secret)&&hash(secret)===readFileSync(join(this.directory,'apple-bridge.sha256'),'utf8').trim();}
     catch(error){if(error.code==='ENOENT')return false;throw error;}
@@ -52,7 +52,7 @@ export class AppleInbox {
   }
   list(owner){
     const db=this.database();
-    return {binding:db.prepare('SELECT label FROM bindings WHERE owner=?').get(owner)?.label||'',paused:this.paused(owner),items:db.prepare('SELECT kind,id,title,body,due,done,attachments,at FROM items WHERE owner=? ORDER BY at DESC,title').all(owner),
+    return {systemDefault:this.defaultLists.has(owner),binding:db.prepare('SELECT label FROM bindings WHERE owner=?').get(owner)?.label||'',paused:this.paused(owner),items:db.prepare('SELECT kind,id,title,body,due,done,attachments,at FROM items WHERE owner=? ORDER BY at DESC,title').all(owner),
       jobs:db.prepare('SELECT id,kind,title,status,detail,at FROM jobs WHERE owner=? ORDER BY at DESC LIMIT 100').all(owner),
       sync:db.prepare('SELECT kind,at,detail FROM sync WHERE owner=?').all(owner)};
   }
@@ -85,6 +85,11 @@ export class AppleInbox {
       }
       db.prepare('INSERT OR REPLACE INTO sync VALUES(?,?,?,?)').run(owner,kind,now,detail||(!input.complete?'仅展示最近同步的 500 项':''));
       db.exec('COMMIT');
+      // The OS default is a live Mac preference. Refresh it on each successful scan.
+      if(kind==='reminder'&&!detail){
+        if(input.systemDefault===true&&input.binding)this.defaultLists.add(owner);
+        else this.defaultLists.delete(owner);
+      }
     }catch(error){db.exec('ROLLBACK');throw error;}
     return {ok:true};
   }

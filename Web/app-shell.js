@@ -1,4 +1,4 @@
-import {navigationDestinations,navigationMatches} from './navigation.js?v=20261220.6';
+import {navigationDestinations,navigationMatches} from './navigation.js?v=20261231.6';
 
 // The directory contains public feature metadata only, never ledger contents.
 //
@@ -16,8 +16,12 @@ export function createFeatureDirectory({dialog,getAdmin=()=>false,getHidden=()=>
       const item=index.get(button.dataset.featureItem),show=Boolean(item&&navigationMatches(item,query));
       button.hidden=!show;if(show)count++;
     }
+    for(const button of dialog.querySelectorAll('[data-plugin-label]')){
+      button.hidden=!button.dataset.pluginLabel.toLowerCase().includes(query.trim().toLowerCase());
+      if(!button.hidden)count++;
+    }
     for(const section of dialog.querySelectorAll('[data-feature-section]')){
-      section.hidden=![...section.querySelectorAll('[data-feature-item]')].some(item=>!item.hidden);
+      section.hidden=![...section.querySelectorAll('[data-feature-item],[data-plugin-label]')].some(item=>!item.hidden);
       if(section.tagName==='DETAILS'&&query.trim())section.open=true;
     }
     const status=dialog.querySelector('#feature-search-status');

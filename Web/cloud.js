@@ -1,5 +1,5 @@
-import {uiIcon} from './icons.js?v=20261220.6';
-import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261220.6';
+import {uiIcon} from './icons.js?v=20261231.6';
+import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261231.6';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when=at=>at?new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'暂无记录';
@@ -14,47 +14,83 @@ const alert=text=>text?`<p class="cx-alert">${esc(text)}</p>`:'';
 const check=(name,text,checked=false)=>`<label class="cx-check"><input type="checkbox" name="${name}" ${checked?'checked':''}><span>${text}</span></label>`;
 const heading=(title,note,id='')=>`<header class="cx-line"><div><h2 ${id?'id="'+id+'" tabindex="-1"':''}>${title}</h2><p>${note}</p></div>${button('status','刷新','link-button')}</header>`;
 const macStatus=c=>!c.paired?'未配对':Date.now()-Date.parse(c.heartbeat)<12*60000?'在线':'等待 Mac';
-const secureLink=c=>secure()?'':`<p class="cx-alert">配对与 Google 授权需使用 HTTPS。${c.origin?'<a href="'+esc(c.origin)+'/'+link('apple')+'">在安全地址继续 ↗</a>':'请使用安全域名打开。'}</p>`;
+const secureLink=c=>secure()?'':`<p class="cx-alert">配对与 Google 授权需使用 HTTPS。${c.origin?'<a href="'+esc(c.origin)+'/'+link('apple')+'">在安全地址继续</a>':'请使用安全域名打开。'}</p>`;
+function sourceCard(c,source){
+  const mac=source==='icloud',on=mac?c.mac:c.pull;
+  const can=mac?c.paired||c.canRelay:c.features?.includes('pull');
+  const ready=mac?!!c.macReady:!!c.folder;
+  const path=mac?'家底册-'+c.folderTag+'/账单收件箱':c.folderName||'已选云端文件夹';
+  const trouble=mac?c.macError:c.scanError;
+  const status=on?(trouble?'需要处理':!ready?'等待 Mac 建目录':mac&&!(c.paired?macStatus(c)==='在线':c.canRelay)?'等待 Mac':'收取中'):can?'可开启':'未开启';
+  return `<div class="cx-source">
+    <div class="cx-line">${icon(mac?'cloud':'database')}<div><h3>${dest[source]}</h3>
+    <p>${mac?'Mac 每 5 分钟检查':'服务器每 15 分钟检查'}</p></div>${pill(status,on&&status==='收取中')}</div>
+    ${on?`<small>${mac?esc(path):`<a href="https://drive.google.com/drive/folders/${esc(c.folder)}" target="_blank" rel="noopener noreferrer">${esc(path)}</a>`}</small>
+      <small>${ready?'最近检查 · '+when(mac?c.macChecked:c.lastScan):'Mac 上线后自动处理，收到回执后才显示收取中。'}</small>
+      ${alert(trouble)}<div class="cx-line">${mac?button('status','检查状态'):button('scan','立即拉取')}
+      ${button('pause/'+source,'暂停','link-button')}</div>`:
+      `<div class="cx-line">${button('guide/'+source,'开启收取')}<small>${can?'已连接':'引导连接并建目录'}</small></div>`}
+  </div>`;
+}
+function wizard(c,source){
+  const mac=source==='icloud',can=mac?c.paired||c.canRelay:c.features?.includes('pull');
+  const route=mac?'setup':'auth';
+  const place=mac?'iCloud 云盘 / 家底册-'+c.folderTag+' / 账单收件箱':'我的云端硬盘 / 家底册-'+c.folderTag+' · 账单收件箱';
+  return `<form class="cx-config cx-wizard" data-cx-form="enable">
+    <input type="hidden" name="source" value="${source}">
+    <div class="cx-line"><div><h3 tabindex="-1">开启 ${dest[source]} 收取</h3></div>${button('cancel','收起','link-button')}</div>
+    <ol class="cx-steps">
+    <li><b>连接${mac?' Mac':' Google'}</b>
+    <p>${can?mac?(c.paired?'已配对 Mac 桌面连接器。':'已发现你的 Mac 收件箱服务。只授权账单目录，无需安装第二个连接器。'):esc(c.email):
+      mac?'在已登录 iCloud 的 Mac 上配对连接器，然后返回这里继续。':'授权 Google 读取云盘与创建专用目录。'}</p>
+    ${can?'':`<a href="${link('apple')}" data-cx-next="${route}">${mac?'配对 Mac':'授权 Google'}</a>`}</li>
+    <li><b>自动创建专用文件夹</b><p>${esc(place)}</p>
+    <p>已有应用目录会直接复用。不会删除云盘内的文件。</p>
+    ${!mac&&can?`<details><summary>高级 · 使用已有目录</summary><label>文件夹网址或 ID<input name="folder" placeholder="留空时自动创建"></label></details>`:''}</li>
+    <li><b>放入已解压的个人账单</b><p>仅收取此目录下的 CSV 与 XLSX，单份最多 12 MB。${c.auto?'当前开启了自动入账，新目录也将使用此策略。':'默认先核对再入账，不会直接改变余额。'}</p></li>
+    </ol>
+    ${can?`<button type="submit" class="primary-button">${mac?'创建文件夹并开启':c.features.includes('provision')?'创建或验证目录并开启':'验证已有目录并开启'}</button>`:''}
+    ${!mac&&can&&!c.features.includes('provision')?`<a href="${link('apple')}" data-cx-next="auth">重新授权以自动创建文件夹</a>`:''}
+    <p role="alert" data-cx-error></p>
+  </form>`;
+}
 function intake(c){
-  const google=c.features?.includes('pull');
-  const option=(name,source,key,available,detail)=>`<div class="cx-source">
-    <div class="cx-line">${icon(key)}<div><h3>${name}</h3><p>${source}</p></div>
-    ${available?check(key==='cloud'?'mac':'pull','收取',key==='cloud'?c.mac:c.pull):'<a href="'+link('apple')+'">去连接 ↗</a>'}</div>${detail}</div>`;
   const pending=c.entries.filter(r=>r.pending);
   return `<article class="card cx-card">
-    ${heading('账单收件箱','支付宝、微信个人账单需先导出解压。将 CSV 或 XLSX 放入专用目录，关掉网页也能收取。','im-auto-title')}
-    <form data-cx-form="intake">
-      <div class="cx-grid">
-      ${option('iCloud 云盘','由 Mac 每 5 分钟收取','cloud',c.paired,c.paired?'<small>家底册-'+c.folderTag+'/账单收件箱 · '+macStatus(c)+'</small>'+alert(c.macError):'')}
-      ${option('Google Drive','服务器每 15 分钟拉取','database',google,google?`<label>账单文件夹 ID<input name="folder" placeholder="粘贴 Drive 文件夹网址或 ID" value="${esc(c.folder)}"></label>`:'')}
-      </div>
-      ${c.paired||google?`<div class="cx-policy"><label>收到新账单后<select name="mode"><option value="review">只收取，核对后入账</option><option value="auto" ${c.auto?'selected':''}>明确匹配的自动入账</option></select></label>
-        <button type="submit" class="primary-button">保存收取设置</button></div>
-        <p>自动入账仅处理${c.auto?' '+esc(c.since)+' ':'开启当天'}起成功且账户唯一匹配的微信、支付宝收支，将更新余额。历史、疑似重复和资金往来留待核对。请勿放入他人账单。</p>`:''}
-      ${c.pull?`<div class="cx-line"><small>Google 上次成功检查 · ${when(c.lastScan)}</small>${button('scan','立即拉取')}</div>${alert(c.scanError)}`:''}
-      ${c.mac?`<small>Mac 上次检查 · ${when(c.macChecked)}</small>`:''}
-    </form>
+    ${heading('账单收件箱','先选择云盘，按引导创建专用目录。支付宝和微信个人账单仍需从支付平台导出并解压。','im-auto-title')}
+    <div class="cx-grid">${sourceCard(c,'icloud')}${sourceCard(c,'google')}</div>
+    <div data-cx-wizard></div>
+    ${c.pull||c.mac?`<form data-cx-form="policy">
+      <div class="cx-policy"><label>收到新账单后<select name="mode"><option value="review">只收取，核对后入账</option><option value="auto" ${c.auto?'selected':''}>明确匹配的自动入账</option></select></label>
+      <button type="submit" class="secondary-button">保存入账方式</button></div>
+      <p>自动入账仅处理${c.auto?' '+esc(c.since)+' ':'开启当天'}起成功且账户唯一匹配的微信、支付宝收支。历史记录、疑似重复和资金往来留待核对。</p>
+    </form>`:''}
     ${c.entries.length?`<details class="cx-log" ${pending.length?'open':''}><summary>待核对 ${pending.length} 份 · 最近收取 ${c.entries.length} 份</summary>
       <p>待核对原件保存 7 天。处理后可移除原件，目录中的文件与账本保持不变。</p>
       ${c.entries.map(r=>`<div class="cx-line"><div><strong>${esc(r.name)}</strong><small>${dest[r.source]} · ${when(r.at)} · ${r.invalid?'解析失败，请核对文件':`已入账 ${r.applied} 笔 · 重复 ${r.duplicate} 笔 · 需核对 ${r.review} 行`}${!r.pending&&(r.invalid||r.review)?' · 原件已移除':''}</small></div>
       ${r.pending?button('review/'+r.digest,'核对')+button('dismiss/'+r.digest,'移除','link-button'):''}</div>`).join('')}
-    </details>`:'<p class="cx-hint">暂无收件 · 已入账的单号自动跳过。<a href="'+link('tokens')+'">配置 iPhone 消费触发 ↗</a></p>'}
+    </details>`:'<p class="cx-hint">暂无收件 · 已入账的单号自动跳过。<a href="'+link('tokens')+'">配置 iPhone 消费触发</a></p>'}
   </article>`;
 }
 function accounts(c){
   return `<article class="card cx-card">
-    ${heading('设备与云服务','每项服务单独授权。连接后，在数据导入或备份与恢复中启用任务。')}
+    ${heading('设备与云服务','备忘录和提醒事项通过 Mac 同步。云盘收取与备份需要分别开启。')}
     ${secureLink(c)}
     <div class="cx-grid">
-      <section class="cx-source"><div class="cx-line">${icon('cloud')}<div><h3>iCloud 云盘</h3><p>Mac 桌面连接器</p></div>${pill(macStatus(c),macStatus(c)==='在线')}</div>
-        <p>${c.paired?'上次连接 '+when(c.heartbeat)+' · 家底册-'+c.folderTag:'使用已登录 iCloud 的 Mac 读写专用目录，iPhone 可通过「文件」投递账单。'}</p>
+      <section class="cx-source"><div class="cx-line">${icon('cloud')}<div><h3>iCloud 云盘</h3><p>Mac 桌面连接器</p></div>${pill(!c.paired&&c.canRelay?'Mac 已在线':macStatus(c),macStatus(c)==='在线'||!c.paired&&c.canRelay)}</div>
+        <p>${c.paired?'上次连接 '+when(c.heartbeat)+' · 家底册-'+c.folderTag:c.canRelay?'Mac 上的收件服务已连接。开启收取后才会检查云盘目录，备份需要单独配对。':'使用已登录 iCloud 的 Mac 读写专用目录，iPhone 可通过「文件」投递账单。'}</p>
+        ${c.canRelay||c.paired?`<a href="${link('access')}">管理账单收件箱</a>`:''}
         ${alert(c.macError)}
         ${c.paired?button('unlink','解除配对','link-button'):secure()?button('setup','配对 Mac'):''}
       </section>
-      <section class="cx-source"><div class="cx-line">${icon('database')}<div><h3>Google</h3><p>${esc(c.email||'云端硬盘与日历')}</p></div>${pill(c.email?'已授权':'未连接',c.email)}</div>
-        <p>${c.email?c.features.map(k=>features[k]).join(' · '):'按需授权日历、读取账单或写入备份。可随时断开。'}</p>
-        ${secure()?button('auth',c.email?'更改授权':'连接 Google'):''}
-        ${c.email?button('disconnect','断开','link-button'):''}
+      <section class="cx-source"><div class="cx-line">${icon('database')}<div><h3>Google</h3><p>${esc(c.email||'云端硬盘与日历')}</p></div>${pill(c.email?'已授权':c.configured?'待授权':'待配置',c.email)}</div>
+        <p>${c.email?c.features.map(k=>features[k]).filter(Boolean).join(' · '):c.configured?'选择日历、账单或备份，按需授权。':'需要 Google Cloud 的 Web 应用凭据。可以先测试服务器能否访问 Google 登录服务。'}</p>
+        <div class="cx-line">
+          ${secure()?button('auth',c.email?'更改授权':c.configured?'连接 Google':'配置 Google'):''}
+          ${button('checkGoogle','测试连接','link-button')}
+          ${c.email?button('disconnect','断开','link-button'):''}
+        </div>
+        <small data-cx-probe role="status" hidden></small>
       </section>
     </div>
     ${alert(c.oauthError)}
@@ -67,16 +103,17 @@ function accounts(c){
     </section>
     <form data-cx-form="connect" class="cx-config" hidden>
       <h3>选择 Google 授权范围</h3>
-      ${!c.configured?`<p>在 <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Google Cloud ↗</a> 创建 Web 应用，启用所需的 Drive 或 Calendar API，将此地址登记为授权回调。</p>
+      ${!c.configured?`<p>在 <a href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">Google Cloud</a> 创建「Web 应用」客户端，启用所需的 Calendar 或 Drive API。将下方地址原样添加到「已获授权的重定向 URI」。</p>
         <div class="cx-line"><code>${esc(location.origin)}/api/cloud/callback</code>${button('callback','复制地址','link-button')}</div>
         <div class="cx-grid"><label>客户端 ID<input name="clientID" required autocomplete="off"></label><label>客户端密钥<input name="clientSecret" type="password" required autocomplete="off"></label></div>`:''}
       ${check('calendar','只读日历 · 按需查看主日历未来 30 天的日程',c.features?.includes('calendar'))}
       ${check('backup','备份 · 允许管理本应用创建或获准访问的云端文件',c.features?.includes('backup'))}
-      ${check('pull','拉取账单 · 需授予整个 Drive 的只读权限，服务仅扫描指定目录。建议使用独立账号。',c.features?.includes('pull'))}
+      ${check('pull','拉取账单 · 需授予整个 Drive 的只读权限与应用文件管理权限，用于建目录和收取其中的账单。建议使用独立账号。',c.features?.includes('pull'))}
       <p>需要离线访问以执行定时任务。授权成功后需重新开启 Google 收取和备份计划。</p>
+      <small data-cx-error role="alert"></small>
       <button class="primary-button" type="submit">前往 Google 授权</button>
     </form>
-    <nav><a href="${link('access')}">配置账单收取 →</a><a href="${link('backup')}">设置自动备份 →</a></nav>
+    <nav><a href="${link('access')}">配置账单收取</a><a href="${link('backup')}">设置自动备份</a></nav>
   </article>
   <article class="card cx-card">
     <div class="cx-line">${icon('calendar')}<div><h3>日历互通</h3><p>导出未来 90 天未核销的周期收支，仅含名称和日期。Apple、Google 日历均可导入，单次快照。</p></div>
@@ -89,20 +126,21 @@ function backup(c){
     <input type="radio" name="backup" value="${key}" ${c.backup===key?'checked':''} ${ok?'':'disabled'}>
     <span><strong>${dest[key]}</strong><small>${detail}</small></span></label>`;
   return `<article class="card cx-card">
-    ${heading('每日云端备份','从服务器导出当前账本，保留独立 JSON 文件。可通过下方「从备份恢复」导入。')}
+    ${heading('每日云端备份','按北京时间生成独立的 JSON 备份，可从本页恢复。')}
     <form data-cx-form="schedule">
       <div class="cx-options">
       ${option('off','仅手动导出',true)}
       ${option('icloud',c.paired?'Mac · '+macStatus(c):'需配对 Mac',c.paired)}
       ${option('google',c.features?.includes('backup')?esc(c.email):'需授权云盘',c.features?.includes('backup'))}
       </div>
+      ${check('includeFiles','同时备份凭证、流水图片、购物截图和待核对账单原件',c.includeFiles===true)}
       <div class="cx-policy">
         <label>执行时间（北京时间）<input type="time" name="time" required value="${esc(c.time)}"></label>
-        <a href="${link('apple')}">管理连接 ↗</a>
+        <a href="${link('apple')}">管理连接</a>
         <button class="primary-button" type="submit">保存计划</button>
         ${c.backup!=='off'?button('backup','立即备份'):''}
       </div>
-      <p>文件包含明文财务记录，不含登录凭据、通知配置、原始对话和截图。请使用私人云盘，自行管理历史文件。</p>
+      <p>备份以明文保存，请使用私人云盘。登录凭据、通知配置和原始对话不会上传。</p>
       <div class="cx-history"><strong>${c.backup==='off'?'自动备份已关闭':dest[c.backup]+' · 每天 '+esc(c.time)}</strong>
         ${c.backup==='icloud'?`<small>家底册-${c.folderTag}/账本备份 · Mac 离线时等待重新连接。仅验证本机写入，云端状态请在「文件」中查看。</small>`:''}
         ${c.backup==='google'?'<small>存入「我的云端硬盘」根目录。失败后每 30 分钟重试。</small>':''}
@@ -144,6 +182,8 @@ async function api(input){
 }
 export function createCloudPanel({context,copy,notify,confirm,sync,review}){
   let root,account='',generation=0,config;
+  let poll,guideKey;
+  const actionRefresh=()=>action('status');
   const templates={access:intake,apple:accounts,backup};
   const find=q=>root.querySelector(q);
   const ask=(title,text)=>confirm({title,text,confirmLabel:'确认',danger:true});
@@ -153,9 +193,33 @@ export function createCloudPanel({context,copy,notify,confirm,sync,review}){
     if(!root||root.hasAttribute('aria-busy'))return;
     root.setAttribute('aria-busy','true');
     try{
-      if(action==='setup'||action==='auth'){
-        for(const panel of root.querySelectorAll('.cx-config'))panel.hidden=panel.matches(action==='setup'?'[data-cx-mac]':'form')?!panel.hidden:true;
+      if(action==='guide'||action==='cancel'){
+        const box=find('[data-cx-wizard]');
+        box.innerHTML=action==='cancel'?'':wizard(config,digest);
+        box.querySelector('h3')?.focus();
         return;
+      }
+      if(action==='setup'||action==='auth'){
+        for(const panel of root.querySelectorAll('.cx-config')){
+          panel.hidden=panel.matches(action==='setup'?'[data-cx-mac]':'form')?!panel.hidden:true;
+          if(panel.hidden&&panel.elements?.clientSecret)panel.elements.clientSecret.value='';
+          if(!panel.hidden)panel.scrollIntoView?.({block:'nearest'});
+        }
+        return;
+      }
+      if(action==='checkGoogle'){
+        const probe=find('[data-cx-probe]');
+        probe.hidden=false;
+        probe.textContent='正在从服务器检查 Google 登录服务…';
+        const checked=await api({action});
+        if(ticket!==generation)return;
+        probe.textContent=checked.verified?'Google 账号验证成功。':!secure()?'服务可达。请从安全地址继续授权。':
+          config.configured?'服务可达。请继续登录并授权。':'服务可达。尚未授权，请先配置 Web 应用凭据。';
+        return;
+      }
+      if(action==='connect'){
+        if(!form.querySelector('input[type=checkbox]:checked'))throw Error('请至少选择一项服务。只查看日程可单选「只读日历」。');
+        form.querySelector('[data-cx-error]').textContent='';
       }
       if(['callback','command'].includes(action)){
         await copy(action==='callback'?location.origin+'/api/cloud/callback':'node $HOME/Downloads/jiadice-drive.mjs setup '+location.origin);
@@ -169,15 +233,25 @@ export function createCloudPanel({context,copy,notify,confirm,sync,review}){
       }
       const input={action,digest};
       if(form)for(const [k,v] of new FormData(form))input[k]=form.elements.namedItem(k)?.type==='checkbox'?true:v.trim();
-      if(action==='intake'){
-        input.auto=input.mode==='auto';
-        if(input.auto&&!input.pull&&!input.mac)throw Error('请先启用一个账单目录。');
+      if(action==='enable'){
         input.folder=input.folder?.match(/\/folders\/([\w-]+)/)?.[1]||input.folder;
-        if(input.auto&&(!config.auto||input.folder!==config.folder||!!input.mac!==config.mac||!!input.pull!==config.pull)&&
+        if(config.auto){
+          if(!await ask('确认目录用于自动入账','该目录内符合规则的账单将直接改变余额。'))return;
+          input.confirmAuto=true;
+        }
+        form.querySelector('[data-cx-error]').textContent='正在检查目录…';
+      }
+      if(action==='pause'){
+        input.source=digest;
+        if(!await ask('暂停收取','暂停 '+dest[digest]+' 的账单收取。已有文件和流水会保留。'))return;
+      }
+      if(action==='policy'){
+        input.auto=input.mode==='auto';
+        if(input.auto&&!config.auto&&
           !await ask('启用自动入账','专用目录内符合条件的收支将直接更新余额。请确认只有自己的账单。'))return;
       }
-      if(action==='schedule'&&input.backup!=='off'&&input.backup!==config.backup&&
-        !await ask('开启每日备份','账本明文 JSON 将保存到 '+dest[input.backup]+'。请确认这是你的私人目录。'))return;
+      if(action==='schedule'&&input.backup!=='off'&&(input.backup!==config.backup||input.includeFiles&&!config.includeFiles)&&
+        !await ask('开启每日备份',(input.includeFiles?'账本与附件原件':'账本')+'将以明文保存到 '+dest[input.backup]+'。请确认这是你的私人目录。'))return;
       if(action==='disconnect'&&!await ask('断开 Google','停止此账号的拉取和云端备份，已保存的文件会保留。'))return;
       if(action==='unlink'&&!await ask('解除 Mac 配对','此设备的访问权限立即失效，文件保留在 iCloud。'))return;
       if(action==='dismiss'&&!await ask('移除待核对原件','只移除收件箱中的副本。相同的文件不会再次自动收取，可手动导入。'))return;
@@ -198,22 +272,46 @@ export function createCloudPanel({context,copy,notify,confirm,sync,review}){
       }
       config=result;
       root.innerHTML=templates[root.dataset.cloud](result);
-      if(['schedule','intake'].includes(action))notify('设置已保存');
+      if(['schedule','policy','pause'].includes(action))notify('设置已保存');
+      if(action==='enable')notify(input.source==='icloud'?'已通知 Mac，请等待目录检查回执':'目录已验证，已开启收取');
+      const waiting=result.mac&&!result.macReady&&!result.macError;
+      if(root.dataset.cloud==='access'&&waiting){
+        clearTimeout(poll);
+        poll=setTimeout(()=>{if(ticket===generation&&!find('.cx-wizard')&&find('[name=mode]')?.value===(config.auto?'auto':'review'))actionRefresh();},12000);
+      }
+      if(root.dataset.cloud==='apple'&&sessionStorage.getItem(guideKey)){
+        const route=sessionStorage.getItem(guideKey);
+        const ready=route==='auth'?result.features?.includes('pull'):result.paired||result.canRelay;
+        if(ready){
+          find('.cx-card').insertAdjacentHTML('afterbegin','<a class="cx-return" href="'+link('access')+'">连接已就绪，继续创建账单文件夹</a>');
+        }else{
+          const panel=route==='auth'?find('form[data-cx-form=connect]'):find('[data-cx-mac]');
+          if(secure()&&panel){panel.hidden=false;if(route==='auth')panel.elements.pull.checked=true;}
+        }
+      }
+      if(root.dataset.cloud==='access'&&sessionStorage.getItem(guideKey)){
+        const source=sessionStorage.getItem(guideKey)==='setup'?'icloud':'google';
+        if(source==='icloud'?result.canRelay||result.paired:result.features?.includes('pull')){
+          sessionStorage.removeItem(guideKey);find('[data-cx-wizard]').innerHTML=wizard(result,source);
+        }
+      }
       if(action==='scan'||action==='status'&&root.dataset.cloud==='access'&&result.entries.some(r=>r.applied))await sync();
     }catch(e){
       if(ticket!==generation)return;
-      if(!config)root.innerHTML='<article class="card cx-card"><h2 id="im-auto-title">云服务暂不可用</h2>'+alert(e.message)+button('status','重试')+'</article>';
+      if(action==='checkGoogle')find('[data-cx-probe]').textContent=e.message;
+      else if(form?.querySelector('[data-cx-error]'))form.querySelector('[data-cx-error]').textContent=e.message;
+      else if(!config)root.innerHTML='<article class="card cx-card"><h2 id="im-auto-title">云服务暂不可用</h2>'+alert(e.message)+button('status','重试')+'</article>';
       else notify(e.message||'请求失败','error');
     }finally{if(ticket===generation)root.removeAttribute('aria-busy');}
   }
   for(const node of document.querySelectorAll('[data-cloud]')){
-    node.addEventListener('click',e=>{const b=e.target.closest('[data-cx]');if(b&&node===root)action(b.dataset.cx);});
+    node.addEventListener('click',e=>{const next=e.target.closest('[data-cx-next]');if(next)sessionStorage.setItem(guideKey,next.dataset.cxNext);const b=e.target.closest('[data-cx]');if(b&&node===root)action(b.dataset.cx);});
     node.addEventListener('submit',e=>{e.preventDefault();if(node===root)action(e.target.dataset.cxForm,e.target);});
   }
   return {render(page){
     const {user,online}=context(),id=[page,user?.id,user?.sharedRole,online].join('/');
     if(account===id)return;
-    generation++;account=id;config=null;
+    clearTimeout(poll);generation++;account=id;config=null;guideKey='erp.inbox-guide.'+user?.id;
     if(root){root.replaceChildren();root.removeAttribute('aria-busy');}
     root=page&&document.querySelector('[data-cloud="'+page+'"]');
     if(!root)return;

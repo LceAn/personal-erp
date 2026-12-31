@@ -1,14 +1,13 @@
 // Test with PROBE_ONLY=network npm run probe against an isolated ledger.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('./lib/probe-chromium.cjs');
 const base = process.env.PROBE_BASE;
 if (!base || !process.env.PROBE_COOKIE) throw Error('请通过 npm run probe 使用已登录的测试账本');
-const executablePath=process.env.PROBE_CHROME || join(homedir(),'Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing');
+const executablePath=process.env.PROBE_CHROME || process.env.CHROMIUM_PATH;
 const browser=await chromium.launch({executablePath});
 try {
   const page=await browser.newPage({viewport:{width:1440,height:960}});
@@ -69,9 +68,10 @@ try {
   await appendDevice({title:'备用交换机',kind:'switch',parentLabel:'主路由（家）',status:'retired'});
   await loc('[data-net-mode=graph]').click();
   assert.equal(await loc('.net-node').count(),5);
-  assert.equal(await loc('.nt-edge[data-link-kind=wifi]').count(),1);
-  assert.equal(await loc('.nt-edge[data-link-kind=vpn]').count(),1);
-  assert.equal(await loc('.nt-edge[data-link-kind=wired]').count(),2);
+  assert.equal(await loc('.nt-cable[data-link-kind=wifi]').count(),1);
+  assert.equal(await loc('.nt-cable[data-link-kind=vpn]').count(),1);
+  assert.equal(await loc('.nt-cable[data-link-kind=wired]').count(),1);
+  assert.equal(await loc('.nt-cable[data-link-kind=fiber]').count(),1);
   assert.equal(await loc('.nt-summary-stats [data-status=offline] b').textContent(),'1');
 
   await loc('[data-net-mode=sites]').click();
@@ -101,7 +101,7 @@ try {
   await siteCard('家').click();
   await nodeText('主路由').click();
   assert.equal(await loc('#network-inspector h3').textContent(),'主路由');
-  assert.equal(await loc('.nt-edge.is-inspected').count(),4);
+  assert.equal(await loc('.nt-cable.is-inspected').count(),4);
   assert.equal(await loc('.nt-dialog').evaluate(element=>element.open),false);
   assert.match(await loc('#network-inspector').innerText(),/公司 VPN 入口/);
   const graphBounds=await loc('.nt-canvas').boundingBox();
@@ -111,9 +111,11 @@ try {
   await loc('#network-inspector').getByRole('button',{name:/公司 VPN 入口/}).click();
   assert.equal(await loc('[data-net-site-select]').inputValue(),'公司');
   assert.equal(await loc('#network-inspector h3').textContent(),'公司 VPN 入口');
-  assert.match(await loc('#network-inspector [data-net-follow]').first().innerText(),/主路由/);
+  assert.match(await loc('#network-inspector .nt-trace ol').innerText(),/光纤入户[\s\S]*主路由[\s\S]*公司 VPN 入口/);
+  assert.match(await loc('#network-inspector .nt-relation[data-net-follow]').first().innerText(),/主路由/);
+  const initialZoom=parseInt(await loc('.nt-zoom-value').textContent(),10);
   await loc('[data-net-zoom=out]').click();
-  assert.notEqual(await loc('.nt-zoom-value').textContent(),'100%');
+  assert.ok(parseInt(await loc('.nt-zoom-value').textContent(),10)<initialZoom);
   await loc('[data-net-zoom=fit]').click();
   await loc('[data-net-zoom=center]').click();
 
@@ -157,6 +159,9 @@ try {
   await page.setViewportSize({width:320,height:780});
   await loc('[data-net-zoom=fit]').click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  const actions=await loc('.nt-canvas-actions').boundingBox();
+  assert.ok(actions.x>=0&&actions.x+actions.width<=320);
+  await loc('[data-net-zoom=center]').click();
   await shot('mobile-graph');
   await loc('[data-net-mode=sites]').click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

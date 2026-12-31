@@ -12,6 +12,7 @@ import fs from "node:fs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright-core");
+const CHROME = process.env.CHROMIUM_PATH;
 
 const ROUTES = (() => {
   const html = fs.readFileSync(new URL("../Web/index.html", import.meta.url), "utf8");
@@ -31,7 +32,7 @@ const REGISTER = process.argv.includes("--register");
 const VIEWPORT = arg("viewport", "desktop") === "mobile" ? { width: 390, height: 844 } : { width: 1440, height: 1000 };
 const LIMIT_PER_ROUTE = Number(arg("limit", "8"));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: CHROME });
 const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
 const page = await context.newPage();
 if (USER) {

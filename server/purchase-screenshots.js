@@ -4,6 +4,7 @@ import {join} from 'node:path';
 import {applyRecord} from '../Web/model.js';
 import {assertChatActor,validMessageTime} from './chat-capture.js';
 import {modelOperation} from './model-journal.js';
+import {analyzeImage,archivedImage,imageReply,reviewImage} from './dingtalk-images.js';
 
 export const SCREENSHOT_LIMIT=6*1024*1024;
 export const screenshotID=/^shot-[a-f0-9]{48}$/u;
@@ -85,24 +86,49 @@ function receipt(row,duplicate=false){
 }
 
 export class PurchaseScreenshots{
-  constructor(directory,models){this.directory=join(directory,'possession-screenshots');this.models=models;this.pending=new Map();}
+  constructor(directory,models,captureService){
+    this.directory=join(directory,'possession-screenshots');
+    this.models=models;
+    this.captureService=captureService;
+    this.pending=new Map();
+  }
   path(owner,id){return join(this.directory,sha(owner),id+'.img');}
+  async withOriginal(id,work){
+    if(!screenshotID.test(id))fail('图片编号无效。',404);
+    if(this.pending.has(id))fail('图片处理中，请稍后再试。',409);
+    this.pending.set(id,{exclusive:true});
+    try{return await work();}finally{this.pending.delete(id);}
+  }
   async capture(input,token,store,authorize){
     assertChatActor(input,token);
     if(token.channel!=='dingtalk'||token.scope==='chat-read')fail('当前连接没有截图登记权限。',403);
+    if(input.action&&input.action!=='analyze'&&input.action!=='screenshot'){
+      if(input.action==='dismiss'||input.action==='retry')
+        return this.withOriginal(input.id,()=>reviewImage(this,input,token,store,authorize));
+      return reviewImage(this,input,token,store,authorize);
+    }
     if(typeof input.messageId!=='string'||input.messageId.length>180||!input.messageId||!validMessageTime(input.messageAt,Date.now()))fail('截图缺少有效的消息编号或时间。');
     const {bytes,type}=decodeImage(input.image);
     const id='shot-'+sha(token.userID+':'+sha(bytes)).slice(0,48);
     const existing=this.pending.get(id);
-    if(existing)return existing;
+    if(existing){
+      if(existing.exclusive)fail('原图正在更新，请稍后再试。',409);
+      if(existing.token!==token.id||existing.conversation!==input.conversationId)fail('当前图片正在另一会话处理。',409);
+      return existing.task;
+    }
     if(this.pending.size>=4)fail('当前有多张截图正在处理，请稍后重发。',429);
-    const task=modelOperation(token,{...input,text:'购物截图'},()=>this.storeImage({id,bytes,type,input,token,store,authorize})).finally(()=>this.pending.delete(id));
-    this.pending.set(id,task);
+    const args={id,bytes,type,input,token,store,authorize};
+    const modern=input.action==='analyze';
+    const task=modelOperation(token,{messageId:input.messageId,text:modern?'钉钉识图':'购物截图'},
+      ()=>modern?analyzeImage(this,args):this.storeImage(args)).finally(()=>this.pending.delete(id));
+    this.pending.set(id,{token:token.id,conversation:input.conversationId,task});
     return task;
   }
   async storeImage({id,bytes,type,input,token,store,authorize}){
     const current=await store.load();
     const previous=captures(current).find(row=>row.id===id&&row.owner===token.userID);
+    if(previous&&(previous.tokenId!==token.id||previous.conversationId!==input.conversationId))fail('请在原会话或截图存档核对。',409);
+    if(previous&&['review','ledger','trip'].includes(previous.status))return imageReply(previous,current,token,true);
     if(previous?.deleted)return {ok:true,status:'saved',id,duplicate:true,text:'这张截图的原图已移除。'};
     if(previous&&previous.status!=='retry'){
       const existing=previous.status==='stored'&&!current.possessions.some(item=>item.id===id)
@@ -148,20 +174,75 @@ export class PurchaseScreenshots{
     let saved;
     await store.update(state=>{
       const rows=captures(state).filter(row=>row.owner===token.userID&&row.tokenId===token.id&&row.conversationId===input.conversationId&&(match[1]?row.id===match[1]:Date.parse(row.at)>Date.now()-30*60_000));
-      const pending=rows.filter(row=>!row.deleted&&['retry','needs_name'].includes(row.status));
+      const pending=rows.filter(row=>!row.deleted&&(['retry','needs_name'].includes(row.status)||
+        row.status==='review'&&row.review?.mode==='goods'));
       if(pending.length!==1)fail(pending.length?'有多张待核对截图，请从机器人交互日志复制截图编号后回复「待买 编号 物品名称」。':'没有找到可补登记的截图，可重新发送截图。',409);
-      const [row]=pending;
-      const result=purchase(state,row,name,categories[0],null);
+      const [{review,revision,...base}]=pending;
+      const row=pending[0];
+      const result=purchase(state,base,name,review?.fields?.category||categories[0],review?.fields?.price??null);
       saved=result.row;
       return {...result.state,purchaseScreenshots:captures(state).map(item=>item===row?saved:item)};
     });
     return receipt(saved);
   }
-  async list(store,owner,offset){
+  async confirm(store,owner,id,input){
+    return this.withOriginal(id,()=>this.confirmOriginal(store,owner,id,input));
+  }
+  async confirmOriginal(store,owner,id,input){
+    const name=goodName(input?.name);
+    if(!name)fail('请填写 2 到 80 字的商品名称，不要包含链接或长串数字。');
+    const category=input?.category||categories[0];
+    if(!categories.includes(category))fail('请重新选择商品分类。');
+    const value=String(input?.price??'').normalize('NFKC').trim();
+    const price=value?priceFrom('¥'+value):null;
+    if(value&&price==null)fail('请填写有效的参考价，最多两位小数，未知可留空。');
+    let saved;
+    await store.update(state=>{
+      const row=captures(state).find(item=>item.id===id&&item.owner===owner&&!item.deleted);
+      if(!row)fail('该截图不存在或已移除。',404);
+      if(!['retry','needs_name'].includes(row.status))fail('这张截图已核对，请刷新后查看。',409);
+      const result=purchase(state,row,name,category,price);
+      saved=result.row;
+      return {...result.state,purchaseScreenshots:captures(state).map(item=>item===row?saved:item)};
+    });
+    return {ok:true,id:saved.id,status:saved.status};
+  }
+  async list(store,owner,offset,filter){
     const start=Math.max(0,Math.floor(Number(offset)||0));
     const state=await store.load();
-    const rows=captures(state).filter(row=>row.owner===owner&&!row.deleted).reverse();
-    return {items:rows.slice(start,start+20).map(({id,at,name,category,price,status})=>({id,at,name,category,price,status})),next:start+20<rows.length?start+20:null};
+    const targets=new Map((state.possessions||[]).map(item=>[item.id,item]));
+    const trips=new Map((state.trips||[]).map(item=>[item.id,item]));
+    const index={drafts:new Map((state.chatCaptures||[]).filter(r=>r.owner===owner).map(r=>[r.id,r])),
+      logs:new Set((state.logs||[]).map(r=>r.id)),trips,
+      items:targets};
+    const all=captures(state).filter(row=>row.owner===owner&&!row.deleted).reverse().map(row=>{
+      const details=archivedImage(row,index);
+      // 一张图片可指向多个已有档案，或把多个地点加入同一个行程。
+      // 每次查询以当前账本为准，已删除的档案不生成链接。
+      if(Array.isArray(row.batch)&&row.batch.length&&['trip','stored'].includes(row.status)){
+        const lookup=row.status==='trip'?trips:targets;
+        const linked=[...new Set(row.batch.map(entry=>entry.target))]
+          .map(id=>lookup.get(id)).filter(Boolean).map(item=>({id:item.id,
+            name:row.status==='trip'?item.title:item.name}));
+        const {missing,...base}=details;
+        return {...base,batchCount:row.batch.length,linkedTargets:linked,...(!linked.length?{missing:true}:{})};
+      }
+      if(details.missing)return details;
+      if(row.status==='trip')return {...details,tripID:row.target||row.id};
+      if(details.ledgerStatus==='recorded')return {...details,recordId:index.drafts.get(row.draftId).recordId};
+      if(row.status!=='stored')return details;
+      const item=targets.get(row.target||row.id);
+      if(!item)return {...details,missing:true};
+      return {...details,name:item.name||details.name,category:item.category||details.category,
+        price:item.purchasePrice,linked:true,possessionID:item.id,purchaseStatus:item.purchaseStatus};
+    });
+    const groups={all,pending:all.filter(row=>['review','retry','needs_name'].includes(row.status)||row.ledgerStatus==='pending'),
+      ledger:all.filter(row=>row.mode==='income'||row.mode==='expense'),goods:all.filter(row=>row.mode==='goods'),
+      place:all.filter(row=>row.mode==='place')};
+    const rows=Object.hasOwn(groups,filter)?groups[filter]:filter==='stored'?all.filter(row=>row.status==='stored'):all;
+    return {items:rows.slice(start,start+20),next:start+20<rows.length?start+20:null,
+      total:all.length,pending:groups.pending.length,categories,
+      counts:Object.fromEntries(Object.entries(groups).map(([key,items])=>[key,items.length]))};
   }
   async read(store,owner,id){
     const row=captures(await store.load()).find(item=>item.id===id&&item.owner===owner);
@@ -170,11 +251,15 @@ export class PurchaseScreenshots{
     catch(error){if(error.code==='ENOENT')fail('该截图不存在或已移除。',404);throw error;}
   }
   async remove(store,owner,id){
-    if(this.pending.has(id))fail('该截图正在识别。',409);
+    return this.withOriginal(id,()=>this.removeOriginal(store,owner,id));
+  }
+  async removeOriginal(store,owner,id){
     await store.update(state=>{
       const row=captures(state).find(item=>item.id===id&&item.owner===owner);
       if(!row)fail('该截图不存在或已移除。',404);
-      return {...state,purchaseScreenshots:captures(state).map(item=>item===row?{...item,deleted:true}:item),
+      const {review,scan,revision,...removed}=row;
+      if(['review','retry','needs_name'].includes(removed.status))removed.status='dismissed';
+      return {...state,purchaseScreenshots:captures(state).map(item=>item===row?{...removed,deleted:true}:item),
         possessions:state.possessions.map(item=>item.screenshotSource===id?{...item,screenshotSource:undefined}:item)};
     });
     await unlink(this.path(owner,id)).catch(error=>{if(error.code!=='ENOENT')throw error;});

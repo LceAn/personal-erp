@@ -1,16 +1,15 @@
-import { NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, NETWORK_SITE_KINDS, networkGraph, networkLocation, networkSiteNames } from './life-model.js?v=20261220.6';
-import { uiIcon } from './icons.js?v=20261220.6';
+import { NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, NETWORK_SITE_KINDS, networkGraph, networkLocation, networkSiteNames } from './life-model.js?v=20261231.6';
+import { uiIcon } from './icons.js?v=20261231.6';
+import { deviceObject, objectImg, objectURL } from './objects.js?v=20261231.6';
+import { starterHTML } from './record-scenes.js?v=20261231.6';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const kinds = { internet:'globe', router:'router', ap:'wifi', switch:'grid', firewall:'shield', nas:'server', server:'server', pc:'device', phone:'phone', camera:'camera', tv:'film', printer:'file', iot:'box', other:'chip' };
 const siteIcons = { home:'home', hometown:'home', office:'grid', datacenter:'server', other:'globe' };
-const tones = { internet:'blue', router:'green', ap:'green', switch:'violet', firewall:'amber', nas:'blue', server:'blue' };
 const kindLabel = (row) => NETWORK_KINDS[row.kind] || '其他设备';
 const statusOf = (row) => Object.hasOwn(NETWORK_STATUS, row.status) ? row.status : 'unknown';
 const statusLabel = (row) => NETWORK_STATUS[statusOf(row)] || '未标记';
 const siteName = (row) => String(row.name || row.title || '').trim();
 const linkOf = (row) => NETWORK_LINKS[row.linkType] || '网线';
-const topologyKinds = new Set(['internet','router','ap','switch','firewall']);
 const statusChip = (row) => `<span class="nt-status" data-status="${statusOf(row)}">${statusLabel(row)}</span>`;
 const deviceTitle = (row, showAddress) => {
   const value = String(row.title || '未命名设备');
@@ -40,12 +39,8 @@ function crossSiteLinks(devices, byId) {
 
 function sitePreview(rows) {
   if (!rows.length) return '<span class="nt-preview-empty">尚无设备</span>';
-  const {nodes,edges,width,height,nodeSize}=networkGraph({networkDevices:rows});
-  const point=(node)=>[12+(node.x+nodeSize.width/2)/width*150,7+(node.y+nodeSize.height/2)/height*57];
-  const position=(node)=>point(node).join(' ');
-  return `<svg class="nt-preview" viewBox="0 0 174 71" aria-hidden="true">
-    ${edges.map(({from,to})=>`<path d="M${position(from)} L${position(to)}"/>`).join('')}
-    ${nodes.map((node)=>{const [x,y]=point(node);return `<circle cx="${x}" cy="${y}" r="${node.side==='root'?4:2.7}"/>`;}).join('')}</svg>`;
+  const order = ['internet','router','firewall','switch','ap','nas','server'], rank = (row) => { const i = order.indexOf(row.kind); return i < 0 ? 9 : i; };
+  return `<span class="nt-lineup">${[...rows].sort((a,b)=>rank(a)-rank(b)).slice(0,5).map((row)=>objectImg(deviceObject(row.kind,row.title))).join('')}</span>`;
 }
 
 function overviewCard(name, archive, rows, links, showAddress) {
@@ -53,17 +48,17 @@ function overviewCard(name, archive, rows, links, showAddress) {
   const kind=archive?.kind || 'other';
   const outside=links.filter(({parent,child})=>[networkLocation(parent),networkLocation(child)].includes(name)).length;
   return `<button class="nt-site-card" type="button" data-site-kind="${esc(kind)}" data-net-open-site="${esc(name)}">
-    <span class="nt-card-map"><span class="nt-site-icon">${uiIcon(siteIcons[kind]||'globe')}</span>${sitePreview(rows)}</span>
+    <span class="nt-card-map">${sitePreview(rows)}</span>
     <span class="nt-site-ident"><small>${esc(NETWORK_SITE_KINDS[kind]||'其他')}${showAddress && archive?.network?' · '+esc(archive.network):''}</small><strong>${esc(name)}</strong></span>
     <span class="nt-site-count"><strong>${rows.length}</strong><small>在用设备</small></span>
-    <span class="nt-site-links"><span>${count.online} 在线</span>${count.offline?`<span class="nt-site-offline">${count.offline} 离线</span>`:''}${count.unknown?`<span>${count.unknown} 未标记</span>`:''}${outside?`<span>${outside} 条跨区连接</span>`:''}<b aria-hidden="true">→</b></span></button>`;
+    <span class="nt-site-links"><span>${count.online} 在线</span>${count.offline?`<span class="nt-site-offline">${count.offline} 离线</span>`:''}${count.unknown?`<span>${count.unknown} 未标记</span>`:''}${outside?`<span>${outside} 条跨区连接</span>`:''}<b aria-hidden="true"></b></span></button>`;
 }
 
 function bridgeList(links, showAddress) {
   if (!links.length) return '';
   const endpoint=(item)=>`<button type="button" data-net-endpoint="${esc(item.id)}"><small>${esc(networkLocation(item))}</small><strong>${esc(deviceTitle(item,showAddress))}</strong></button>`;
   return `<section class="nt-bridges"><h3>${uiIcon('transfer')}跨区域连接 <small>${links.length} 条</small></h3>
-    ${links.map(({parent,child})=>`<div class="nt-bridge-row">${endpoint(parent)}<span><b aria-hidden="true">→</b>${esc(linkOf(child))}</span>${endpoint(child)}</div>`).join('')}</section>`;
+    ${links.map(({parent,child})=>`<div class="nt-bridge-row">${endpoint(parent)}<span><b aria-hidden="true"></b>${esc(linkOf(child))}</span>${endpoint(child)}</div>`).join('')}</section>`;
 }
 
 function fitText(value, width, font) {
@@ -76,60 +71,60 @@ function fitText(value, width, font) {
   return text;
 }
 
-function edgePath(from, to, half) {
-  const fromCenter = from.x + half, toCenter = to.x + half;
-  const y1 = from.y + 41, y2 = to.y + 41;
-  const gap = 7;
-  if (from.x === to.x) {
-    const side = from.side === 'left' ? -1 : 1;
-    const port = fromCenter + side * (half - gap);
-    const rail = port + side * (21 + from.depth % 3 * 7);
-    const bend = Math.sign(y2 - y1) * Math.min(15, Math.abs(y2 - y1) / 2);
-    return `M${port} ${y1} Q${rail} ${y1},${rail} ${y1+bend} L${rail} ${y2-bend} Q${rail} ${y2},${port} ${y2}`;
-  }
-  const dir = to.x > from.x ? 1 : -1;
-  const x1 = fromCenter + dir * (half - gap), x2 = toCenter - dir * (half - gap);
-  const curve = (x2 - x1) * .55;
-  return `M${x1} ${y1} C${x1 + curve} ${y1},${x2 - curve} ${y2},${x2} ${y2}`;
+// ── 从入口往下长的树：带下级的设备各占一枝，末端设备在上级下面排成几列，再多也不会拉成一长条 ──
+const CELL = 148, LEVEL = 208, LEAF = 164, PROP = 96;
+export function networkTree(graph) {
+  const byId = new Map(graph.nodes.map((node) => [node.device.id, { device: node.device, kids: [], link: null, parent: null }]));
+  for (const edge of graph.edges) { const child = byId.get(edge.to.device.id), parent = byId.get(edge.from.device.id); child.parent = parent; child.link = edge.linkType; parent.kids.push(child); }
+  const size = (node) => 1 + node.kids.reduce((n, kid) => n + size(kid), 0);
+  const place = (node) => {
+    const branches = node.kids.filter((kid) => kid.kids.length).map(place), leaves = node.kids.filter((kid) => !kid.kids.length);
+    const columns = Math.min(leaves.length, branches.length ? 3 : leaves.length > 8 ? 5 : 4), leafWidth = columns * CELL, width = Math.max(CELL, branches.reduce((n, b) => n + b.width, 0) + leafWidth);
+    const height = LEVEL + Math.max(0, ...branches.map((b) => b.height), leaves.length ? Math.ceil(leaves.length / columns) * LEAF - LEVEL + LEVEL : 0);
+    return { node, width, height, put(x, y) {
+      node.x = x + width / 2; node.y = y; let at = x + (width - branches.reduce((n, b) => n + b.width, 0) - leafWidth) / 2;
+      const half = Math.ceil(branches.length / 2), run = (list) => { for (const b of list) { b.put(at, y + LEVEL); at += b.width; } };
+      run(branches.slice(0, half));
+      leaves.forEach((leaf, index) => { const row = Math.floor(index / columns), inRow = Math.min(columns, leaves.length - row * columns); leaf.x = at + leafWidth / 2 + (index % columns - (inRow - 1) / 2) * CELL; leaf.y = y + LEVEL + row * LEAF; });
+      at += leafWidth; run(branches.slice(half));
+      if (branches.length + leaves.length) { const xs = node.kids.map((kid) => kid.x); node.x = (Math.min(...xs) + Math.max(...xs)) / 2; }
+    } };
+  };
+  const roots = [...byId.values()].filter((node) => !node.parent).map(place); let x = 28;
+  for (const root of roots) { root.put(x, 26); x += root.width + 26; }
+  const nodes = [...byId.values()].map((node) => ({ ...node, below: size(node) - 1 })), xs = nodes.map((node) => node.x), left = Math.min(...xs) - CELL / 2 - 14, right = Math.max(...xs) + CELL / 2 + 14, bottom = Math.max(...nodes.map((node) => node.y)) + LEAF;
+  return { left, width: Math.max(320, right - left), height: bottom + 6, nodes: nodes.map((node) => ({ ...node, parentID: node.parent?.device.id || '' })), at: (id) => byId.get(id) };
+}
+export function networkTrace(devices, id) {
+  const byId = new Map(devices.map((row) => [row.id, row])), path = [], below = [], seen = new Set();
+  for (let row = byId.get(id); row && !seen.has(row.id); row = byId.get(row.parentID)) { seen.add(row.id); path.unshift(row); }
+  const walk = (parent) => { for (const row of devices) if (row.parentID === parent && row.status !== 'retired' && row.id !== id && !below.includes(row)) { below.push(row); walk(row.id); } };
+  walk(id);
+  return { path, below, blocked: path.slice(0, -1).find((row) => row.status === 'offline') || null };
 }
 
 function graphHTML(graph, name, byId, showAddress) {
-  const {width,height} = graph;
-  const w = graph.nodeSize.width, mid = w / 2;
-  const targets = new Set(graph.edges.map((edge) => edge.to.device.id));
-  const node = ({device,x,y,side}) => {
-    const root = side === 'root';
-    const parent = byId.get(device.parentID);
-    const omittedLink = Boolean(device.parentID) && !targets.has(device.id);
-    const outOfSite = omittedLink && parent && networkLocation(parent) !== name;
-    const title = deviceTitle(device, false);
-    const detail = showAddress && device.ip ? device.ip : kindLabel(device);
-    return `<g class="net-node nt-node${root?' is-root':''}" data-node-tone="${tones[device.kind] || 'neutral'}" data-node-status="${statusOf(device)}"
-       data-network-device="${esc(device.id)}" role="button" tabindex="0" aria-label="${esc([title,kindLabel(device),statusLabel(device)].join(' · '))}"
-       aria-expanded="false" aria-controls="network-inspector" transform="translate(${x},${y})">
-      <title>${esc(title)}</title><rect class="nt-node-card" x="7" y="5" width="${w-14}" height="73" rx="12"/>
-      ${root?`<rect class="nt-root-rim" x="3" y="1" width="${w-6}" height="81" rx="15"/>`:''}
-      <rect class="nt-node-icon-tile" x="${mid-14}" y="11" width="28" height="27" rx="7"/>
-      <g class="nt-node-icon" transform="translate(${mid-9},15)">${uiIcon(kinds[device.kind]||'chip').replace('<svg','<svg width="18" height="18"')}</g>
-      <circle class="nt-node-status" cx="${w-20}" cy="18" r="3.7"/>
-      ${omittedLink?`<text class="nt-node-bridge" x="16" y="23">${outOfSite?'↗':'!'}</text>`:''}
-      <text class="nt-node-name" x="${mid}" y="52" text-anchor="middle">${esc(fitText(title,w-34,13))}</text>
-      <text class="nt-node-sub" x="${mid}" y="67" text-anchor="middle">${esc(fitText(detail,w-28,10.7))}</text>
-    </g>`;
+  const tree = networkTree(graph), { left, width, height } = tree;
+  const node = ({ device, x, y, below, parentID }, index) => {
+    const parent = byId.get(device.parentID), omitted = Boolean(device.parentID) && !parentID, outside = omitted && parent && networkLocation(parent) !== name;
+    const title = deviceTitle(device, false), detail = showAddress && device.ip ? device.ip : [device.vendor, device.model].filter(Boolean).join(' ') || kindLabel(device);
+    return `<g class="net-node nt-node${parentID ? '' : ' is-root'}" data-node-status="${statusOf(device)}" data-network-device="${esc(device.id)}" role="button" tabindex="0" aria-label="${esc([title, kindLabel(device), statusLabel(device), below ? '下面有 ' + below + ' 台' : ''].filter(Boolean).join(' · '))}" aria-expanded="false" aria-controls="network-inspector" transform="translate(${(x - left).toFixed(1)},${y})" style="--i:${index}">
+      <title>${esc(title)}</title><rect class="nt-hit" x="${-CELL / 2 + 6}" y="-10" width="${CELL - 12}" height="150" rx="22"/><ellipse class="nt-pad" cy="${PROP - 9}" rx="52" ry="14"/>
+      <image href="${objectURL(deviceObject(device.kind,device.title))}" x="${-PROP / 2}" y="-4" width="${PROP}" height="${PROP}" preserveAspectRatio="xMidYMax meet"/>
+      <circle class="nt-node-status" cx="40" cy="8" r="6"/>${below ? `<g class="nt-below" transform="translate(-44,8)"><rect x="-15" y="-11" width="30" height="22" rx="11"/><text text-anchor="middle" y="4.5">${below}</text></g>` : ''}
+      ${omitted ? `<text class="nt-node-bridge" x="0" y="-14" text-anchor="middle">${outside ? '连到 ' + esc(networkLocation(parent)) : '上级待核对'}</text>` : ''}
+      <text class="nt-node-name" y="${PROP + 21}" text-anchor="middle">${esc(fitText(title, CELL - 18, 14))}</text><text class="nt-node-sub" y="${PROP + 39}" text-anchor="middle">${esc(fitText(detail, CELL - 16, 11.6))}</text></g>`;
   };
-  const edge = ({from,to,linkType}) => {
-    const style = linkType === 'vpn' ? 'vpn' : linkType === 'wifi' ? 'wifi' : 'wired';
-    return `<path class="nt-edge" data-link-kind="${style}" data-net-from="${esc(from.device.id)}" data-net-to="${esc(to.device.id)}" d="${edgePath(from,to,mid)}"/>`;
+  const cable = ({ from, to, linkType }) => {
+    const a = tree.at(from.device.id), b = tree.at(to.device.id), x1 = a.x - left, y1 = a.y + PROP + 48, x2 = b.x - left, y2 = b.y + 8, drop = x1 === x2 ? 0 : (y2 - y1) * .62, d = `M${x1.toFixed(1)} ${y1} C${x1.toFixed(1)} ${(y1 + drop).toFixed(1)},${x2.toFixed(1)} ${(y2 - drop).toFixed(1)},${x2.toFixed(1)} ${y2}`;
+    const style = linkType === 'vpn' ? 'vpn' : linkType === 'wifi' ? 'wifi' : linkType === 'fiber' ? 'fiber' : 'wired', down = [from, to].some(({ device }) => device.status === 'offline'), length = Math.hypot(x2 - x1, y2 - y1);
+    return `<g class="nt-cable" data-link-kind="${style}"${down ? ' data-down' : ''} data-net-from="${esc(from.device.id)}" data-net-to="${esc(to.device.id)}"><path class="nt-edge" d="${d}"/>${down ? '' : `<path class="nt-flow" pathLength="100" d="${d}" style="--t:${(1.5 + length / 260).toFixed(2)}s;--w:${(-(x2 + y2) % 230 / 100).toFixed(2)}s"/>`}</g>`;
   };
+  const kindsUsed = new Set(graph.edges.map((edge) => edge.linkType)), legend = [['fiber', '光纤'], ['wired', '网线'], ['wifi', '无线'], ['vpn', 'VPN']].filter(([key]) => key === 'wired' ? [...kindsUsed].some((k) => !['fiber', 'wifi', 'vpn'].includes(k)) : kindsUsed.has(key));
   return `<section class="nt-canvas" aria-label="拓扑画布">
-    <div class="nt-canvas-bar"><div class="nt-legend" aria-label="连接图例"><span data-link-kind="wired">有线</span><span data-link-kind="wifi">无线</span><span data-link-kind="vpn">VPN</span></div>
-      <div class="nt-canvas-actions" role="group" aria-label="拓扑缩放">
-        <button type="button" data-net-zoom="out" aria-label="缩小拓扑">−</button><button type="button" data-net-zoom="in" aria-label="放大拓扑">＋</button>
-        <button type="button" data-net-zoom="fit">适配</button><button type="button" data-net-zoom="center" title="定位选中设备或主节点">定位</button>
-        <output class="nt-zoom-value">100%</output></div></div>
-    <div class="nt-scroll" role="region" tabindex="0" aria-label="${esc(name)}拓扑，可滚动或拖动画布">
-      <svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="${esc(name)}的设备连接">${graph.edges.map(edge).join('')}${graph.nodes.map(node).join('')}</svg>
-    </div>
+    <div class="nt-scroll" role="region" tabindex="0" aria-label="${esc(name)}拓扑，可滚动或拖动画布"><svg viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}" role="group" aria-label="${esc(name)}的设备连接">${graph.edges.map(cable).join('')}${[...tree.nodes].sort((a, b) => a.y - b.y).map(node).join('')}</svg></div>
+    <div class="nt-canvas-bar"><div class="nt-legend" aria-label="连接图例">${legend.map(([key, label]) => `<span data-link-kind="${key}">${label}</span>`).join('')}</div>
+      <div class="nt-canvas-actions" role="group" aria-label="拓扑缩放"><button type="button" data-net-zoom="out" aria-label="缩小拓扑">−</button><output class="nt-zoom-value">100%</output><button type="button" data-net-zoom="in" aria-label="放大拓扑">＋</button><button type="button" data-net-zoom="center" aria-label="居中定位所选设备或入口" title="居中定位所选设备或入口">${uiIcon('target')}</button><button type="button" data-net-zoom="fit">看全貌</button></div></div>
   </section>`;
 }
 
@@ -148,7 +143,7 @@ function directoryHTML(rows, activeStatus, byId, showAddress) {
         const relation = parent ? `${deviceTitle(parent,showAddress)} · ${linkOf(row)}` : row.parentID ? '上级待核对' : '顶层设备';
         const text = [deviceTitle(row,showAddress),kindLabel(row),showAddress && row.ip,row.vendor,row.model].filter(Boolean);
         return `<button type="button" class="nt-device-row" data-network-device="${esc(row.id)}" data-device-status="${statusOf(row)}" aria-controls="network-inspector" aria-expanded="false">
-          <span class="nt-device-identity"><span class="nt-device-icon">${uiIcon(kinds[row.kind]||'chip')}</span><span><strong>${esc(text[0])}</strong><small>${esc(text.slice(1).join(' · '))}</small></span></span>
+          <span class="nt-device-identity"><span class="nt-device-icon">${objectImg(deviceObject(row.kind,row.title))}</span><span><strong>${esc(text[0])}</strong><small>${esc(text.slice(1).join(' · '))}</small></span></span>
           <span class="nt-row-site">${esc(networkLocation(row))}</span><span class="nt-row-parent">${esc(relation)}</span>${statusChip(row)}
         </button>`;
       }).join('')}
@@ -164,10 +159,13 @@ export function networkDetailHTML(state, id, { canEdit = true, showAddress = tru
   const children = devices.filter((device) => device.parentID === id && device.id !== id);
   const liveChildren = children.filter((device) => device.status !== 'retired');
   const meta = networkSiteMeta(state, networkLocation(row));
+  const trace = networkTrace(devices, id);
   const fact = (label,value) => value ? `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>` : '';
-  const connection = (device, label) => `<button type="button" class="nt-relation" data-net-follow="${esc(device.id)}"><span class="nt-device-icon">${uiIcon(kinds[device.kind] || 'chip')}</span><span><strong>${esc(deviceTitle(device,showAddress))}</strong><small>${esc(label)}${device.status==='retired'?' · 已退役':''}</small></span>${uiIcon('chevron')}</button>`;
-  return `<div class="nt-inspector-head"><span class="nt-device-icon">${uiIcon(kinds[row.kind]||'chip')}</span><div><small>${kindLabel(row)}</small><h3>${esc(deviceTitle(row,showAddress))}</h3></div><button type="button" class="close-button" data-network-close aria-label="关闭设备详情">×</button></div>
+  const connection = (device, label) => `<button type="button" class="nt-relation" data-net-follow="${esc(device.id)}"><span class="nt-device-icon">${objectImg(deviceObject(device.kind,device.title))}</span><span><strong>${esc(deviceTitle(device,showAddress))}</strong><small>${esc(label)}${device.status==='retired'?' · 已退役':''}</small></span>${uiIcon('chevron')}</button>`;
+  return `<div class="nt-inspector-stage" data-status="${statusOf(row)}">${objectImg(deviceObject(row.kind,row.title))}</div><div class="nt-inspector-head"><div><small>${kindLabel(row)}</small><h3>${esc(deviceTitle(row,showAddress))}</h3></div><button type="button" class="close-button" data-network-close aria-label="关闭设备详情">×</button></div>
     <div class="nt-inspector-meta">${statusChip(row)}<span>${esc(networkLocation(row))}</span></div>
+    ${row.status==='retired'?'':`<section class="nt-inspector-section nt-trace"><h4>怎么上网</h4><ol>${trace.path.map((step)=>`<li data-status="${statusOf(step)}"${step.id===row.id?' aria-current="true"':''}>${step.id===row.id?`<span>${esc(deviceTitle(step,showAddress))}</span>`:`<button type="button" data-net-follow="${esc(step.id)}">${esc(deviceTitle(step,showAddress))}</button>`}</li>`).join('')}</ol>
+      ${trace.blocked?`<p class="is-bad">「${esc(deviceTitle(trace.blocked,showAddress))}」离线，这台多半也上不了网。</p>`:''}<p>${trace.below.length?`它断了，下面 ${trace.below.length} 台都会受影响：${esc(trace.below.slice(0,4).map((step)=>deviceTitle(step,showAddress)).join('、'))}${trace.below.length>4?'等':''}。`:'它断了只影响自己。'}</p></section>`}
     <section class="nt-inspector-section"><h4>连接关系</h4>
       <div class="nt-inspector-label">上级设备</div>
       ${parent ? connection(parent,[linkOf(row),networkLocation(parent)!==networkLocation(row)?networkLocation(parent):''].filter(Boolean).join(' · '))
@@ -208,7 +206,8 @@ export function networkHTML(state, filter = '', options = {}) {
   const summary=`<header class="nt-site-summary"><div class="nt-heading"><span class="nt-site-icon">${uiIcon(siteIcons[site?.kind]||'globe')}</span><div><h2>${esc(title)}</h2><p>${esc(meta.join(' · '))}</p></div></div>
     ${scopeBar}<div class="nt-summary-stats" aria-label="设备登记状态"><span>在用设备 <b>${local.length}</b></span><span data-status="online">在线 <b>${totals.online}</b></span><span data-status="offline">离线 <b>${totals.offline}</b></span>${totals.unknown?`<span>未标记 <b>${totals.unknown}</b></span>`:''}</div></header>`;
   const start=controls+summary;
-  if (!locations.length && mode!=='list') return start+`<div class="nt-network-empty">${uiIcon('globe')}<h3>暂无网络区域</h3>${canEdit?'<p>从「新增区域」开始，给家里或公司的设备建立独立拓扑。</p>':''}</div>`;
+  if (!locations.length && mode!=='list') return canEdit?controls+`<div class="nt-network-empty is-starter">${starterHTML({tone:'garage',title:'谁连着谁，画成一张图',note:'先建一个区域，再把光猫、路由器和设备挂上去。切换区域查看设备清单和上下级关系。',heading:'先建一个区域',
+    options:[['home','家','home','宽带、路由器和智能设备'],['office','公司','grid','工位网络和共享设备'],['hometown','老家','home','帮家人远程看一眼'],['datacenter','机房','server','服务器、交换机和机柜']].map(([kind,label,icon,hint])=>({icon,label,hint,attrs:`data-net-create-profile="${label}" data-net-create-kind="${kind}"`}))})}</div>`:start+`<div class="nt-network-empty">${uiIcon('globe')}<h3>暂无网络区域</h3></div>`;
   if (mode==='sites') {
     const grouped=new Map(locations.map((name)=>[name,[]]));
     for (const row of devices) grouped.get(networkLocation(row)).push(row);

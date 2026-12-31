@@ -1,9 +1,11 @@
-import { financeDay } from './recurrence.js?v=20261220.6';
-import { VEHICLE_ENERGY, VEHICLE_COST_TYPES } from './life-model.js?v=20261220.6';
-import { formatMoney } from './model.js?v=20261220.6';
-import { uiIcon } from './icons.js?v=20261220.6';
-import { esc } from './life.js?v=20261220.6';
-import { VEHICLE_PLATE_STYLES, vehiclePlate } from './vehicle-plates.js?v=20261220.6';
+import {recordSelection,recordToolbar} from './record-tools.js?v=20261231.6';
+import { financeDay } from './recurrence.js?v=20261231.6';
+import { VEHICLE_ENERGY, VEHICLE_COST_TYPES } from './life-model.js?v=20261231.6';
+import { formatMoney } from './model.js?v=20261231.6';
+import { uiIcon } from './icons.js?v=20261231.6';
+import { esc } from './life.js?v=20261231.6';
+import { presetAttrs, templatesHTML } from './record-scenes.js?v=20261231.6';
+import { VEHICLE_PLATE_STYLES, vehiclePlate } from './vehicle-plates.js?v=20261231.6';
 
 const periods=[['all','全部记录'],['month','本月'],['year','本年']];
 const typeIcons={fuel:'wallet',maintenance:'sliders',insurance:'shield',parking:'grid',toll:'target',fine:'bell',inspection:'calendar',wash:'sparkles',other:'file'};
@@ -72,18 +74,20 @@ function garageBreakdown(rows){
   return `<section class="card garage-breakdown"><header class="garage-panel-heading"><h3>费用构成</h3></header>${total>0?`<ul>${parts.map(([key,amount])=>`<li data-cost-type="${key}"><div><span>${typeLabel(key)}</span><strong>${formatMoney(amount)}</strong></div><span class="garage-bar" role="img" aria-label="占比 ${Math.round(amount/total*100)}%"><i style="width:${Math.min(100,Math.max(0,amount/total*100))}%"></i></span></li>`).join('')}</ul>`:'<p class="garage-breakdown-empty">有费用记录后显示分类占比。</p>'}</section>`;
 }
 
-export function vehiclesHTML(state,selection='all',period='all',today=financeDay()){
+export function vehiclesHTML(state,selection='all',period='all',today=financeDay(),opts={}){
   const vehicles=state.vehicles||[];
-  if(!vehicles.length)return `<section class="garage-hero garage-onboarding has-garage-photo"><div class="garage-hero-copy"><h2>添加第一辆车</h2><p>建档后可记录充电、保养和停车等费用。</p></div><div class="garage-hero-actions"><button type="button" class="primary-button" data-life-add="vehicle" data-primary-inline>${uiIcon('plus')}新增车辆</button></div></section>`;
+  if(!vehicles.length)return `<section class="garage-hero garage-onboarding has-garage-photo"><div class="garage-hero-copy"><h2>添加第一辆车</h2><p>建档后可记录充电、保养和停车等费用。</p></div><div class="garage-hero-actions"><button type="button" class="primary-button" data-life-add="vehicle" data-primary-inline>${uiIcon('plus')}新增车辆</button></div></section>${templatesHTML('家里有哪种车',[
+    ['electric','纯电车','car','充电、保养和保险'],['fuel','燃油车','car','加油、保养和年检'],['hybrid','混动车','car','油电两种费用都能记'],['human','自行车','bike','配件、保养和骑行装备'],
+  ].map(([energy,label,icon,hint])=>({icon,label,hint,attrs:presetAttrs('vehicle',{energy})})))}`;
   const selected=selection==='all'?null:vehicles.find(vehicle=>vehicle.id===selection);
   const costs=(state.vehicleCosts||[]).filter(row=>!selected||row.vehicleID===selected.id);
   const month=costs.filter(row=>String(row.date).startsWith(today.slice(0,7)));
   const year=costs.filter(row=>String(row.date).startsWith(today.slice(0,4)));
-  const rows=(period==='month'?month:period==='year'?year:costs).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  const desk=recordSelection('vehicles',state,selection,{...opts,period},today),rows=desk.rows;
   return `<div class="garage-workspace">${garageSelector(vehicles,selected)}<div class="garage-main">
     ${garageHero(vehicles,selected,costs)}
     <section class="garage-stats" aria-label="用车费用概览">${stat('本月用车',formatMoney(sum(month)),month.length+' 笔记录','calendar')}${stat('本年用车',formatMoney(sum(year)),year.length+' 笔记录','chart')}${stat('累计用车',formatMoney(sum(costs)),costs.length+' 笔记录','wallet')}</section>
     ${selected?.notes?`<details class="card garage-notes"><summary>${uiIcon('file')}车辆备注</summary><p>${esc(selected.notes)}</p></details>`:''}
-    <div class="garage-costs">${garageExpenses(vehicles,selected,rows,period)}${garageBreakdown(rows)}</div>
+    ${costs.length?recordToolbar(desk):''}<div class="garage-costs">${garageExpenses(vehicles,selected,rows,period)}${garageBreakdown(rows)}</div>
   </div></div>`;
 }

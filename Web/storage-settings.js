@@ -1,17 +1,18 @@
-import {uiIcon} from './icons.js?v=20261220.6';
+import {fileSize} from './backup.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
 
 const labels={json:'服务器 JSON',mysql:'MySQL'};
 const statusNames={
   missing:'数据库还未创建。',empty:'空库，可以初始化表结构。',ready:'数据库已就绪。',replica:'已识别当前副本，写入前会核验内容。',
   occupied:'目标库已有其他数据。请改用专用的空数据库。'
 };
-const metrics={users:'用户',ledgers:'账本',logs:'流水',accounts:'账户',assets:'实物资产',snapshots:'净值快照',connections:'连接授权'};
+const metrics={users:'用户',ledgers:'账本',logs:'流水',accounts:'账户',assets:'实物资产',snapshots:'净值快照',connections:'连接授权',attachments:'附件'};
 const kinds={setup:'首次同步',scheduled:'定时同步',manual:'手动同步',return:'迁回 JSON'};
 const date=value=>value?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(value)):'—';
 const number=n=>Number(n||0).toLocaleString('zh-CN');
 const usable=connection=>['ready','replica'].includes(connection?.databaseState);
 
-export function createStorageSettings({root,getUser,isOnline,getPending,syncDevice,confirm,notify,onExpired}){
+export function createStorageSettings({downloadReplica,root,getUser,isOnline,getPending,syncDevice,confirm,notify,onExpired}){
   const el=id=>root.querySelector('#storage-'+id);
   const form=el('mysql-form'),field=name=>form.elements.namedItem(name);
   const options=[...root.querySelectorAll('[data-storage-mode]')];
@@ -58,6 +59,16 @@ export function createStorageSettings({root,getUser,isOnline,getPending,syncDevi
     for(const [value,label] of [[states.length,'本账本'],[states.reduce((n,s)=>n+s.logs,0),'笔流水'],[states.reduce((n,s)=>n+s.accounts,0),'个账户']]){
       const part=child(box,'span','');child(part,'b',number(value));part.append(label);
     }
+    const a=info.attachments,sync=info.sync;
+    show('coverage',true);
+    put('file-summary',a?'本地附件 '+number(a.count)+' 份 · '+fileSize(a.bytes):'本地附件清单读取失败');
+    put('file-verified',info.fileError?'附件写入失败，等待重试':primary()?'附件原件存入 MySQL，本机保留访问副本。':
+      !linked()?'凭证、流水图片、购物截图和待核对账单随账本同步。':
+      sync.verifiedFiles==null?'旧副本尚未校验附件，下次成功同步时将一并写入。':
+      'MySQL 上次校验 '+number(sync.verifiedFiles)+' 份 · '+fileSize(sync.verifiedBytes)+' · '+date(sync.lastSuccessAt));
+    el('coverage').dataset.pending=String(!!info.fileError||!!sync?.lastError||!a||linked()&&sync.verifiedFiles==null);
+    show('download',!primary()&&linked()&&sync.verifiedFiles!=null);
+    el('download').disabled=!!busy||!!getPending()||!isOnline()||sync?.running;
     const history=info.sync?.history||[];
     show('history',history.length);
     el('jobs').replaceChildren();
@@ -65,7 +76,8 @@ export function createStorageSettings({root,getUser,isOnline,getPending,syncDevi
       const row=child(el('jobs'),'div','');
       child(row,'time',date(item.finishedAt));
       child(row,'strong',kinds[item.kind]||'同步');
-      child(row,'span',item.ok?(item.unchanged?'内容一致':number(item.counts.logs)+' 笔流水'):item.message);
+      child(row,'span',item.ok?(item.unchanged?'内容一致':number(item.counts.logs)+' 笔流水')+
+        (item.counts.attachments!=null?' · '+number(item.counts.attachments)+' 份附件':' · 旧版账本'):item.message);
       child(row,'b',item.ok?'已校验':'未完成').dataset.tone=item.ok?'success':'error';
     }
     const m=info.migration;
@@ -86,7 +98,7 @@ export function createStorageSettings({root,getUser,isOnline,getPending,syncDevi
       btn.dataset.active=String(Boolean(info)&&active()===btn.dataset.storageMode);
     }
     for(const id of ['replica','mysql-flow','schedule','migration-step','context'])show(id,false);
-    if(!info){put('title','账本存储');put('current-badge','等待连接');el('data-stats').replaceChildren();show('history',false);show('receipt',false);return;}
+    if(!info){show('coverage',false);put('title','账本存储');put('current-badge','等待连接');el('data-stats').replaceChildren();show('history',false);show('receipt',false);return;}
     const sync=info.sync||{},isSync=mode==='sync',isLocal=mode==='json',switchBack=primary()&&isLocal;
     const configured=linked()&&!editing;
     const connect=!primary()&&!isLocal&&(!configured||(mode==='mysql'&&info.sync.pending));
@@ -131,7 +143,7 @@ export function createStorageSettings({root,getUser,isOnline,getPending,syncDevi
     put('schedule-hint',daily.checked?'错过计划会自动补同步。连接失败后，首次重试间隔为 15 分钟。':'保留 MySQL 副本，需要时可手动同步。');
     show('migration-step',switching||(isSync&&!configured));
     put('plan-title',isSync?'首次复制到 MySQL':'切换至'+action);
-    put('plan-help',queued?'请先上传本机待同步的操作。':isSync?'单向复制用户、账本、净值快照和连接授权。JSON 继续提供读写，副本请勿独立修改。':
+    put('plan-help',queued?'请先上传本机待同步的操作。':isSync?'单向复制用户、账本、附件、净值快照和连接授权。JSON 继续提供读写，副本请勿独立修改。':
       '源数据将先备份，校验通过后重启并重新登录。'+(switchBack?'原有 JSON 文件会被替换。':'请确保数据库持续在线。'));
     el('preview-btn').disabled=!ready||Boolean(queued)||(!switchBack&&connect&&!usable(connection))||(isSync&&daily.checked&&!time.value);
     put('preview-btn',busy==='preview'?'正在核对…':plan?'重新核对':'核对数据');
@@ -242,15 +254,16 @@ export function createStorageSettings({root,getUser,isOnline,getPending,syncDevi
     select('sync');
   });
   el('save-time').addEventListener('click',()=>saveTime(daily.checked));
+  el('download').addEventListener('click',()=>downloadReplica());
   el('run').addEventListener('click',()=>run('sync','正在复制并核对副本…',async()=>{
     const result=await request('sync',{});
-    msg('note',result.unchanged?'副本与源账本一致，无需重复写入。':'已同步并校验 '+number(result.counts.logs)+' 笔流水。','success');
+    msg('note',result.unchanged?'副本与源账本一致，无需重复写入。':'已同步并校验 '+number(result.counts.logs)+' 笔流水、'+number(result.counts.attachments)+' 份附件。','success');
   }));
   el('switch-btn').addEventListener('click',async()=>{
     if(!plan||getPending()||busy)return;
     const current=plan,copy=plan.operation==='sync',payload={...credentials(),planId:plan.planId};
     const ok=await confirm({title:copy?'确认同步到 MySQL':'确认迁移到 '+labels[current.to],
-      text:'共 '+current.counts.ledgers+' 本账本、'+number(current.counts.logs)+' 笔流水。'+
+      text:'共 '+current.counts.ledgers+' 本账本、'+number(current.counts.logs)+' 笔流水、'+number(current.counts.attachments)+' 份附件（'+fileSize(current.counts.attachmentBytes)+'）。'+
         (copy?'将写入 '+payload.mysql.host+' / '+current.database+'，连接配置保存在服务器。'+
           (payload.daily?'每天北京时间 '+payload.time+' 自动同步。':'仅执行本次同步。')+' 服务器继续使用 JSON。':
           '将先备份源数据。校验通过后服务会重启，请重新登录。'),

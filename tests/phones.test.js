@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seededState, applyRecord, upgradeState, SCHEMA_VERSION } from '../Web/model.js';
-import { phonesHTML } from '../Web/phones.js';
+import { phoneSnapshot, phonesHTML } from '../Web/phones.js';
+import { digitalCenterHTML } from '../Web/digital-center.js';
+import { workspaceHash,workspaceRoute,workspacePage } from '../Web/workspace.js';
+import { navigationSelection, navigationDestinations, NAVIGATION_GROUPS } from '../Web/navigation.js';
 import { lifeFormHTML } from '../Web/life.js';
 
 const base = () => ({ ...seededState(), logs: [], phones: [] });
@@ -9,22 +12,22 @@ const base = () => ({ ...seededState(), logs: [], phones: [] });
 test('phone records keep carrier, kind, status and iccid', () => {
   const next = applyRecord(base(), {
     recordType: 'phone',
-    number: '+852 96539402',
+    number: '+852 50000001',
     country: '香港',
     carrier: 'ClubSIM',
     kind: 'physical',
     status: 'active',
-    iccid: '8944 1256 2662 0038 938',
+    iccid: '8900 0000 0000 0000 001',
     monthlyCost: 12,
   });
   assert.equal(next.phones.length, 1);
   const row = next.phones[0];
-  assert.equal(row.number, '+852 96539402');
+  assert.equal(row.number, '+852 50000001');
   assert.equal(row.country, '香港');
   assert.equal(row.carrier, 'ClubSIM');
   // ICCID 存库前去掉空格，方便按卡号搜索/核对
-  assert.equal(row.iccid, '8944125626620038938');
-  assert.equal(row.title, '+852 96539402', '没填标签时用号码当标题');
+  assert.equal(row.iccid, '8900000000000000001');
+  assert.equal(row.title, '+852 50000001', '没填标签时用号码当标题');
 });
 
 test('phone validation rejects short numbers and malformed iccid', () => {
@@ -120,4 +123,70 @@ test('carrier hints respect country and dialing prefix and remain secondary to a
   const readonly=phonesHTML(s,'all','',{writable:false});
   assert.match(readonly,/已登记网络/);
   assert.doesNotMatch(readonly,/data-life-edit="phone"|号段推测/);
+});
+
+test('手机号与套餐收在虚拟资产，旧链接、搜索与隐藏偏好一致',()=>{
+  assert.equal(NAVIGATION_GROUPS.flatMap(g=>g.items).filter(i=>i.id==='phones').length,0);
+  assert.deepEqual(navigationSelection('phones'),navigationSelection('digital'));
+  assert.equal(workspacePage('phones').title,workspacePage('digital').title);
+  for(const [legacy,canonical] of [['#phones','#digital?tab=phones'],['#phones?tab=plans','#digital?tab=phones&section=plans']]){
+    const {view,context}=workspaceRoute(legacy);
+    assert.deepEqual(workspaceRoute(canonical),{view,context});
+    assert.equal(workspaceHash(view,context),canonical);
+  }
+  assert.equal(navigationDestinations().find(d=>d.id==='phones').route,'#digital?tab=phones');
+  assert.ok(!navigationDestinations({hidden:['digital']}).some(d=>d.id==='phones'));
+  const s={...base(),phones:[{id:'one',number:'55550101',billingAmount:37,status:'active'}]};
+  const home=digitalCenterHTML(s);
+  assert.match(home,/class="dc-sim-main" href="#digital\?tab=phones"/);
+  assert.match(home,/¥37\.00/);
+  assert.doesNotMatch(home,/55550101/);
+  const page=digitalCenterHTML(s,'phones',{readOnly:true});
+  assert.match(page,/aria-label="手机号" aria-current="page"/);
+  assert.doesNotMatch(page,/data-life-add|data-life-edit|data-phone-new-plan/);
+});
+
+test('通信费按原币折算，停用、空套餐、一次性购买不摊入月均，付款日整组仅一项',()=>{
+  const state={phones:[
+    {id:'a',status:'active',planID:'p',billingAmount:91,nextBillingDate:'2026-10-01'},
+    {id:'b',status:'idle',planID:'p',billingAmount:50,expiresAt:'2026-10-31'},
+    {id:'c',status:'active',billingAmount:72,billingCycle:'quarterly',billingCurrency:'USD',nextBillingDate:'2026-10-02'},
+    {id:'d',status:'active',billingAmount:210,billingCycle:'yearly',nextBillingDate:'2026-11-01'},
+    {id:'e',status:'retired',planID:'i',expiresAt:'2026-10-01'},
+    {id:'f',status:'active',billingAmount:100,billingCycle:'once'},
+    {id:'g',status:'active'},{id:'h',status:'unpaid',billingAmount:100}
+  ],phonePlans:[
+    {id:'p',title:'共享',billingAmount:46,nextBillingDate:'2026-09-30'},
+    {id:'empty',title:'空套餐',billingAmount:90},{id:'i',title:'停用',billingAmount:90,nextBillingDate:'2026-10-02'}
+  ]};
+  const before=structuredClone(state);
+  const snap=phoneSnapshot(state,'2026-10-01');
+  assert.deepEqual(snap.billing.totals,[['CNY',63.5],['USD',24]]);
+  assert.equal(snap.missing,1);
+  assert.deepEqual(snap.schedule.map(e=>[e.kind,e.id]),[['欠费','h'],['付款','p'],['付款','c'],['到期','b']]);
+  assert.match(phonesHTML(state,'all','',{today:'2026-10-01'}),/待核对/);
+  assert.deepEqual(state,before);
+});
+
+test('仅对显式关联且号码相符的订阅去重，标出费用差异，保留原始档案',()=>{
+  const row={id:'primary',status:'active',membershipID:'m',billingAmount:120,billingCycle:'yearly',number:'+86 138 0000 0123'};
+  const state={phones:[row,{...row,id:'second',number:'13900000124',billingAmount:0}],
+    memberships:[{id:'m',name:'年卡',price:240,billingCycle:'yearly',linkedNumbers:['13800000123','13900000124'],status:'active'}]};
+  const snap=phoneSnapshot(state);
+  assert.deepEqual(snap.billing.totals,[['CNY',20]]);
+  assert.equal(snap.mismatches,1);
+  assert.equal(row.billingAmount,120);
+  assert.match(phonesHTML(state,'attention'),/号码档案 ¥120\.00/);
+  assert.doesNotMatch(phonesHTML(state,'attention','',{writable:false}),/data-edit-record/);
+  assert.equal(phoneSnapshot({...state,memberships:[{...state.memberships[0],linkedNumbers:[]}]}).billing.charges.length,0);
+});
+
+test('隐藏号码同时遮住复制标签、卡号提示、费用明细与主副卡列表',()=>{
+  const row={id:'one',status:'active',number:'13800000432',title:'13800000432',iccid:'8900000000000000002'};
+  const s={phones:[{...row,billingAmount:30},{...row,id:'two',number:'13800000433',planID:'plan'}],phonePlans:[{id:'plan',title:'共享'}]};
+  for(const tab of ['numbers','plans']){
+    const html=phonesHTML(s,'all','',{mask:true,tab});
+    assert.doesNotMatch(html,/1380000043[23]|8900000000000000002/);
+    assert.match(html,/•••• 043[23]/);
+  }
 });

@@ -150,8 +150,8 @@ test('backpack displays only owned items, combines category, status and search, 
   assert.match(html({category:'数码',mode:'worn'}),/没有符合条件的物品/);
   assert.match(html({item:'w',slot:'watch'}),/data-character-show="w"/);
   assert.doesNotMatch(html({item:'w',slot:'watch'}),/data-character-(wear|manual|unequip|add-skill)/);
-  assert.match(html({}),/data-character-scene="model"/);
-  assert.match(html({}),/class="ch-object-art"/);
+  assert.doesNotMatch(html({}),/data-character-(scene|turn)|<canvas/);
+  assert.match(html({}),/<img class="object [^>]*src="\.\/props\/[a-zA-Z0-9]+\.webp/);
 });
 
 test('全景日历显示设置继承旧天气与健康偏好，恢复默认值后重新显示',async()=>{

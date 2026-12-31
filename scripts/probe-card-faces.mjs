@@ -13,9 +13,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 const SHOT_DIR = process.env.SHOT_DIR || "";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
 
 const problems = [];
@@ -49,7 +50,7 @@ await page.waitForTimeout(500);
 // 走真实的新增卡片流程：只填「所属银行」的自由文本，
 // 不碰任何下拉式的银行选择器——验证的就是纯文本识别能力。
 for (const [index, item] of BANKS.entries()) {
-  await page.click("#add-card-button");
+  await page.click("[data-view-primary][data-new-credit-card]:visible");
   await page.waitForTimeout(220);
   await page.fill("#card-name", item.name);
   await page.fill("#card-bank", item.bank);
@@ -58,7 +59,8 @@ for (const [index, item] of BANKS.entries()) {
   await page.fill("#card-bank-code", item.code);
   await page.fill("#card-last-four", item.last4);
   await page.selectOption("#card-network", item.network);
-  await page.fill("#card-limit", String(30_000 + index * 5_000));
+  if (await page.locator("#card-limit").isEditable()) await page.fill("#card-limit", String(30_000 + index * 5_000));
+  else if(!(Number(await page.inputValue("#card-limit"))>0 && /同银行/.test(await page.textContent("#card-limit-hint")))) throw new Error("同银行没有正确沿用共享额度");
   // 账单日/还款日故意不预填且必填：不填会被原生校验挡下，弹窗不关，
   // 下一轮点「新增卡片」就会被这个 dialog 遮住而超时。
   await page.fill("#card-statement-day", "5");

@@ -37,7 +37,7 @@
     min-width: 0;
     margin: 0;
     color: var(--text-soft);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.35;
     font-weight: 610;
     letter-spacing: .015em;
@@ -83,7 +83,7 @@
     min-width: 0;
   }
   .workspace-section-bar:not(:has(#workspace-subnav:not([hidden]),.topbar-tools:not(:empty))) { display: none; }
-  #workspace-subnav,.workspace-subnav.workspace-subnav-detail {
+  #workspace-subnav,.workspace-subnav.workspace-subnav-detail,.view-subtabs {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -98,14 +98,15 @@
     background: var(--surface-soft);
     box-shadow: none;
   }
-  .workspace-subnav.workspace-subnav-detail { margin-bottom: var(--workspace-gap); }
-  #workspace-subnav button,.workspace-subnav.workspace-subnav-detail button {
+  .workspace-subnav.workspace-subnav-detail,.view-subtabs { margin-bottom: var(--workspace-gap); }
+  .view-subtabs button { border: 0; background: transparent; color: var(--muted); font-family: inherit; }
+  #workspace-subnav button,.workspace-subnav.workspace-subnav-detail button,.view-subtabs button {
     min-height: 36px;
     border-radius: 8px;
     padding: 5px 12px;
     font-size: 12px;
   }
-  #workspace-subnav button.active,.workspace-subnav.workspace-subnav-detail button.active {
+  #workspace-subnav button.active,.workspace-subnav.workspace-subnav-detail button.active,.view-subtabs button.active {
     color: var(--primary);
     background: var(--surface-raised);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 20%, var(--line)), var(--shadow-sm);
@@ -151,7 +152,7 @@
   .dashboard-workspace { column-gap: var(--workspace-gap); }
   .dashboard-workspace > .dashboard-summary { gap: var(--workspace-gap); align-items: stretch; }
   .dashboard-summary > .card { min-width: 0; }
-  .dashboard-summary .net-worth-card { color: #f4fbf8; }
+  .dashboard-summary .net-worth-card { color: #fbfbfb; }
   .dashboard-summary .net-worth-value { font-size: clamp(34px, 4.15vw, 64px); line-height: 1.1; }
   .dashboard-summary .worth-foot { justify-content: space-between; }
   .dashboard-summary .period-kpis { gap: 8px; }
@@ -171,9 +172,9 @@
   :root { --sidebar-width: clamp(222px, 18vw, 258px); }
   body.sidebar-collapsed { --sidebar-width: 78px; }
   /* Home destinations are already available in the desktop navigation. */
-  #workspace-subnav[data-navigation="home"],
-  .workspace-section-bar:has(#workspace-subnav[data-navigation="home"]):has(.topbar-tools:empty) { display:none; }
-  .workspace-section-bar:has(#workspace-subnav[data-navigation="home"]) { justify-content:flex-end; }
+  #workspace-subnav[data-navigation="home"]:not([data-personal]),
+  .workspace-section-bar:has(#workspace-subnav[data-navigation="home"]:not([data-personal])):has(.topbar-tools:empty) { display:none; }
+  .workspace-section-bar:has(#workspace-subnav[data-navigation="home"]:not([data-personal])) { justify-content:flex-end; }
 }
 
 @media screen and (max-width: 1130px) {
@@ -193,15 +194,15 @@
   }
   .topbar { padding: 8px 10px; min-height: 62px; border-radius: 17px; }
   .topbar .page-identity h1 { font-size: clamp(19px, 5.4vw, 23px); }
-  .topbar .page-identity > .eyebrow { font-size: 10px; }
+  .topbar .page-identity > .eyebrow { font-size: 12px; }
   .workspace-commands { gap: 3px; }
   .workspace-commands .workspace-sync-status { min-width: 16px; padding-inline: 4px; }
   .workspace-commands .workspace-money-style { min-height: 34px; padding-inline: 7px; }
   .workspace-commands .topbar-search { width: 37px; min-height: 37px; flex-basis: 37px; }
-  #workspace-subnav,.workspace-subnav.workspace-subnav-detail {
+  #workspace-subnav,.workspace-subnav.workspace-subnav-detail,.view-subtabs {
     gap: 3px; padding: 3px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
   }
-  #workspace-subnav button,.workspace-subnav.workspace-subnav-detail button {
+  #workspace-subnav button,.workspace-subnav.workspace-subnav-detail button,.view-subtabs button {
     flex: none; min-height: 36px; padding-inline: 10px;
   }
   .mobile-nav { border-radius: 20px; }
@@ -213,7 +214,7 @@
   .workspace-commands .topbar-search { width: 34px; flex-basis: 34px; }
 }
 @media screen and (prefers-reduced-transparency: reduce),screen and (prefers-contrast: more) {
-  :root body .sidebar { background: #193632; }
+  :root body .sidebar { background: #2d2d2f; }
   :root .topbar, :root .mobile-nav, .account-shell-menu { background: var(--surface-raised); backdrop-filter: none; }
   .workspace-section-bar .workspace-subnav button.active { outline: 1px solid currentColor; outline-offset: -1px; }
 }

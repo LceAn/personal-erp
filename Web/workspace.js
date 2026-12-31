@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261220.6';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20261231.6';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
@@ -28,15 +28,16 @@ export const WORKSPACE_VIEWS = {
   books: { title: "书架", group: "兴趣与计划", description: "从想读到读完，记录阅读进度、评分与笔记。" },
   travel: { title: "旅行", group: "兴趣与计划", description: "规划目的地与行程，核对预算和实际开销。" },
   visions: { title: "愿景", group: "兴趣与计划", description: "整理购物愿望、计划订阅和想实现的生活目标。" },
-  digital: { title: "虚拟资产", group: "资产与设备", description: "管理会员续费、软件授权与预付余额，按原始账单核对实付。" },
-  documents: { title: "证件档案", group: "家庭事务", description: "身份证、护照、驾照与合同的到期时间表与提醒。" },
+  digital: { title: "虚拟资产", group: "资产与设备", description: "管理订阅会员、手机号与套餐、软件授权和预付余额。" },
+  documents: { title: "证件档案", group: "家庭事务", description: "管理个人证件、资格证书、竞赛获奖与荣誉，按需提醒到期。" },
   health: { title: "健康医疗", group: "家庭事务", description: "就诊、体检与用药记录，自费与报销分开看。" },
   medications: { title: "药物管理", group: "家庭事务", description: "药品库存与有效期：还能吃几天、什么时候该补、什么时候过期。" },
   vehicles: { title: "车辆", group: "资产与设备", description: "查看车辆档案、用车费用和分类明细。" },
-  phones: { title: "手机号", group: "资产与设备", description: "各国号码、运营商与在用状态，换卡和到期不再翻聊天记录。" },
+  phones: { title: "手机号", group: "资产与设备", description: "虚拟资产中的手机号码、共享套餐与通信费用。" },
   pets: { title: "宠物", group: "家庭事务", description: "宠物档案与日常开销，它的一生也值得一本账。" },
   donations: { title: "公益捐赠", group: "家庭事务", description: "按领域记录每一笔善意，票据齐全可依法抵税。" },
-  review: { title: "回顾", group: "收支与复盘", description: "按周、月、年回看收支、生活成果与自己的记录。" },
+  review: { title: "回顾", group: "收支与复盘", description: "随时按周、月或年回看收支与生活足迹。月末和次月 1–3 日推荐月度回顾，12 月 27–31 日推荐年度回顾。" },
+  'bot-list': { title: "元器件库存", group: "资产与设备", description: "从 BOT_list 核对库存、项目 BOM、待购缺口和出入库记录。" },
   network: { title: "网络拓扑", group: "资产与设备", description: "查看各区域的设备拓扑、设备清单与跨区域连接。" },
   notifications: { title: "待办与提醒", group: "日常财务", description: "查看本周、本月的还款、续费和到期事项，管理提醒计划。", navigation:"home" },
   progress: { title: "时间与进度", group: "个人空间", description: "今年还剩多少天、本周还有多久、下个节假日，以及还款进度。", navigation: "home" },  character: { title: "角色档案", group: "个人空间", description: "一个人、六个装备位和一张技能表：会什么、有什么，一眼看清。", navigation: "home" },
@@ -108,7 +109,7 @@ export const SETTINGS_SUBSECTIONS = {
   appearance:["theme","device","navigation","shortcuts"],
   notifications:["browser","rhythm","channels","templates"],
   data:["storage","backup","recycle","runtime"],
-  integrations:["access","rules","bots","models","tokens","apple","api"],
+  integrations:["access","plugins","rules","bots","models","tokens","apple","api"],
 };
 export const ACTIVITY_TABS = ["bots","entries","models","delivery","security","admin","screenshots"];
 const legacySettings={
@@ -128,6 +129,7 @@ export const SETTINGS_LABELS={views:'视图偏好',account:'账号与安全',app
 const SETTINGS_PAGES={
   notifications:{templates:['推送模板','按提醒类型编辑消息，预览钉钉和纯文本效果。']},
   integrations:{
+    plugins:['扩展插件','为当前账号启用独立服务，在工作台内使用。'],
     access:['数据导入','导入账单、补录历史收支和设置自动入账。'],
     rules:['规则整理','查看系统规则，管理账单导入和助手共用的分类规则。'],
     bots:['机器人','配置聊天渠道与机器人的记账权限。'],
@@ -148,6 +150,7 @@ function settingsLocation(tab,section){
 }
 
 export function workspacePage(view,context={}){
+  if(view==='phones')return {...WORKSPACE_VIEWS.phones,title:WORKSPACE_VIEWS.digital.title};
   if(view==='assets'&&['overview','money'].includes(context.tab))return workspacePage('dashboard');
   if(view==='assets' && context.tab==='memberships')return workspacePage('digital');
   const meta={...(WORKSPACE_VIEWS[view]||WORKSPACE_VIEWS.dashboard)};
@@ -186,6 +189,8 @@ export function workspaceRoute(hash = "", defaults = {}) {
   if(path==="status")return {view:"settings",context:{tab:"data",section:"runtime"}};
   if(path==="settings"&&input.get("tab")==="chat")return {view:"assistant",context:{}};
   if(path==="settings"&&input.get("tab")==="models"&&input.get("section")==="history")return {view:"activity",context:{tab:"models"}};
+  // Keep the phone editor and its handlers behind a single virtual asset destination.
+  if(path==='digital'&&input.get('tab')==='phones')return {view:'phones',context:input.get('section')==='plans'?{tab:'plans'}:{}};
   if(path==='memberships' || (path==='assets' && input.get('tab')==='memberships'))return {view:'digital',context:{tab:'subscriptions'}};
   if(path==='assets'&&['overview','money'].includes(input.get('tab')))return workspaceRoute('#dashboard?month='+encodeURIComponent(input.get('month')||''));
   const legacyReview=path==="year-review";
@@ -213,7 +218,9 @@ export function workspaceRoute(hash = "", defaults = {}) {
   }
   if (["calendar", "dashboard", "logs", "income-monthly", "budget", "assets", "insights"].includes(view) && validMonth(input.get("month"))) context.month = input.get("month");
   if(view==='logs'){
-    for(const field of ['account','plan']) {
+    const flow=input.get('flow');
+    if(['income','expense','net','cashChange'].includes(flow))context.flow=flow;
+    for(const field of ['account','plan','category']) {
       const id=input.get(field);
       if(id&&id.length<=160&&!/[\p{C}]/u.test(id))context[field]=id;
     }
@@ -243,6 +250,7 @@ export function workspaceRoute(hash = "", defaults = {}) {
   }
   const trip=input.get('trip');
   if(view==='travel'&&trip&&trip.length<=160&&!/[\p{C}]/u.test(trip))context.trip=trip;
+  if(view==='travel'&&context.trip&&(validDay(input.get('day'))||input.get('day')==='pending'))context.day=input.get('day');
   const loan=input.get('loan');
   if(view==='loans'&&loan&&loan.length<=160&&!/[\p{C}]/u.test(loan))context.loan=loan;
   if (view === "assets" && ASSET_TABS.includes(input.get("tab"))) context.tab = input.get("tab");
@@ -270,6 +278,7 @@ export function workspaceRoute(hash = "", defaults = {}) {
 export function workspaceHash(view, context = {}) {
   const input = new URLSearchParams(Object.entries(context).filter(([, value]) => value !== "" && value !== null && value !== undefined));
   const normalized = workspaceRoute(`#${view}?${input}`);
+  if(normalized.view==='phones')return '#digital?tab=phones'+(normalized.context.tab==='plans'?'&section=plans':'');
   const params = new URLSearchParams(normalized.context).toString();
   return `#${normalized.view}${params ? `?${params}` : ""}`;
 }

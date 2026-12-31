@@ -1,3 +1,4 @@
+import { calm } from './motion.js?v=20261231.6';
 // The same buttons serve both the inline accordion and the compact rail.
 // Move the open group outside the scrolling, blurred rail so it cannot be clipped.
 export function createSidebar() {
@@ -69,14 +70,40 @@ export function createSidebar() {
     if(smooth&&!reduced()&&list.scrollBy)list.scrollBy({top:offset,behavior:'smooth'});
     else list.scrollTop+=offset;
   }
+  // 选中项底下的那片纸滑到新位置，而不是一处熄灭另一处亮起。
+  function slip(){
+    const current=list.querySelector('.nav-sub-item[aria-current]')||list.querySelector('.nav-item[aria-current],.nav-item.active');
+    const target=current?.getClientRects().length?current:current?.closest('.nav-group')?.querySelector('.nav-item');
+    let paper=list.querySelector(':scope > .nav-slip');
+    if(!paper){paper=document.createElement('i');paper.className='nav-slip';paper.setAttribute('aria-hidden','true');list.prepend(paper);}
+    if(!target?.offsetHeight){paper.style.opacity=0;return;}
+    // 用布局位置，不用屏幕位置。
+    let top=0;for(let node=target;node&&node!==list;node=node.offsetParent)top+=node.offsetTop;
+    // 上方抽屉还在开合：直接按它们停稳后的高度算，底片一步到位。
+    const home=target.closest('.nav-group');
+    if(!collapsed())for(const group of list.querySelectorAll('.nav-group')){
+      if(home?group===home:target.compareDocumentPosition(group)&Node.DOCUMENT_POSITION_FOLLOWING)break;
+      const drawer=group.querySelector('.rail-drawer');
+      top+=(group.classList.contains('expanded')?drawer.firstElementChild.scrollHeight:0)-drawer.offsetHeight;
+    }
+    paper.style.transition=paper.style.opacity==='1'?'':'none';
+    paper.style.opacity=1;paper.style.height=target.offsetHeight+'px';paper.style.transform=`translateY(${top}px)`;
+  }
   function accordion() {
+    const still=calm(),groups=[...list.querySelectorAll('[data-sidebar-group]')],before=still?[]:groups.map(group=>group.offsetTop);
     for(const group of list.querySelectorAll('[data-sidebar-group]')){
       const button=group.querySelector('[data-nav-toggle]');
       const inline=!collapsed() && group.dataset.sidebarGroup===expanded;
       group.classList.toggle('expanded',inline);
       group.querySelector('.rail-drawer').inert=!inline;
+      const opening=inline&&!group.dataset.shown;
+      group.dataset.shown=inline?'1':'';
       button.setAttribute('aria-expanded',String(inline||openButton===button));
+      if(opening&&!still)[...groupMenu(button).children].forEach((item,i)=>item.animate([{transform:'translateY(-5px)'},{transform:'none'}],{duration:260,delay:i*14,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
     }
+    // 其余分组顺势挪开，不瞬移。
+    if(!still)groups.forEach((group,i)=>{const gap=before[i]-group.offsetTop;if(gap)group.animate([{transform:`translateY(${gap}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.16,1,.3,1)'});});
+    slip();
   }
   function render(selected,key,force) {
     const changed=force||key!==currentKey;
@@ -127,6 +154,7 @@ export function createSidebar() {
   list.addEventListener('transitionend',event=>{
     const drawer=event.target;
     if(!drawer.matches('.rail-drawer')||event.propertyName!=='grid-template-rows'||collapsed())return;
+    slip();
     const group=list.querySelector('.nav-group.expanded');
     if(group)reveal(group.offsetHeight>list.clientHeight?group.querySelector('[aria-current]')||group.firstElementChild:group,true);
   });

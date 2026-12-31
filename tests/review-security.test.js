@@ -133,3 +133,48 @@ test('older ledgers gain empty settings without invented rates and keep per-user
  const legacy=base();delete legacy.socialSecurityPlans;const upgraded=upgradeState(legacy);assert.deepEqual(upgraded.socialSecurityPlans,[]);assert.deepEqual(upgradeState(upgraded),upgraded);
  const a=applyRecord(blankLedger(),{recordType:'socialSecurityPlan',effectiveMonth:'2026-11',employeeBase:1000});const b=blankLedger();assert.equal(a.socialSecurityPlans.length,1);assert.equal(b.socialSecurityPlans.length,0);
 });
+
+test('回顾复用归档前状态，不把无日期、未来或仅计划的项目列为已完成',()=>{
+ const s={...base(),
+  movies:[{id:'now',title:'<画面>',status:'archived',archivedFrom:'watched',watchedAt:'2026-11-02'},
+    {id:'not-yet',status:'watched',watchedAt:'2026-11-06'},{id:'no-date',status:'watched'},{id:'not-done',status:'planned',watchedAt:'2026-11-02'}],
+  games:[{id:'arc',status:'archived',archivedFrom:'completed',finishedAt:'2026-11-01'}],
+  hobbyPassUses:[{count:2,day:'2026-11-01'}],healthRecords:[{costSelf:12.75,date:'2026-11-04',title:'私人项目',notes:'不导出隐私'}],
+  vehicleCosts:[{date:'2026-10-19',amount:40}],petCosts:[{date:'2026-11-06',amount:10}],donations:[{date:'2026-11-02',amount:19.5}]};
+ const p={period:'month',month:'2026-11'},d=reviewData(s,p,now);
+ assert.deepEqual(d.movies.map(m=>m.id),['now']);assert.equal(d.games[0].id,'arc');
+ assert.deepEqual(d.milestones.map(m=>m.target),['hobbies','health','donations']);
+ assert.equal(d.summary.expense,0);assert.equal(d.milestones[0].value,'2 次');
+ assert.match(reviewHTML(s,p,now),/&lt;画面&gt;/);
+ const exported=reviewMarkdown(s,p,now);assert.match(exported,/12\.75/);assert.doesNotMatch(exported,/私人项目|不导出隐私/);
+});
+test('回顾的退款和跨月明细可查账，尚未开始的回顾不展示虚假的零金额',()=>{
+ let state=applyLog(base(),{id:'paid',accountID:'cmb_debit',kind:'expense',amount:40,title:'测试',occurredAt:'2026-10-31T15:59:59Z'});
+ state=applyLog(state,{id:'returned',refundOfID:'paid',kind:'purchaseRefund',amount:12,title:'退款',occurredAt:'2026-10-31T16:00:00Z'});
+ const month={period:'month',month:'2026-11'},html=reviewHTML(state,month,now);
+ assert.equal(reviewData(state,month,now).buckets[0].expense,-12);
+ assert.match(html,/class="is-credit"/);
+ assert.match(html.replaceAll("&amp;","&"),/#logs\?flow=expense&from=2026-11-01&to=2026-11-04/);
+ assert.match(html.replaceAll("&amp;","&"),/#logs\?flow=expense&from=2026-11-01&to=2026-11-01/);
+ const future=reviewHTML(state,{period:'year',year:2027},now);
+ assert.doesNotMatch(future,/period-kpi|未录入|工资实发/);
+ assert.match(future,/先写计划/);
+});
+
+
+import {securityCSV} from '../Web/security.js';
+import {pensionSnapshot,pensionCardHTML} from '../Web/life.js';
+test('缴费导出限于所选年份的统计期间，保留已填零值和未录缺口',()=>{
+ const s=security(security(base(),{month:'2026-11',employer:'十一月单位',pensionEmployee:0}),{id:'oct',month:'2026-10',employer:'=样例',pensionEmployee:20});
+ const csv=securityCSV(securityReport(s,'2026-10',now));
+ assert.doesNotMatch(csv,/十一月/);assert.match(csv,/'=样例/);assert.match(csv,/"20",""/);
+ assert.match(securityCSV(securityReport(s,'2026-11',now)),/"0",""/);
+});
+test('个人养老金以最近有效市值对照同时段缴存，单条记录可以直接更新',()=>{
+ const rows=[{id:'one',year:2024,contribution:5000,accountValue:5120},{id:'two',year:2025,contribution:4000,accountValue:9540.25},
+  {id:'three',year:2026,contribution:1000,accountValue:0},{id:'future',year:2027,contribution:2000,accountValue:12000}];
+ const t=pensionSnapshot({pensions:rows},2026);
+ assert.equal(t.total,10000);assert.equal(t.latest.id,'two');assert.equal(t.basis,9000);assert.equal(t.difference,540.25);
+ const html=pensionCardHTML({pensions:[rows[0]]},2024);
+ assert.match(html,/data-life-edit="pensionRecord" data-life-id="one"/);assert.doesNotMatch(html,/data-life-add/);
+});

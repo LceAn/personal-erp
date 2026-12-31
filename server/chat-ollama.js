@@ -1,10 +1,10 @@
 import { createModelRunner, ollamaEndpoint } from './ai-models.js';
-import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, QUICK_DATE_SOURCE, quickAccountMentions, paymentCardMentions, quickAmount, quickCreditWallet, quickDate, quickExpenseCategory } from '../Web/quick-entry.js';
+import { INCOME_CATEGORIES, EXPENSE_CATEGORIES, QUICK_DATE_SOURCE, purchaseFields, informativeTitle, maskReceiptSpecs, quickAccountMentions, paymentCardMentions, quickAmount, quickCreditWallet, quickDate, quickExpenseCategory } from '../Web/quick-entry.js';
 
 const clarification = {
   text: '请只发送一笔已发生的人民币收入或支出。',
   kind: '请说明这是收入还是支出。转账、信用卡还款和退款请在网页处理。',
-  amount: '请给出这一笔的确切金额，例如 38.50 元。',
+  amount: '没能确定实付总额。请核对金额，多笔付款请分开记。',
   date: '请给出已发生的日期，例如昨天或 11 月 28 日。',
   account: '请写出实际扣款或收款账户，或者用 @ 指定账户。',
   category: '请核对分类，可用 # 明确指定。',
@@ -29,17 +29,19 @@ const instructions=[
   '你是人民币个人账本的单笔收支提取器。只返回 JSON。valid record 的 verdict 为 single，也就是原话描述的是一笔已发生、金额确定的人民币收支。',
   '只有闲聊、计划、预算、算账、非人民币、多笔交易才填 verdict=text。只有本人账户互转、信用卡还款、退款或分不清方向才填 verdict=kind。',
   '只有金额缺失、不确定、区间或有多个可能金额才填 verdict=amount，即使用户要求你猜也不能猜。',
-  '原价、折扣与明确的最终实付并列时，只提取最终实付；两笔分别支付不能相加。商品规格、数量和型号里的数字都不是金额。',
+  '原价、折扣与明确的最终实付并列时，只提取最终实付；两笔分别支付不能相加。商品规格、数量和型号里的数字都不是金额。保留完整规格，例如 M5×20、3.5mm、500ml。五金紧固件归日用。',
   'amountText 必须是原话中完整的金额片段，保留符号、逗号、所有小数和原话金额单位，例如 38.50元、1.5万 或 28块5。金额使用阿拉伯数字。',
   '只提取实际付款或收款账户，不把商户、交易对方或地点（家里、公司）当作资金账户。accountText 原样复制原话账户，例如 微信零钱、支付宝、招行信用卡、招行。只说招行就不能添加信用卡。没有明确说则填空。',
   'dateText 用原话中的日期，例如 昨天、11月28日 或 2026-11-28。没有则填空。日期不确定时 verdict=date。',
   'title 用简短名称说明用途，保留商品、服务、品牌和会员等级。不复述原句，不带金额、日期、支付方式或动作。根据收支方向选 category，未知填空。软件、远程桌面和云服务订阅归数码。日期或账户没提到仍可填 single。',
   '花呗、白条、分付是独立扣款账户。如果同时出现钱包渠道与信用支付工具，例如支付宝花呗，应保留花呗。支付宝支付但没描述实际扣款账户时，只写支付宝。',
   '区分给自己钱包充值与向商户充值缴费。给微信零钱、支付宝余额等本人的资金账户转入属于 transfer（verdict=kind）。实际支付电费、水费、燃气费或物业费属于居住支出。微信余额与微信零钱同类，但只说微信支付时无法推断资金来源。周几日期片段从原话照录。',
+  '向第三方平台购买服务额度时，标题保留服务名称和用途，例如「某云 API 充值」。不要只写充值、付款、消费。购买按量使用的服务额度不代表开通订阅。',
   '商品分期已经付款时，保留商品名称和「分期」，核对实际付款账户。只偿还花呗或信用卡账单时，填 verdict=kind。',
   '银行卡信息的词序可变，如招行、尾号4826、信用卡可以前后互换。这四位数字属于账户，与金额无关。不要猜卡号。',
   'merchant 原样摘录成交平台或店名（无则留空）。title 只写买到的商品或服务，去掉“买了个”等口语，不要带商户和支付信息。区分商品与商户，例如电商平台可以买到任意类商品。',
   '同时判断交易是否应该建立档案。purchaseKind 为 physical 表示用户实际买来持有的耐用品，例如音箱或显示器；subscription 表示实际开通或续费的会员/订阅；其他填 none。维修、日用品、礼物、优惠购物、缴费和转账填 none。purchaseName 原样复制商品或服务名称，证据不足时留空。',
+  '鞋、鞋垫、袜子、鞋后跟贴等穿戴用品和配件归服饰。生鲜蔬果和买菜归生鲜买菜。商品不明确时保留商户名，不要用「消费」做标题。',
   '按用途分类：家用消耗品、花草盆栽、家庭园艺用品归日用，电子设备和软件服务归数码，餐食归餐饮，交通出行归交通；用途无法判断填其他。',
   '例「昨天在街角花店挑了一盆薄荷，刷的是招行尾号4826的信用卡，实付16.8」：single, expense, title=薄荷, merchant=街角花店, amountText=16.8, category=日用, dateText=昨天, accountText=招行尾号4826的信用卡。',
   '例「今天给家里买了3杯奶茶，一共55元」：只记一笔55元餐饮，title=奶茶，merchant 和 accountText 填空。',
@@ -49,7 +51,7 @@ const unsupported=/(?:信用卡|花呗|白条|分付)\s*(?:账单\s*)?(?:还款|
 const foreign=/(?:\b(?:USD|HKD|EUR|JPY|GBP|USDT|AUD|CAD|SGD)\b|[$€£]|美元|港币|港元|欧元|日元|英镑|新币)/iu;
 const vague=/大概|大约|差不多|左右|约莫|(?:至少|最多|估计|约)\s*[¥\d]|\d\s*[~～至]\s*\d/u;
 const datePattern=new RegExp(QUICK_DATE_SOURCE,'gu');
-const mentionsMoney=/(?:(?:¥\s*)?[+-]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[万千百]元?|元|块钱?)(?:[0-9](?:角|毛)?(?![0-9]))?|¥\s*[+-]?\d+(?:,\d{3})*(?:\.\d+)?)/gu;
+const mentionsMoney=/(?:(?:¥\s*)?[+-]?\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[万千百]元?|元钱?|块钱?)(?:[0-9](?:角|毛)?(?![0-9]))?|¥\s*[+-]?\d+(?:,\d{3})*(?:\.\d+)?)/gu;
 const nonMoneyNumbers=/\b\d{1,2}:\d{2}\b|(?:尾号|后四位)\s*\d{4}\b|\d+(?:\.\d+)?\s*(?:公里|公斤|小时|分钟|杯|份|本|件|张|人|盒|包|次|瓶|斤|个)/gu;
 const nakedNumbers=/\d+(?:,\d{3})*(?:\.\d+)?/gu;
 // 型号/编码里的数字（3.5MM、UV-K5、RTX4060）与金额无关，校验前先去掉。
@@ -181,11 +183,24 @@ export function parseExplicitPurchase(text,now){
   if(!explicitCreditWallet(text)||unsupported.test(text)||foreign.test(text)||vague.test(text)||notOccurred.test(text)||text.length>240)return null;
   const prefix=text.match(purchasePrefix);
   if(!prefix)return null;
-  const amountText=text.slice(prefix[0].length).match(/^(?:¥\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?(?:\s*(?:元|块钱?))?/u)?.[0];
+  const amountText=text.slice(prefix[0].length).match(/^(?:¥\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?(?:\s*(?:元钱?|块钱?))?/u)?.[0];
   if(!amountText)return null;
   const title=titleFromPurchase(text,amountText);
   if(!title)return null;
   return validatedDraft(text,{verdict:'single',kind:'expense',title,amountText,category:quickExpenseCategory(title)||'',dateText:'',accountText:explicitCreditWallet(text)},now,true);
+}
+
+// A single item and a final payment can be established without inference.
+// Leave installments, card matching, unusual word order and unclear items to
+// their specific interpreters. Missing prices are held outside the ledger.
+export function simplePurchase(value,now){
+  const text=normalizePaymentText(value);
+  if(text.length>240||/[\p{C}@#?？]|不买|没打算|预算|估算|不想|下次|还要|要买|不要|没买|别记|不记|如果|还没|尚未|没花|没用|不用|没支付|未支付|不是|待付|未付|没付|可能|分期|代付|预付|订金|定金|单价|每[个件只套份斤]|另付|还买|还付|又买|还花|运费|原价|折扣|优惠|退款|报销|转账|取消|想买|准备|帮我查|帮我算|饭卡|餐卡/u.test(text)
+    ||unsupported.test(text)||foreign.test(text)||vague.test(text)||notOccurred.test(text)||unsafePaymentSource.test(text)||paymentCardMentions(text).length)return null;
+  const fields=purchaseFields(text);
+  if(!fields||fields.item)return fields;
+  const parsed=validatedDraft(text,{verdict:'single',kind:'expense',...fields},now,true);
+  return parsed.ok||parsed.field==='date'?parsed:null;
 }
 
 // An exact receipt needs a purchase verb, a paid amount and one identified card.
@@ -197,7 +212,7 @@ export function parseCardPurchase(text,now,{allowOrderTotal=false}={}){
   const ref=refs[0];
   const payer=/(?:使用的(?:是)?|使用了?|用的是|用的?|刷的是|刷的?|通过|从)?\s*\uFFFC\s*[)）]?\s*(?:(?:支付|付款|扣款|结账)(?:的|了)?)?/u;
   const rest=text.replace(ref.raw,'\uFFFC').replace(payer,' ').replace(datePattern,' ').trim();
-  const paid=/(?:实际支付|实付|一共花了|花费了?|花了|支付了?|付了|总共付了|订单总额(?:为)?|总金额(?:为)?|共计)\s*[:：]?\s*((?:[¥￥]\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?(?:\s*(?:元|块钱?))?)(?![\d.]|,\d)/gu;
+  const paid=/(?:实际支付|实付|一共花了|花费了?|花了|支付了?|付了|总共付了|订单总额(?:为)?|总金额(?:为)?|共计)\s*[:：]?\s*((?:[¥￥]\s*)?\d+(?:,\d{3})*(?:\.\d{1,2})?(?:\s*(?:元钱?|块钱?))?)(?![\d.]|,\d)/gu;
   const hits=[...rest.matchAll(paid)];
   const paidAmount=hits.length===1?hits[0][1]:null;
   const [orderTotal,...otherMoney]=allowOrderTotal&&!hits.length&&!/单价|每件|每个|每份|每只|每套|每台/u.test(rest)?[...rest.matchAll(mentionsMoney)]:[];
@@ -227,9 +242,9 @@ function receiptAmountSource(text,cards,title){
   let source=text;
   for(const card of cards)source=source.replace(card.raw,' ');
   if(/(?:实付|实际支付|最终支付|最终付款)\s*[:：]?\s*[¥\d]/u.test(source)){
-    source=source.replace(/(?:原价|标价|划线价|立减|优惠了?|券减)\s*[:：]?\s*[¥]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:元|块钱?)?(?![\d.]|,\d|\s*[万千百])/gu,' ');
+    source=source.replace(/(?:原价|标价|划线价|立减|优惠了?|券减)\s*[:：]?\s*[¥]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:元钱?|块钱?)?(?![\d.]|,\d|\s*[万千百])/gu,' ');
   }
-  return source.replace(/\b[A-Z]+[ -]?\d+(?:\.\d+)?[A-Z]*\b/giu,(id,offset)=>{
+  return maskReceiptSpecs(source).replace(/\b[A-Z]+[ -]?\d+(?:\.\d+)?[A-Z]*\b/giu,(id,offset)=>{
     const currency=/^(?:RMB|CNY)\b|^(?:RMB|CNY)\d/iu.test(id)||/^\s*(?:元|块|万|千|百)/u.test(source.slice(offset+id.length));
     return !currency&&title.toLowerCase().includes(id.toLowerCase())?' ':id;
   });
@@ -262,8 +277,11 @@ function validatedDraft(text,result,now,allowAccountReview){
   const date=quickDate(seenDates[0]||dateText,now);
   if(!date)return ask('date');
   const originalAmount=money[0]?.[0]||amountText;
-  const title=titleFromPurchase(text,originalAmount)||result.title.trim();
-  if(!title||title.length>120||/[\p{C}]/u.test(title)||title===text||/[\d.,]+\s*(?:元|块钱?)(?!素)|(?:支付宝|花呗|白条|微信|分付)\s*支付/u.test(title))return ask('title');
+  const merchant=typeof result.merchant==='string'?result.merchant.trim():'';
+  const proposed=titleFromPurchase(text,originalAmount)||result.title.trim();
+  const verifiedMerchant=merchant&&merchant!==result.accountText&&merchant.length<=40&&text.includes(merchant)&&!quickAccountMentions(merchant).length?merchant:'';
+  const title=informativeTitle(proposed,verifiedMerchant,result.kind);
+  if(!title||title.length>120||/[\p{C}]/u.test(title)||title===text||/[\d.,]+\s*(?:元钱?|块钱?)(?!素)|(?:支付宝|花呗|白条|微信|分付)\s*支付/u.test(title))return ask('title');
   const involved=qualifier(text,'@'),labels=qualifier(text,'#');
   let accountAmbiguous=involved.length>1||result.verdict==='account';
   if(labels.length>1)return ask('category');
@@ -286,7 +304,6 @@ function validatedDraft(text,result,now,allowAccountReview){
   const options=result.kind==='income'?INCOME_CATEGORIES:EXPENSE_CATEGORIES;
   if(labels.length&&!options.includes(labels[0]))return ask('category');
   const suggested=(result.kind==='expense'?quickExpenseCategory(title):'')||(options.includes(result.category)?result.category:'');
-  const merchant=typeof result.merchant==='string'?result.merchant.trim():'';
   const name=typeof result.purchaseName==='string'?result.purchaseName.normalize('NFKC').trim():'';
   const purchaseHint=result.kind==='expense'&&name.length>1&&name.length<=80&&text.includes(name)&&['physical','subscription'].includes(result.purchaseKind)?
     {kind:result.purchaseKind,name}:undefined;
@@ -299,7 +316,7 @@ export function createChatInterpreter(env, fetcher=fetch){
 }
 
 export function structuredChatInterpreter(run){
-  return async (value,now,{allowAccountReview=false}={})=>{
+  return async (value,now,{allowAccountReview=false,timeout=45000}={})=>{
     const text=value.normalize('NFKC').trim();
     if(!text||text.length>240||/[\p{C}]/u.test(text))return ask('text');
     if(unsupported.test(text))return ask('kind');
@@ -308,7 +325,7 @@ export function structuredChatInterpreter(run){
     try{
       const refs=paymentCardMentions(text);
       const evidence=refs.length?'\n已从原文定位银行卡片段 '+refs.map(r=>JSON.stringify(r.raw)).join('、')+'。其中四位数字为尾号，仅从其余原文提取实付金额。':'';
-      const fields=await run({system:instructions+evidence,text,schema:responseSchema,timeout:45000,context:8192});
+      const fields=await run({system:instructions+evidence,text,schema:responseSchema,timeout,context:8192});
       return {...validatedDraft(text,fields,now,allowAccountReview),inference:'returned'};
     }catch{
       return {...ask('model'),inference:'unavailable'};

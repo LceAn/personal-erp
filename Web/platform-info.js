@@ -1,9 +1,8 @@
-import { PRODUCT } from './product-config.js?v=20261220.6';
-import { uiIcon } from './icons.js?v=20261220.6';
+import { PRODUCT } from './product-config.js?v=20261231.6';
+import { uiIcon } from './icons.js?v=20261231.6';
 
 const clients=[
   ['desktop','浏览器与网页应用','可用','通过浏览器访问。HTTPS 地址可在支持的浏览器中安装到桌面或主屏幕。'],
-  ['phone','原生客户端','开发中','iOS 有原生工作台源码。微信小程序和桌面壳也在开发，公开 Web 仓库提供网页端与服务端。'],
 ];
 
 export function platformHTML(){

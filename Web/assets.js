@@ -1,9 +1,12 @@
-import { workspaceHash } from './workspace.js?v=20261220.6';
-import { financeDay, addFinanceDays } from "./recurrence.js?v=20261220.6";
-import { inventoryArt } from './inventory-art.js?v=20261220.6';
-import { inventoryIcon } from './inventory-icons.js?v=20261220.6';
-import { uiIcon } from './icons.js?v=20261220.6';
-import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261220.6';
+import { objectImg, objectFor, accountObject } from './objects.js?v=20261231.6';
+import { workspaceHash } from './workspace.js?v=20261231.6';
+import { financeDay, addFinanceDays } from "./recurrence.js?v=20261231.6";
+import { inventoryIcon } from './inventory-icons.js?v=20261231.6';
+import { uiIcon } from './icons.js?v=20261231.6';
+import {recordCSV} from './record-tools.js?v=20261231.6';
+import {knownPaymentRate} from './account-activity.js?v=20261231.6';
+import {starterHTML} from './record-scenes.js?v=20261231.6';
+import { formatMoney, possessionSavingsSnapshot, roundMoney, ledgerCurrency } from './model.js?v=20261231.6';
 
 const esc = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const kindLabels = {cash:'可动用资金', restrictedAsset:'受限资产', liability:'负债账户', creditCard:'信用卡'};
@@ -27,7 +30,7 @@ function matchesKind(row,kind){
 
 export function accountChecksHTML(report,selected){
   const checks=[['all','全部账户'],['negative','负余额'],['prepaid','溢缴及多还'],['missing','缺少机构']];
-  return `<div class="checks-heading"><h3>账户核对</h3><button class="link-button" data-view="dashboard">财务总览 ↗</button></div>
+  return `<div class="checks-heading"><h3>账户核对</h3><button class="link-button" data-view="dashboard">财务总览</button></div>
     <div class="check-list">${checks.map(([kind,label])=>`<button data-account-check="${kind}" aria-pressed="${selected===kind}"><span>${label}</span><b>${report.accounts.filter(r=>matchesKind(r,kind)).length}</b></button>`).join('')}</div>
     <p class="asset-basis-note">负余额已计入账本。溢缴及多还的部分计入受限资产，可查阅流水后校准。</p>
 `;
@@ -44,9 +47,10 @@ export function assetAccountsHTML(state, report, filters) {
     const isDebt=group[0].isDebt;
     const total=group.reduce((n,r)=>n+(isDebt?Math.max(0,r.cny):r.cny),0);
     const prepaid=isDebt?group.reduce((n,r)=>n+Math.max(0,-r.cny),0):0;
-    const detail=[group.length+' 个',(!isDebt||total||!prepaid)?(isDebt?'待还 ':'')+formatMoney(total):'',prepaid?'溢缴 '+formatMoney(prepaid):''].filter(Boolean).join(' · ');
+    const estimated=group.some(row=>row.balance!==0&&knownPaymentRate(state,row.item)==null);
+    const detail=[group.length+' 个',estimated?'含暂估':'',(!isDebt||total||!prepaid)?(isDebt?'待还 ':'')+formatMoney(total):'',prepaid?'溢缴 '+formatMoney(prepaid):''].filter(Boolean).join(' · ');
     return `<section class="asset-account-group">${sectionHead(kindLabels[kind],detail)}${group.map(({item,balance,cny,isDebt})=>{
-      const currency=item.currency||'人民币',isCNY=['人民币','CNY'].includes(currency);
+      const currency=item.currency||'人民币',isCNY=ledgerCurrency(item)==='人民币';
       const edit=item.kind==='creditCard'?`data-edit-card="${esc(item.id)}"`:`data-edit-record="${esc(item.id)}" data-record-type="account"`;
       const institution=item.institution||item.bankName||'未设置机构';
       const loan=loans.get(item.id);
@@ -55,10 +59,11 @@ export function assetAccountsHTML(state, report, filters) {
 
       const amount=isCNY?formatMoney(Math.abs(balance)):new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(balance));
       const status=isDebt&&balance<0?'溢缴 / 多还':!isDebt&&balance<0?'负余额':isDebt?'待还金额':'当前余额';
-      return `<div class="asset-row account-asset-row"><span class="asset-icon ${kindTones[kind]}">${uiIcon(kindIcons[kind])}</span><div class="asset-copy"><div class="asset-name">${esc(item.name)}${balance<0?`<span class="status-tag ${isDebt?'ready':'expired'}">${isDebt?'溢缴':'需核对'}</span>`:''}</div><div class="asset-detail">${esc(institution)}${item.lastFour?` · 尾号 ${esc(item.lastFour)}`:''} · ${esc(currency)}${loan?` · ${esc(loan.title)}`:''}${kind==='creditCard'&&item.dueDay?` · ${item.dueDay} 日还款`:''}</div></div><span class="asset-value ${isDebt&&balance>0||!isDebt&&balance<0?'tone-red':''}"><small>${status}</small>${!isDebt&&balance<0?'−':''}${amount}${!isCNY?`<em>≈ ${formatMoney(isDebt?Math.abs(cny):cny)} CNY</em>`:''}</span><span class="asset-actions"><button class="asset-action secondary-action" data-account-ledger="${esc(item.id)}">流水</button>${item.archived===true?'':`<button type="button" class="asset-action secondary-action" data-calibrate-id="${esc(item.id)}">校准</button>`}<button class="asset-action secondary-action" ${edit}>编辑</button>${loanEntry}</span></div>`;
+      return `<div class="asset-row account-asset-row"><span class="asset-icon ${kindTones[kind]}">${objectImg(accountObject(kind,item.name))}</span><div class="asset-copy"><div class="asset-name">${esc(item.name)}${balance<0?`<span class="status-tag ${isDebt?'ready':'expired'}">${isDebt?'溢缴':'需核对'}</span>`:''}</div><div class="asset-detail">${esc(institution)}${item.lastFour?` · 尾号 ${esc(item.lastFour)}`:''} · ${esc(currency)}${loan?` · ${esc(loan.title)}`:''}${kind==='creditCard'&&item.dueDay?` · ${item.dueDay} 日还款`:''}</div></div><span class="asset-value ${isDebt&&balance>0||!isDebt&&balance<0?'tone-red':''}"><small>${status}</small>${!isDebt&&balance<0?'−':''}${amount}${!isCNY?`<em>${knownPaymentRate(state,item)==null?'暂按 1:1 估算':'≈'} ${formatMoney(isDebt?Math.abs(cny):cny)} CNY</em>`:''}</span><span class="asset-actions"><button class="asset-action secondary-action" data-account-ledger="${esc(item.id)}">流水</button>${item.archived===true?'':`<button type="button" class="asset-action secondary-action" data-calibrate-id="${esc(item.id)}">校准</button>`}<button class="asset-action secondary-action" ${edit}>编辑</button>${loanEntry}</span></div>`;
     }).join('')}</section>`;
   }).join('');
-  return {content:content||blank('没有符合条件的账户','试试账户名、机构、尾号，或清除筛选。'),caption:`显示 ${rows.length} / ${state.accounts.length} 个账户 · 分组金额按筛选结果折算成人民币`};
+  const listed=['cash','restrictedAsset','liability','creditCard'].flatMap(kind=>rows.filter(row=>row.item.kind===kind));
+  return {ids:listed.map(row=>row.item.id),content:content||blank('没有符合条件的账户','试试账户名、机构、尾号，或清除筛选。'),caption:`显示 ${rows.length} / ${state.accounts.length} 个账户 · 分组金额按筛选结果折算成人民币`};
 }
 
 const isPlanned = item => item.purchaseStatus==='planned';
@@ -76,8 +81,8 @@ function inventoryItemHTML(item, value, today, layout) {
   const icon = inventoryIcon(item);
   const illustrated = layout === 'cards';
   return `<button type="button" class="inventory-${illustrated ? 'tile' : 'row'}" data-open-possession="${esc(item.id)}" aria-haspopup="dialog">
-    ${illustrated ? inventoryArt(icon) : ''}
-    <span class="inventory-item">${illustrated ? '' : `<span class="inventory-item-icon" data-inventory-icon="${icon}">${uiIcon(icon)}</span>`}<span><strong>${esc(item.name)}</strong><small>${esc(item.category || '未分类')}${item.storageLocation ? ' · ' + esc(item.storageLocation) : ''}</small></span></span>
+    ${illustrated ? `<span class="inventory-stage">${objectImg(objectFor(item))}</span>` : ''}
+    <span class="inventory-item">${illustrated ? '' : `<span class="inventory-item-icon" data-inventory-icon="${icon}">${objectImg(objectFor(item))}</span>`}<span><strong>${esc(item.name)}</strong><small>${esc(item.category || '未分类')}${item.storageLocation ? ' · ' + esc(item.storageLocation) : ''}</small></span></span>
     <span class="inventory-time"><small>${planned ? '目标日期' : '购入日期'}</small>${date ? `<time datetime="${esc(date)}">${esc(date)}</time>` : '日期待补'}${value?.dailyCost ? `<span class="inventory-age"> · ${value.dailyCost.days} 天</span>` : ''}</span>
     <span class="inventory-state" data-tone="${status[1]}">${status[0]}</span>
     <span class="inventory-cost"><small>日均成本</small><strong>${costLabel(value)}</strong></span>
@@ -134,10 +139,10 @@ export function assetPossessionsHTML(state, report, filters, today=financeDay())
     <h3>${title}<small>${rows.length} 项</small></h3><div class="inventory-group-items">${rows.map(item => inventoryItemHTML(item, values.get(item.id), today, layout)).join('')}</div></section>`).join('');
   const missing = report.possessions.length - costRows.length;
   const overview = [
-    ['box','当前持有',`${report.possessions.length} 项`,`${planned} 项购买计划`,'owned'],
+    ['box','当前持有',`${report.possessions.length} 项`,`${planned} 项购买计划 · ${unchecked} 项待盘点`,'owned'],
     ['wallet','参考总值',formatMoney(report.fixedAssets),`购入原值 ${formatMoney(report.originalFixedAssets)}`,''],
     ['chart','持有实物合计日均',costRows.length ? `${formatMoney(dailyTotal)} / 天` : '—',`${costRows.length} 项参与${missing ? ' · '+missing+' 项缺购入日期' : ''}`,missing ? 'missing-date' : ''],
-    ['shield','保修临期',`${soon} 项`,`${unchecked} 项待盘点 · 保修期 30 天内`,'warranty-soon'],
+    ['shield','保修临期',`${soon} 项`,`未来 30 天内到期`,'warranty-soon'],
   ].map(([icon,label,amount,note,filter]) => {
     const tag = filter ? 'button' : 'div';
     return `<${tag} class="card inventory-metric"${filter ? ` type="button" data-inventory-filter="${filter}" aria-pressed="${filter === filters.kind}"` : ''}>
@@ -146,8 +151,12 @@ export function assetPossessionsHTML(state, report, filters, today=financeDay())
   const headings = layout === 'list' ? '<div class="inventory-table-head" aria-hidden="true"><span>物品</span><span>日期</span><span>状态</span><span>日均成本</span><span>参考金额</span><span></span></div>' : '';
   const content = list ? `<div class="inventory-directory inventory-directory--${layout}">${headings}${list}</div>`
     : items.length ? blank('没有符合条件的物品','试试其他分类、位置或关键词。')
-      : `<div class="inventory-empty">${uiIcon('box')}<h3>还没有实物档案</h3><p>使用「添加物品」登记已有物品、新购或购买计划。</p></div>`;
-  return {content, overview, caption:`显示 ${matches.length} / ${items.length} 项`};
+      : starterHTML({tone:'inventory',title:'开始整理实物资产',note:'购入日期用于计算每天的持有成本，保修到期前会显示在待办里。',options:[
+        {icon:'box',label:'补录已有物品',hint:'登记原值，不扣款',attrs:'data-add-existing-asset'},
+        {icon:'bag',label:'登记新购',hint:'同时记录付款',attrs:'data-create-record="possession"'},
+        {icon:'target',label:'计划购买',hint:'设定价格和目标日期',attrs:'data-new-asset-plan'}
+      ]});
+  return {ids:groups.flatMap(([,rows])=>rows.map(item=>item.id)), content, overview, caption:`显示 ${matches.length} / ${items.length} 项`};
 }
 
 export function assetPossessionDetailHTML(state, report, item, today=financeDay()){
@@ -178,11 +187,46 @@ export function assetPossessionDetailHTML(state, report, item, today=financeDay(
     ${value?.note?`<section class="inventory-detail-note"><h3>估值备注</h3><p>${esc(value.note)}</p></section>`:''}
     <dl class="inventory-detail-fields">${fields.map(([label,text])=>field(label,text)).join('')}</dl>
     ${item.memo?`<section class="inventory-detail-note"><h3>备注</h3><p>${esc(item.memo)}</p></section>`:''}
-    ${/^shot-[a-f0-9]{48}$/.test(item.screenshotSource||'')?`<section class="inventory-detail-note"><h3>来源截图</h3><a class="source-screenshot" href="/api/v1/possession-screenshots/${esc(item.screenshotSource)}" target="_blank" rel="noopener"><img src="/api/v1/possession-screenshots/${esc(item.screenshotSource)}" alt="物品的原始截图" loading="lazy"> 查看原图 ↗</a></section>`:''}
+    ${/^shot-[a-f0-9]{48}$/.test(item.screenshotSource||'')?`<section class="inventory-detail-note"><h3>来源截图</h3><a class="source-screenshot" href="/api/v1/possession-screenshots/${esc(item.screenshotSource)}" target="_blank" rel="noopener"><img src="/api/v1/possession-screenshots/${esc(item.screenshotSource)}" alt="物品的原始截图" loading="lazy"> 查看原图</a></section>`:''}
     <div class="inventory-detail-actions"><button class="primary-button" type="button" data-edit-record="${id}" data-record-type="possession">${planned?'编辑计划':'编辑档案'}</button>
       ${source?`<button class="secondary-button" type="button" data-open-possession-purchase="${esc(source.id)}">查看消费原单</button>`:''}
       ${hobby?`<button class="secondary-button" type="button" data-related-target="hobbies" data-related-record="${esc(hobby.id)}">查看兴趣投入</button>`:''}
       ${savings?.fundingAccount?`<button class="secondary-button" type="button" data-account-ledger="${esc(savings.fundingAccount.id)}">查看储蓄账户流水</button>`:''}
       ${item.warrantyUntil?`<a class="secondary-button" href="${esc(workspaceHash('calendar',{month:item.warrantyUntil.slice(0,7),day:item.warrantyUntil}))}">查看保修日历</a>`:''}
       ${value?`<button class="secondary-button" type="button" data-value-possession="${id}">更新估值</button><button class="secondary-button" type="button" data-check-possession="${id}" ${item.checkedOn===today?'disabled':''}>${item.checkedOn===today?'今日已盘点':'标记已盘点'}</button>`:''}</div>`;
+}
+
+// 只导出当前可见分组，顺序与页面一致。卡片仅写入尾号，物品不导出编号或私人备注。
+export function assetDirectoryCSV(state,report,tab,ids){
+  if(tab==='accounts'){
+    const byID=new Map(report.accounts.map(r=>[r.item.id,r]));
+    return recordCSV({
+      columns:['分类','账户名称','机构','尾号','币种','原币余额（负债正数为欠款）','折合人民币','折算状态'],
+      rows:ids.map(id=>byID.get(id)).filter(Boolean),
+      cell:({item,balance,cny})=>[kindLabels[item.kind],item.name,item.institution||item.bankName,item.lastFour?String(item.lastFour).slice(-4):'',item.currency||'人民币',roundMoney(balance),roundMoney(cny),knownPaymentRate(state,item)==null?'暂按 1:1 估算':'已折算']
+    });
+  }
+  const items=new Map(state.possessions.map(item=>[item.id,item]));
+  const values=new Map(report.possessions.map(r=>[r.item.id,r]));
+  return recordCSV({
+    columns:['物品','分类','状态','存放位置','购入日期','购入原值','参考金额','日均成本','最近盘点','保修至','计划购买日期','目标价格'],
+    rows:ids.map(id=>items.get(id)).filter(Boolean),
+    cell:item=>{
+      const row=values.get(item.id),plan=isPlanned(item);
+      return [item.name,item.category,row?'已持有':plan?'计划购买':item.purchaseVoided?'已撤销':'尚未持有',
+        item.storageLocation,row?inventoryDate(item):'',row?item.purchasePrice:'',row?.value,row?.dailyCost?.amount,item.checkedOn,item.warrantyUntil,plan?inventoryDate(item):'',plan?item.purchasePrice:''];
+    }
+  });
+}
+
+export function conversionFields(state){
+  const rates=state.exchangeRates||{};
+  const missing=Array.from(new Set(state.accounts.filter(row=>knownPaymentRate(state,row)==null)
+    .map(row=>String(row.currency||'').trim()).filter(Boolean)));
+  const keys=Array.from(new Set([...missing,...Object.keys(rates)])).filter(key=>ledgerCurrency({currency:key})!=='人民币');
+  const message=missing.length?`<p class="asset-rate-warning">${esc(missing.join('、'))} 缺少汇率，账户总额暂按 1:1 估算。请填写 1 单位外币对应的人民币金额。</p>`:'';
+  return `<details class="asset-rates-details" ${missing.length?'open':''}><summary>汇率与折算</summary>${message||'<p class="muted">每单位外币折合人民币金额。修改后资产折算值将同步更新。</p>'}
+    <div class="rates-editor"><button class="asset-action secondary-action" data-refresh-rates>预填最新汇率</button><a class="link-button" href="https://www.exchangerate-api.com/" target="_blank" rel="noopener noreferrer">汇率来源 · ExchangeRate-API</a>
+    ${keys.map(key=>`<label class="rates-row"><span>${esc(key)}</span><input aria-label="${esc(key)}兑人民币汇率" type="number" step="any" min="0" inputmode="decimal" data-rate-key="${esc(key)}" placeholder="待填写" value="${Number(rates[key])>0?Number(rates[key]):''}" /></label>`).join('')}
+    <p class="muted" data-rates-status role="status" hidden></p><button class="asset-action" data-save-rates>保存汇率</button></div></details>`;
 }

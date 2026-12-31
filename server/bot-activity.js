@@ -3,8 +3,8 @@ import {join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 
 const retention=30*86400000;
-const relayActions=new Set(['chat','capture','preview','confirm','cancel','probe','screenshot']);
-const responses=new Set(['saved','recorded','pending_confirmation','needs_input','answered','help','permission_required','cancelled','not_found','empty']);
+const relayActions=new Set(['chat','capture','preview','confirm','cancel','probe','screenshot','menu','drafts','inspect','revise','account']);
+const responses=new Set(['saved','recorded','pending_confirmation','needs_input','answered','help','permission_required','cancelled','not_found','empty','drafts','menu','image_review','image_dismissed','images']);
 const cleanAction=action=>relayActions.has(action)?action:'invalid';
 const excerpt=(text,limit)=>typeof text==='string'?text.replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9_.+/=-]{8,}/gi,'[已隐藏的密钥]').replace(/\b(?:erp_ingest_|sk-ant-|sk-or-|sk-)[A-Za-z0-9_-]{8,}/g,'[已隐藏的密钥]').slice(0,limit):'';
 
@@ -49,12 +49,15 @@ export class BotActivity {
         .run(token.userID,token.userID);
     }catch{ /* Keep relay responses independent of diagnostic storage. */ }
   }
-  list(owner){
+  list(owner,term=''){
     const db=this.database();
     db.prepare('DELETE FROM events WHERE at<?').run(Date.now()-retention);
+    // 搜索保留范围内的原文，但列表始终只返回摘要，详情仍需逐条鉴权读取。
+    const condition=term?"WHERE instr(lower(coalesce(original,'')||char(10)||coalesce(reply,'')||char(10)||connection||char(10)||message_id),lower(?))>0":'';
     return db.prepare(`SELECT seq AS id,token,connection,channel,at,action,status,http,duration,
       (original<>'' OR reply<>'' OR message_id<>'' OR reference<>'') AS hasDetail
-      FROM events WHERE owner=? ORDER BY seq DESC LIMIT 300`).all(owner);
+      FROM (SELECT * FROM events WHERE owner=? ORDER BY seq DESC LIMIT 300)
+      ${condition} ORDER BY seq DESC`).all(owner,...(term?[term]:[]));
   }
   detail(owner,id){
     return this.database().prepare(`SELECT original,reply,message_id AS messageId,reference FROM events WHERE owner=? AND seq=? AND at>=?`)

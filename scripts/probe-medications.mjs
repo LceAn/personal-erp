@@ -6,16 +6,19 @@
 //   3. 有效期必填、不能早于开方日期，缺了要在弹窗里拦住
 //
 // 用法：npm run probe（run-probes 会自起后端并注入会话）
+import { financeDay,addFinanceDays } from "../Web/recurrence.js";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
+const testDate = offset => addFinanceDays(financeDay(),offset);
 const results = [];
 const check = (name, pass, detail = "") => {
   results.push({ name, pass });
@@ -32,7 +35,7 @@ async function fresh(hash) {
 }
 
 const openAdd = async () => {
-  await page.click('[data-life-add="medication"]');
+  await page.locator('[data-view-primary][data-life-add="medication"]:visible').first().click();
   await page.waitForTimeout(260);
 };
 
@@ -59,8 +62,8 @@ const cards = () => page.evaluate(() => [...document.querySelectorAll("#medicati
   text: card.textContent.replace(/\s+/g, " ").trim(),
   expired: card.classList.contains("is-expired"),
 })));
-// 筛选 chips 跟着工具条被提升到 #topbar-tools，不在 #medications-content 里。
-const chipCounts = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#topbar-tools .life-tabs button[data-life-filter]")]
+// 筛选和搜索在药品清单上方，顶栏只放新增操作。
+const chipCounts = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#medications-content button[data-life-filter]")]
   .map((button) => [button.dataset.lifeFilter, Number((button.textContent.match(/(\d+)/) || [])[1] ?? -1)])));
 const kpis = () => page.evaluate(() => [...document.querySelectorAll("#medications-content .life-metrics article")]
   .map((card) => ({ label: card.querySelector("small")?.textContent?.trim(), value: card.querySelector("strong")?.textContent?.trim() })));
@@ -81,16 +84,19 @@ const empty = await page.evaluate(() => ({
   text: document.querySelector("#medications-content .life-empty")?.textContent?.replace(/\s+/g, " ").trim() || "",
   toolbar: Boolean(document.querySelector("#medications-content .life-toolbar")),
 }));
-check("空态给出新增入口", empty.text.includes("新增药品"), empty.text.slice(0, 40));
-check("工具条在顶栏（页面内不留副本）", empty.toolbar === false);
+check("药箱空态给出可选模板", empty.text.includes("长期用药") && empty.text.includes("家庭常备"), empty.text.slice(0, 40));
+check("空药箱不展示无效筛选", empty.toolbar === false);
 
-const toolbarInTopbar = await page.evaluate(() => Boolean(document.getElementById("topbar-tools")?.querySelector(".life-toolbar")));
-check("工具条已提升到顶栏", toolbarInTopbar === true);
+const mainAdd = page.locator('[data-view-primary][data-life-add="medication"]:visible');
+check("顶栏只有一个新增药品主操作", await mainAdd.count() === 1 && await mainAdd.first().getAttribute('aria-label')==='新增药品');
+const preset = page.locator('#medications-content [data-life-preset]').filter({hasText:'家庭常备'});
+await preset.click();
+check('常备药模板预选非处方药',await page.inputValue('#life-medType')==='otc');
+await page.keyboard.press('Escape');
 
 // ── 2. 新增第一张药：40 片 / 每天 2 片 → 20 天 ────────────────
 await openAdd();
 check("新增弹窗标题正确", (await page.textContent("#life-dialog-title")).trim() === "新增药品");
-// 表单里没有原生 required（与其他生活模块一致，校验统一走模型层）：
 // 直接提交空表单，看弹窗是否被模型拦下并给出可读文案。
 await page.click("#save-life");
 await page.waitForTimeout(320);
@@ -109,22 +115,23 @@ await page.waitForTimeout(320);
 const blocked = await page.evaluate(() => ({ open: document.getElementById("life-dialog").open, error: document.getElementById("life-error").textContent.trim() }));
 check("缺有效期提交被拦下且弹窗不关闭", blocked.open === true && blocked.error.length > 0, blocked.error.slice(0, 40));
 
-await fillMedication({ title: "二甲双胍", stock: 40, dailyUse: 2, expiresAt: "2027-06-30", prescribedAt: "2026-11-01" });
+await fillMedication({ title: "二甲双胍", stock: 40, dailyUse: 2, expiresAt: testDate(180), prescribedAt: testDate(-40) });
 await submit();
 let list = await cards();
 check("保存后出现一张药品卡片", list.length === 1, `${list.length} 张`);
 check("库存与剩余天数按日耗推算", list[0]?.text.includes("剩余 40") && list[0]?.text.includes("约 20 天"), list[0]?.text.match(/剩余[^期]*/)?.[0] || "");
 
+check('有数据后启用筛选和搜索',await page.locator('#medications-content [data-life-filter=low]:visible').count()===1 && await page.isVisible('#medications-content [data-life-search=medications]'));
 let kpi = await kpis();
 const activeKpi = kpi.find((row) => row.label === "服用中");
 check("KPI「服用中」计为 1 种", activeKpi?.value === "1 种", `${activeKpi?.label}=${activeKpi?.value}`);
 
 // ── 3. 库存告急与过期筛选 ────────────────────────────────────
 await openAdd();
-await fillMedication({ title: "降压药", stock: 6, dailyUse: 2, expiresAt: "2027-03-31" });
+await fillMedication({ title: "降压药", stock: 6, dailyUse: 2, expiresAt: testDate(90) });
 await submit();
 await openAdd();
-await fillMedication({ title: "过期感冒药", stock: 10, dailyUse: 1, expiresAt: "2026-10-01", prescribedAt: "2025-10-01" });
+await fillMedication({ title: "过期感冒药", stock: 10, dailyUse: 1, expiresAt: testDate(-5), prescribedAt: testDate(-350) });
 await submit();
 
 list = await cards();
@@ -151,8 +158,12 @@ const filled = await page.evaluate(() => ({
   stock: document.getElementById("life-stock").value,
   expires: document.getElementById("life-expiresAt").value,
 }));
-check("编辑时回填原值", filled.stock === "40" && filled.expires === "2027-06-30", `${filled.title} · ${filled.stock} · ${filled.expires}`);
+check("编辑时回填原值", filled.stock === "40" && filled.expires === testDate(180), `${filled.title} · ${filled.stock} · ${filled.expires}`);
 
+await page.fill('#life-stock','0');
+await submit();
+check('实际用完后可以将库存更新到零',(await chipCounts()).low===2);
+await page.locator('#medications-content .life-record-card', {hasText:'二甲双胍'}).locator('[data-life-edit="medication"]').click();
 await page.selectOption("#life-status", "finished");
 await submit();
 const afterFinish = await chipCounts();

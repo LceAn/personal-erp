@@ -38,11 +38,13 @@ if(publicPin){
 }
 const files=(await readdir(dir)).filter(name=>/\.(js|css|html)$/.test(name));
 const assets=files.filter(name=>/\.(js|css)$/.test(name)&&name!=='service-worker.js').sort();
-const shell=[...assets.map(name=>`./${name}?v=${PRODUCT.build}`),`./character-portrait.webp?v=${PRODUCT.build}`,`./character-equipment.webp?v=${PRODUCT.build}`,`./achievement-medals.webp?v=${PRODUCT.build}`,'./','./index.html','./app-icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const shell=[...assets.map(name=>`./${name}?v=${PRODUCT.build}`),`./character-portrait.webp?v=${PRODUCT.build}`,`./character-equipment.webp?v=${PRODUCT.build}`,'./','./index.html','./app-icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
 const changed=[];
 for(const name of files){
   const path=new URL(name,dir),before=await readFile(path,'utf8');
   let after=before.replace(/\?v=\d{8}\.\d+/g,`?v=${PRODUCT.build}`);
+  // 新增模块也必须带同一个构建号，避免同一模块加载两份，离线刷新漏掉依赖。
+  if(name.endsWith('.js'))after=after.replace(/(\b(?:from\s*|import\s*(?:\(\s*)?)['"]\.\/[\w.-]+\.js)(?=['"])/g,`$1?v=${PRODUCT.build}`);
   if(name==='service-worker.js'){
     after=after.replace(/^(?:const APP_VERSION[^\n]*\n)?const CACHE_NAME[^\n]*/,`const APP_VERSION = "${PRODUCT.build}";\nconst CACHE_NAME = "personal-erp-shell-" + APP_VERSION;`);
     after=after.replace(/const APP_SHELL = \[[^;]*\];/,`const APP_SHELL = ${JSON.stringify(shell)};`);

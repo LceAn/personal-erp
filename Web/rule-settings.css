@@ -65,7 +65,7 @@
 .rules-section { margin-top: 17px; }
 .rules-section > header { padding-bottom: 7px; }
 .rules-section h3 { margin: 0; font-size: 14px; }
-.rules-section small { color: var(--text-soft); font-size: 11px; }
+.rules-section small { color: var(--text-soft); font-size: 12px; }
 .rule-entry {
   display: grid;
   grid-template-columns: 27px minmax(0, 1fr) auto;
@@ -83,14 +83,14 @@
   border-radius: 8px;
   background: var(--surface-soft);
   color: var(--text-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .rule-entry-copy { display: grid; gap: 3px; overflow-wrap: anywhere; }
 .rule-entry-copy strong { font-size: 13px; font-weight: 680; }
-.rule-entry-copy span { color: var(--text-soft); font-size: 11px; }
+.rule-entry-copy span { color: var(--text-soft); font-size: 12px; }
 .rule-entry-actions { display: flex; gap: 3px; flex-wrap: wrap; justify-content: end; }
 .rule-entry-actions button { min-height: 32px; padding-inline: 5px; font-size: 12px; }
 .rules-empty {
@@ -152,7 +152,7 @@
 .rule-facts dt { color: var(--text-soft); font-size: 12px; }
 .rule-facts dd { margin: 0; line-height: 1.55; font-size: 13px; overflow-wrap: anywhere; }
 .rule-terms { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.rule-terms span { padding: 4px 8px; border-radius: 8px; background: var(--surface-soft); color: var(--text-soft); font-size: 11px; }
+.rule-terms span { padding: 4px 8px; border-radius: 8px; background: var(--surface-soft); color: var(--text-soft); font-size: 12px; }
 .rule-delete-copy { line-height: 1.6; overflow-wrap: anywhere; }
 #rule-dialog-error { margin: 10px 0 0; color: var(--danger); font-size: 13px; }
 @media (max-width: 1000px) {

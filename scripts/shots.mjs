@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const PLAYWRIGHT_CORE = process.env.PLAYWRIGHT_MODULE || "playwright-core";
+const CHROME = process.env.CHROMIUM_PATH;
 
 const { chromium } = require(PLAYWRIGHT_CORE);
 
@@ -102,7 +103,7 @@ async function main() {
   }
 
   fs.mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: CHROME });
   const manifest = [];
   let auth = null;
 
@@ -112,7 +113,7 @@ async function main() {
       const context = await browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: theme });
       // 主题取自 localStorage，需在文档脚本执行前写入。
       await context.addInitScript((value) => {
-        try { window.localStorage.setItem("personal-erp.theme", value); } catch { /* 忽略 */ }
+        try { window.localStorage.setItem("personal-erp.preferences.v1", JSON.stringify({...JSON.parse(localStorage.getItem("personal-erp.preferences.v1") || "{}"), theme: value})); } catch { /* 忽略 */ }
       }, theme);
       auth = await authenticate(context, base, options);
       const page = await context.newPage();

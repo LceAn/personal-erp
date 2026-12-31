@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
 const html = await (await fetch(`${BASE}/index.html`)).text();
 const routes = [...html.matchAll(/id="view-([a-z-]+)"/g)].map((match) => match[1]);
@@ -24,7 +25,7 @@ if (!routes.length) {
   process.exit(1);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1200 } });
 
 const results = [];
@@ -56,14 +57,15 @@ async function fresh(hash) {
   apiNotFound = 0;
   await page.goto("about:blank");
   await page.goto(`${BASE}/index.html#${hash}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
+  await page.waitForSelector('#workspace[data-ledger-status="ready"]',{timeout:8000});
+  await page.waitForSelector('#view-'+hash.split('?')[0]+'.active',{timeout:5000});
 }
 
 for (const route of routes) {
   await fresh(route);
   const snapshot = await page.evaluate(() => {
     const active = [...document.querySelectorAll(".view.active")].map((view) => view.id);
-    const sync = document.querySelector("#sync-status")?.textContent.trim() || "";
+    const sync = document.querySelector("#workspace")?.dataset.ledgerStatus || "";
     // 「记一笔」在任何一页都只能有一个可见入口：关于页曾把页内工具条
     // （含一个 data-open-log）提升到顶栏，撞上右侧主按钮，一屏出现两个。
     const visible = (el) => {
@@ -77,16 +79,16 @@ for (const route of routes) {
   check(`#${route} 无 pageerror`, pageErrors.length === 0, pageErrors.join(" | ").slice(0, 160));
   check(`#${route} 无非预期 console error`, isExpectedApi404() ? true : consoleErrors.length === 0, consoleErrors.join(" | ").slice(0, 160));
   check(`#${route} 恰好激活 view-${route}`, snapshot.active.length === 1 && snapshot.active[0] === `view-${route}`, `实际: ${snapshot.active.join(",") || "无"}`);
-  check(`#${route} boot 已完成`, snapshot.sync !== "正在读取数据", `徽章: ${snapshot.sync}`);
+  check(`#${route} boot 已完成`, snapshot.sync === "ready"&&!snapshot.bodyAuth, `徽章: ${snapshot.sync}`);
   check(`#${route}「记一笔」入口不超过一个`, snapshot.logEntries <= 1, `${snapshot.logEntries} 个可见入口`);
 }
 
 // 关键交互冒烟：记账/档案两个弹窗是调用渲染函数最密集的路径，缺一个函数定义
 // 就会在这里 ReferenceError（reorderRecentCategories 就是这样炸的 —— 当时
 // 启动探针全绿，因为崩在「打开弹窗」而不是「加载页面」）。
-await fresh("dashboard");
 promptRequests = [];
-const promptsDayOK = promptRequests.length === 0 || /days=\d+/.test(promptRequests[0]);
+await fresh("dashboard");
+const promptsDayOK = promptRequests.length > 0 && promptRequests.every(url=>/days=\d+/.test(url));
 check("prompts 请求带合法 days 参数", promptsDayOK, promptRequests[0] || "未发出请求");
 
 // 裸 n / c 都是「记一笔」（c 是别名，probe-shortcuts 有断言），档案弹窗要从资产页入口开。

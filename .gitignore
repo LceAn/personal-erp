@@ -4,7 +4,12 @@
 /data/
 /backups/
 *.sqlite
-*.sqlite-journal
+*.sqlite-*
+*.db
+*.db-*
+*.pem
+*.key
+*.tar.gz
 
 # 依赖与构建产物
 node_modules/

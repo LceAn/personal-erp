@@ -1,3 +1,4 @@
+import {activitySearch,activityEmpty,searchRequest} from './activity-tools.js?v=20261231.6';
 const stages={capture:'记账提取',workflow:'复合动作拆解',fallback:'备用模型回退',vision:'截图识别',route:'意图识别',analysis:'账本分析',test:'连接测试'};
 const channels={web:'网页助手',settings:'设置',mcp:'MCP',telegram:'Telegram',wecom:'企业微信',feishu:'飞书',dingtalk:'钉钉'};
 const providers={ollama:'本地 Ollama',openai:'OpenAI',anthropic:'Anthropic',openrouter:'OpenRouter',deepseek:'DeepSeek',compat:'兼容服务'};
@@ -36,6 +37,7 @@ export function createModelHistory({getUser,isReady,onExpired,confirmAction}){
   const root=document.querySelector('#model-history'),el=name=>root.querySelector('[data-history-'+name+']');
   const list=el('list'),note=el('note'),more=el('more'),form=el('form'),feedback=el('feedback');
   let owner='',generation=0,sequence=0,next=null,loadedPrefs=null,mutating=false;
+  const search=activitySearch(el('stage').closest('.history-controls'),'搜索模型名称、来源或摘要',()=>{if(owner)load();});
   async function request(path='',options={}){
     const response=await fetch('/api/integrations/model-history'+path,{cache:'no-store',...options});
     if(response.status===401)onExpired();
@@ -53,13 +55,13 @@ export function createModelHistory({getUser,isReady,onExpired,confirmAction}){
     const query=new URLSearchParams({stage:el('stage').value,status:el('status').value});
     if(page)query.set('before',page);
     try{
-      const data=await request('?'+query);
+      const data=search.value?await request('/search',searchRequest(search.value,Object.fromEntries(query))):await request('?'+query);
       if(call!==sequence||!owner)return;
       if(!loadedPrefs){loadedPrefs=data.settings;form.elements.enabled.value=loadedPrefs.enabled?'on':'off';form.elements.days.value=String(loadedPrefs.days);}
       list.insertAdjacentHTML('beforeend',data.items.map(rowHTML).join(''));
       next=data.next;more.hidden=!next;
-      note.textContent=list.children.length?'已显示 '+list.children.length+' 条调用。':
-        el('stage').value||el('status').value?'没有符合筛选条件的调用。':loadedPrefs.enabled?'暂无模型调用。可以发送一笔自然语言记账，或在「模型连接」测试当前模型。':'已暂停记录，暂无历史调用。';
+      note.textContent=list.children.length?'已显示 '+list.children.length+' 条调用。':'';
+      if(!list.children.length)list.innerHTML=activityEmpty('models',{filtered:Boolean(search.value||el('stage').value||el('status').value),paused:!loadedPrefs.enabled});
     }catch(err){if(call===sequence)note.textContent=err.message;}
     finally{if(call===sequence){more.disabled=false;controls();}}
   }
@@ -68,9 +70,17 @@ export function createModelHistory({getUser,isReady,onExpired,confirmAction}){
     if(owner===user){if(active&&!user)note.textContent='连接服务器并登录后即可查看。';return;}
     owner=user;generation++;sequence++;next=null;loadedPrefs=null;mutating=false;
     list.replaceChildren();note.textContent='';feedback.textContent='';more.hidden=true;
-    el('stage').value='';el('status').value='';form.reset();controls();
+    el('stage').value='';el('status').value='';search.reset();form.reset();controls();
     if(owner)load();
   }
+  list.addEventListener('click',event=>{
+    if(event.target.closest('[data-history-reset]')){
+      search.reset();el('stage').value='';el('status').value='';load();
+    }
+    if(event.target.closest('[data-log-retention]')){
+      form.closest('details').open=true;form.elements.enabled.focus();
+    }
+  });
   list.addEventListener('toggle',async event=>{
     const row=event.target;
     if(!row.matches('details[data-call]')||!row.open||row.dataset.loaded)return;

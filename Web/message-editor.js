@@ -1,14 +1,15 @@
-import {paydayBreakdown,comparePayday} from './payday.js?v=20261220.6';
-import {templates,templateGroups,templateFor,validateTemplateChanges,formatReminder} from './message-templates.js?v=20261220.6';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261220.6';
-import {notificationChannels} from './reminder-options.js?v=20261220.6';
-import {uiIcon} from './icons.js?v=20261220.6';
+import {paydayBreakdown,comparePayday} from './payday.js?v=20261231.6';
+import {templates,templateGroups,templateFor,validateTemplateChanges,formatReminder} from './message-templates.js?v=20261231.6';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.6';
+import {notificationChannels} from './reminder-options.js?v=20261231.6';
+import {uiIcon} from './icons.js?v=20261231.6';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const examples={
   income:['项目收入',680,'请核对收入记录与实际到账凭证。'],
   repayment:['示例银行 · 1234',1268.50],loanRepayment:['住房贷款',3200],statement:['示例银行 · 1234'],
   recurringIncome:['每月津贴',500],recurringExpense:['家庭宽带',99],membership:['云存储会员',18,'自动续费计划，需核对实际扣费。'],
+  hobbyCard:['游泳 · 次卡',null,'卡券有效期最后一天，可在兴趣档案里核对'],
   benefit:['高铁休息室',null,'本周期剩余 2 次，月底重置。'],insurance:['家庭保险',480],document:['驾驶证'],
   warranty:['笔记本电脑'],medication:['家庭药箱',null,'请查看药品包装上的有效期。'],annualFee:['示例银行 · 1234',null,'请核对年费减免条件。'],
   travel:['杭州之行 · 高铁休息室',null,'出发前请核对可用车站和预约要求。'],
@@ -89,7 +90,7 @@ export function createMessageEditor({getState,getOwner,onSave,notify,isReady,can
         <div class="msg-caption"><span>点击插入变量</span><small data-msg-count></small></div>
         <div class="msg-vars">${data.variables.map(key=>`<button type="button" data-msg-insert="${key}">{${key}}</button>`).join('')}</div>
         <p class="msg-note">${selected==='payday'?'系统自动列出应发、到卡、个税和五险一金。正文用于补充核对建议。':category===4?'数量按每条消息包含的事项计算。明细沿用各事项模板。':'系统自动补充已知日期、事项和金额。{说明} 会带入该事项的备注。'}</p>
-        ${payroll?`<div class="msg-pay-check"><div class="msg-caption"><strong>到账核对</strong><a href="#income-monthly?month=${month}">月度薪税 ↗</a></div>
+        ${payroll?`<div class="msg-pay-check"><div class="msg-caption"><strong>到账核对</strong><a href="#income-monthly?month=${month}">月度薪税</a></div>
           ${payroll.net!=null?`<label for="msg-deposit">工资卡入账短信金额<input id="msg-deposit" autocomplete="off" inputmode="decimal" placeholder="输入实际到账金额" maxlength="20" /></label>
           <output for="msg-deposit" data-msg-diff>仅供核对，不写入账本</output>`:'<p class="msg-note">补充当月工资单后，可以在这里比对银行入账。</p>'}
           ${payroll.sourceMonth?'<p class="msg-note">按月度薪资及个人扣款累计预扣，单位缴费单列。测算不代表实际到账或实缴。</p>':''}

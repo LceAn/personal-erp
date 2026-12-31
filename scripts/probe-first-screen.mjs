@@ -6,6 +6,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
 const VIEWPORTS = [
   { name: "1440x900", width: 1440, height: 900 },
@@ -14,7 +15,7 @@ const VIEWPORTS = [
   { name: "1152x720", width: 1152, height: 720 },
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 
 for (const vp of VIEWPORTS) {
   const page = await browser.newPage({ viewport: { width: vp.width, height: vp.height } });

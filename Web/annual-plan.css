@@ -1,0 +1,93 @@
+/* 本年目标、支出上限、对应月份的实际流水。 */
+#annual-budget-content {container:annual / inline-size;display:grid;gap:18px;min-width:0;font-variant-numeric:tabular-nums}
+.ap-head,.ap-head>div,.ap-head>a,.ap-head .link-button,.ap-head>span,.ap-metric header,.ap-figures,.ap-plan {display:flex;align-items:center;gap:10px}
+.ap-head,.ap-figures {justify-content:space-between;flex-wrap:wrap}
+#annual-budget-content :is(h2,h3,p) {margin:0;line-height:1.5}
+#annual-budget-content h2 {font-size:19px}
+#annual-budget-content h3 {font-size:16px}
+#annual-budget-content a {text-decoration:none}
+#annual-budget-content .ui-icon {width:16px;height:16px;flex:none}
+.ap-head .link-button {font-size:13px;gap:3px}
+.ap-metrics {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ap-metric,.ap-table {min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-panel);padding:clamp(16px,1.8cqi,24px)}
+.ap-metric {display:flex;flex-direction:column;align-items:stretch;gap:10px;--meter:var(--primary)}
+.ap-metric header {font-size:14px;font-weight:530;color:var(--text-soft)}
+.ap-metric strong {display:block;font-size:clamp(22px,2.3cqi,32px);color:var(--text);font-weight:650;overflow-wrap:anywhere;line-height:1.25;letter-spacing:-.025em;margin-bottom:4px}
+.ap-metric :is(span,small),.ap-head>span,.ap-note,.ap-warning {color:var(--muted);font-size:12.5px;line-height:1.55;overflow-wrap:anywhere}
+.ap-figures,.annual-meter {margin-top:auto}
+.ap-figures b {margin-left:4px;color:var(--text);font-weight:580}
+.ap-total {background:linear-gradient(118deg,color-mix(in srgb,var(--gilt) 9%,var(--surface)), var(--surface));border-color:color-mix(in srgb,var(--gilt) 32%,var(--line))}
+.ap-goal {--meter:var(--green)}
+.ap-metric .ui-icon {color:var(--meter)}
+.ap-over {--meter:var(--red)}
+.ap-over :is(.ap-plan small,span:not(.ap-flow span)),.ap-warning {color:var(--red)}
+.ap-over .ap-plan small {color:var(--red)}
+.ap-note {white-space:pre-line;overflow-wrap:anywhere}
+.annual-meter,.ap-bar {display:block;height:6px;background:var(--surface-soft);border-radius:12px;position:relative}
+.annual-meter i,.ap-bar i {display:block;height:100%;background:var(--meter,var(--primary));border-radius:12px}
+.ap-bar b,.ap-head>span b {width:2px;border-radius:1px;height:12px;background:var(--text-soft);display:block}
+.ap-bar b {position:absolute;top:-3px}
+.ap-head>span i {height:6px;width:15px;border-radius:5px;background:var(--primary)}
+.ap-labels,.ap-month {display:grid;align-items:center;grid-template-columns:68px minmax(0,5fr) minmax(0,3fr);gap:16px}
+.ap-labels {font-size:12px;color:var(--muted);padding:22px 0 11px}
+.ap-labels>span:last-child {text-align:right;padding-right:26px}
+.ap-labels>div,.ap-flow {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 64px;text-align:right;align-items:center;gap:8px;overflow-wrap:anywhere}
+.ap-month {font-size:14px;border-top:1px solid var(--line)}
+.ap-month>div {display:grid;gap:2px}
+.ap-month strong,.ap-month b {font-weight:580}
+.ap-month small {color:var(--muted);font-size:12px}
+.ap-current>div :is(strong,small) {color:var(--primary)}
+.ap-plan,.ap-flow {min-width:0;min-height:58px;padding:10px 0;color:var(--text)}
+.ap-month a:hover,.ap-month a:focus-visible {color:var(--primary)}
+.ap-plan>div {display:grid;gap:3px;text-align:right;min-width:120px;overflow-wrap:anywhere}
+.ap-plan .ap-bar {flex:1}
+.ap-month .ui-icon {color:var(--muted)}
+#annual-goal-dialog {width:min(530px,calc(100vw - 24px));padding:0;color:var(--text);background:var(--surface);border:none;border-radius:var(--radius-panel);max-height:90dvh}
+#annual-goal-dialog form {display:grid;padding:clamp(18px,3vw,28px);gap:18px}
+#annual-goal-dialog :is(h2,.dialog-heading,.dialog-actions,p) {margin:0}
+#annual-goal-dialog h2 {font-size:19px}
+.ap-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#annual-goal-dialog label {display:grid;gap:6px;min-width:0;font-size:13px}
+#annual-goal-dialog :is(input,textarea) {width:100%;min-width:0;font-size:15px;padding:11px;resize:vertical}
+#annual-goal-dialog output {color:var(--muted);font-size:13px}
+#annual-goal-dialog .dialog-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#annual-goal-dialog [data-ap-remove],#annual-goal-dialog p {color:var(--red);margin-right:auto;font-size:13px}
+#annual-goal-dialog [data-ap-copy] {justify-self:start}
+#annual-goal-dialog p:empty {display:none}
+@container annual (max-width:850px){
+  .ap-metrics {gap:10px}
+  .ap-metric {padding:15px;gap:8px}
+  .ap-labels,.ap-month {gap:10px;grid-template-columns:52px minmax(0,5fr) minmax(0,2fr)}
+  .ap-month {font-size:13px}
+  .ap-plan>div {min-width:90px}
+}
+@container annual (max-width:735px){
+  .ap-metrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ap-total {grid-column:1/-1}
+  .ap-plan .ap-bar {display:none}
+  .ap-plan {justify-content:end;gap:5px}
+  .ap-flow,.ap-labels>div {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ap-labels>div span:last-child,.ap-flow small {display:none}
+  .ap-labels>span:last-child {padding-right:20px}
+}
+@container annual (max-width:570px){
+  .ap-labels,.ap-month {grid-template-columns:43px minmax(0,1fr);gap:4px}
+  .ap-plan {grid-column:1/-1;margin:0}
+  .ap-labels>span:last-child {display:none}
+  .ap-plan .ap-bar {display:block;max-width:60%}
+  .ap-plan>div {min-width:80px}
+  .ap-plan span:not(:only-child)::before {content:'预算 '}
+  .ap-plan {min-height:41px;font-size:12px;gap:9px;padding:6px 0}
+  .ap-flow {min-height:35px;gap:4px;line-height:1.4;letter-spacing:-.02em;font-size:12px;padding:7px 0 3px}
+  .ap-month {padding:7px 0}
+  .ap-head>div {justify-content:space-between}
+  .ap-table {padding:14px}
+  .ap-metric {padding:13px}
+  .ap-metric strong {font-size:19px}
+  .ap-total strong {font-size:24px}
+  .ap-metric header {font-size:13px;gap:6px}
+  .ap-metric :is(span,small) {font-size:12px}
+}
+@media (max-width:440px){
+  .ap-pair {grid-template-columns:minmax(0,1fr)}
+}

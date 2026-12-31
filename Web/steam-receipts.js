@@ -1,5 +1,5 @@
-import {steamInfo,steamKinds,steamChannels,isRefund,isGift,steamReconcile,steamPrice,mergeSteamHistory} from './steam-history.js?v=20261220.6';
-import {spendingAmount,incomeAmount} from './model.js?v=20261220.6';
+import {steamInfo,steamKinds,steamChannels,isRefund,isGift,steamReconcile,steamPrice,mergeSteamHistory} from './steam-history.js?v=20261231.6';
+import {spendingAmount,incomeAmount} from './model.js?v=20261231.6';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const steamMatches=state=>steamReconcile(state,(s,l,k)=>k==='refund'?incomeAmount(s,l):spendingAmount(s,l));
 export const licenseText={free:'免费领取',gift:'获赠 / 通行证',retail:'外部激活',store:'Steam 商店'};
@@ -13,11 +13,11 @@ function rowHTML(o,links,conflicts){
  const action=id?'已关联':conflicts.has(o.id)?'多笔候选':isRefund(o)&&!o.original?'退款待核对':(o.currency!=='CNY'?'原币':o.channel==='wallet'?'钱包支付':'仅订单');
  const title=o.items.map(i=>i.name).join(' / ');
  const details=o.items.map(i=>{
-   const button=i.gameID?'<button class="link-button" data-game-detail="'+esc(i.gameID)+'">'+esc(i.name)+' ↗</button>':'<span>'+esc(i.name)+'</span>';
+   const button=i.gameID?'<button class="link-button" data-game-detail="'+esc(i.gameID)+'">'+esc(i.name)+'</button>':'<span>'+esc(i.name)+'</span>';
    return '<div>'+button+'<b>'+(i.minor==null?'未拆分':money(i.minor))+'</b></div>';
  }).join('');
  return '<details class="receipt-row"><summary><span><strong>'+esc(title)+'</strong><small>'+tags.join(' · ')+'</small></span><span><b>'+(isRefund(o)?'−':'')+money(o.minor)+'</b><small class="'+(id?'receipt-ok':'')+'">'+action+'</small></span></summary>'+
- '<section>'+details+'<footer><span>'+payment.join(' · ')+'</span>'+(id?'<button class="link-button" data-game-view-log="'+esc(id)+'">查看原流水 ↗</button>':'')+'</footer></section></details>';
+ '<section>'+details+'<footer><span>'+payment.join(' · ')+'</span>'+(id?'<button class="link-button" data-game-view-log="'+esc(id)+'">查看原流水</button>':'')+'</footer></section></details>';
 }
 export function receiptPanel(state,writable){
  const report=steamMatches(state),{orders,links}=report;
@@ -30,7 +30,7 @@ export function receiptPanel(state,writable){
  const filters=counts.filter(([k,l,n])=>n||k==='all').map(([k,l,n])=>'<option value="'+k+'">'+l+' · '+n+'</option>').join('');
  const matched=orders.filter(o=>links.has(o.id)), channels=['wechat','alipay'].map(k=>steamChannels[k]+' '+matched.filter(o=>o.channel===k).length+' 笔').join(' · ');
  const chips=[...totals].map(([unit,n])=>'<span>'+steamPrice(n,unit)+'</span>').join('');
- const unmatched=extras.length?'<details class="steam-extras"><summary>未匹配的微信和支付宝流水 · '+extras.length+' 笔</summary>'+extras.map(l=>'<button class="link-button" data-game-view-log="'+esc(l.logID)+'">'+l.day+' · '+steamChannels[l.channel]+' · '+steamPrice(l.minor,'CNY')+' ↗</button>').join('')+'</details>':'';
+ const unmatched=extras.length?'<details class="steam-extras"><summary>未匹配的微信和支付宝流水 · '+extras.length+' 笔</summary>'+extras.map(l=>'<button class="link-button" data-game-view-log="'+esc(l.logID)+'">'+l.day+' · '+steamChannels[l.channel]+' · '+steamPrice(l.minor,'CNY')+'</button>').join('')+'</details>':'';
  return '<section class="card steam-board"><header><div><h3>Steam 订单对账</h3><p>'+orders.length+' 条记录 · '+orders.filter(isRefund).length+' 笔退款 · 已关联 '+channels+'</p></div>'+open+'</header>'+
  '<div class="steam-units">'+chips+'</div><p>按 Steam 成交币种扣除退款，含钱包支付。送礼单列，渠道优惠见订单详情。</p>'+
  '<details class="receipt-list"><summary>查看全部订单与支付明细</summary><div class="receipt-controls"><input type="search" data-receipt-search placeholder="游戏名、日期或金额" aria-label="搜索 Steam 订单"><select data-receipt-filter aria-label="订单筛选">'+filters+'</select></div>'+
@@ -81,7 +81,7 @@ export function readSteamTable(text,doc=document){
  if(!orders.length&&!licenses.length)throw Error('未读到 Steam 表格，请在消费历史页加载更多，使用全选复制，或选择保存的 HTML。');
  return {recordType:'steamHistory',orders,licenses};
 }
-export function mountReceipts({getState,writable,open,commitRecord,done,notify}){
+export function mountReceipts({confirmAction,getOwner,getState,writable,open,commitRecord,done,notify}){
  const $=s=>document.querySelector(s),dialog=$('#steam-history-dialog');
  const field=$('#steam-paste'),file=$('#steam-file'),summary=$('#steam-preview'),confirm=$('#steam-confirm');
  let draft=null;
@@ -115,7 +115,11 @@ export function mountReceipts({getState,writable,open,commitRecord,done,notify})
    catch(e){summary.textContent=e.message;confirm.disabled=!draft;}
  }
  confirm.addEventListener('click',()=>{if(draft)save(draft);});
- $('#steam-clear').addEventListener('click',()=>{if(window.confirm('清除这份账本的 Steam 购买记录、许可匹配和同步价格？手填信息和收支流水将保留。'))save({recordType:'clearSteamHistory'});});
+ $('#steam-clear').addEventListener('click',async()=>{
+   const scope=getOwner(), history=getState().steamHistory;
+   if(!history||!writable()||!await confirmAction({title:'清除 Steam 购买记录？',text:'同步价格和许可匹配也会移除。手填信息和收支流水将保留。',confirmLabel:'确认清除',danger:true}))return;
+   if(scope===getOwner()&&history===getState().steamHistory&&writable())save({recordType:'clearSteamHistory'});
+ });
  function filter(e){
    if(!e.target.matches('[data-receipt-search],[data-receipt-filter]'))return;
    const q=$('[data-receipt-search]').value.toLowerCase().trim(),group=$('[data-receipt-filter]').value;

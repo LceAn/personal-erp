@@ -1,0 +1,58 @@
+{
+  "format": "jiadice.plugin/v1",
+  "id": "workshop.stock-report",
+  "kind": "dashboard",
+  "source": "bot-list",
+  "version": "1.1.0",
+  "name": "库存统计",
+  "author": "家底册",
+  "description": "增加出入库笔数和元器件明细，保留已有连接与导航设置。",
+  "icon": "chart",
+  "report": {
+    "metrics": [
+      {
+        "label": "库存批次",
+        "path": "inventory",
+        "op": "count",
+        "unit": "批"
+      },
+      {
+        "label": "项目",
+        "path": "projects",
+        "op": "count",
+        "unit": "个"
+      },
+      {
+        "label": "出入库",
+        "path": "movements",
+        "op": "count",
+        "unit": "笔"
+      }
+    ],
+    "groups": {
+      "title": "按分类统计批次",
+      "path": "inventory",
+      "field": "category",
+      "limit": 8
+    },
+    "table": {
+      "title": "元器件明细",
+      "path": "inventory",
+      "limit": 10,
+      "columns": [
+        {
+          "label": "名称",
+          "path": "name"
+        },
+        {
+          "label": "封装",
+          "path": "package"
+        },
+        {
+          "label": "库存",
+          "path": "quantity"
+        }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import {createHash,randomUUID} from 'node:crypto';
+import {existsSync} from 'node:fs';
 import {mkdir,readFile,rm} from 'node:fs/promises';
 import {dirname,join} from 'node:path';
 import {defaultSyncTime,nextSyncAt,publicSync,recordSync,scheduleTime,syncDue} from './storage-schedule.js';
@@ -8,7 +9,10 @@ import {
   normalizeMySQLConfig,readStorageConfig,readStorageSettings,storageConfigPath,writeStorageConfig,writePrivateStorageJSON,
 } from './persistence.js';
 
-const tables=['erp_user','erp_state','erp_session','erp_audit','erp_snapshot','erp_push','erp_vapid','erp_push_sent','erp_integration_token'];
+import {collectFiles,manifest,fileStats,installFiles,archiveFor} from './attachment-backup.js';
+import {ensureFileTable,writeSQLFiles,readSQLFiles} from './attachment-sql.js';
+
+const tables=['erp_user','erp_state','erp_session','erp_audit','erp_snapshot','erp_push','erp_vapid','erp_push_sent','erp_integration_token','erp_attachment'];
 const invalid=(message,statusCode=422)=>Object.assign(new Error(message),{statusCode});
 const jsonValue=value=>typeof value==='string'?JSON.parse(value):value;
 const sorted=(rows,key)=>[...rows].sort((a,b)=>key(a).localeCompare(key(b)));
@@ -119,20 +123,28 @@ function comparableRelated(data){
 function migrationCounts(data){
   const states=Object.values(data.core.states);
   const count=key=>states.reduce((sum,state)=>sum+(Array.isArray(state[key])?state[key].length:0),0);
-  return {users:data.core.users.length,ledgers:states.length,logs:count('logs'),accounts:count('accounts'),
+  const files=fileStats(data.files);
+  return {attachments:files.count,attachmentBytes:files.bytes,users:data.core.users.length,ledgers:states.length,logs:count('logs'),accounts:count('accounts'),
     assets:count('possessions'),snapshots:data.related.snapshots.length,connections:data.related.tokens.length};
 }
 
 function compareData(expected,actual){
   const core=verifyRuntimeData(expected.core,actual.core);
-  if(!core.ok||digest(comparableRelated(expected.related))!==digest(comparableRelated(actual.related)))
-    throw invalid('迁移后的账本或连接资料校验未通过，服务仍使用原存储。',409);
+  if(!core.ok||manifest(expected.files)!==manifest(actual.files)||digest(comparableRelated(expected.related))!==digest(comparableRelated(actual.related)))
+    throw invalid('迁移后的账本、附件或连接资料校验未通过，服务仍使用原存储。',409);
   return migrationCounts(actual);
 }
 
 async function loadSnapshot(runtime){
   const core=await exportRuntimeData(runtime);
-  return {core,related:await relatedData(runtime,core.users)};
+  const files=runtime.name==='mysql'?await readSQLFiles(runtime.pool):collectFiles(runtime.directory,core,{includeOrphans:true});
+  const missing=[];
+  if(runtime.name==='json'){
+    for(const [type,file] of [['document','document-files.sqlite'],['inbox','cloud.sqlite'],['screenshot','possession-screenshots']])
+      if(!existsSync(join(runtime.directory,file)))missing.push(type);
+    if(!Object.keys(core.states).some(k=>existsSync(join(runtime.directory,'attachments-'+k))))missing.push('receipt');
+  }
+  return {core,files,missing,related:await relatedData(runtime,core.users)};
 }
 
 async function insertRelated(connection,data){
@@ -169,7 +181,7 @@ async function applyJSONChanges(directory,files){
 
 const targetKey=({host,port,user,database})=>digest([host,port,user,database]);
 function snapshotHash(data){
-  return digest({users:sorted(data.core.users,u=>u.id),states:data.core.states,related:comparableRelated(data.related)});
+  return digest({...(data.files.length?{files:manifest(data.files)}:{}),users:sorted(data.core.users,u=>u.id),states:data.core.states,related:comparableRelated(data.related)});
 }
 function managedTarget(file,config){
   const sync=file?.sync;
@@ -189,10 +201,19 @@ async function copyToMySQL(config,previous,data,{promote=false,checkSource}={}){
     if(Number(outcome.acquired)!==1)throw invalid('目标数据库正在复制，请稍后重试。',409);
     locked=true;
     const [schema]=await connection.query('SELECT TABLE_NAME AS name, ENGINE AS engine FROM information_schema.tables WHERE table_schema=DATABASE()');
-    if(schema.length!==tables.length||schema.some(t=>!tables.includes(t.name)||t.engine!=='InnoDB'))
+    const legacy=schema.length===tables.length-1&&!schema.some(t=>t.name==='erp_attachment');
+    if((!legacy&&schema.length!==tables.length)||schema.some(t=>!tables.includes(t.name)||t.engine!=='InnoDB'))
       throw invalid('目标库结构不符。请选择由本平台初始化的专用数据库。',409);
     const [triggers]=await connection.query('SHOW TRIGGERS');
     if(triggers.length)throw invalid('目标库有额外的触发器，请改用专用数据库。',409);
+    if(legacy){
+      // DDL commits implicitly. Verify the legacy nine-table snapshot before
+      // creating the new table, then check ownership again under row locks.
+      const old={name:'mysql',pool:connection};
+      const core=await exportRuntimeData(old);
+      if(!previous?.fingerprint||snapshotHash({core,files:[],related:await relatedData(old,core.users)})!==previous.fingerprint)throw changedTarget();
+      await ensureFileTable(connection);
+    }
     await connection.query('SET SESSION innodb_lock_wait_timeout = 8');
     await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
     await connection.beginTransaction();
@@ -200,11 +221,16 @@ async function copyToMySQL(config,previous,data,{promote=false,checkSource}={}){
     // Lock rows and insertion gaps before checking ownership and the previous contents.
     for(const name of tables)await connection.query('SELECT 1 FROM '+sqlIdentifier(name)+' FOR UPDATE');
     const target={name:'mysql',pool:connection};
-    let unchanged=false;
+    let unchanged=false,before=[];
     if(previous?.fingerprint){
-      const actual=snapshotHash(await loadSnapshot(target));
+      const prior=await loadSnapshot(target);
+      before=prior.files;
+      const actual=snapshotHash(prior);
       if(actual!==previous.fingerprint&&actual!==fingerprint)throw changedTarget();
       unchanged=actual===fingerprint;
+      for(const kind of ['document','receipt','screenshot','inbox']){
+        if(data.missing?.includes(kind)&&before.some(r=>r.kind===kind))throw invalid('本地附件目录缺失，已保留 MySQL 副本。请先下载副本补回附件。',409);
+      }
     }else if((await inspectTables(connection)).databaseState!=='ready'){
       throw invalid('只允许写入空库或本服务已校验的副本。',409);
     }
@@ -212,6 +238,7 @@ async function copyToMySQL(config,previous,data,{promote=false,checkSource}={}){
       if(previous?.fingerprint)for(const name of managedTables)await connection.query('DELETE FROM '+sqlIdentifier(name));
       await importRuntimeData(target,data.core,{insertOnly:true});
       await insertRelated(connection,data.related);
+      await writeSQLFiles(connection,data.files,before);
     }
     // Never reactivate previous MySQL logins after switching back from JSON.
     if(promote&&previous?.fingerprint)await connection.query('DELETE FROM erp_session');
@@ -253,6 +280,7 @@ export function createStorageManager(runtime,env){
     try{
       await store.init();
       await new IntegrationTokens(store).init();
+      await ensureFileTable(store.pool);
       return store;
     }catch(error){await store.close().catch(()=>{});throw databaseError(error);}
   };
@@ -333,7 +361,7 @@ export function createStorageManager(runtime,env){
         throw safe;
       }
       const {fingerprint,counts,unchanged}=result;
-      const saved=recordSync({...sync,pending:false,fingerprint},{kind,ok:true,counts,unchanged});
+      const saved=recordSync({...sync,pending:false,fingerprint,verifiedFiles:counts.attachments,verifiedBytes:counts.attachmentBytes},{kind,ok:true,counts,unchanged});
       await writeStorageConfig({...file,backend:'json',mysql:config,sync:saved},env);
       plans.clear();
       return {ok:true,counts,unchanged,sync:publicSync(saved)};
@@ -360,11 +388,37 @@ export function createStorageManager(runtime,env){
     sync:()=>runSync('manual'),
     tick:()=>runSync('scheduled'),
     replicate:(owner,input)=>runSync('setup',owner,input),
+    async replica(user){
+      const file=await readStorageConfig(env);
+      const previous=file?.mysql&&managedTarget(file,file.mysql);
+      if(runtime.name!=='json'||!previous?.fingerprint||syncing||preparing)throw invalid('当前没有可读取的已校验副本。',409);
+      let connection;
+      try{
+        const driver=await import('mysql2/promise');
+        connection=await driver.createConnection({...file.mysql,connectTimeout:6500,charset:'utf8mb4'});
+        connection.connection.stream.setTimeout(45000,()=>connection.destroy());
+        await connection.query('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+        const [tables]=await connection.query("SHOW TABLES LIKE 'erp_attachment'");
+        if(!tables.length)throw invalid('旧副本没有附件，请先同步一次。',409);
+        const data=await loadSnapshot({name:'mysql',pool:connection});
+        if(snapshotHash(data)!==previous.fingerprint)throw changedTarget();
+        const saved=data.core.users.find(u=>u.id===user.id);
+        if(!saved||!!saved.sharedLedger!==!!user.sharedLedger)throw invalid('副本中没有当前账本。',404);
+        const owner=user.sharedLedger?'shared':user.id,state=data.core.states[owner];
+        const docs=new Set((state.documents||[]).map(d=>d.id)),logs=new Set(state.logs.map(l=>l.id));
+        const files=data.files.filter(r=>r.kind==='document'?r.owner===owner&&docs.has(r.documentID):
+          r.kind==='receipt'?r.owner===owner&&logs.has(r.logID):r.owner===user.id);
+        return {state,archive:archiveFor(null,user,state,files),at:previous.lastSuccessAt};
+      }catch(error){throw databaseError(error);}
+      finally{await connection?.end().catch(()=>{});}
+    },
     async info(){
       const [config,settings,core]=await Promise.all([readStorageConfig(env),readStorageSettings(env),exportRuntimeData(runtime)]);
       const {password,...fields}=settings.mysql;
       const last=config?.migration;
-      return {backend:runtime.name,configSource:settings.source,
+      let attachments;
+      try{attachments=fileStats(collectFiles(runtime.directory,core,{statsOnly:true,includeOrphans:true}));}catch{attachments=null;}
+      return {backend:runtime.name,configSource:settings.source,attachments,fileError:!!runtime.fileError,
         mysql:runtime.name==='mysql'||config?.mysql||env.MYSQL_HOST?{...fields,hasPassword:Boolean(password)}:null,
         counts:{users:core.users.length,states:Object.values(core.states).map(state=>({logs:state.logs?.length||0,accounts:state.accounts?.length||0}))},
         migration:last||null,sync:publicSync(runtime.name==='json'?config?.sync:null,syncing)};
@@ -384,6 +438,7 @@ export function createStorageManager(runtime,env){
       if(operation==='sync'&&!config)throw invalid('仅支持从 JSON 同步到 MySQL。');
       const time=operation==='sync'?scheduleTime(input.time):null;
       if(config)await ready(config);
+      await runtime.flushFiles?.();
       const data=await loadSnapshot(runtime),planId=randomUUID(),expires=Date.now()+planTTL;
       for(const [id,plan] of plans)if(plan.expires<=Date.now()||id===owner)plans.delete(id);
       // The preview binds the exact target, including connection credentials. It holds no password.
@@ -400,6 +455,7 @@ export function createStorageManager(runtime,env){
       let backupPath,completed=false,sqlCommitted=false,previousFiles;
       try{
         await drain();
+        await runtime.flushFiles?.();
         const data=await loadSnapshot(runtime);
         if(plan.source!==snapshotHash(data))throw invalid('预览后账本有更新，请重新核对数据量。',409);
         const id=new Date().toISOString().replace(/[^0-9]/g,'').slice(0,14)+'-'+randomUUID().slice(0,8);
@@ -418,13 +474,13 @@ export function createStorageManager(runtime,env){
           const before=Object.fromEntries(await Promise.all(Object.keys(files).map(async name=>[name,await readJSON(join(directory,name),null)])));
           await writePrivateStorageJSON(join(backup,'previous-json.json'),before);
           previousFiles=before;
-          await applyJSONChanges(directory,files);
+          await installFiles(directory,data.files,()=>applyJSONChanges(directory,files));
           counts=compareData(data,await loadSnapshot(await new MultiUserJsonStore({directory,...options}).init()));
         }
         const result={from:runtime.name,to:backend,counts,backup:backupPath,finishedAt:new Date().toISOString()};
         const stored=config||file?.mysql;
         // A successful return to JSON leaves a verified but paused copy on MySQL.
-        const sync=!config&&stored?recordSync({time:defaultSyncTime,enabled:false,target:targetKey(stored),fingerprint:snapshotHash(data)},
+        const sync=!config&&stored?recordSync({time:defaultSyncTime,enabled:false,verifiedFiles:counts.attachments,verifiedBytes:counts.attachmentBytes,target:targetKey(stored),fingerprint:snapshotHash(data)},
           {kind:'return',ok:true,counts,unchanged:true}):undefined;
         await writeStorageConfig({backend,...(stored?{mysql:stored}:{}),sync,migration:result},env);
         completed=true;
@@ -437,7 +493,7 @@ export function createStorageManager(runtime,env){
         }
         if(sqlCommitted)throw invalid('MySQL 副本已校验，配置保存失败，服务仍使用原存储。',503);
         if(error.statusCode)throw error;
-        if(config&&(store||error.code))throw databaseError(error);
+        if(config&&error.code)throw databaseError(error);
         throw invalid(backupPath?'切换未完成，原后端仍在使用，迁移备份已保留。':'切换未完成，原后端仍在使用。',503);
       }finally{
         if(!completed)runtime.storageChanging=false;

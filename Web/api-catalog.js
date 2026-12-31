@@ -1,4 +1,4 @@
-import {LIFE_FIELDS} from './life-fields.js?v=20261220.6';
+import {LIFE_FIELDS} from './life-fields.js?v=20261231.6';
 
 export const API_GRANTS = {
   read: {label:'只读', note:'查询档案、流水和汇总'},
@@ -10,7 +10,7 @@ export function grantAllows(scope,permission) {
   return permission==='read' || permission==='write' && scope!=='read' || permission==='manage' && scope==='api-manage';
 }
 export const apiPermission = action => action==='read'?'read':['archive','restore','delete'].includes(action)?'manage':'write';
-const archived=['books','movies','trips','visions','games','game-costs','accounts'];
+const archived=['documents','books','movies','trips','visions','games','game-costs','accounts'];
 const removable=['transactions','hobbies','phone-plans','accounts'];
 function resourceActions(id,type) {
   return ['read', ...(type ? ['save'] : []), ...(id==='transactions'?['edit']:[]),
@@ -29,7 +29,7 @@ const coreFields={
   benefit:'name category openingQuantity unitValue expiresAt linkedAccountID',
   membership:'name provider plan level memberAccount benefits acquisitionPrice entitlements price billingCycle nextBillingDate renewalDate autoRenew renewUnknown paymentAccountID',
   hobby:'name category goal status startedAt monthlyBudget notes',game:'title platform status ownership externalID purchasePrice',
-  steamHistory:'orders licenses',gameCost:'gameID costKind source amount date logID',review:'period year month week wins lessons nextYear',
+  steamHistory:'orders licenses',gameCost:'gameID costKind source amount date logID',review:'period year month week wins lessons nextYear',task:'title due time repeat important note',
 };
 function fieldsFor(type){
   if(LIFE_FIELDS[type])return LIFE_FIELDS[type].map(([key,label,kind])=>({key,label,...(typeof kind==='object'?{options:Object.keys(kind).filter(v=>v!=='archived')}:{} )}));
@@ -54,7 +54,7 @@ export const API_DOMAINS=[
   domain('生活与兴趣',[
     ['hobbies','兴趣爱好与次卡','hobbies','hobby'],['hobby-pass-uses','次卡核销记录','hobbyPassUses'],
     ['books','书架','books','book'],['movies','观影','movies','movie'],['games','游戏库','games','game'],
-    ['game-costs','游戏开销','gameCosts','gameCost'],['trips','旅行','trips','trip'],['visions','愿景','visions','vision'],['reviews','周月年回顾','annualReviews','review'],
+    ['game-costs','游戏开销','gameCosts','gameCost'],['tasks','个人待办','tasks','task'],['trips','旅行','trips','trip'],['visions','愿景','visions','vision'],['reviews','周月年回顾','annualReviews','review'],
     ['documents','证件','documents','document'],['health','健康记录','healthRecords','healthRecord'],['medications','药品','medications','medication'],
     ['pets','宠物','pets','pet'],['pet-costs','宠物开销','petCosts','petCost'],['donations','公益捐赠','donations','donation'],
   ]),
@@ -73,13 +73,13 @@ export const API_COMMANDS = [
   ['hobby-skills','更新兴趣技能','hobbySkills'],['hobby-status','修改兴趣状态','hobbyStatus'],
   ['asset-valuation','登记资产估值','assetValuation'],['possession-check','实物盘点','possessionCheck'],
   ['purchase-link','设置消费与资产的关联','purchaseLink'],['sync-purchase-profile','同步购买档案','syncPurchaseProfile'],
-  ['trip-route','更新旅行路线','tripRoute'],['trip-expense','关联旅行流水','tripLogLink'],
+  ['trip-route','更新旅行路线','tripRoute'],['trip-ticket','登记或修改机票、车票','tripTicket'],['trip-ticket-delete','删除机票、车票','tripTicketDelete'],['trip-expense','关联旅行流水','tripLogLink'],
   ['trip-benefit','安排旅行权益','tripBenefitPlan'],['game-import','导入游戏库','gameImport'],['steam-history','同步 Steam 购买记录','steamHistory'],
   ['statement-import','导入已解析的微信、支付宝账单行','statementImport'],['monthly-confirm','确认月度工资或社保缴费','monthlyConfirm'],
 ].map(([id,label,type])=>({id,label,type,permission:'write'}));
 export const API_OPERATIONS=[
-  ['GET','/api/v1/possession-screenshots','购物截图存档及原图（仅本人会话）'],
-  ['POST','/api/integrations/purchase-screenshots','购物截图识别与待买归档（钉钉机器人令牌）'],
+  ['GET','/api/v1/possession-screenshots','钉钉图片存档及原图（仅本人会话）'],
+  ['POST','/api/integrations/purchase-screenshots','识图核对、收支草稿、待买与想去收藏（钉钉机器人令牌）'],
   ['GET','/api/v1/catalog','业务资源、操作与当前授权'],
   ['POST','/api/log','登记支出、收入、转账、信用卡还款等（可写会话）'],
   ['POST','/api/account','建立或更新账户（可写会话）'],
@@ -108,6 +108,7 @@ export const API_EXAMPLES={
   'hobby-card':{id:'card-001',hobbyID:'YOUR_HOBBY_ID',name:'游泳年卡',kind:'yearly',startsAt:'2026-12-01',price:698},
   'hobby-status':{id:'YOUR_HOBBY_ID',status:'paused'},
   'asset-valuation':{id:'valuation-001',possessionID:'YOUR_POSSESSION_ID',date:'2026-12-01',value:350},
+  'trip-ticket':{id:'YOUR_TRIP_ID',mode:'rail',code:'G7',from:'北京南',to:'上海虹桥',departAt:'2026-12-25T08:00',arriveAt:'2026-12-25T12:29',seat:'05车12F'},
   'trip-expense':{id:'link-001',tripID:'YOUR_TRIP_ID',logID:'YOUR_EXPENSE_ID'},
   'hobby-visit':{id:'visit-001',hobbyID:'YOUR_HOBBY_ID',passID:'YOUR_PASS_ID',day:'YYYY-MM-DD',count:1},
 };

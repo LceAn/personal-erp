@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - "Dockerfile"
+      - ".dockerignore"
       - "docker-compose.yml"
       - "Web/**"
       - "server/**"
@@ -38,6 +39,37 @@ jobs:
       # arm64 在 x86 runner 上靠 QEMU 构建，让 Mac 与 ARM 群晖也能直接 pull
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
+
+      - name: 检查镜像版本与发布标签
+        run: |
+          docker compose config --quiet
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          fi
+
+      - name: 构建本机架构用于启动检查
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: personal-erp:check
+          cache-from: type=gha
+
+      - name: 验证容器启动、离线资源与健康检查
+        run: |
+          set -eu
+          docker run -d --name erp-check -p 127.0.0.1:4173:4173 personal-erp:check
+          trap 'docker rm -fv erp-check >/dev/null' EXIT
+          for i in {1..30}; do
+            if curl -fs --max-time 3 http://127.0.0.1:4173/api/health > "$RUNNER_TEMP/health.json"; then break; fi
+            if [ "$i" = 30 ]; then docker logs erp-check; exit 1; fi
+            sleep 1
+          done
+          jq -e --arg version "$(cat VERSION)" '.ok == true and .version == $version' "$RUNNER_TEMP/health.json"
+          curl -fsS http://127.0.0.1:4173/ > /dev/null
+          docker exec erp-check test -s /app/Web/data/atlas/index.json
+          docker exec erp-check test -s /app/Web/wiki-content.js
 
       - name: 登录 GHCR
         if: github.event_name != 'pull_request'

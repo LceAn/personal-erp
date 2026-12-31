@@ -1,4 +1,8 @@
-import {CloudService} from './cloud.js';
+import {archiveFor,openArchive,installFiles,collectFiles,fileStats,receiptName,userCore,sha} from './attachment-backup.js';
+import {startFileMirror} from './attachment-sql.js';
+import {backupData} from '../Web/backup.js';
+import {CloudService,portableBackup} from './cloud.js';
+import {DocumentFiles,serveDocumentFiles} from './document-files.js';
 import {AppleInbox} from './apple-inbox.js';
 import {grantAllows} from '../Web/api-catalog.js';
 import {saveMonthlyPlan,confirmMonthly,autoConfirmMonthly,saveReviewedRecord,reviewQueue} from '../Web/monthly-review.js';
@@ -11,8 +15,9 @@ import { CardVault, cardVaultOrigin, normalizeCardNumber, normalizedVaultOrigin 
 import {isBankCard} from '../Web/record-options.js';
 import {applyTemplateChanges,formatReminder} from '../Web/message-templates.js';
 import {dispatchAttention} from './attention-dispatch.js';
+import {Companion} from './companion.js';
 import {attentionSnapshot,attentionReminderGroups,normalizeAttentionPolicy} from '../Web/attention-model.js';
-import {notificationChannels,validateChannels,reminderEvents,deliverChannel,dispatchReminders} from './notifications.js';
+import {notificationChannels,validateChannels,reminderEvents,reminderWindowOpen,deliverChannel,dispatchReminders} from './notifications.js';
 import {financeDay} from '../Web/recurrence.js';
 import {ledgerSignal, logSnapshot} from '../Web/ledger-activity.js';
 import { createServer } from "node:http";
@@ -21,6 +26,7 @@ import { existsSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {routeLeg} from './travel-directions.js';
 import { applyAccount, applyLog, applyRecord, advanceOverdueMemberships, dataPrompts, dueCommitmentTriggers, importStatementRows, upgradeState, isValidState, ledgerAuditReport, seededState, totals, updateLogMeta, ValidationError } from "../Web/model.js";
 import { sendNotification } from "./push.js";
 import { createRuntimeFromEnv, PersistenceError } from "./persistence.js";
@@ -39,6 +45,7 @@ import { resolveSteamID as steamResolveID, fetchProfile as steamProfile, fetchLi
 import { applyGameRecord, matchingGame, normalizeGameState, refreshSteamHours } from "../Web/game-model.js";
 import { validMetricDay, HEALTH_METRIC_KEYS, mergeDailyMetrics } from "../Web/daily-metrics.js";
 import { weatherForMonth } from "./weather.js";
+import { referenceRates } from "./reference-rates.js";
 
 // AppID → 商店封面地址（含空结果），避免重复请求商店接口。
 import {gameArt} from "./game-art.js";
@@ -69,6 +76,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hostname as osHostname, release as osRelease, type as osType, networkInterfaces } from "node:os";
 import { removeLog, restoreLog } from "../Web/model.js";
 import { PRODUCT } from "../Web/product-config.js";
+import { PluginRegistry } from "./plugins.js";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const VERSION = PRODUCT.version;
@@ -309,7 +317,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     try {
       const code = String(input.code || "").trim();
       if (!code) return json(response, 400, { error: "请粘贴登录后拿到的授权码" }, request);
-      const session = await epicExchange(code);
+      const session = await epicExchange(code, ownerId);
       const games = await epicLibraryRows(session.token);
       return json(response, 200, { count: games.length, account: session.displayName || "", games }, request);
     } catch (error) {
@@ -318,7 +326,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
   }
   if (request.method === "GET" && url.pathname === "/api/epic/library") {
     try {
-      const games = await epicLibraryRows(epicRequireToken());
+      const games = await epicLibraryRows(epicRequireToken(ownerId));
       return json(response, 200, { count: games.length, games }, request);
     } catch (error) {
       return json(response, 400, { error: error.message || "Epic 未登录" }, request);
@@ -449,6 +457,15 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     });
     return json(response, 200, { settings: next.notificationSettings, generatedAt: new Date().toISOString() }, request);
   }
+  if (request.method==='POST' && url.pathname==='/api/travel/directions') {
+    const input=await body(request,1024);
+    try{return json(response,200,await routeLeg(input),request,{'cache-control':'no-store'});}
+    catch(error){return json(response,error.httpStatus||502,{error:error.httpStatus?error.message:'连接道路服务失败，已保留站点示意。'},request);}
+  }
+  if(request.method==='GET'&&url.pathname==='/api/reference-rates'){
+    try{return json(response,200,await referenceRates(),request,{'cache-control':'no-store'});}
+    catch{return json(response,502,{error:'暂时无法获取参考汇率，可手动填写。'},request);}
+  }
   if (request.method === "GET" && url.pathname === "/api/weather") {
     // 天气代理：CSP 不允许浏览器直连外部接口，这里由服务端向 Open-Meteo 取当月每日最高/最低温。
     const place = String(url.searchParams.get("place") || "").trim().slice(0, 40);
@@ -493,6 +510,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
   if (request.method === "PUT" && url.pathname === "/api/state") {
     const next = await body(request, RESTORE_LIMIT);
     if (!isValidState(next)) return json(response, 422, { error: "状态数据格式无效" }, request);
+    if(next.attachmentArchive)return json(response,422,{error:'含附件的备份请通过备份与恢复页面导入'},request);
     const {chatCaptures,purchaseScreenshots,...ledger}=next;
     return json(response, 200, publicState(await store.update(current => {
       checkLedgerRevision(request,current);
@@ -509,7 +527,10 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
   }
   if (request.method === "POST" && url.pathname === "/api/account") {
     const input = await body(request, 100_000);
-    return json(response, 200, publicState(await store.update((current) => applyAccount(current, input))), request);
+    return json(response, 200, publicState(await store.update(current => {
+      checkLedgerRevision(request,current);
+      return applyAccount(current,input);
+    })), request);
   }
   if(request.method==='POST'&&url.pathname==='/api/monthly-review'){
     const input=await body(request,30000);
@@ -530,22 +551,23 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
   }
   if (request.method === "POST" && url.pathname === "/api/record") {
     const input = await body(request, 2_500_000);
-    return json(response, 200, publicState(await store.update((current) => current.monthlyReview&&['payrollStatement','socialSecurity'].includes(input.recordType)?saveReviewedRecord(current,input):applyRecord(current,input))), request);
-  }
-  if (request.method === "PATCH" && url.pathname.startsWith("/api/log/")) {
-    const id = decodeURIComponent(url.pathname.slice("/api/log/".length));
-    const {expectedLog,...input} = await body(request, 100_000);
     return json(response, 200, publicState(await store.update(current => {
-      checkLogSnapshot(current,id,expectedLog);
-      return updateLogMeta(current,id,input);
+      checkLedgerRevision(request,current);
+      return current.monthlyReview&&['payrollStatement','socialSecurity'].includes(input.recordType)
+        ? saveReviewedRecord(current,input) : applyRecord(current,input);
     })), request);
   }
-  if (request.method === "DELETE" && url.pathname.startsWith("/api/log/")) {
-    const id = decodeURIComponent(url.pathname.slice("/api/log/".length));
-    const {expectedLog} = await body(request, 100_000);
+  // wx.request cannot reliably send PATCH or a DELETE body. Keep these two
+  // POST actions on the same authenticated, snapshot-checked write path.
+  const logAction = request.method === "POST" && /^\/api\/log\/([^/]+)\/(edit|remove)$/.exec(url.pathname);
+  if (logAction || (["PATCH", "DELETE"].includes(request.method) && url.pathname.startsWith("/api/log/"))) {
+    const id = decodeURIComponent(logAction ? logAction[1] : url.pathname.slice("/api/log/".length));
+    const {expectedLog,...input} = await body(request, 100_000);
+    if (logAction && !expectedLog) return json(response, 422, {error:"请先刷新要修改的流水"}, request);
+    const deleting = request.method === "DELETE" || logAction?.[2] === "remove";
     return json(response, 200, publicState(await store.update(current => {
       checkLogSnapshot(current,id,expectedLog);
-      return removeLog(current,id);
+      return deleting ? removeLog(current,id) : updateLogMeta(current,id,input);
     })), request);
   }
   if (request.method === "POST" && url.pathname === "/api/reset") {
@@ -579,8 +601,15 @@ async function authJSONBody(request, limit) {
   return body(request, limit);
 }
 
-async function routeAuth(request, response, runtime, url, limiter, mfa, journal) {
+async function routeAuth(request, response, runtime, url, limiter, mfa, journal, env) {
   const action = url.pathname.slice("/api/auth/".length);
+  function sessionProfile(user) {
+    const profile = runtime.publicUser(user);
+    if (profile.role === 'admin' && env.ERP_BOTLIST_URL && env.ERP_BOTLIST_URL !== 'off') {
+      return {...profile, botListEnabled:true};
+    }
+    return profile;
+  }
   if (action === "avatar") {
     const user = await runtime.verifySession(readSessionToken(request));
     if (!user) return json(response, 401, { error: "请先登录" }, request);
@@ -594,7 +623,7 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
   }
   if (request.method === "GET" && action === "me") {
     const user = await runtime.verifySession(readSessionToken(request));
-    return json(response, 200, { authenticated: Boolean(user), user: user ? runtime.publicUser(user) : null, registrationOpen: runtime.registrationEnabled === true, serverVersion: VERSION, storage: runtime.name }, request);
+    return json(response, 200, { authenticated: Boolean(user), user: user ? sessionProfile(user) : null, registrationOpen: runtime.registrationEnabled === true, serverVersion: VERSION, storage: runtime.name }, request);
   }
   if (request.method === "POST" && (action === "register" || action === "login")) {
     const key = `${action}:${clientKey(request)}`;
@@ -627,7 +656,7 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
     response.setHeader("set-cookie", sessionCookie(token, request));
     const userStore = await runtime.stateStoreFor(user);
     await writeAudit(runtime, action === "register" ? "registered" : "login", { username: user.username, ip: clientKey(request), ua: String(request.headers["user-agent"] || "").slice(0, 120) });
-    return json(response, 200, { user: runtime.publicUser(user), state: publicState(await userStore.load()), previousLoginAt }, request);
+    return json(response, 200, { user: sessionProfile(user), state: publicState(await userStore.load()), previousLoginAt }, request);
   }
   if (request.method === "POST" && action === "mfa") {
     const input = await authJSONBody(request, 4_000);
@@ -647,7 +676,7 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
     response.setHeader("set-cookie", sessionCookie(token, request));
     const userStore = await runtime.stateStoreFor(user);
     await writeAudit(runtime, "login", { username: user.username, mfa: viaTotp ? "totp" : "backup", ip: clientKey(request), ua: String(request.headers["user-agent"] || "").slice(0, 120) });
-    return json(response, 200, { user: runtime.publicUser(user), state: publicState(await userStore.load()), previousLoginAt: user.lastLoginAt || null }, request);
+    return json(response, 200, { user: sessionProfile(user), state: publicState(await userStore.load()), previousLoginAt: user.lastLoginAt || null }, request);
   }
   if (request.method === "POST" && action === "totp/setup") {
     const user = await runtime.verifySession(readSessionToken(request));
@@ -720,7 +749,7 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal)
     if (!user) return json(response, 401, { error: "请先登录" }, request);
     const input = await authJSONBody(request, 10_000);
     await runtime.deleteAccount(user.id, input.password);
-    journal.forget(user.id);runtime.cloudForget?.(user.id);
+    journal.forget(user.id);runtime.cloudForget?.(user.id);runtime.companion?.store.erase(user.id);
     response.setHeader("set-cookie", clearedSessionCookie());
     await writeAudit(runtime, "account_deleted", { username: user.username });
     return json(response, 200, { ok: true }, request);
@@ -870,6 +899,7 @@ async function routeImport(request, response, runtime) {
   if(rows.length>limit)return json(response,413,{error:'单次最多导入 '+limit+' 行，请按月份分批处理'},request);
   let stats;
   const nextState=await userStore.update(current=>{
+    checkLedgerRevision(request,current);
     const outcome=applyStatementBatch(current,rows,user,{accountID:input.accountID,batch,preserve:input.preserve===true});
     stats=outcome.stats;
     return outcome.next;
@@ -932,17 +962,17 @@ async function routeAdmin(request, response, runtime, url, journal, storage, dra
     const target = (await runtime.adminListUsers()).find((item) => item.id === segments[1]);
     if (!target) return json(response, 404, { error: "用户不存在" }, request);
     const sessions = await runtime.listSessions(target.id);
-    const events = (await runtime.readAudit(500)).filter((item) => String(item.username || item.by || "") === target.username).slice(0, 12);
+    const events = (await runtime.readAudit(500)).filter((item) => item.username === target.username || item.by === target.username || item.userId === target.id).slice(0, 12);
     let ledger = { logs: 0, accounts: 0, items: 0 };
-    try {
-      const store = await runtime.stateStoreFor({ id: target.id });
+    if (target.ledgerSize) {
+      const store = await runtime.stateStoreFor(target);
       const snapshot = await store.load();
       ledger = {
         logs: Array.isArray(snapshot.logs) ? snapshot.logs.length : 0,
         accounts: Array.isArray(snapshot.accounts) ? snapshot.accounts.length : 0,
         items: Array.isArray(snapshot.possessions) ? snapshot.possessions.length : 0,
       };
-    } catch (_) { /* 账本还没建立 */ }
+    }
     return json(response, 200, {
       user: target,
       sessions: sessions.map((item) => ({ id: item.id, createdAt: item.createdAt, expiresAt: item.expiresAt, userAgent: item.userAgent })),
@@ -952,20 +982,23 @@ async function routeAdmin(request, response, runtime, url, journal, storage, dra
   }
   // 管理员强制下线：把某个用户的全部会话作废（不改密码）。
   if (request.method === "POST" && segments[0] === "users" && segments[2] === "revoke-sessions") {
+    const username = (await runtime.getAuthUser(segments[1]))?.username;
     await runtime.destroyUserSessions(segments[1], null);
-    await writeAudit(runtime, "admin_sessions_revoked", { by: admin.username, userId: segments[1] });
+    await writeAudit(runtime, "admin_sessions_revoked", { by: admin.username, username, userId: segments[1] });
     return json(response, 200, { ok: true }, request);
   }
   if (request.method === "POST" && segments[0] === "users" && segments[2] === "reset-password") {
+    const username = (await runtime.getAuthUser(segments[1]))?.username;
     const result = await runtime.adminResetPassword(segments[1]);
-    await writeAudit(runtime, "admin_password_reset", { by: admin.username });
+    await writeAudit(runtime, "admin_password_reset", { by: admin.username, username, userId: segments[1] });
     return json(response, 200, result, request);
   }
   if (request.method === "DELETE" && segments[0] === "users" && segments[1] && !segments[2]) {
     if (segments[1] === admin.id) return json(response, 422, { error: "不能删除当前登录的管理员" }, request);
+    const username = (await runtime.getAuthUser(segments[1]))?.username;
     await runtime.adminDeleteUser(segments[1]);
-    journal.forget(segments[1]);runtime.cloudForget?.(segments[1]);
-    await writeAudit(runtime, "admin_user_deleted", { by: admin.username });
+    journal.forget(segments[1]);runtime.cloudForget?.(segments[1]);runtime.companion?.store.erase(segments[1]);
+    await writeAudit(runtime, "admin_user_deleted", { by: admin.username, username, userId: segments[1] });
     return json(response, 200, { ok: true }, request);
   }
   if (request.method === "POST" && segments[0] === "users" && segments[2] === "copy-ledger") {
@@ -987,8 +1020,9 @@ async function routeAdmin(request, response, runtime, url, journal, storage, dra
     const userFilter = (url.searchParams.get("user") || "").toLowerCase();
     // 要分页就得先拿到「筛选后的总数」，所以多读一批再切窗口；个人规模下 5000 条足够。
     let events = await runtime.readAudit(Math.max(5000, offset + limit * 2));
-    if (eventFilter) events = events.filter((item) => String(item.event || "").includes(eventFilter));
-    if (userFilter) events = events.filter((item) => String(item.username || item.by || "").toLowerCase().includes(userFilter));
+    const exact = url.searchParams.get("exact") === "1";
+    if (eventFilter) events = events.filter(item => exact ? item.event === eventFilter : String(item.event || "").includes(eventFilter));
+    if (userFilter) events = events.filter(item => [item.username, item.by].some(name => String(name || "").toLowerCase().includes(userFilter)));
     if (url.searchParams.get("format") === "csv") {
       const csv = ["时间,事件,用户,详情", ...events.map((item) => [item.at, item.event, item.username || "", item.detail || item.ip || ""].map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))].join("\n");
       response.writeHead(200, { ...SECURITY_HEADERS, "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="audit.csv"` });
@@ -998,15 +1032,14 @@ async function routeAdmin(request, response, runtime, url, journal, storage, dra
   }
   if (request.method === "GET" && segments[0] === "ledger-audit") {
     const report = { users: {}, generatedAt: new Date().toISOString() };
-    let users;
-  if(Array.isArray(runtime.users))users=runtime.users.filter(u=>!u.disabled&&u.sharedRole!=='read');
-  else {const [rows]=await runtime.pool.execute('SELECT id,shared_ledger,shared_role FROM erp_user WHERE disabled=0');users=rows.filter(r=>r.shared_role!=='read').map(r=>({id:r.id,sharedLedger:Boolean(r.shared_ledger)}));}
-  if(dingtalk)users.sort((a,b)=>Number(b.id===dingtalk.owner)-Number(a.id===dingtalk.owner));
-  const seenLedgers=new Set();
-  for(const user of users){
-    const ledgerID=user.sharedLedger?'shared':user.id;if(seenLedgers.has(ledgerID))continue;seenLedgers.add(ledgerID);
-    const userID=user.id;
-      const store = await runtime.stateStoreFor({ id: userID });
+    const seenLedgers = new Set();
+    for (const user of await runtime.adminListUsers()) {
+      if (user.disabled || user.sharedRole === "read") continue;
+      const ledgerID = user.sharedLedger ? "shared" : user.id;
+      if (seenLedgers.has(ledgerID)) continue;
+      seenLedgers.add(ledgerID);
+      const userID = user.id;
+      const store = await runtime.stateStoreFor(user);
       const state = await store.load();
       const audit = ledgerAuditReport(state);
       report.users[userID.slice(0, 8)] = { issues: audit.issues.filter((item) => item.id !== "all-clear").length, detail: audit.issues };
@@ -1053,18 +1086,82 @@ async function routeSnapshotBackfill(request, response, runtime) {
 
 const ATTACHMENT_LIMIT = 400_000;
 
+const ARCHIVE_LIMIT=256*1024*1024;
+async function routeBackup({request,response,user,store,runtime,storage,url,drain}){
+  const endpoint=url.pathname.slice('/api/backup/'.length);
+  const headers={...SECURITY_HEADERS,'cache-control':'private, no-store','cross-origin-resource-policy':'same-origin'};
+  const origin=request.headers.origin;
+  if((origin&&origin.split('//')[1]!==request.headers.host)||request.headers['sec-fetch-site']==='cross-site')
+    return json(response,403,{error:'请从当前站点操作'},request);
+  if(request.method==='GET'){
+    const state=await store.load();
+    if(endpoint==='status'){
+      const stats=fileStats(collectFiles(runtime.directory,userCore(user,state),{statsOnly:true}));
+      return json(response,200,{...stats,limit:ARCHIVE_LIMIT},request,headers);
+    }
+    if(endpoint==='full'||endpoint==='replica'){
+      const replica=endpoint==='replica';
+      if(replica&&user.role!=='admin')return json(response,403,{error:'仅管理员可读取副本'},request);
+      const saved=replica?await storage.replica(user):null;
+      const archive=saved?.archive||archiveFor(runtime.directory,user,state);
+      const content=portableBackup(saved?.state||state,archive,saved?.at);
+      if(Buffer.byteLength(content)>ARCHIVE_LIMIT)throw Object.assign(Error('完整备份超过 256 MB，请使用服务器目录备份或 MySQL 同步'),{statusCode:413});
+      response.writeHead(200,{...headers,'content-type':'application/json; charset=utf-8',
+        'content-disposition':'attachment; filename="jiadice-'+(replica?'mysql':'full')+'-'+financeDay()+'.json"',
+        'x-ledger-revision':statePayload(state).revision,'content-length':Buffer.byteLength(content)});
+      return response.end(content);
+    }
+  }
+  if(request.method!=='POST'||endpoint!=='restore')return json(response,404,{error:'备份操作不存在'},request);
+  const onlyFiles=url.searchParams.get('mode')==='files';
+  if(!request.headers['x-ledger-revision'])return json(response,409,{error:'请先核对当前账本'},request);
+  const raw=await body(request,ARCHIVE_LIMIT);
+  const {attachmentArchive,...backup}=raw;
+  if(!attachmentArchive||attachmentArchive.ledgerHash!==sha(JSON.stringify(backup)))
+    return json(response,422,{error:'备份账本校验失败，未更改任何数据'},request);
+  let data;
+  try{data=backupData(backup);}catch(error){return json(response,422,{error:error.message},request);}
+  if(runtime.storageChanging)return json(response,409,{error:'已有恢复操作正在进行'},request);
+  runtime.storageChanging=true;
+  try{
+    await drain();
+    const current=await store.load();
+    checkLedgerRevision(request,current);
+    const target=onlyFiles?current:{...data,chatCaptures:current.chatCaptures,purchaseScreenshots:current.purchaseScreenshots,
+      notificationSettings:current.notificationSettings};
+    const result=openArchive(attachmentArchive,user,target,onlyFiles);
+    let saved=current;
+    try{
+      const added=await installFiles(runtime.directory,result.rows,async()=>{
+        if(!onlyFiles)saved=await store.update(live=>{
+          checkLedgerRevision(request,live);
+          return result.state;
+        });
+      });
+      response.setHeader('x-files-added',String(added));
+      response.setHeader('x-files-skipped',String(result.skipped));
+    }catch(error){
+      if(saved!==current)await store.update(()=>current);
+      throw error;
+    }
+    await writeAudit(runtime,onlyFiles?'backup_files_restored':'backup_restored',{username:user.username});
+    return json(response,200,publicState(saved),request,headers);
+  }finally{runtime.storageChanging=false;}
+}
+
 async function routeAttachment(request, response, runtime, url) {
   const user = await runtime.verifySession(readSessionToken(request));
   if (!user) return json(response, 401, { error: "请先登录" }, request);
   const logID = decodeURIComponent(url.pathname.slice("/api/attachment/".length).split("/")[0]);
-  if (!logID) return json(response, 422, { error: "缺少日志 ID" }, request);
+  if(user.sharedRole==='read'&&request.method!=='GET')return json(response,403,{error:'共享账本只读权限'},request);
+  if (!receiptName(logID+'.1234567890123.png',logID)) return json(response, 422, { error: "缺少日志 ID" }, request);
   const userStore = await runtime.stateStoreFor(user);
   const state = await userStore.load();
   if (!state.logs.some((item) => item.id === logID)) return json(response, 404, { error: "日志不存在" }, request);
   const dir = runtime.directory ? join(runtime.directory, `attachments-${user.sharedLedger === true ? "shared" : user.id}`) : null;
   if (request.method === "GET" && url.pathname.includes("/view/")) {
     const file = decodeURIComponent(url.pathname.slice(`/api/attachment/${encodeURIComponent(logID)}/view/`.length));
-    if (!dir || !file.includes(".")) return json(response, 404, { error: "附件不存在" }, request);
+    if (!dir || !receiptName(file,logID)) return json(response, 404, { error: "附件不存在" }, request);
     try {
       const content = await readFile(join(dir, file));
       response.writeHead(200, { ...SECURITY_HEADERS, "content-type": file.endsWith(".png") ? "image/png" : "image/jpeg", "cache-control": "private, max-age=86400" });
@@ -1075,15 +1172,15 @@ async function routeAttachment(request, response, runtime, url) {
   }
   if (request.method === "GET") {
     try {
-      const names = (await readdir(dir || ".")).filter((name) => name.startsWith(`${logID}.`)).catch ?? [];
-      const list = await (async () => { try { return (await readdir(dir)).filter((name) => name.startsWith(`${logID}.`)); } catch (_) { return []; } })();
+      const list=(await readdir(dir)).filter(name=>receiptName(name,logID));
       return json(response, 200, { attachments: list.map((name) => ({ name, url: `/api/attachment/${encodeURIComponent(logID)}/view/${encodeURIComponent(name)}` })) }, request);
     } catch (_) {
       return json(response, 200, { attachments: [] }, request);
     }
   }
   if (request.method === "POST") {
-    const input = await body(request, ATTACHMENT_LIMIT + 10_000);
+    // The JSON envelope carries Base64. Enforce the 400 KB limit on decoded bytes below.
+    const input = await body(request, Math.ceil(ATTACHMENT_LIMIT / 3) * 4 + 1024);
     const dataURL = String(input.data || "");
     const match = dataURL.match(/^data:image\/(png|jpeg);base64,(.+)$/);
     if (!match) return json(response, 422, { error: "仅支持 PNG/JPEG 图片（base64 dataURL）" }, request);
@@ -1098,6 +1195,7 @@ async function routeAttachment(request, response, runtime, url) {
   }
   if (request.method === "DELETE") {
     const file = decodeURIComponent(url.pathname.slice(`/api/attachment/${encodeURIComponent(logID)}/delete/`.length));
+    if(!receiptName(file,logID))return json(response,404,{error:"附件不存在"},request);
     if (dir) { try { await unlink(join(dir, file)); } catch (_) { /* already gone */ } }
     return json(response, 200, { ok: true }, request);
   }
@@ -1158,23 +1256,27 @@ let lastAutoBackupDay = "";
 const autoExportDays = new Map();
 
 // 导出给测试直接调用：它只依赖 { directory } 与 store.load()，没有别的副作用。
-export async function autoExportOnce(runtime, userStore, ledgerID, day) {
+export async function autoExportOnce(runtime, userStore, ledgerID, day, user={id:ledgerID}) {
   if (typeof runtime.directory !== "string") return;
   const key = String(ledgerID || "default").replace(/[^a-zA-Z0-9_-]/g, "");
-  if (!key || autoExportDays.get(key) === day) return;
-  autoExportDays.set(key, day);
+  const stamp=runtime.directory+"/"+key;
+  if (!key || autoExportDays.get(stamp) === day) return;
+  autoExportDays.set(stamp, day);
   try {
     const state = await userStore.load();
-    const { mkdir, writeFile } = await import("node:fs/promises");
+    const { mkdir, writeFile,rename } = await import("node:fs/promises");
     const exportDir = join(runtime.directory, "exports");
     await mkdir(exportDir, { recursive: true });
-    await writeFile(join(exportDir, `state-${key}-${day}.json`), JSON.stringify({ ...state, exportedAt: new Date().toISOString() }, null, 2), "utf8");
+    const filename=join(exportDir,'state-'+key+'-'+day+'.json');
+    const content=portableBackup(state,archiveFor(runtime.directory,user,state));
+    await writeFile(filename+'.tmp',content,{mode:0o600});
+    await rename(filename+'.tmp',filename);
     // 只清理本账本自己的历史文件，keep 7 份
     const names = (await readdir(exportDir)).filter((name) => name.startsWith(`state-${key}-`)).sort().reverse();
     for (const name of names.slice(7)) {
       try { await unlink(join(exportDir, name)); } catch (_) { /* best effort */ }
     }
-  } catch (_) { /* best effort */ }
+  } catch (_) {autoExportDays.delete(stamp);console.warn('[backup] 完整备份未完成，稍后重试');}
 }
 
 async function autoBackupOnce(runtime, day) {
@@ -1261,10 +1363,21 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
       // 2b) One automatic ledger backup + plain-JSON export per day (JSON deployments).
       autoBackupOnce(runtime, day);
       // 用 ledgerID 而不是 userID：共享账本只导出一次，文件名也指向同一个账本
-      autoExportOnce(runtime, userStore, ledgerID, day);
+      await autoExportOnce(runtime,userStore,ledgerID,day,user);
+      // 助手的晨报、晚间回顾和临时提醒。单独兜底，不影响到期提醒的投递。
+      try{
+        const sent=await runtime.companion?.tick(userID,userStore,{reference,fetchImpl,dingtalk,browser:state.notificationSettings?.pushEnabled===true?async message=>{
+          const keys=await runtime.getVAPIDKeys();
+          for(const subscription of await runtime.listPushSubscriptions(userID)){
+            const status=await sendNotification(subscription.endpoint,JSON.stringify({title:message.title,body:message.body,tag:'companion-'+day,hash:'#assistant'}),{...keys,p256dh:subscription.keys.p256dh,auth:subscription.keys.auth}).catch(()=>0);
+            if(status===404||status===410)await runtime.removePushSubscription(userID,subscription.endpoint);
+          }
+        }:null});
+        if(sent?.reports.length)await userStore.update(current=>({...current,notificationSettings:{...current.notificationSettings,deliveryHistory:[...sent.reports,...(current.notificationSettings?.deliveryHistory||[])].slice(0,30)}}));
+      }catch{console.warn('[companion] 助手消息没有发送成功');}
       if(state.notificationSettings?.attention!==undefined){
         const reports=await dispatchAttention(runtime,userID,userStore,{reference,fetchImpl,dingtalk,browserDeliver:async(subscription,events,title,body)=>{
-          const keys=await runtime.getVAPIDKeys();const status=await sendNotification(subscription.endpoint,JSON.stringify({title,body,tag:'attention-'+day}),{...keys,p256dh:subscription.keys.p256dh,auth:subscription.keys.auth});
+          const keys=await runtime.getVAPIDKeys();const status=await sendNotification(subscription.endpoint,JSON.stringify({title,body,tag:'attention-'+createHash('sha256').update(events.map(e=>e.id).join('|')).digest('hex').slice(0,16),hash:'#notifications'}),{...keys,p256dh:subscription.keys.p256dh,auth:subscription.keys.auth});
           if(status===404||status===410)await runtime.removePushSubscription(userID,subscription.endpoint);if(status<200||status>=300)throw Error('浏览器推送返回 '+status);
         }});
         if(reports.length)await userStore.update(current=>({...current,notificationSettings:{...current.notificationSettings,deliveryHistory:[...reports,...(current.notificationSettings?.deliveryHistory||[])].slice(0,30)}}));
@@ -1272,7 +1385,9 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
       }
       const reports=await dispatchReminders(runtime,userID,state,{reference,fetchImpl,dingtalk});
       if(reports.length)await userStore.update(current=>({...current,notificationSettings:{...current.notificationSettings,deliveryHistory:[...reports,...(current.notificationSettings?.deliveryHistory||[])].slice(0,30)}}));
-      // 3) Push fresh red prompts to subscribed browsers.
+      // 3) Push fresh prompts to subscribed browsers. The daily dedupe resets at
+      // midnight, so without this window they would all arrive right after 00:00.
+      if(!reminderWindowOpen(state.notificationSettings,reference))continue;
       const subscriptions = await runtime.listPushSubscriptions(userID);
       if (!subscriptions.length) continue;
       const redPrompts = reminderEvents(state,reference);
@@ -1283,7 +1398,7 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
       for (const subscription of subscriptions) {
         for (const prompt of redPrompts.filter((item) => fresh.includes(item.id)).slice(0, 3)) {
           try {
-            const status = await sendNotification(subscription.endpoint, JSON.stringify({ title: prompt.title, body: prompt.note, tag: prompt.id }), { ...keys, p256dh: subscription.keys.p256dh, auth: subscription.keys.auth });
+            const status = await sendNotification(subscription.endpoint, JSON.stringify({ title: prompt.title, body: prompt.note, tag: prompt.id, hash: '#notifications' }), { ...keys, p256dh: subscription.keys.p256dh, auth: subscription.keys.auth });
             if(status>=200&&status<300)delivered.add(prompt.id);
             if (status === 404 || status === 410) await runtime.removePushSubscription(userID, subscription.endpoint);
           } catch (_) {
@@ -1370,20 +1485,25 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
   }
 
   const runtime = await createRuntimeFromEnv(env);
+  await startFileMirror(runtime);
   const integrations = new IntegrationTokens(runtime);
   const aiModels = new AIModels(runtime,env,chatFetch);
   const dingtalk=await loadDingTalkNotifications(env.ERP_DINGTALK_NOTIFICATIONS_FILE||join(dirname(aiModels.directory),'dingtalk-notifications.json'),integrations,notificationFetch)
     .catch(()=>{console.warn('[dingtalk] 无法读取主动通知配置');return null;});
+  const plugins=new PluginRegistry({directory:dirname(aiModels.directory),env,vault:aiModels});
   const botActivity=new BotActivity(dirname(aiModels.directory));
-  const screenshots=new PurchaseScreenshots(dirname(aiModels.directory),aiModels);
+  const chatCapture = new ChatCapture(aiModels);
+  const screenshots=new PurchaseScreenshots(dirname(aiModels.directory),aiModels,chatCapture);
   const cloud=new CloudService({directory:dirname(aiModels.directory),env,integrations,vault:aiModels,fetcher:cloudFetch,apply:applyStatementBatch});
+  const documentFiles=new DocumentFiles(dirname(aiModels.directory));
   const appleInbox=new AppleInbox(dirname(aiModels.directory));
   const cardVault=new CardVault(dirname(aiModels.directory));
   runtime.cloudForget=id=>cloud.forget(id);
   const vaultOrigin=normalizedVaultOrigin(env.ERP_CARD_VAULT_ORIGIN);
   const vaultLimiter=new RateLimiter({max:8,windowMs:60000});
-  const chatCapture = new ChatCapture(aiModels);
   const financeAssistant = new FinanceAssistant({capture:chatCapture,models:aiModels});
+  const companion=new Companion({directory:dirname(aiModels.directory),models:aiModels,finance:financeAssistant});
+  runtime.companion=companion;
   // 两步验证挑战：密码通过后发放 5 分钟有效的 mfaToken，验证码通过才建会话。
   const mfaChallenges = new Map();
   const issueMfaChallenge = (userID, ip) => {
@@ -1456,18 +1576,28 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         if(!user)return json(response,401,{error:'请先登录'},request);
         const id=url.pathname.slice(screenshotPath.length+1);
         const store=await runtime.stateStoreFor(user);
-        if(!id&&request.method==='GET')return json(response,200,await screenshots.list(store,user.id,url.searchParams.get('offset')),request);
+        if(!id&&request.method==='GET')return json(response,200,await screenshots.list(store,user.id,url.searchParams.get('offset'),url.searchParams.get('filter')||url.searchParams.get('status')),request,{'cache-control':'no-store'});
         if(!screenshotID.test(id))return json(response,404,{error:'找不到该截图'},request);
         if(request.method==='GET'){
           const {type,bytes}=await screenshots.read(store,user.id,id);
           response.writeHead(200,{...SECURITY_HEADERS,'content-type':type,'cache-control':'private, no-store','content-length':bytes.length});
           return response.end(bytes);
         }
+        if(request.method==='POST'){
+          if(user.sharedRole==='read')return json(response,403,{error:'当前账本为只读'},request);
+          const input=await authJSONBody(request,2000);
+          return json(response,200,await screenshots.confirm(store,user.id,id,input),request,{'cache-control':'no-store'});
+        }
         if(request.method==='DELETE'&&user.sharedRole!=='read'){
           await screenshots.remove(store,user.id,id);
           return json(response,200,{ok:true},request);
         }
         return json(response,405,{error:'不支持该请求方法'},request);
+      }
+      if(url.pathname==='/api/document-files'||url.pathname.startsWith('/api/document-files/')){
+        const user=await runtime.verifySession(readSessionToken(request));
+        return await serveDocumentFiles({request,response,user,runtime,store:documentFiles,url,parse:authJSONBody,
+          send:json,audit:writeAudit,headers:SECURITY_HEADERS});
       }
       if(url.pathname==='/api/integrations/apple/health'){
         if(request.method!=='POST')return json(response,405,{error:'请使用 POST'},request);
@@ -1492,8 +1622,11 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         const bearer=/^Bearer (.+)$/i.exec(request.headers.authorization||'')?.[1];
         const {row,user}=await integrations.verify(bearer);
         if(row.channel!=='dingtalk'||row.scope==='chat-read'||user.sharedRole==='read'||!appleInbox.paired(bearer))return json(response,403,{error:'苹果连接未与此 Mac 配对'},request);
-        const input=await authJSONBody(request,8600000);
-        return json(response,200,appleInbox.bridge(user.id,input),request);
+        const input=await authJSONBody(request,17000000);
+        if(input.action==='cloudReceipt')return json(response,200,await cloud.relay(user.id,row.id,input.request),request);
+        const answer=appleInbox.bridge(user.id,input);
+        if(input.action==='pull'&&input.inboxVersion===1)answer.inbox=cloud.relayTask(user,row.id);
+        return json(response,200,answer,request);
       }
       if(url.pathname==='/api/integrations/apple'){
         const user=await runtime.verifySession(readSessionToken(request));
@@ -1537,13 +1670,14 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         if(row.channel!=='dingtalk'||row.scope==='chat-read')return json(response,403,{error:'此连接没有截图登记权限'},request);
         const input=await authJSONBody(request,Math.ceil(SCREENSHOT_LIMIT/3)*4+4000),started=Date.now();
         assertChatActor(input,row);
+        const photoEvent={messageId:input.messageId,text:input.action?'钉钉识图':'购物截图'};
         try{
           const result=await screenshots.capture(input,row,await runtime.stateStoreFor(user),()=>integrations.verify(bearer[1]));
           const status=result.status==='saved'&&!result.duplicate?201:200;
-          botActivity.record(row,'screenshot',result.status,status,Date.now()-started,{input:{messageId:input.messageId,text:'购物截图'},response:result});
+          botActivity.record(row,'screenshot',result.status,status,Date.now()-started,{input:photoEvent,response:result});
           return json(response,status,result,request);
         }catch(error){
-          botActivity.record(row,'screenshot','rejected',error.statusCode||500,Date.now()-started,{input:{messageId:input.messageId,text:'购物截图'},response:{text:error.statusCode?error.message:'截图处理失败。'}});
+          botActivity.record(row,'screenshot','rejected',error.statusCode||500,Date.now()-started,{input:photoEvent,response:{text:error.statusCode?error.message:'截图处理失败。'}});
           throw error;
         }
       }
@@ -1614,6 +1748,49 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
             messageAt:input?.messageAt,contextView:typeof input?.contextView==='string'?input.contextView:'',
             contextTab:typeof input?.contextTab==='string'?input.contextTab:'',channel:'web',senderId:user.id,chatType:'private'},actor,await runtime.stateStoreFor(user),authorize);
           return json(response,200,reply,request);
+        }
+        if(url.pathname.startsWith('/api/integrations/companion')){
+          const part=url.pathname.slice('/api/integrations/companion'.length),userStore=await runtime.stateStoreFor(user),{store:mind}=companion;
+          const noStore={'cache-control':'no-store'};
+          if(request.method==='GET'&&part==='')return json(response,200,await companion.overview(user.id,userStore),request,noStore);
+          if(request.method!=='POST')return json(response,405,{error:'请求方法不支持'},request,{allow:'GET, POST'});
+          const input=await authJSONBody(request,6000);
+          if(['/chat','/brief'].includes(part)&&!ingestLimiter.check('web:'+user.id))return json(response,429,{error:'发送过于频繁，请稍后再试'},request,{'retry-after':'60'});
+          if(part==='/chat'){
+            const actor={id:'web:'+user.id,userID:user.id,channel:'web',senderId:user.id,scope:user.sharedRole==='read'?'chat-read':'income-expense',accountMode:'auto',captureMode:input?.captureMode==='confirm'?'confirm':'auto',assistantRead:true,analysisScope};
+            const authorize=async()=>{const latest=await runtime.verifySession(readSessionToken(request));if(!latest||latest.id!==user.id||latest.sharedRole==='read')throw Object.assign(new Error('当前会话没有记账权限'),{statusCode:403});};
+            return json(response,200,await companion.chat({text:input?.text,messageId:input?.messageId,conversationId:input?.conversationId,messageAt:input?.messageAt,contextView:typeof input?.contextView==='string'?input.contextView:'',contextTab:'',channel:'web',senderId:user.id,chatType:'private'},actor,userStore,authorize),request,noStore);
+          }
+          if(part==='/brief')return json(response,200,await companion.refresh(user.id,userStore),request,noStore);
+          if(part==='/prefs')return json(response,200,{prefs:mind.savePrefs(user.id,input)},request,noStore);
+          if(part==='/notes'){if(input.forget){mind.forget(user.id,String(input.forget));return json(response,200,{ok:true},request);}return json(response,200,{note:mind.remember(user.id,input.text,'me',input.id?String(input.id):'')},request,noStore);}
+          if(part==='/feedback'){mind.mark(user.id,input.key,input.action,financeDay());return json(response,200,{ok:true},request);}
+          if(part==='/clear'){mind.clearTurns(user.id);return json(response,200,{ok:true},request);}
+          if(part==='/acts'){
+            if(user.sharedRole==='read')return json(response,403,{error:'当前为只读账本'},request);
+            return json(response,200,await companion.decide(user.id,userStore,input),request,noStore);
+          }
+          return json(response,404,{error:'API 路径不存在'},request);
+        }
+        // 关键词可能是个人消息，放在请求体中。仅搜索当前账号已经能看到的记录。
+        const searchLog=/^\/api\/integrations\/(bots\/activity|message-log|model-history)\/search$/.exec(url.pathname);
+        if(searchLog&&request.method==='POST'){
+          const noStore={'cache-control':'no-store'};
+          const input=await authJSONBody(request,1800);
+          if(typeof input?.query!=='string'||input.query.length>96)return json(response,422,{error:'请用 96 字以内的关键词搜索'},request,noStore);
+          const query=input.query.trim();
+          if(searchLog[1]==='bots/activity')return json(response,200,{items:botActivity.list(user.id,query)},request,noStore);
+          if(searchLog[1]==='message-log'){
+            const {status='',offset=0}=input;
+            if(!['','pending','recorded','cancelled'].includes(status)||!Number.isSafeInteger(offset)||offset<0){
+              return json(response,422,{error:'记账日志筛选条件无效'},request,noStore);
+            }
+            const userStore=await runtime.stateStoreFor(user);
+            return json(response,200,chatActivity(await userStore.load(),user.id,{status,offset,query}),request,noStore);
+          }
+          const params=new URLSearchParams();
+          for(const key of ['stage','status','before'])if(input[key]!=null)params.set(key,String(input[key]));
+          return json(response,200,aiModels.journal.list(user.id,params,query),request,noStore);
         }
         const journalPath='/api/integrations/model-history';
         if(url.pathname===journalPath){
@@ -1765,7 +1942,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
       }
       if (url.pathname === "/api/runtime") return await routeRuntime(request, response, runtime);
       if (url.pathname.startsWith("/api/auth/sessions")) return await routeSessions(request, response, runtime, url);
-      if (url.pathname.startsWith("/api/auth/")) return await routeAuth(request, response, runtime, url, authLimiter, mfaContext, aiModels.journal);
+      if (url.pathname.startsWith("/api/auth/")) return await routeAuth(request, response, runtime, url, authLimiter, mfaContext, aiModels.journal, env);
       if (url.pathname.startsWith("/api/admin/")) return await routeAdmin(request,response,runtime,url,aiModels.journal,storage,drain,requestRestart);
       if (url.pathname === "/api/import/transactions") return await routeImport(request, response, runtime);
       if (url.pathname.startsWith("/api/push/")) return await routePush(request, response, runtime, url);
@@ -1785,7 +1962,11 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         if ((request.method === "POST" || request.method === "PUT" || request.method === "DELETE" || request.method === "PATCH") && user.sharedRole === "read") {
           return json(response, 403, { error: "共享账本只读权限" }, request);
         }
+        if (url.pathname === '/api/plugins' || url.pathname.startsWith('/api/plugins/')) {
+          return json(response, 200, await plugins.route(request,user,url.pathname,body), request);
+        }
         const userStore = await runtime.stateStoreFor(user);
+        if(url.pathname.startsWith('/api/backup/'))return await routeBackup({request,response,user,store:userStore,runtime,storage,url,drain});
         return await routeAPI(request, response, userStore, user, dingtalk);
       }
       if (request.method === "GET" || request.method === "HEAD") return await serveStatic(request, response);
@@ -1793,20 +1974,26 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
     } catch (error) {
       handleAPIError(error, request, response);
     } finally {
+      if(task&&runtime.flushFiles&&request.method!=='GET'&&request.method!=='HEAD'&&response.statusCode<400&&
+        /^\/api\/(?:attachment\/|document-files|cloud\/|backup\/restore|.*screenshot|.*\/image|admin\/users)/.test(request.url)){
+        await runtime.flushFiles().catch(()=>console.warn('[storage] 附件更新等待重试'));
+      }
       if(task)pendingAPI.delete(task);
     }
   });
   runtime.automationFailures = 0;
   server.runtime = runtime;
   server.cloud=cloud;
-  const runCloud=()=>cloud.tick().catch(()=>console.warn('[cloud] 无法检查同步任务'));
+  const runCloud=()=>!runtime.storageChanging&&cloud.tick().then(()=>{
+    if(runtime.flushFiles&&(runtime.fileError||cloud.database))return runtime.flushFiles();
+  }).catch(()=>console.warn('[cloud] 无法检查同步任务'));
   const cloudTimer=automation?setInterval(runCloud,60000):null;
   const cloudStart=automation?setTimeout(runCloud,20000):null;
   cloudTimer?.unref();cloudStart?.unref();
   server.once('close',()=>{clearInterval(cloudTimer);clearTimeout(cloudStart);cloud.database?.close();});
   aiModels.journal.sweep();
   const historyTimer=setInterval(()=>aiModels.journal.sweep(),60*60*1000);historyTimer.unref();
-  server.once('close',()=>{clearInterval(historyTimer);aiModels.journal.close();appleInbox.db?.close();botActivity.close();});
+  server.once('close',()=>{clearInterval(historyTimer);aiModels.journal.close();appleInbox.db?.close();documentFiles.db?.close();botActivity.close();companion.store.close();});
   const automationTimer = automation?setInterval(() => { runAutomation(runtime,{fetchImpl:notificationFetch,dingtalk}); }, 5 * 60 * 1000):null;
   automationTimer?.unref?.();
   const startupTimer=automation?setTimeout(() => { runAutomation(runtime,{fetchImpl:notificationFetch,dingtalk}); }, 60_000):null;startupTimer?.unref?.();

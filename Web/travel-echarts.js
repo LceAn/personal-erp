@@ -1,13 +1,13 @@
-import {CITY_COORDS} from './geo-places.js?v=20261220.6';
+import {CITY_COORDS} from './geo-places.js?v=20261231.6';
 // ECharts and the geographic data are local assets, loaded only on the travel page.
-import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261220.6';
-import {createTravelArrows} from './travel-arrows.js?v=20261220.6';
+import {groupTravelStops, travelBadgeOffsets} from './travel-route.js?v=20261231.6';
+import {createTravelArrows} from './travel-arrows.js?v=20261231.6';
 
-const ECHARTS_SRC = 'vendor/echarts.min.js?v=20261220.6';
-const GEO_SRC = './data/china-geo.js?v=20261220.6';
+const ECHARTS_SRC = 'vendor/echarts.min.js?v=20261231.6';
+const GEO_SRC = './data/china-geo.js?v=20261231.6';
 const MAIN_MAP = 'erp-china';
 const WORLD_MAP = 'erp-world-land';
-const WORLD_SRC = './data/world-land.js?v=20261220.6';
+const WORLD_SRC = './data/world-land.js?v=20261231.6';
 const INSET_MAP = 'erp-south-sea';
 const INSET_NAME = '南海诸岛';
 const INITIAL_ZOOM = 1.22;
@@ -136,7 +136,7 @@ export async function renderTravelChart(container, { points, coverage, onRegion,
         itemStyle:{opacity:1,color:point.visited?visited:plan,borderColor:color('--map-point-rim'),borderWidth:2,shadowBlur:4,shadowColor:'rgba(14,68,75,.2)'},
         label:{show:true,formatter:()=>point.name,position:point.lng>118?'right':'top',distance:5,fontSize:11,fontWeight:600,color:color('--text'),backgroundColor:color('--map-tooltip'),borderRadius:5,padding:[4,6]},
       }));
-    const routes=(route?.paths||[]).map(coords=>({coords}));
+    const routes=(route?.paths||[]).map((coords,i)=>({coords,...(route.lines?.[i]?.road?{lineStyle:{color:'#008969'}}:{})}));
     inset.hidden=Boolean(route||worldView);
     const showRegions=!route&&!worldView;
     const labels=showRegions?['新疆','青海','四川','内蒙古','云南','广东','陕西','甘肃','湖南','福建','湖北','贵州','安徽','河北','广西','山西','山东','河南','江西','辽宁']
@@ -147,7 +147,7 @@ export async function renderTravelChart(container, { points, coverage, onRegion,
         emphasis:{disabled:Boolean(route),itemStyle:{areaColor:color('--map-hover')},label:{color:color('--text')}},regions:showRegions?[...regions,...labels]:[]},
       series:[
         {id:'footprints',data:route?[]:data},
-        {id:'route-outline',data:routes,lineStyle:{color:color('--map-point-rim')}},
+        {id:'route-outline',data:routes.map(({coords})=>({coords})),lineStyle:{color:color('--map-point-rim')}},
         {id:'route-line',data:routes,lineStyle:{color:color('--map-route')}},
       ],
     });

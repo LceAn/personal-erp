@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
-import {homedir} from 'node:os';
 const {chromium}=createRequire(import.meta.url)('./lib/probe-chromium.cjs');
 const base=process.env.PROBE_BASE,cookie=process.env.PROBE_COOKIE;
 if(!base||!cookie)throw Error('请在隔离探针服务中运行');
@@ -17,7 +16,7 @@ for(const input of samples){
  const result=await fetch(base+'/api/record',{method:'POST',headers:{cookie,'content-type':'application/json'},body:JSON.stringify(input)});
  assert.ok(result.ok,await result.text());
 }
-const browser=await chromium.launch({executablePath:process.env.PROBE_CHROME||join(homedir(),'Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing')});
+const browser=await chromium.launch({executablePath:process.env.PROBE_CHROME||process.env.CHROMIUM_PATH});
 try{
  const page=await browser.newPage({viewport:{width:1360,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const snap=async name=>{if(process.env.PROBE_SCREENSHOTS)await page.screenshot({path:join(process.env.PROBE_SCREENSHOTS,'digital-'+name+'.png'),animations:'disabled'});};

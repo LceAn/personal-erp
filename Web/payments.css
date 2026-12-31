@@ -58,9 +58,9 @@
   background:linear-gradient(120deg,var(--from,#2d6772),var(--to,#143441)); box-shadow:inset 0 0 0 1px #ffffff28,0 2px 4px #001b2c1a;
 }
 .pay-mini::before { position:absolute; content:""; width:52px; height:52px; right:-19px; top:-19px; border-radius:50%; border:1px solid #ffffff38; background:#ffffff0c; }
-.pay-mini b { font-size:9px; letter-spacing:.04em; }
+.pay-mini b { font-size:12px; letter-spacing:.04em; }
 .pay-mini i { position:absolute; top:9px; right:8px; width:11px; height:8px; background:linear-gradient(125deg,#f5deaa,#b8974b); border-radius:2px; }
-.pay-mini span { font:600 11px/1 ui-monospace,monospace; text-align:right; white-space:nowrap; }
+.pay-mini span { font:600 12px/1 ui-monospace,monospace; text-align:right; white-space:nowrap; }
 .pay-wallet-icon { justify-items:center; color:var(--primary); background:var(--primary-soft); }
 .pay-wallet-icon .ui-icon { width:23px; height:23px; }
 .pay-row .pay-amount { display:grid; gap:3px; justify-items:end; text-align:right; }
@@ -102,9 +102,9 @@
   .pay-summary div > .ui-icon,.pay-summary footer .pay-amount { display:none; }
   .pay-summary::after { top:-34px; }
   .pay-summary h2 { font-size:14px; flex:none; }
-  .pay-summary h2 small { display:block; margin-top:2px; opacity:.82; font-weight:400; font-size:11px; }
+  .pay-summary h2 small { display:block; margin-top:2px; opacity:.82; font-weight:400; font-size:12px; }
   .pay-summary > strong { order:3; margin-left:auto; font-size:18px; text-align:right; }
-  .pay-summary footer { flex:none; font-size:11px; }
+  .pay-summary footer { flex:none; font-size:12px; }
   .pay-tools { padding:12px; justify-content:space-between; }
   .pay-tools > div:not(.pay-amount),.pay-tools > .pay-search { width:100%; }
   .pay-search { flex:1 1 auto; }
@@ -116,14 +116,14 @@
   .pay-row .pay-id { grid-column:1/-1; }
   .pay-row:not([data-kind=credit]) .pay-id { grid-column:1/2; }
   .pay-id h3 { font-size:14px; }
-  .pay-id small { font-size:11px; }
+  .pay-id small { font-size:12px; }
   .pay-row .pay-line { justify-items:start; text-align:left; padding-left:2px; }
   .pay-amount strong { font-size:15px; }
   .pay-actions { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(max-content,1fr); gap:4px; }
   .pay-actions button { padding-inline:6px; min-height:37px; }
   .pay-mini,.pay-wallet-icon { width:64px; height:41px; padding-inline:4px; }
   .pay-mini i { right:6px; }
-  .pay-mini span { font-size:10px; }
+  .pay-mini span { font-size:12px; }
   .pay-add { padding-inline:5px; }
   .pay-add button { padding-inline:6px; }
 }
@@ -179,7 +179,7 @@
   #card-number-dialog input,#credit-limit-dialog :is(input,select) { font-size:16px; padding-inline:7px; }
   .limit-fields { gap:12px 8px; }
   .limit-tabs button { min-height:44px; }
-  .limit-save span { font-size:11px; }
+  .limit-save span { font-size:12px; }
   .limit-save button { padding-inline:12px; }
 }
 
@@ -200,7 +200,7 @@
   background:linear-gradient(135deg,#0003,transparent 55%),linear-gradient(0deg,#0008,transparent 45%); border:0; border-radius:inherit;
 }
 .pay-mini b,.pay-mini > span,.pay-mini i { z-index:1; }
-.pay-mini b,.pay-mini > span { position:relative; font-size:11px; text-shadow:0 1px 3px #0007; }
+.pay-mini b,.pay-mini > span { position:relative; font-size:12px; text-shadow:0 1px 3px #0007; }
 .pay-mini i { top:10px; right:9px; width:14px; height:11px; }
 .pay-mini.is-print > :not(.card-art) { display:none; }
 .pay-row .pay-face:has(.is-portrait) { width:100px; display:grid; place-items:center; }
@@ -229,7 +229,7 @@
 .credit-card-face.is-print .is-portrait { aspect-ratio:auto 5/8; }
 .credit-card-face:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
 .credit-card-face .bank-mark,.credit-card-face .credit-card-network {
-  position:absolute; z-index:1; font-size:11px; font-weight:750; letter-spacing:.045em; text-shadow:0 1px 3px #0007;
+  position:absolute; z-index:1; font-size:12px; font-weight:750; letter-spacing:.045em; text-shadow:0 1px 3px #0007;
 }
 .credit-card-face .bank-mark { left:8%; top:10%; }
 .credit-card-face .credit-card-network { right:8%; bottom:9%; }
@@ -249,20 +249,20 @@
   .credit-card-heading { gap:12px; padding:13px; }
   .credit-card-bank { gap:4px; }
   .credit-card-bank strong { font-size:14px; }
-  .credit-card-bank small { font-size:11px; }
+  .credit-card-bank small { font-size:12px; }
   #view-cards .credit-card-data { padding-inline:13px; }
   .card-statement-line { gap:6px; padding:10px 8px; }
   .card-statement-line strong { font-size:13px; }
 }
 @container credit-tile (max-width:319px) {
   .credit-card-heading { --face-height:70px; gap:10px; }
-  .credit-card-face .bank-mark,.credit-card-face .credit-card-network { font-size:9px; }
+  .credit-card-face .bank-mark,.credit-card-face .credit-card-network { font-size:12px; }
   .card-statement-line { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 .pay-mini.is-print:has(.is-sample)::after,.credit-card-face.is-print:has(.is-sample)::after {
   content:'样卡'; display:block; position:absolute; bottom:3px; left:4px; padding:2px 4px;
   inset-inline-end:auto; top:auto; height:auto; width:auto; background:#131a25cc; color:white;
-  font:500 10px/1.1 system-ui; border-radius:4px; border:0; pointer-events:none;
+  font:500 12px/1.1 system-ui; border-radius:4px; border:0; pointer-events:none;
 }
 .pay-id { min-width:0; }
 .pay-id small { display:block; margin:3px 0; line-height:1.4; }
@@ -292,7 +292,7 @@
 .card-journal summary { padding:11px 0 0; font-size:12px; color:var(--text-soft); cursor:pointer; list-style:none; display:flex; align-items:center; gap:5px; }
 .card-journal summary::after { content:'›'; margin-left:4px; font-size:17px; line-height:1; transform:rotate(90deg); }
 .card-journal[open] summary::after { transform:rotate(-90deg); }
-.card-journal summary span { margin-left:auto; font-size:11px; color:var(--muted); }
+.card-journal summary span { margin-left:auto; font-size:12px; color:var(--muted); }
 .card-journal .limit-journal { margin:9px 0 0; }
 .card-journal .limit-journal h3 { display:none; }
 .card-journal .limit-journal li { padding-block:9px; }
@@ -348,7 +348,7 @@
   .pay-row .pay-face:has(.is-portrait) { width:76px; }
   .pay-row .pay-mini.is-print:has(.is-portrait) { width:40px; }
   .pay-row:not([data-kind=credit]) .pay-id { grid-column:1; }
-  .pay-mini b,.pay-mini > span { font-size:9px; }
+  .pay-mini b,.pay-mini > span { font-size:12px; }
   .pay-mini { padding:7px; }
   .pay-mini i { width:11px; height:8px; right:7px; top:8px; }
   .pay-row:not([data-kind=credit]) .pay-id > div { overflow-wrap:anywhere; }

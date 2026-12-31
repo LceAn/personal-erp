@@ -1,6 +1,6 @@
 // The dashboard and the account directory consume the same dated asset snapshot.
-import {creditPoolKey,formatMoney,rateFor,roundMoney} from './model.js?v=20261220.6';
-import {workspaceHash} from './workspace.js?v=20261220.6';
+import {creditPoolKey,formatMoney,rateFor,roundMoney} from './model.js?v=20261231.6';
+import {workspaceHash} from './workspace.js?v=20261231.6';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 export function cashPosition(state,report){
@@ -37,7 +37,7 @@ export function moneyViewHTML(state,report){
     const row=report.accounts.find(r=>r.item.id===loan.accountID&&r.item.kind==='liability');
     if(!row)return '';
     const pct=loan.principal>0?Math.min(100,Math.max(0,(1-row.balance/loan.principal)*100)):null;
-    return `<a href="${esc(workspaceHash('loans',{loan:loan.id}))}"><span>${esc(loan.title||row.item.name)}${pct===null?'':' · 已还 '+pct.toFixed(1)+'%'}${loan.monthlyPayment?' · 月供 '+formatMoney(loan.monthlyPayment*rateFor(state,row.item.currency)):''}</span><b>${formatMoney(Math.max(0,row.cny))} ↗</b></a>`;
+    return `<a href="${esc(workspaceHash('loans',{loan:loan.id}))}"><span>${esc(loan.title||row.item.name)}${pct===null?'':' · 已还 '+pct.toFixed(1)+'%'}${loan.monthlyPayment?' · 月供 '+formatMoney(loan.monthlyPayment*rateFor(state,row.item.currency)):''}</span><b>${formatMoney(Math.max(0,row.cny))}</b></a>`;
   }).join('');
   const term=report.coverageMonths;
   return `<div class="funds-summary">
@@ -51,11 +51,11 @@ export function moneyViewHTML(state,report){
   </div>
   <div class="funds-links">${links}<button class="funds-more" type="button" data-funds-toggle aria-controls="funds-detail" aria-expanded="false">负债与额度 <span>⌄</span></button></div>
   <div id="funds-detail" hidden>
-    <div><a href="#loans"><span>贷款及其他负债</span><b>${formatMoney(report.longDebt)} ↗</b></a>${loans}
+    <div><a href="#loans"><span>贷款及其他负债</span><b>${formatMoney(report.longDebt)}</b></a>${loans}
       <small>负债按账户余额统计，关联的贷款只展示还款进度。</small></div>
-    <div><a href="#cards-manage"><span>${incomplete?'已知信用额度':'信用卡总额度'}</span><b>${limit?formatMoney(limit):'待设置'} ↗</b></a>
-      <a href="#cards-billing"><span>信用卡待还</span><b>${formatMoney(report.creditDebt)} ↗</b></a>
-      <a href="#cards"><span>${incomplete?'已知可用额度':'可用额度'}</span><b>${available==null?'—':formatMoney(available)} ↗</b></a>
+    <div><a href="#cards-manage"><span>${incomplete?'已知信用额度':'信用卡总额度'}</span><b>${limit?formatMoney(limit):'待设置'}</b></a>
+      <a href="#cards-billing"><span>信用卡待还</span><b>${formatMoney(report.creditDebt)}</b></a>
+      <a href="#cards"><span>${incomplete?'已知可用额度':'可用额度'}</span><b>${available==null?'—':formatMoney(available)}</b></a>
       <small>共享额度只算一次。可用额度不计入现金。</small></div>
     <p>现金余量按已登记的周期支出估算，未扣除临时开销。负余额计入账本，溢缴款计入受限资产。</p>
   </div>`;

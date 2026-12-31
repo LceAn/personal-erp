@@ -1,8 +1,11 @@
 export const SYSTEM_TAGS={'mandatory-saving':'强制储蓄',family:'家庭',manual:'手动记录','salary-estimate':'工资测算待核对','monthly-review':'月度核对','fixed-asset':'固资购买','credit-card':'信用卡',repayment:'还款',income:'固定收入',fixedCost:'固定支出',debtService:'分期还款',benefit:'权益核销',payroll:'工资测算','balance-adjustment':'余额校准',transfer:'账户转账',salary:'工资',shortcuts:'快捷指令',wechat:'微信账单',alipay:'支付宝账单','AI记账':'AI记账'};
+export const AI_SPEND_TAG='AI开销';
+export const AI_SKIP_TAG='不计AI开销';
 export const TAG_GROUPS={
   '对象与场景':['家庭','工作','日常','通勤','出差','旅行','聚会','礼物','节日','育儿','宠物','兴趣','运动','学习','教育','医疗','餐饮','交通','个人','朋友','约会'],
   '费用特点':['报销','待报销','已报销','垫付','AA','分期','订阅','续费','一次性','定期','大件','刚需','非必需'],
-  '购买方式':['网购','线下','团购','优惠','二手','预订','海淘']
+  '购买方式':['网购','线下','团购','优惠','二手','预订','海淘'],
+  'AI 服务统计':[AI_SPEND_TAG,AI_SKIP_TAG]
 };
 export const COMMON_TAGS=Object.values(TAG_GROUPS).flat();
 export const EXPENSE_GROUPS={

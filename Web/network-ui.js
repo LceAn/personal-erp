@@ -1,5 +1,5 @@
-import { networkDetailHTML, networkHTML, networkSiteMeta } from './network-view.js?v=20261220.6';
-import { networkLocation, networkSiteNames } from './life-model.js?v=20261220.6';
+import { networkDetailHTML, networkHTML, networkSiteMeta } from './network-view.js?v=20261231.6';
+import { networkLocation, networkSiteNames } from './life-model.js?v=20261231.6';
 
 export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddress, openEditor, openSiteEditor, onRouteChange }) {
   const root = document.querySelector('#network-content');
@@ -36,9 +36,12 @@ export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddr
       trigger.setAttribute('aria-controls', phone.matches ? 'network-mobile-detail' : 'network-inspector');
       trigger.classList.toggle('is-inspected', match);
     }
-    const connected = new Set();
-    for (const edge of root.querySelectorAll('[data-net-from]')) {
-      const adjacent = Boolean(selected) && [edge.dataset.netFrom,edge.dataset.netTo].includes(selected);
+    // 选中后点亮两段：往上到入口的路，和往下会受影响的设备。
+    const connected = new Set(), edges = [...root.querySelectorAll('[data-net-from]')], above = new Set([selected]), below = new Set([selected]);
+    if (selected) for (let round = 0; round < edges.length; round++) { const before = above.size + below.size; for (const edge of edges) { if (above.has(edge.dataset.netTo)) above.add(edge.dataset.netFrom); if (below.has(edge.dataset.netFrom)) below.add(edge.dataset.netTo); } if (above.size + below.size === before) break; }
+    for (const edge of edges) {
+      const up = Boolean(selected) && above.has(edge.dataset.netTo) && above.has(edge.dataset.netFrom), adjacent = up || Boolean(selected) && below.has(edge.dataset.netFrom);
+      edge.classList.toggle('is-path', up);
       edge.classList.toggle('is-inspected', adjacent);
       if (adjacent) {
         connected.add(edge.dataset.netFrom);
@@ -52,9 +55,13 @@ export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddr
     const content = networkDetailHTML(getState(),selected,options());
     const inspector = find('#network-inspector');
     if (inspector) {
+      const changed=inspector.hidden!==!selected;
       inspector.hidden=!selected;
       inspector.parentElement.classList.toggle('has-inspector',Boolean(selected));
       inspector.innerHTML=selected ? content : '';
+      // 右边详情出现或收起，画布宽度变了，重新看全。
+      const viewport=find('.nt-scroll');
+      if(changed&&viewport)requestAnimationFrame(()=>{if(viewport.isConnected)zoom(viewport,'initial');});
     }
     if (selected && phone.matches && (dialog.open || openMobile)) {
       mobileDetail.innerHTML = content;
@@ -84,15 +91,14 @@ export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddr
     if (action === 'center') { center(viewport); return; }
     const [,,width,height] = svg.getAttribute('viewBox').split(' ').map(Number);
     const prev = Number(svg.getAttribute('width')) / width;
-    const fit = Math.min(1,(viewport.clientWidth-24)/width,(viewport.clientHeight-24)/height);
-    const widthFit = Math.min(1,(viewport.clientWidth-22)/width);
-    const step = action === 'fit' ? fit : action === 'initial' ? Math.max(.65,widthFit) : prev + (action==='in'?.15:-.15);
+    const fit = Math.min(1.15,(viewport.clientWidth-24)/width,(viewport.clientHeight-84)/height);
+    const step = action === 'fit' ? fit : action === 'initial' ? Math.max(.62,Math.min(1.15,fit)) : prev + (action==='in'?.15:-.15);
     const scale = Math.max(.28,Math.min(1.9,step));
     const oldX = viewport.scrollLeft, oldY = viewport.scrollTop;
     svg.setAttribute('width', String(Math.round(width*scale)));
     svg.setAttribute('height', String(Math.round(height*scale)));
     find('.nt-zoom-value').textContent = Math.round(scale*100)+'%';
-    if (action==='initial') center(viewport);
+    if (action==='initial') { if (scale>fit+.005) center(viewport); else { viewport.scrollTop=0; viewport.scrollLeft=0; } }
     else if (action==='fit') { viewport.scrollTop=0; viewport.scrollLeft=0; }
     else {
       viewport.scrollLeft = (oldX+viewport.clientWidth/2)*scale/prev-viewport.clientWidth/2;
@@ -123,6 +129,7 @@ export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddr
     }
     if (mode==='graph' && !site) site=locations[0] || '';
     siteID=networkSiteMeta(state,site)?.id||'';
+    const fresh = !find('.nt-scroll') || find('[data-net-site]')?.dataset.netSite !== site;
     root.innerHTML=networkHTML(state,site,{ mode,status,...options() });
     const input=find('[data-net-device-search]');
     if (input) input.value=query;
@@ -131,6 +138,7 @@ export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddr
     showRestored=false;
     const viewport = find('.nt-scroll');
     if (viewport) requestAnimationFrame(() => { if(viewport.isConnected) zoom(viewport,'initial'); });
+    if (viewport && fresh) viewport.classList.add('is-entering');
   }
 
   function deselect({restoreFocus=true} = {}) {
@@ -189,7 +197,7 @@ export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddr
       return;
     }
     if (trigger.hasAttribute('data-net-first-device') && canEdit()) return openEditor({location:activeSite()});
-    if (trigger.dataset.netCreateProfile && canEdit()) return openSiteEditor({title:trigger.dataset.netCreateProfile,kind:'other'});
+    if (trigger.dataset.netCreateProfile && canEdit()) return openSiteEditor({title:trigger.dataset.netCreateProfile,kind:trigger.dataset.netCreateKind||'other'});
     if (trigger.dataset.netEndpoint) {
       const item=getDevice(trigger.dataset.netEndpoint);
       if (!item) return;

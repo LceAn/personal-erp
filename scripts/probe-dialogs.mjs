@@ -12,8 +12,9 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("./lib/probe-chromium.cjs");
 
 const BASE = process.env.PREVIEW_BASE || "http://127.0.0.1:4173";
+const EXECUTABLE = process.env.CHROMIUM_PATH;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: EXECUTABLE });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
 const results = [];
@@ -29,7 +30,8 @@ async function fresh(hash) {
   pageErrors = [];
   await page.goto("about:blank");
   await page.goto(`${BASE}/index.html#${hash}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
+  await page.waitForSelector('#workspace[data-ledger-status="ready"]');
+  await page.waitForSelector('#view-'+hash.split('?')[0]+'.active');
 }
 
 const isOpen = (selector) => page.evaluate((sel) => Boolean(document.querySelector(sel)?.open), selector);
@@ -51,7 +53,7 @@ const clickFirst = (selector) => page.evaluate((sel) => {
 const CASES = [
   ["记账弹窗", "dashboard", "#kind-picker", "#log-dialog"],
   ["档案弹窗", "assets?tab=accounts", "[data-edit-record]", "#record-dialog"],
-  ["卡片弹窗", "cards-manage", "#add-card-button-manage", "#card-dialog"],
+  ["卡片弹窗", "cards-manage", "[data-view-primary][data-new-credit-card]", "#card-dialog"],
   ["日志详情", "logs", "#all-logs [data-log-id]", "#detail-dialog"],
   ["账户流水", "assets?tab=accounts", "[data-account-ledger]", "#account-ledger-dialog"],
   ["单卡分析", "cards-manage", "[data-card-analytics]", "#card-analytics-dialog"],
@@ -67,10 +69,11 @@ for (const [name, route, trigger, dialog, assetTab] of CASES) {
     await page.evaluate((tab) => document.querySelector(`[data-asset-tab="${tab}"]`)?.click(), assetTab);
     await page.waitForTimeout(400);
   }
+  if (trigger === "[data-open-tag-manager]") await page.click("#log-filter-toggle");
   if (trigger === "Control+k") await page.keyboard.press(trigger);
   else if (trigger === "#kind-picker") await page.keyboard.press("n");
   else await clickFirst(trigger);
-  await page.waitForTimeout(500);
+  await page.locator(dialog+'[open]').waitFor({state:'visible',timeout:4000}).catch(()=>{});
   const open = await isOpen(dialog);
   check(`${name}打开`, open, dialog);
   check(`${name}渲染零 pageerror`, pageErrors.length === 0, pageErrors.join(" | ").slice(0, 160));

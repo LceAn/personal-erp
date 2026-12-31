@@ -8,14 +8,12 @@ import { request as httpsRequest } from "node:https";
 
 // 官方启动器的公共客户端（社区公开值，不是用户密钥）。
 const CLIENT_ID = "34a02cf8f4414e29b15921876da36f9a";
-// Epic 官方启动器的公共客户端凭据（Legendary / Heroic 等开源启动器通用，不是用户密钥）。
-// 仍允许用环境变量覆盖，避免被误认为「泄露的 secret」。
-const CLIENT_SECRET = process.env.EPIC_CLIENT_SECRET || "daafbccc737745039dffe53d94fc76cf";
+const CLIENT_SECRET = process.env.EPIC_CLIENT_SECRET?.trim();
 const OAUTH_HOST = "https://account-public-service-prod03.ol.epicgames.com";
 const LIBRARY_HOST = "https://library-service.live.use1a.on.epicgames.com";
 const CATALOG_HOST = "https://catalog-public-service-prod06.ol.epicgames.com";
 
-let cachedToken = null; // { token, expiresAt, accountId, displayName }
+const tokens = new Map(); // { token, expiresAt, accountId, displayName }
 
 function requestJSON(url, { method = "GET", headers = {}, body = "" } = {}) {
   return new Promise((resolve, reject) => {
@@ -38,12 +36,14 @@ function requestJSON(url, { method = "GET", headers = {}, body = "" } = {}) {
 
 /** 登录页地址：登录成功后页面会返回一段含 authorizationCode 的 JSON，复制那个 code 即可。 */
 export function loginUrl() {
+  if (!CLIENT_SECRET) return "";
   const redirect = `https://www.epicgames.com/id/api/redirect?clientId=${CLIENT_ID}&responseType=code`;
   return `https://www.epicgames.com/id/login?redirectUrl=${encodeURIComponent(redirect)}`;
 }
 
 /** 用授权码换 token（code 只有 5 分钟有效期）。 */
-export async function exchangeCode(code) {
+export async function exchangeCode(code, owner) {
+  if (!CLIENT_SECRET) throw new Error("请管理员先设置 EPIC_CLIENT_SECRET。");
   const auth = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString("base64");
   const res = await requestJSON(`${OAUTH_HOST}/account/api/oauth/token`, {
     method: "POST",
@@ -58,12 +58,14 @@ export async function exchangeCode(code) {
     const reason = res.data?.errorMessage || res.data?.errorCode || `HTTP ${res.status}`;
     throw new Error(`授权码无效或已过期（${reason}），请重新登录获取`);
   }
-  cachedToken = {
+  const cachedToken = {
     token: res.data.access_token,
     expiresAt: Date.now() + Math.max(60, Number(res.data.expires_in) || 3600) * 1000 - 60000,
     accountId: res.data.account_id || "",
     displayName: res.data.displayName || "",
   };
+  for (const [id, entry] of tokens) if (entry.expiresAt <= Date.now()) tokens.delete(id);
+  tokens.set(owner, cachedToken);
   return cachedToken;
 }
 
@@ -110,7 +112,8 @@ async function resolveNames(token, entries) {
   return names;
 }
 
-export function currentAccount() {
+export function currentAccount(owner) {
+  const cachedToken = tokens.get(owner);
   if (!cachedToken || cachedToken.expiresAt <= Date.now()) return null;
   return { displayName: cachedToken.displayName, accountId: cachedToken.accountId };
 }
@@ -137,7 +140,8 @@ export async function libraryRows(token) {
   })).filter((row) => row.externalID);
 }
 
-export function requireToken() {
+export function requireToken(owner) {
+  const cachedToken = tokens.get(owner);
   if (!cachedToken || cachedToken.expiresAt <= Date.now()) throw new Error("还没有 Epic 登录态，请先获取授权码");
   return cachedToken.token;
 }

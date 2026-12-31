@@ -1,13 +1,13 @@
 import { hobbyVisitRequested, planHobbyVisit } from './hobby-workflow.js';
 import { modelOperation } from './model-journal.js';
 import { createHash, randomBytes } from 'node:crypto';
-import { CHAT_CHANNELS, quickDate, isQuickAccount, matchesQuickAccount, cardFitsReference, paymentCardMentions, parseQuickEntry, validQuickDay } from '../Web/quick-entry.js';
+import { CHAT_CHANNELS, QUICK_DATE_SOURCE, quickDate, isQuickAccount, matchesQuickAccount, cardFitsReference, paymentCardMentions, parseQuickEntry, validQuickDay } from '../Web/quick-entry.js';
 import {isMealCard} from '../Web/record-options.js';
 import { financeDay } from '../Web/recurrence.js';
 import { describePurchase } from '../Web/purchase-automation.js';
 import { ingestTransaction } from './integrations.js';
-import { existingChat, reviewChat, saveAutonomousChat } from './chat-autonomy.js';
-import { isInstallmentReport, isInstallmentPurchase, installmentPurchaseDetails, isWalletFunding, normalizePaymentText, parseExplicitPurchase, parseCardPurchase, parseInstallmentReport, parseWalletUtilityPayment, structuredChatInterpreter } from './chat-ollama.js';
+import { existingChat, inspectChatCard, pendingChatCards, reviewChat, saveAutonomousChat } from './chat-autonomy.js';
+import { isInstallmentReport, isInstallmentPurchase, installmentPurchaseDetails, isWalletFunding, normalizePaymentText, parseExplicitPurchase, simplePurchase, parseCardPurchase, parseInstallmentReport, parseWalletUtilityPayment, structuredChatInterpreter } from './chat-ollama.js';
 
 const TTL=10*60_000;
 const LIMIT=1200;
@@ -36,30 +36,46 @@ export class ChatCapture {
 
   async handleMessage(input, token, store, reauthorize=async()=>{}){
     assertChatActor(input,token);
-    if(token.scope==='chat-read')fail('此令牌仅允许查询',403);
     const {action,conversationId}=input;
+    const ding=token.channel==='dingtalk',card=ding&&conversationId==='dingtalk-card';
+    if(ding&&action==='menu'){
+      return {ok:true,status:'menu',canRead:token.assistantRead===true,canWrite:token.scope!=='chat-read',
+        canIncome:token.scope==='income-expense',canReview:token.scope!=='chat-read'&&token.accountMode==='auto'};
+    }
+    if(token.scope==='chat-read')fail('此令牌仅允许查询',403);
     const now=Date.now();
     for(const [id,draft] of this.pending)if(draft.expiresAt<=now)this.pending.delete(id);
     if(action==='preview'||action==='capture'&&token.accountMode==='auto')return this.preview(input,token,store,now,reauthorize);
-    if(action!=='confirm'&&action!=='cancel'&&!(action==='account'&&token.accountMode==='auto'&&token.channel==='dingtalk'))fail('请选择 capture、preview、confirm 或 cancel');
+    const autoDing=ding&&token.accountMode==='auto';
+    if(autoDing&&action==='drafts'&&!card){
+      await reauthorize();
+      return pendingChatCards(await store.load(),token,conversationId);
+    }
+    if(!['confirm','cancel'].includes(action)&&!(autoDing&&(action==='account'||card&&['inspect','revise'].includes(action))))
+      fail('请选择 capture、preview、confirm 或 cancel');
     const confirmationId=typeof input.confirmationId==='string'?input.confirmationId:'';
     await reauthorize();
     if(token.accountMode==='auto'){
       let conversation=conversationId;
-      if(token.channel==='dingtalk'&&conversationId==='dingtalk-card'){
-        const row=(await store.load()).chatCaptures?.find(item=>item.id===confirmationId&&item.tokenId===token.id&&item.owner===token.userID&&item.senderId===token.senderId);
+      if(card){
+        const state=await store.load();
+        if(action==='inspect')return inspectChatCard(state,confirmationId,token);
+        const row=state.chatCaptures?.find(item=>item.id===confirmationId&&item.tokenId===token.id&&item.owner===token.userID&&item.senderId===token.senderId&&item.channel===token.channel);
         if(!row)fail('找不到这张卡片关联的草稿',404);
         conversation=row.conversationId;
       }
-      return reviewChat(store,{id:confirmationId,accountName:input.accountName,accountChoice:conversationId==="dingtalk-card"?input.accountChoice:undefined,action,token,conversationId:conversation});
+      return reviewChat(store,{id:confirmationId,accountName:input.accountName,action,token,conversationId:conversation,
+        ...(card?{accountChoice:input.accountChoice,expectedRevision:input.cardRevision,
+          ...(action==='revise'?{edits:input.edits}:{})}:{})});
     }
     const draft=this.pending.get(confirmationId);
     if(!draft)fail('草稿已失效，请重新发送记账消息',410);
     if(draft.tokenId!==token.id||draft.conversationId!==conversationId)fail('本会话不能处理该草稿',403);
+    const image=draft.photo?{fromImage:true,imageId:draft.photo.id}:{};
     if(action==='cancel'){
       if(draft.submission||draft.recorded)fail('这笔草稿已提交，请在账本查看结果',409);
       draft.cancelled=true;
-      return {ok:true,status:'cancelled'};
+      return {ok:true,status:'cancelled',...image,...(ding?{draftId:confirmationId,preview:draft.reply.preview}:{})};
     }
     if(draft.cancelled)fail('草稿已取消，请重新发送记账消息',410);
     const retry=Boolean(draft.submission);
@@ -67,7 +83,7 @@ export class ChatCapture {
       .then(receipt=>{draft.recorded=true;return receipt;})
       .finally(()=>{draft.submission=null;});
     const receipt=await draft.submission;
-    return {...receipt,duplicate:retry||receipt.duplicate,status:'recorded'};
+    return {...receipt,...image,duplicate:retry||receipt.duplicate,status:'recorded',...(ding?{draftId:confirmationId,preview:draft.reply.preview}:{})};
   }
 
   async preview(input,token,store,now,reauthorize){
@@ -97,9 +113,20 @@ export class ChatCapture {
   }
 
   async createDraft(input,token,store,externalId,fingerprint,reauthorize){
-    const {text,messageAt,conversationId}=input;
+    const {text,messageAt}=input;
     const auto=token.accountMode==='auto';
     const normalized=normalizePaymentText(text);
+    // The native form supplies a single, explicit quick entry. Always use the
+    // deterministic parser and require a separate review, even on auto tokens.
+    if(input.cardForm===true&&token.channel==='dingtalk'&&input.action==='preview'){
+      const parsed=parseQuickEntry(text,{now:messageAt});
+      if(!parsed.ok)return {ok:false,status:'needs_input',field:parsed.field,error:parsed.error};
+      if(parsed.draft.accountName)fail('请在草稿中核对账户，表单仅支持填写收支明细。');
+      if(parsed.draft.kind==='income'&&token.scope!=='income-expense')fail('此连接只允许记录支出',403);
+      await reauthorize();
+      if(!auto)return this.boundDraft(store,{input,token,externalId,fingerprint,brief:parsed.draft,parser:'template',normalized});
+      return saveAutonomousChat(store,{id:externalId,input,token,fingerprint,brief:parsed.draft,action:'preview',parser:'template'});
+    }
     if(['dingtalk','web'].includes(token.channel)&&hobbyVisitRequested(normalized)){
       if(!auto||token.scope!=='income-expense')return {ok:false,status:'needs_input',field:'permission',error:'此连接需要自主选账户及收支授权才能处理次卡与关联消费。'};
       const plan=await planHobbyVisit({...input,text:normalized},await store.load(),{
@@ -144,26 +171,41 @@ export class ChatCapture {
     const creditSubscription=creditDraft?.ok&&describePurchase(creditDraft.draft,{description:normalized})?.kind==='membership'?creditDraft:null;
     if(installment&&!auto)return {ok:false,status:'needs_input',field:'kind',error:'分期消息请通过网页财务助手或启用自主选账户的机器人处理。'};
     let client;
-    const known=installmentDraft||purchaseDraft||billDraft||creditSubscription;
+    const ordinary=auto&&!installment&&!purchase&&!billDraft&&!creditDraft;
+    const candidate=ordinary?simplePurchase(normalized,messageAt):null;
+    const cardEvidence=ordinary&&token.channel==='dingtalk'?parseCardPurchase(normalized,messageAt):null;
+    const fallback=candidate?.ok?candidate:cardEvidence;
+    // Unknown products may need AI classification and durable-asset linkage.
+    const direct=candidate?.ok&&candidate.draft.categorySource==='default'?null:candidate;
+    const directCard=cardEvidence?.draft?.categorySource==='suggested'?cardEvidence:null;
+    const known=installmentDraft||purchaseDraft||billDraft||creditSubscription||direct||directCard;
     let parsed=known,offlineCard=null;
     if(!parsed){
       const result=await this.models.tryModels(token.userID,
-        worker=>structuredChatInterpreter(worker.run)(purchase?.receipt||normalized,messageAt,{allowAccountReview:auto}),
-        answer=>answer?.ok||!answer?.inference||answer?.field==='account');
+        worker=>structuredChatInterpreter(worker.run)(purchase?.receipt||normalized,messageAt,{
+          allowAccountReview:auto,timeout:fallback?.ok?14000:token.channel==='dingtalk'?(worker.backup?10000:18000):45000}),
+        answer=>answer?.ok||!answer?.inference||answer?.field==='account'||fallback?.ok&&answer?.inference==='unavailable');
       client=result.client;
       parsed=result.value;
-      if(!client&&result.error)return {ok:false,status:'needs_input',field:'model',error:'当前模型连接无法读取，请检查模型设置后重试。'};
+      if(!fallback?.ok&&!client&&result.error)return {ok:false,status:'needs_input',field:'model',error:'当前模型连接无法读取，请检查模型设置后重试。'};
       if(!parsed&&!client&&!installment&&!purchase)offlineCard=parseCardPurchase(normalized,messageAt);
+    }
+    // Trust an independently complete receipt over a failed extraction, but
+    // never let a rejected model response authorize a write.
+    if(!known&&fallback?.ok&&!parsed?.ok){
+      parsed=fallback;
+      client=undefined;
     }
     const model=client?(client.cloud?client.label+' · '+client.model:client.model+(client.backup?' · 备用':'')):undefined;
     const parser=client?(client.cloud?'cloud':'ollama'):'template';
     if(installment&&!installmentDraft&&!client)return {ok:false,status:'needs_input',field:'model',error:'这笔分期需要补充信息。请写明商品、已付金额和实际扣款账户，或连接 AI 模型后重试。'};
     if(purchase&&!purchaseDraft&&!client)return {ok:false,status:'needs_input',field:'text',error:'请按「买了什么，花了多少，分几期，用哪张信用卡」补全订单信息。'};
     parsed||=offlineCard||creditDraft||parseQuickEntry(normalized,{now:messageAt});
-    if(!parsed.ok)return {ok:false,status:'needs_input',field:parsed.field,error:parsed.error,
+    if(!parsed.ok)return {ok:false,status:'needs_input',field:parsed.field,error:parsed.error,...(parsed.item?{item:parsed.item,payment:parsed.payment,stem:parsed.stem}:{}),
+      ...(token.channel==='dingtalk'&&parsed.item?{itemDate:quickDate(parsed.stem?.match(new RegExp('^'+QUICK_DATE_SOURCE,'u'))?.[0]||'',messageAt)}:{}),
       ...(parsed.inference?{recognition:{parser,model,inference:parsed.inference}}:{})};
-    const brief={...parsed.draft,installment,cardInstallmentTerms:purchase?.terms,verifiedCardPurchase:Boolean(offlineCard||purchaseDraft),
-      verifiedWalletBill:Boolean(billDraft),verifiedCreditSubscription:Boolean(creditSubscription)};
+    const brief={...parsed.draft,installment,cardInstallmentTerms:purchase?.terms,verifiedCardPurchase:Boolean(offlineCard||purchaseDraft||directCard),
+      verifiedPurchase:Boolean(direct),verifiedWalletBill:Boolean(billDraft),verifiedCreditSubscription:Boolean(creditSubscription)};
     if((installment||purchase)&&brief.kind!=='expense')return {ok:false,status:'needs_input',field:'kind',error:'请写明实际付款的分期项目、金额及付款账户。'};
     if(purchase&&Math.round(brief.amount*100)<purchase.terms)return {ok:false,status:'needs_input',field:'amount',error:'订单总额需足以分摊到每一期。'};
     if(brief.kind==='income'&&token.scope!=='income-expense')fail('此连接只允许记录支出',403);
@@ -171,7 +213,21 @@ export class ChatCapture {
       await reauthorize();
       return saveAutonomousChat(store,{id:externalId,input,token,fingerprint,brief,action:input.action,model,parser});
     }
+    return this.boundDraft(store,{input,token,externalId,fingerprint,brief,parser,model,normalized});
+  }
+
+  async boundDraft(store,{input,token,externalId,fingerprint,brief,parser,model,normalized,photo}){
+    const {messageAt,conversationId}=input;
     const state=await store.load();
+    if(photo){
+      // Bound drafts expire in memory. Until confirmation the saved picture
+      // remains reviewable so expiry or a restart never strands the original.
+      for(const [key,p] of this.pending){
+        if(p.expiresAt<=Date.now())this.pending.delete(key);
+        else if(!p.cancelled&&!p.recorded&&p.tokenId===token.id&&p.entry.externalId===externalId)return p.reply;
+      }
+      if(this.pending.size+this.preparing.size>=LIMIT)fail('当前草稿过多，请稍后重试',429);
+    }
     const allowed=token.accountIDs||[token.accountID];
     const accounts=state.accounts.filter(account=>allowed.includes(account.id)&&isQuickAccount(account,brief.kind));
     const cards=paymentCardMentions(normalized);
@@ -181,16 +237,21 @@ export class ChatCapture {
     const occurredAt=brief.date===financeDay(messageAt)?new Date(messageAt).toISOString():brief.date+'T09:00:00+08:00';
     const confirmationId=randomBytes(24).toString('base64url');
     const expiresAt=Date.now()+TTL;
-    const entry={externalId,accountID:bound.id,kind:brief.kind,amount:brief.amount,title:brief.title,category:brief.category,occurredAt,...(brief.merchant?{memo:brief.merchant}:{})};
+    const entry={externalId,accountID:bound.id,kind:brief.kind,amount:brief.amount,title:brief.title,category:brief.category,occurredAt,...(brief.merchant?{memo:brief.merchant,purchaseMerchant:brief.merchant}:{})};
     const reply={ok:true,status:'pending_confirmation',confirmationId,expiresAt:new Date(expiresAt).toISOString(),
       preview:{kind:entry.kind,title:entry.title,amount:entry.amount,currency:'CNY',category:entry.category,date:brief.date,account:bound.name,accountSource:brief.accountName?'specified':'default',categorySource:brief.categorySource,parser,...(model?{model}:{}),...(brief.merchant?{merchant:brief.merchant}:{})}};
-    this.pending.set(confirmationId,{tokenId:token.id,conversationId,entry,expiresAt,fingerprint,reply,messageAt,model,submission:null});
+    if(photo)Object.assign(reply,{fromImage:true,imageId:photo.id});
+    this.pending.set(confirmationId,{tokenId:token.id,conversationId,entry,expiresAt,fingerprint,reply,messageAt,model,photo,submission:null});
     return reply;
   }
 
   async commit(draft,token,store){
     let receipt;
     await store.update(current=>{
+      const image=draft.photo&&current.purchaseScreenshots?.find(r=>r.id===draft.photo.id&&r.owner===token.userID&&
+        r.tokenId===token.id&&r.conversationId===draft.conversationId&&r.senderId===token.senderId&&!r.deleted);
+      if(draft.photo&&!draft.recorded&&(!image||image.status!=='review'||image.revision!==draft.photo.revision))
+        fail('图片已变化，旧草稿已失效，请从「待处理图片」核对。',410);
       const outcome=ingestTransaction(current,draft.entry,token,{chatChannel:token.channel,ai:Boolean(draft.model)});
       receipt=outcome.result;
       if(!receipt.duplicate){
@@ -199,7 +260,14 @@ export class ChatCapture {
         const audit={id:draft.entry.externalId,owner:token.userID,channel:token.channel,senderId:token.senderId,fingerprint:draft.fingerprint,
           status:'recorded',recordId:receipt.id,preview:{...preview,accountID:draft.entry.accountID},accountEvidence:preview.accountSource,
           operation:'chat-confirm',createdAt:at,resolvedAt:at,messageAt:draft.messageAt,model:draft.model};
-        return {...outcome.state,chatCaptures:[...(Array.isArray(current.chatCaptures)?current.chatCaptures:[]),audit]};
+        const next={...outcome.state,chatCaptures:[...(Array.isArray(current.chatCaptures)?current.chatCaptures:[]),audit]};
+        if(image){
+          Object.assign(audit,{screenshotID:image.id,tokenId:token.id,conversationId:draft.conversationId});
+          const {review,revision,scan,...base}=image;
+          next.purchaseScreenshots=current.purchaseScreenshots.map(r=>r!==image?r:{...base,status:'ledger',draftId:audit.id,
+            name:preview.title,category:preview.category,price:preview.amount,mode:preview.kind});
+        }
+        return next;
       }
       return outcome.state;
     });

@@ -1,7 +1,7 @@
-import {GAME_PLATFORMS,GAME_COST_KINDS} from './game-model.js?v=20261231.8';
-import {paymentReview} from './game-payments.js?v=20261231.8';
-import {formatMoney,spendingAmount} from './model.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
+import {GAME_PLATFORMS,GAME_COST_KINDS} from './game-model.js?v=20261231.9';
+import {paymentReview} from './game-payments.js?v=20261231.9';
+import {formatMoney,spendingAmount} from './model.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const platformLabel={steam:'Steam',epic:'Epic',ubisoft:'Uplay',gog:'GOG',xbox:'微软 / Xbox',googleplay:'Google Play',mobile:'手机游戏',ios:'App Store'};

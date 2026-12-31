@@ -1,7 +1,7 @@
-import {recordCSV} from './record-tools.js?v=20261231.8';
-import {reportHTML} from './plugin-report.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
-import {bomStatuses, partKey, planPurchases, restockNeeded, stockValue} from './bot-list-model.js?v=20261231.8';
+import {recordCSV} from './record-tools.js?v=20261231.9';
+import {reportHTML} from './plugin-report.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
+import {bomStatuses, partKey, planPurchases, restockNeeded, stockValue} from './bot-list-model.js?v=20261231.9';
 
 const num = value => Number(value).toLocaleString('zh-CN');
 const price = value => '¥' + value.toLocaleString('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});

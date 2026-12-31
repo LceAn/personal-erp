@@ -1,8 +1,8 @@
-import {PHONE_CYCLES, PHONE_CURRENCIES} from './phone-plans.js?v=20261231.8';
-import {BOOK_STATES, MOVIE_STATES, MOVIE_KINDS, MOVIE_FORMATS, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, DOCUMENT_TYPES, HEALTH_TYPES, LOAN_TYPES, VEHICLE_ENERGY, VEHICLE_COST_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, PHONE_KINDS, PHONE_STATUS, NETWORK_SITE_KINDS, DIGITAL_KINDS, DIGITAL_BILLING, DIGITAL_STATUS} from './life-model.js?v=20261231.8';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.8';
+import {PHONE_CYCLES, PHONE_CURRENCIES} from './phone-plans.js?v=20261231.9';
+import {BOOK_STATES, MOVIE_STATES, MOVIE_KINDS, MOVIE_FORMATS, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, DOCUMENT_TYPES, HEALTH_TYPES, LOAN_TYPES, VEHICLE_ENERGY, VEHICLE_COST_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, PHONE_KINDS, PHONE_STATUS, NETWORK_SITE_KINDS, DIGITAL_KINDS, DIGITAL_BILLING, DIGITAL_STATUS} from './life-model.js?v=20261231.9';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.9';
 
-import {loanPricing,repricingDays} from './loan-plan.js?v=20261231.8';
+import {loanPricing,repricingDays} from './loan-plan.js?v=20261231.9';
 export const LIFE_FIELDS={
  movie:[['title','片名','text'],['kind','类型',MOVIE_KINDS],['status','状态',MOVIE_STATES],['year','上映年份','number'],['director','导演','text'],['genre','类型（剧情 / 科幻…）','text'],['format','观看方式',MOVIE_FORMATS],['runtime','片长（分钟）','number'],['watchedAt','观看日期','date'],['rating','评分（0–5）','rating'],['doubanRating','豆瓣评分（0–10，自动带出）','number'],['notes','观后感 / 想看的原因','textarea']],
  book:[['title','书名','text'],['author','作者','text'],['status','阅读状态',BOOK_STATES],['category','分类','text'],['totalPages','总页数','number'],['currentPage','已读页数','number'],['startedAt','开始阅读','date'],['finishedAt','读完日期','date'],['rating','评分（0–5）','rating'],['doubanRating','豆瓣评分（0–10，自动带出）','number'],['notes','阅读笔记 / 想读的理由','textarea']],

@@ -1,5 +1,5 @@
 // 立体场景的颜色全部取自 sheet.css 里的 --s-* 变量：换配色只改样式表，不动画面代码。
-import { hex } from './relief.js?v=20261231.8';
+import { hex } from './relief.js?v=20261231.9';
 const NAMES=['paper','r1','r2','r3','r4','in','own','own2','thing','rest','owe','card','water','bed','frame','back','label','label-owe','ink','ink-soft','pick','plan','late','trip','cat','cat2','over','glass','rail','free','glow','shadow'];
 let key='',saved=null;
 export function tones(){

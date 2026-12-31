@@ -1,23 +1,23 @@
-import {statementColumn,tableColumns,tableDirection,tableCategory} from './statement-template.js?v=20261231.8';
-import {english} from './locale.js?v=20261231.8';
-import { logSnapshot } from './ledger-activity.js?v=20261231.8';
-import {validFace} from './card-art.js?v=20261231.8';
-import {validatedTerms} from './member-terms.js?v=20261231.8';
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.8';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.8';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.8';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.8';
-import {hobbyAttribution} from './hobby-links.js?v=20261231.8';
-import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.8';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.8';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.8';
-import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.8';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.8';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261231.8';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.8';
-import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.8';
-import { usePass } from './hobby-pass.js?v=20261231.8';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261231.8';
+import {statementColumn,tableColumns,tableDirection,tableCategory} from './statement-template.js?v=20261231.9';
+import {english} from './locale.js?v=20261231.9';
+import { logSnapshot } from './ledger-activity.js?v=20261231.9';
+import {validFace} from './card-art.js?v=20261231.9';
+import {validatedTerms} from './member-terms.js?v=20261231.9';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.9';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.9';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.9';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.9';
+import {hobbyAttribution} from './hobby-links.js?v=20261231.9';
+import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.9';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.9';
+import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.9';
+import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.9';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.9';
+import { matchingClassificationRule } from './assistant-rules.js?v=20261231.9';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.9';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.9';
+import { usePass } from './hobby-pass.js?v=20261231.9';
+import { inventoryIconLabel } from './inventory-icons.js?v=20261231.9';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in

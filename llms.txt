@@ -7,6 +7,7 @@
 - Release v1.5.0. Image `ghcr.io/lcean/personal-erp:1.5.0` for linux/amd64 and linux/arm64. Source requires Node.js 22.13+ with node:sqlite. No cloud account, AI service or external database is required.
 - For a fresh install, bind 127.0.0.1:4173 and mount /app/data. The owner registers first and becomes administrator. Apply ERP_DISABLE_REGISTRATION=1 after signup. GET /api/health should return ok, version and storage. Check registrationOpen via GET /api/auth/me without a session.
 - Existing installation. Preserve the original Compose project, actual volume or host directory, database, keys and registration policy. Back up all data before upgrading. Changing the mount can look like a blank ledger. Do not reinitialize or delete the old volume.
+- [Storage modes](https://github.com/LceAn/personal-erp/blob/main/docs/SELF-HOSTING.en.md#optional-mysql) — JSON is the default. Scheduled sync keeps JSON primary. A verified MySQL primary switch requires a restart. Preserve both application data and the matching database backup.
 - Deployment and diagnostics require no access to ledger contents. Never share credentials, backups or uploaded files. Language changes affect display only. Amounts and dates stay unchanged.
 
 ## Run and use

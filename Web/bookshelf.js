@@ -1,7 +1,7 @@
-import {collectionArt} from './collection-art.js?v=20261231.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
-import {calm} from './motion.js?v=20261231.8';
+import {collectionArt} from './collection-art.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
+import {calm} from './motion.js?v=20261231.9';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hash=t=>[...String(t)].reduce((n,c)=>(n*31+c.codePointAt(0))>>>0,7);

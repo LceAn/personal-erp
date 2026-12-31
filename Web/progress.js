@@ -1,11 +1,11 @@
-import {localText} from './locale.js?v=20261231.8';
-import { recordedStatus } from './life-model.js?v=20261231.8';
-import { chinaHoliday } from './china-holidays.js?v=20261231.8';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.8';
-import { attentionEvents } from './attention-model.js?v=20261231.8';
-import { doneOn, eventPhrase } from './companion-model.js?v=20261231.8';
-import { objectImg } from './objects.js?v=20261231.8';
-import { currentBalanceAt, formatMoney, rateFor } from './model.js?v=20261231.8';
+import {localText} from './locale.js?v=20261231.9';
+import { recordedStatus } from './life-model.js?v=20261231.9';
+import { chinaHoliday } from './china-holidays.js?v=20261231.9';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.9';
+import { attentionEvents } from './attention-model.js?v=20261231.9';
+import { doneOn, eventPhrase } from './companion-model.js?v=20261231.9';
+import { objectImg } from './objects.js?v=20261231.9';
+import { currentBalanceAt, formatMoney, rateFor } from './model.js?v=20261231.9';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;

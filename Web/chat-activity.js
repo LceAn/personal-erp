@@ -1,6 +1,6 @@
-import {activitySearch,activityEmpty,searchRequest} from './activity-tools.js?v=20261231.8';
-import {paymentAccountLabel,isMealCard,mealFundingAccount} from './record-options.js?v=20261231.8';
-import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261231.8';
+import {activitySearch,activityEmpty,searchRequest} from './activity-tools.js?v=20261231.9';
+import {paymentAccountLabel,isMealCard,mealFundingAccount} from './record-options.js?v=20261231.9';
+import { CHAT_CHANNELS, EXPENSE_CATEGORIES, INCOME_CATEGORIES, isQuickAccount, cardFitsReference } from './quick-entry.js?v=20261231.9';
 
 const reasons={
   explicit:'消息明确指定了账户',

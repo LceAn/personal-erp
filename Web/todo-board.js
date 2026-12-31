@@ -1,15 +1,15 @@
-import {attentionEvents,ATTENTION_TYPES,tripBenefitAdvice} from './attention-model.js?v=20261231.8';
-import {attentionEventView,attentionSchedule,safeAttentionPolicy} from './attention-view.js?v=20261231.8';
-import {eventMark,MONEY_EVENTS,TASK_REPEATS} from './tasks.js?v=20261231.8';
-import {eventPhrase,dayName} from './companion-model.js?v=20261231.8';
-import {parseQuickTask} from './quick-task.js?v=20261231.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
-import {formatCompact,formatMoney,totals} from './model.js?v=20261231.8';
-import {objectImg,taskObject} from './objects.js?v=20261231.8';
-import {notificationChannels} from './reminder-options.js?v=20261231.8';
-import {workspaceHash} from './workspace.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
-import {calm} from './motion.js?v=20261231.8';
+import {attentionEvents,ATTENTION_TYPES,tripBenefitAdvice} from './attention-model.js?v=20261231.9';
+import {attentionEventView,attentionSchedule,safeAttentionPolicy} from './attention-view.js?v=20261231.9';
+import {eventMark,MONEY_EVENTS,TASK_REPEATS} from './tasks.js?v=20261231.9';
+import {eventPhrase,dayName} from './companion-model.js?v=20261231.9';
+import {parseQuickTask} from './quick-task.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {formatCompact,formatMoney,totals} from './model.js?v=20261231.9';
+import {objectImg,taskObject} from './objects.js?v=20261231.9';
+import {notificationChannels} from './reminder-options.js?v=20261231.9';
+import {workspaceHash} from './workspace.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
+import {calm} from './motion.js?v=20261231.9';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=day=>`${Number(day.slice(5,7))} 月 ${Number(day.slice(8))} 日`;

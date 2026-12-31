@@ -147,6 +147,37 @@ check("资产页编辑入口打开档案弹窗", recordDialog.open);
 check("档案弹窗渲染无 pageerror", pageErrors.length === 0, pageErrors.join(" | ").slice(0, 160));
 check("档案弹窗渲染出完整表单", recordDialog.options > 0, `${recordDialog.options} 个下拉选项`);
 
+// Fail a real module request on a separate page. A hard failure must leave a
+// usable button, while a transient error may reload only the unopened app.
+const startup=await browser.newPage({serviceWorkers:'block',locale:'en-US'});
+startup.setDefaultTimeout(10000);
+await startup.addInitScript(()=>localStorage.setItem('jiadice.language','en'));
+let attempts=0,interruptions=1;
+await startup.route('**/entry-language.js?*',route=>{
+  attempts++;
+  return attempts<=interruptions?route.abort('failed'):route.continue();
+});
+const startURL=BASE+'/index.html#dashboard?month=2026-07';
+await startup.goto(startURL);
+const ready='#workspace[data-ledger-status="ready"]';
+await startup.waitForSelector(ready);
+check('模块中断后只自动重载一次，保留页面地址',attempts===2&&startup.url()===startURL);
+await startup.keyboard.press('n');
+await startup.locator('#log-title').fill('Unsubmitted');
+await startup.locator('script[type="module"]').dispatchEvent('error');
+await startup.waitForTimeout(950);
+check('填写表单时资源错误不会刷新页面',attempts===2&&await startup.locator('#log-title').inputValue()==='Unsubmitted');
+await startup.keyboard.press('Escape');
+interruptions=4;
+await startup.reload();
+await startup.waitForSelector('#startup-retry:visible');
+await startup.waitForTimeout(950);
+check('连续两次失败后显示英文手动重试，不循环刷新',attempts===4&&await startup.locator('#startup-retry').innerText()==='Reload');
+await startup.locator('#startup-retry').click();
+await startup.waitForSelector(ready);
+check('手动重载成功后恢复应用',attempts===5);
+await startup.context().close();
+
 await browser.close();
 const failed = results.filter((item) => !item.pass).length;
 console.log(`\n${results.length - failed}/${results.length} 通过`);

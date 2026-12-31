@@ -1,4 +1,4 @@
-import {starterArt} from './record-art.js?v=20261231.8';
+import {starterArt} from './record-art.js?v=20261231.9';
 
 // 只有操作和可记录的内容，不向空账本填入示范数值。
 const captions = {

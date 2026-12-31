@@ -1,6 +1,6 @@
-import {toEnglish} from './ui-copy.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
-import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261231.8';
+import {toEnglish} from './ui-copy.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
+import {WORKSPACE_VIEWS,WORKSPACE_GROUPS,workspacePage,workspaceHash} from './workspace.js?v=20261231.9';
 
 // Tasks share a home in the sidebar; page-local tabs retain detailed controls.
 export const NAVIGATION_GROUPS = [

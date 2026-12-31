@@ -1,8 +1,8 @@
-import {t,toEnglish} from './ui-copy.js?v=20261231.8';
+import {t,toEnglish} from './ui-copy.js?v=20261231.9';
 // One read model for the document list, the inspector and the export review.
-import {ARCHIVE_CREDENTIALS, DOCUMENT_TYPES} from './life-model.js?v=20261231.8';
-import {addFinanceDays,financeDay} from './recurrence.js?v=20261231.8';
-import {csvCell} from './record-tools.js?v=20261231.8';
+import {ARCHIVE_CREDENTIALS, DOCUMENT_TYPES} from './life-model.js?v=20261231.9';
+import {addFinanceDays,financeDay} from './recurrence.js?v=20261231.9';
+import {csvCell} from './record-tools.js?v=20261231.9';
 
 export const credential=row=>ARCHIVE_CREDENTIALS.includes(row.docType);
 export const typeLabel=row=>Object.hasOwn(DOCUMENT_TYPES,row.docType)?DOCUMENT_TYPES[row.docType]:'其他';

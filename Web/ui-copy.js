@@ -1,6 +1,6 @@
-import {english} from './locale.js?v=20261231.8';
-import {labels} from './english.js?v=20261231.8';
-import {formatEnglish} from './english-patterns.js?v=20261231.8';
+import {english} from './locale.js?v=20261231.9';
+import {labels} from './english.js?v=20261231.9';
+import {formatEnglish} from './english-patterns.js?v=20261231.9';
 
 const hasHan=/[\u3400-\u9fff]/u;
 export function toEnglish(value){

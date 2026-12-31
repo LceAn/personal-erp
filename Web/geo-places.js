@@ -4,7 +4,7 @@
 // 塞进静态资源。这里用「省级区点阵」表达中国地图——每个格子按大致方位摆放，
 // 去过的省份点亮并标次数。它对「人生游玩总地图」这个问题足够，也不假装精确。
 
-import { CHINA_CITIES, WORLD_COUNTRIES } from './geo-cities.js?v=20261231.8';
+import { CHINA_CITIES, WORLD_COUNTRIES } from './geo-cities.js?v=20261231.9';
 
 // 34 个省级区。col/row 是示意网格坐标（不是经纬度），按地理方位手工排布。
 export const GEO_PROVINCES = [

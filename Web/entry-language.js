@@ -1,7 +1,7 @@
 // The localized examples open a browser draft. Keep dates, validation and actual
 // category IDs in the same parser as the Chinese form. Never rewrite an account.
-import {parseEntrySentence,EXPENSE_CATEGORIES,INCOME_CATEGORIES} from './quick-entry.js?v=20261231.8';
-import {toEnglish} from './ui-copy.js?v=20261231.8';
+import {parseEntrySentence,EXPENSE_CATEGORIES,INCOME_CATEGORIES} from './quick-entry.js?v=20261231.9';
+import {toEnglish} from './ui-copy.js?v=20261231.9';
 
 const common=[
   [/\b(groceries|grocery|vegetables|fruit)\b/i,'生鲜买菜'],

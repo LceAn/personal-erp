@@ -1,25 +1,25 @@
-import {boardHTML} from './travel-board.js?v=20261231.8';
-import {loanCardHTML} from './loan-view.js?v=20261231.8';
-import {travelArt} from './travel-art.js?v=20261231.8';
-import {sortTickets,ticketHTML} from './tickets.js?v=20261231.8';
-import {LIFE_FIELDS} from './life-fields.js?v=20261231.8';
-import {editorGroups,EDIT_SECTIONS} from './record-editor.js?v=20261231.8';
+import {boardHTML} from './travel-board.js?v=20261231.9';
+import {loanCardHTML} from './loan-view.js?v=20261231.9';
+import {travelArt} from './travel-art.js?v=20261231.9';
+import {sortTickets,ticketHTML} from './tickets.js?v=20261231.9';
+import {LIFE_FIELDS} from './life-fields.js?v=20261231.9';
+import {editorGroups,EDIT_SECTIONS} from './record-editor.js?v=20261231.9';
 export {LIFE_FIELDS};
-import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261231.8';
-import {recordSelection,recordToolbar,VISION_KINDS,VISION_PRIORITY} from './record-tools.js?v=20261231.8';
-import { nativeAmount } from "./record-options.js?v=20261231.8";
-import {tripAdviceHTML} from './attention.js?v=20261231.8';
-import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261231.8';
-import { calendarDate } from './calendar.js?v=20261231.8';
-import {BOOK_STATES, MOVIE_STATES, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, hasPremiumDue, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261231.8';
-import { uiIcon } from './icons.js?v=20261231.8';
-import {posterVersion} from './movie-library.js?v=20261231.8';
-export {moviesHTML,movieMetricsHTML,bumpPosterVersion} from './movie-library.js?v=20261231.8';
-import { bookshelfHTML } from './bookshelf.js?v=20261231.8';
-import { addDays, ageLabel, allocationBlocksHTML, blisterHTML, coverGridHTML, docCardHTML, elapsedMonths, gainBarHTML, heroHTML, horizonHTML, monthOffset, monthWallHTML, nudgeHTML, petLifelineHTML, petTagHTML, premiumStripHTML, presetAttrs, receiptHTML, shareBarHTML, spanLabel, sproutsHTML, starterHTML, tagHTML, validityRailHTML, wallColumns, yearBarsHTML } from './record-scenes.js?v=20261231.8';
-import { travelCoverage } from './geo-places.js?v=20261231.8';
-import { formatTravelStops, travelRoute } from './travel-route.js?v=20261231.8';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.8';
+import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261231.9';
+import {recordSelection,recordToolbar,VISION_KINDS,VISION_PRIORITY} from './record-tools.js?v=20261231.9';
+import { nativeAmount } from "./record-options.js?v=20261231.9";
+import {tripAdviceHTML} from './attention.js?v=20261231.9';
+import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261231.9';
+import { calendarDate } from './calendar.js?v=20261231.9';
+import {BOOK_STATES, MOVIE_STATES, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, hasPremiumDue, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261231.9';
+import { uiIcon } from './icons.js?v=20261231.9';
+import {posterVersion} from './movie-library.js?v=20261231.9';
+export {moviesHTML,movieMetricsHTML,bumpPosterVersion} from './movie-library.js?v=20261231.9';
+import { bookshelfHTML } from './bookshelf.js?v=20261231.9';
+import { addDays, ageLabel, allocationBlocksHTML, blisterHTML, coverGridHTML, docCardHTML, elapsedMonths, gainBarHTML, heroHTML, horizonHTML, monthOffset, monthWallHTML, nudgeHTML, petLifelineHTML, petTagHTML, premiumStripHTML, presetAttrs, receiptHTML, shareBarHTML, spanLabel, sproutsHTML, starterHTML, tagHTML, validityRailHTML, wallColumns, yearBarsHTML } from './record-scenes.js?v=20261231.9';
+import { travelCoverage } from './geo-places.js?v=20261231.9';
+import { formatTravelStops, travelRoute } from './travel-route.js?v=20261231.9';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.9';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={book:'书籍',movie:'电影',trip:'旅行',vision:'愿景'};
 const states={book:BOOK_STATES,movie:MOVIE_STATES,trip:TRIP_STATES,vision:VISION_STATES};
@@ -39,7 +39,7 @@ export function networkParentOptions(state, id, location, parentID, includeOther
   return '<option value="">无上级（顶层设备）</option>'+legacy+[...groups.keys()].sort((a,b)=>a===b?0:a===location?-1:b===location?1:a.localeCompare(b,'zh')).map(group).join('');
 }
 
-import {documentFormHTML} from './document-editor.js?v=20261231.8';
+import {documentFormHTML} from './document-editor.js?v=20261231.9';
 export function lifeFormHTML(type,item={},state={}) {
  if(type==='document')return documentFormHTML(item);
  // 动态选项：贷款账户、车辆与宠物选择器需要当前账本；旧调用不传 state 时退化为文本输入。
@@ -548,7 +548,7 @@ export function investmentsHTML(state,filter='all',opts={}) {
  </div></article>${footnote}`;
 }
 
-export {documentsHTML} from './document-archive.js?v=20261231.8';
+export {documentsHTML} from './document-archive.js?v=20261231.9';
 
 export function healthHTML(state,filter='all',reference=new Date(),opts={}) {
  const now=calendarDate(reference),thisYear=now.slice(0,4);
@@ -759,4 +759,4 @@ export function pensionCardHTML(state,year=Number(calendarDate(new Date()).slice
    '<p class="security-panel-caption">按年记录自愿缴存和年末市值，独立于五险一金汇总。</p>'}</article>`;
 }
 
-export { networkHTML, networkDetailHTML } from './network-view.js?v=20261231.8';
+export { networkHTML, networkDetailHTML } from './network-view.js?v=20261231.9';

@@ -1,6 +1,6 @@
 // 两套图：系统图标用 Fluent Emoji（MIT，objects/LICENSE.txt）；物品用写实道具图（props/CREDITS.txt），键名以 @ 开头。
-import { inventoryIcon } from './inventory-icons.js?v=20261231.8';
-export const objectURL=key=>key.startsWith('@')?`./props/${key.slice(1)}.webp?v=20261231.8`:`./objects/${key}.webp?v=20261231.8`;
+import { inventoryIcon } from './inventory-icons.js?v=20261231.9';
+export const objectURL=key=>key.startsWith('@')?`./props/${key.slice(1)}.webp?v=20261231.9`:`./objects/${key}.webp?v=20261231.9`;
 export const objectImg=(key,name='')=>`<img class="object${key.startsWith('@')?' is-prop':''} ${name}" src="${objectURL(key)}" width="256" height="256" alt="" loading="lazy" decoding="async" draggable="false">`;
 // 按名称认东西，越具体的越靠前。
 const NAMES=[

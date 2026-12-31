@@ -1,5 +1,5 @@
-import {LANGUAGE_KEY,english,language,languages,safeLanguage,saveLanguage,savedLanguage} from './locale.js?v=20261231.8';
-import {toEnglish} from './ui-copy.js?v=20261231.8';
+import {LANGUAGE_KEY,english,language,languages,safeLanguage,saveLanguage,savedLanguage} from './locale.js?v=20261231.9';
+import {toEnglish} from './ui-copy.js?v=20261231.9';
 const attrs=['aria-label','label','placeholder','title','alt','aria-description','aria-valuetext'];
 const sources=new WeakMap();
 const attrSources=new WeakMap();

@@ -1,7 +1,7 @@
-import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, hobbyCardStatus } from './hobby-profile.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
-import {starterHTML} from './record-scenes.js?v=20261231.8';
-import { financeDay } from './recurrence.js?v=20261231.8';
+import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, hobbyCardStatus } from './hobby-profile.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
+import {starterHTML} from './record-scenes.js?v=20261231.9';
+import { financeDay } from './recurrence.js?v=20261231.9';
 
 const ART = {
   swim: '<circle cx="78" cy="70" r="12"/><path d="M38 102c15-11 31-12 45-4"/><path d="M90 98l27 21 35-15"/><path d="M26 140c11-9 23-9 34 0s23 9 34 0 23-9 34 0 23 9 34 0"/><path d="M26 166c11-9 23-9 34 0s23 9 34 0 23-9 34 0 23 9 34 0"/>',

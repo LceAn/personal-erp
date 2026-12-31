@@ -1,8 +1,8 @@
-import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.8';
-import {eventMark,MONEY_EVENTS} from './tasks.js?v=20261231.8';
-import {recordedStatus,medicationSnapshot,medicationStockDays} from './life-model.js?v=20261231.8';
-import {creditCardSnapshots,formatMoney,logDisplayAmount,monthlyBudgetPlan,summarizeLogs,totals} from './model.js?v=20261231.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
+import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.9';
+import {eventMark,MONEY_EVENTS} from './tasks.js?v=20261231.9';
+import {recordedStatus,medicationSnapshot,medicationStockDays} from './life-model.js?v=20261231.9';
+import {creditCardSnapshots,formatMoney,logDisplayAmount,monthlyBudgetPlan,summarizeLogs,totals} from './model.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
 // 助手看账本的方式：每条提醒都带依据和去处，只由账本算出，不靠模型猜。没有配置 AI 时也照常工作。
 
 const gap=(from,to)=>Math.round((Date.parse(to+'T12:00:00Z')-Date.parse(from+'T12:00:00Z'))/86400000);

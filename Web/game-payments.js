@@ -1,4 +1,4 @@
-import {financeDay} from './recurrence.js?v=20261231.8';
+import {financeDay} from './recurrence.js?v=20261231.9';
 
 // Store receipts identify a channel. Only a named title + purchase evidence
 // can create a game. Wallet funding is not a second purchase of the game.

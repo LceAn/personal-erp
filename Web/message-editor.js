@@ -1,8 +1,8 @@
-import {paydayBreakdown,comparePayday} from './payday.js?v=20261231.8';
-import {templates,templateGroups,templateFor,validateTemplateChanges,formatReminder} from './message-templates.js?v=20261231.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
-import {notificationChannels} from './reminder-options.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
+import {paydayBreakdown,comparePayday} from './payday.js?v=20261231.9';
+import {templates,templateGroups,templateFor,validateTemplateChanges,formatReminder} from './message-templates.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {notificationChannels} from './reminder-options.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const examples={

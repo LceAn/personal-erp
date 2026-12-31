@@ -1,4 +1,4 @@
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.8';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.9';
 
 export const HOBBY_PROFILES = {
   swim: { label: '游泳', activity: '游泳', place: '游泳馆', fields: [

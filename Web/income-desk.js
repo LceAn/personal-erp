@@ -1,8 +1,8 @@
-import {formatCompact,formatMoney,ledgerCurrency} from './model.js?v=20261231.8';
-import {recordCSV} from './record-tools.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
-import {workspaceHash} from './workspace.js?v=20261231.8';
-import {financeDay} from './recurrence.js?v=20261231.8';
+import {formatCompact,formatMoney,ledgerCurrency} from './model.js?v=20261231.9';
+import {recordCSV} from './record-tools.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
+import {workspaceHash} from './workspace.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20261231.9';
 
 const paymentCount=row=>row.salaryLogs.length+row.otherLogs.length;
 const money=value=>value==null?'—':formatCompact(value);

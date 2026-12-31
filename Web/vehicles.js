@@ -1,11 +1,11 @@
-import {recordSelection,recordToolbar} from './record-tools.js?v=20261231.8';
-import { financeDay } from './recurrence.js?v=20261231.8';
-import { VEHICLE_ENERGY, VEHICLE_COST_TYPES } from './life-model.js?v=20261231.8';
-import { formatMoney } from './model.js?v=20261231.8';
-import { uiIcon } from './icons.js?v=20261231.8';
-import { esc } from './life.js?v=20261231.8';
-import { presetAttrs, templatesHTML } from './record-scenes.js?v=20261231.8';
-import { VEHICLE_PLATE_STYLES, vehiclePlate } from './vehicle-plates.js?v=20261231.8';
+import {recordSelection,recordToolbar} from './record-tools.js?v=20261231.9';
+import { financeDay } from './recurrence.js?v=20261231.9';
+import { VEHICLE_ENERGY, VEHICLE_COST_TYPES } from './life-model.js?v=20261231.9';
+import { formatMoney } from './model.js?v=20261231.9';
+import { uiIcon } from './icons.js?v=20261231.9';
+import { esc } from './life.js?v=20261231.9';
+import { presetAttrs, templatesHTML } from './record-scenes.js?v=20261231.9';
+import { VEHICLE_PLATE_STYLES, vehiclePlate } from './vehicle-plates.js?v=20261231.9';
 
 const periods=[['all','全部记录'],['month','本月'],['year','本年']];
 const typeIcons={fuel:'wallet',maintenance:'sliders',insurance:'shield',parking:'grid',toll:'target',fine:'bell',inspection:'calendar',wash:'sparkles',other:'file'};

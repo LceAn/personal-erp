@@ -1,4 +1,4 @@
-import {uiIcon} from './icons.js?v=20261231.8';
+import {uiIcon} from './icons.js?v=20261231.9';
 
 const paths={
   upload:'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',

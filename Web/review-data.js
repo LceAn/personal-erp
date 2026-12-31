@@ -1,6 +1,6 @@
-import {formatMoney,summarizeLogs,incomeMonthSummary,incomeYearSummary} from './model.js?v=20261231.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
-import {reviewPeriod,reviewMatches,shiftReviewPeriod,validReviewDay} from './review-period.js?v=20261231.8';
+import {formatMoney,summarizeLogs,incomeMonthSummary,incomeYearSummary} from './model.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {reviewPeriod,reviewMatches,shiftReviewPeriod,validReviewDay} from './review-period.js?v=20261231.9';
 
 // Use the completion date, including for records moved to the archive later.
 export const reviewCollections = [

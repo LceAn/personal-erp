@@ -1,6 +1,6 @@
-import { isValidState, SCHEMA_VERSION, upgradeState, seededState, restoreLog, LOG_KINDS } from './model.js?v=20261231.8';
-import { uiIcon } from './icons.js?v=20261231.8';
-import { financeDay } from './recurrence.js?v=20261231.8';
+import { isValidState, SCHEMA_VERSION, upgradeState, seededState, restoreLog, LOG_KINDS } from './model.js?v=20261231.9';
+import { uiIcon } from './icons.js?v=20261231.9';
+import { financeDay } from './recurrence.js?v=20261231.9';
 
 const metrics = [['logs','流水'],['accounts','账户'],['possessions','实物资产'],['benefits','权益'],['commitments','周期收支']];
 const number = n => (n || 0).toLocaleString('zh-CN');

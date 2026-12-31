@@ -11,6 +11,7 @@
 | You have Docker and want to start without Git | [Docker run](#docker-run) |
 | You want to run the source | [Node.js](#nodejs-source) serves both the browser app and the API |
 | The server has no display, or you want phone access | [Forward a local port](#first-signup-on-a-remote-server) first, then configure [HTTPS](#configuration-and-remote-access) |
+| You have MySQL or want a second copy | Compare [replicas and primary storage](#optional-mysql) before migrating |
 | You already have a deployment, including one running `latest` | [Find your data](#find-your-existing-data), back it up and [upgrade](#upgrade-and-roll-back) |
 
 The web app supports English and Simplified Chinese. Desktop and mobile apps and a WeChat mini program are planned. The web release runs without those clients, an AI service, a cloud account or a separate database.
@@ -245,6 +246,8 @@ location / {
 }
 ```
 
+**Verify the HTTPS site as well.** Check `/api/health` and `/api/auth/me` at your domain for the version and registration state. Sign in, refresh and check an existing transaction and file you are authorized to see. If only local access works, check the proxy, domain and certificate. Use an isolated copy to test a restore.
+
 If the proxy runs in a separate container, its loopback address points to itself. Join both services to a controlled Docker network and use `http://personal-erp:4173` as the upstream. Keep port 4173 off the public internet.
 
 Size the [request body limit](https://nginx.org/en/docs/http/ngx_http_core_module.html#client_max_body_size) for actual uploads. The full backup restore endpoint accepts up to 256 MiB. Other endpoints enforce their own limits. Use a smaller proxy limit if large remote restores are unnecessary. Check every proxy in the chain.
@@ -259,6 +262,25 @@ Size the [request body limit](https://nginx.org/en/docs/http/ngx_http_core_modul
 
 Compose passes settings declared in the service configuration. Set variables in the process environment when launching Node.js directly. Map, weather, cloud, notification and AI features may contact external services. Check the connectivity page under About & help.
 
+## Optional MySQL
+
+**A household can start with the default JSON storage.** Preserve the service directory, including accounts and originals. Installing MySQL alone leaves the existing ledger in place. Administrators can choose a mode under **Settings → Data & backups → Storage & sync**.
+
+| Mode | Where changes go | What to check |
+| --- | --- | --- |
+| JSON only | The service data directory | Health returns `"storage":"json"` |
+| Scheduled sync | JSON remains primary. The app copies to MySQL in one direction | Health still says `json`. Check the last successful sync and verification in Settings. Leave the replica untouched |
+| MySQL primary | MySQL serves the ledger. Keep the service directory mounted as well | After a restart health says `mysql`. Sign in with the same account and open an original file |
+
+1. **Back up and pause writes.** Sync all devices. Prepare a MySQL server reachable from the app, a dedicated empty database and a dedicated account. The app needs permission to create tables and update their schema. Use a separate database for other applications.
+2. **Select a mode and test the connection.** On a shared [Compose network](https://docs.docker.com/compose/how-tos/networking/), use the database service name and container port, such as `db` and `3306`. This repository’s Compose file starts only Personal ERP. You supply the database. Initialize the empty database when prompted.
+3. **Review the preview.** Compare counts of users, ledgers, transactions and attachments. For a replica, choose **Scheduled sync** and run once or daily at a specified Beijing time. To change the primary, choose **MySQL primary → Migrate and switch**. The app saves a source backup and verifies the target. Switching back to JSON replaces the previous JSON files.
+4. **Sign in again.** Check that the service has restarted after a primary switch. If you use `npm start` without a process manager, restart it from the same directory with your original settings. Verify the table above before resuming writes. On a failed migration, check the active storage type and keep both copies.
+
+For a fresh deployment with an existing MySQL server, create a dedicated database and set `ERP_STORAGE=mysql`, `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD` for the server process. Explicitly pass them to a container as well. Keep passwords outside version-controlled Compose files. Settings saved by an administrator take precedence. Environment variables alone will not migrate an existing ledger.
+
+**Replicas track source changes.** Keep independent, dated backups. Save the service directory, configuration and a matching [database backup](https://dev.mysql.com/doc/refman/8.4/en/backup-methods.html). Isolate test restores from the live database, especially when they contain saved connection settings.
+
 ## Troubleshooting
 
 | Symptom | Check first |
@@ -266,6 +288,7 @@ Compose passes settings declared in the service configuration. Set variables in 
 | Docker is unreachable | Look for a Server section in `docker version`. Check the engine and active context |
 | Container name in use | Run `docker ps -a --filter name=personal-erp`. Identify the deployment and mount before changing anything |
 | Page unreachable or port busy | Check health and `docker logs --tail 50 personal-erp`. Change only the host port, e.g. `127.0.0.1:4180:4173`, and update the browser, proxy and checks |
+| Some page resources failed to load | Startup can retry an interrupted module once. Check connectivity and select Reload. If this recurs, check whether the proxy is returning sign-in HTML or stale responses for scripts such as `/app.js`. Preserve unsynced browser data |
 | No registration button | Check `/api/auth/me`. If no administrator exists, keep access local, temporarily apply `ERP_DISABLE_REGISTRATION=0` and close it again after signup |
 | Repeated sign-in prompts | Check HTTPS host and scheme, forwarded headers and whether `/api/` returns JSON |
 | Restore fails with 413 | Check the unpacked JSON size, proxy limits and selected endpoint. For oversized backups, use server files and the database |

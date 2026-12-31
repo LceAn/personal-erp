@@ -1,8 +1,8 @@
-import {quote as e,journey,travelCosts,legKey,roadMode} from './travel-board.js?v=20261231.8';
-import {editableVisits,LEG_MODES,validVisitDate,normalizeTravelStops} from './travel-route.js?v=20261231.8';
-import {CITY_COORDS} from './geo-places.js?v=20261231.8';
-import {financeDay} from './recurrence.js?v=20261231.8';
-import {formatMoney,logDisplayAmount} from './model.js?v=20261231.8';
+import {quote as e,journey,travelCosts,legKey,roadMode} from './travel-board.js?v=20261231.9';
+import {editableVisits,LEG_MODES,validVisitDate,normalizeTravelStops} from './travel-route.js?v=20261231.9';
+import {CITY_COORDS} from './geo-places.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20261231.9';
+import {formatMoney,logDisplayAmount} from './model.js?v=20261231.9';
 
 const choices=(items,current)=>items.map(([v,l])=>`<option value="${e(v)}" ${current===v?'selected':''}>${e(l)}</option>`).join('');
 const button=(label,action,primary=false)=>`<button type="button" data-plan-action="${action}" class="${primary?'primary':'minor'}">${label}</button>`;
@@ -105,7 +105,7 @@ export function createTravelActions({ui,selected,getState,commit,refresh,changeD
         box.hidden=false;box.innerHTML='<p>点击地图标记位置。加载街道图会向 OpenFreeMap 请求该区域的图块。</p><div class="tp-picker-map"></div>';
         box.scrollIntoView({block:'nearest'});
         const ticket=generation;
-        const {mountPointPicker}=await import('./travel-streets.js?v=20261231.8');
+        const {mountPointPicker}=await import('./travel-streets.js?v=20261231.9');
         const v=fields(form,'place').value.trim(),pt=fields(form,'point');
         const center=pt.value?normalizeTravelStops(['地点 | '+pt.value])[0]:journey({ ...trip,routeStops:[{name:v||trip.destination}] },{}).current?.point;
         if(ticket!==generation)return;

@@ -1,9 +1,9 @@
-import {benefitPeriod,benefitQuantity,redeemableBenefit,formatMoney,formatCompact,roundMoney} from './model.js?v=20261231.8';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.8';
-import {recordCSV} from './record-tools.js?v=20261231.8';
-import {starterHTML} from './record-scenes.js?v=20261231.8';
-import {BENEFIT_SCENES} from './attention-rules.js?v=20261231.8';
-import {uiIcon} from './icons.js?v=20261231.8';
+import {benefitPeriod,benefitQuantity,redeemableBenefit,formatMoney,formatCompact,roundMoney} from './model.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {recordCSV} from './record-tools.js?v=20261231.9';
+import {starterHTML} from './record-scenes.js?v=20261231.9';
+import {BENEFIT_SCENES} from './attention-rules.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20261231.9';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const modes=[['all','全部'],['usable','可使用'],['soon','即将到期'],['empty','已用完'],['expired','已过期']];

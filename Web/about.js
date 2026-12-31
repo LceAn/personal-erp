@@ -1,10 +1,10 @@
-import {english,localText} from './locale.js?v=20261231.8';
-import {t} from './ui-copy.js?v=20261231.8';
-import {navigationMatches} from './navigation.js?v=20261231.8';
-import { uiIcon } from './icons.js?v=20261231.8';
-import { PRODUCT } from './product-config.js?v=20261231.8';
-import { CHANGELOG, ROADMAP } from './changelog.js?v=20261231.8';
-import { WIKI } from './wiki-content.js?v=20261231.8';
+import {english,localText} from './locale.js?v=20261231.9';
+import {t} from './ui-copy.js?v=20261231.9';
+import {navigationMatches} from './navigation.js?v=20261231.9';
+import { uiIcon } from './icons.js?v=20261231.9';
+import { PRODUCT } from './product-config.js?v=20261231.9';
+import { CHANGELOG, ROADMAP } from './changelog.js?v=20261231.9';
+import { WIKI } from './wiki-content.js?v=20261231.9';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalized=value=>String(value??'').normalize('NFKC').trim().toLocaleLowerCase();

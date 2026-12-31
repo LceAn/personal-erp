@@ -1,6 +1,6 @@
-import {spendingAmount, refundAmount} from './model.js?v=20261231.8';
-import {financeDay} from './recurrence.js?v=20261231.8';
-import {AI_SPEND_TAG, AI_SKIP_TAG} from './record-options.js?v=20261231.8';
+import {spendingAmount, refundAmount} from './model.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20261231.9';
+import {AI_SPEND_TAG, AI_SKIP_TAG} from './record-options.js?v=20261231.9';
 
 // Specific services only. An AI-enabled device, an app store, or the channel
 // that captured the transaction is not evidence of paying for AI.

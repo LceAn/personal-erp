@@ -1,4 +1,4 @@
-import { uiIcon } from "./icons.js?v=20261231.8";
+import { uiIcon } from "./icons.js?v=20261231.9";
 
 const PAGE_SIZE = 12;
 const pad = n => String(n).padStart(2, "0");

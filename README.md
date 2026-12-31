@@ -157,4 +157,6 @@ If a step doesn't make sense or a total looks off, please [open an issue](https:
 
 [Developer notes](AGENTS.md) · [llms.txt](llms.txt) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Self-hosting](docs/SELF-HOSTING.en.md) · [Releases](https://github.com/LceAn/personal-erp/releases)
 
+Community link · [LINUX DO](https://linux.do/)
+
 [AGPL-3.0-only](LICENSE). If you modify the program and let users interact with it over a network, offer those users the corresponding source of your modified version under section 13. See also the [vendored libraries](Web/vendor/), [icon license](Web/objects/LICENSE.txt) and [object credits](Web/props/CREDITS.txt).

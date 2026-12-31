@@ -159,4 +159,6 @@ docker run -d --name personal-erp \
 
 [开发说明](AGENTS.md) · [llms.txt](llms.txt) · [项目结构](docs/ARCHITECTURE.md) · [接口文档](docs/API.md) · [部署指南](docs/SELF-HOSTING.md) · [更新记录](https://github.com/LceAn/personal-erp/releases)
 
+社区友链 · [LINUX DO](https://linux.do/)
+
 采用 [AGPL-3.0-only](LICENSE)。如果你修改程序并通过网络提供给用户，请按许可证第 13 条向这些用户提供修改版对应源码。第三方资源见[前端库](Web/vendor/)、[图标](Web/objects/LICENSE.txt)和[道具图署名](Web/props/CREDITS.txt)。

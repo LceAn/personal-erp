@@ -18,7 +18,7 @@ The web app supports English and Simplified Chinese. Desktop and mobile apps and
 
 ## Choose one installation
 
-Examples use **v1.5.0** and Bash on Linux, macOS or WSL with Docker access. Published images support `linux/amd64` and `linux/arm64`. If using Docker, make sure your terminal is connected to the intended Docker host.
+Examples use **v1.6.0** and Bash on Linux, macOS or WSL with Docker access. Published images support `linux/amd64` and `linux/arm64`. If using Docker, make sure your terminal is connected to the intended Docker host.
 
 ```bash
 docker context show
@@ -34,9 +34,9 @@ Check any matching containers or volumes before proceeding. The examples all use
 Requires Git and Compose v2. Use a fresh directory. The example creates `.env` only if absent, pins the version and enables initial signup.
 
 ```bash
-git clone --depth 1 --branch v1.5.0 https://github.com/LceAn/personal-erp.git &&
+git clone --depth 1 --branch v1.6.0 https://github.com/LceAn/personal-erp.git &&
 cd personal-erp &&
-(test -e .env || printf '%s\n' 'ERP_VERSION=1.5.0' 'ERP_DISABLE_REGISTRATION=0' > .env) &&
+(test -e .env || printf '%s\n' 'ERP_VERSION=1.6.0' 'ERP_DISABLE_REGISTRATION=0' > .env) &&
 docker compose config --quiet &&
 docker compose config --images &&
 docker compose pull &&
@@ -44,7 +44,7 @@ docker compose up -d &&
 docker compose ps
 ```
 
-The image should be `ghcr.io/lcean/personal-erp:1.5.0`. Run future Compose commands in this directory. Without `ERP_VERSION` the supplied configuration uses `latest`. Variables exported in the shell [can override your .env file](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
+The image should be `ghcr.io/lcean/personal-erp:1.6.0`. Run future Compose commands in this directory. Without `ERP_VERSION` the supplied configuration uses `latest`. Variables exported in the shell [can override your .env file](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/).
 
 **Using a NAS dashboard?** Import the [Compose file](../docker-compose.yml) as a project and set the two variables above. Verify that the port binds only to `127.0.0.1` and the data mount ends at `/app/data`. For a writable host folder, change `erp-data:/app/data` to `./data:/app/data` before the first start. Changing a mount does not move any existing data.
 
@@ -59,7 +59,7 @@ docker run -d --name personal-erp \
   -p 127.0.0.1:4173:4173 \
   -v erp-data:/app/data \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:1.5.0
+  ghcr.io/lcean/personal-erp:1.6.0
 ```
 
 In PowerShell, put the command on one line without the trailing backslashes. Use `docker stop personal-erp` and `docker start personal-erp` to stop and resume it. Continue to [first sign-in](#first-sign-in-and-closing-registration).
@@ -69,7 +69,7 @@ In PowerShell, put the command on one line without the trailing backslashes. Use
 Use Git and a Node.js build with [`node:sqlite`](https://nodejs.org/docs/latest-v22.x/api/sqlite.html). A current 22.x patch release is recommended, with 22.13 as the minimum. There is no separate front-end build.
 
 ```bash
-git clone --depth 1 --branch v1.5.0 https://github.com/LceAn/personal-erp.git &&
+git clone --depth 1 --branch v1.6.0 https://github.com/LceAn/personal-erp.git &&
 cd personal-erp &&
 node -v &&
 npm ci --omit=dev &&
@@ -100,7 +100,7 @@ curl -fsS http://127.0.0.1:4173/api/health
 curl -fsS http://127.0.0.1:4173/api/auth/me
 ```
 
-- Expect `"ok":true` and `"version":"1.5.0"`, with `"storage":"json"` by default. Startup can take a few seconds.
+- Expect `"ok":true` and `"version":"1.6.0"`, with `"storage":"json"` by default. Startup can take a few seconds.
 - After registration closes, the second response should include `"registrationOpen":false`. Seeing `"authenticated":false` is normal for a request without a session cookie. If registration stays open, check the project directory and environment. Restarting the same container does not apply new environment variables.
 - In a fresh test ledger, try the [sample lunch](../README.md#record-a-purchase-and-find-it-again). In a real ledger use an actual purchase. Check the date, account and amount again after a restart. For upgrades, check an existing transaction and attachment.
 
@@ -202,9 +202,9 @@ printf '%s\n' "$restore_dir/data"
 
 **Record the version, image, account, mount, project name and configuration. Make a [full service backup](#backup-and-restore).** Read the [release notes](https://github.com/LceAn/personal-erp/releases). Have everyone finish syncing and pause writes.
 
-- **Compose** — In your existing directory set `ERP_VERSION=1.5.0` in `.env`. Preserve registration and database settings. Confirm the image with `docker compose config --images` and run `docker compose pull && docker compose up -d`. If the old file hardcodes `:latest`, compare it with the [current configuration](../docker-compose.yml). Avoid `docker compose down -v`, which can delete volumes.
-- **Docker run** — Run `docker pull ghcr.io/lcean/personal-erp:1.5.0` and follow the next section.
-- **Node.js** — Save your current version and local edits. Stop the process. In the original directory run `git fetch --tags`, `git switch --detach v1.5.0` and `npm ci --omit=dev` in order. Start with the original environment and data directory.
+- **Compose** — In your existing directory set `ERP_VERSION=1.6.0` in `.env`. Preserve registration and database settings. Confirm the image with `docker compose config --images` and run `docker compose pull && docker compose up -d`. If the old file hardcodes `:latest`, compare it with the [current configuration](../docker-compose.yml). Avoid `docker compose down -v`, which can delete volumes.
+- **Docker run** — Run `docker pull ghcr.io/lcean/personal-erp:1.6.0` and follow the next section.
+- **Node.js** — Save your current version and local edits. Stop the process. In the original directory run `git fetch --tags`, `git switch --detach v1.6.0` and `npm ci --omit=dev` in order. Start with the original environment and data directory.
 
 [Verify](#verify-the-installation) the version, registration and records. For a rollback, preserve any new records and the post-upgrade data. Restore the old application and its matching pre-upgrade backup separately and verify them before switching back. A version change alone cannot undo data changes.
 
@@ -214,7 +214,7 @@ Only for the default `docker run` example above. This also closes registration. 
 
 ```bash
 docker volume inspect erp-data >/dev/null &&
-docker pull ghcr.io/lcean/personal-erp:1.5.0 &&
+docker pull ghcr.io/lcean/personal-erp:1.6.0 &&
 docker stop personal-erp &&
 docker rename personal-erp personal-erp-old &&
 docker run -d --name personal-erp \
@@ -222,7 +222,7 @@ docker run -d --name personal-erp \
   -v erp-data:/app/data \
   -e ERP_DISABLE_REGISTRATION=1 \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:1.5.0
+  ghcr.io/lcean/personal-erp:1.6.0
 ```
 
 Leave the old container stopped. If startup fails, check which containers exist, which one is running and where the volume is mounted before taking further action.

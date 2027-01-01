@@ -1,9 +1,9 @@
-import {recordCSV} from './record-tools.js?v=20261231.9';
-import {monthlySecurityDraft} from './monthly-review.js?v=20261231.9';
-import {socialContributionTotals,formatMoney} from './model.js?v=20261231.9';
-import {SOCIAL_CONTRIBUTIONS,securityPlanForMonth} from './security-plan.js?v=20261231.9';
-import {securityPercent} from './security-settings.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
+import {recordCSV} from './record-tools.js?v=20270101.12';
+import {monthlySecurityDraft} from './monthly-review.js?v=20270101.12';
+import {socialContributionTotals,formatMoney} from './model.js?v=20270101.12';
+import {SOCIAL_CONTRIBUTIONS,securityPlanForMonth} from './security-plan.js?v=20270101.12';
+import {securityPercent} from './security-settings.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const statusNames={draft:'待确认',confirmed:'已核对',paid:'已缴费'};
 export const securityAmount=field=>field.value===null?'—':formatMoney(field.value)+(field.complete?'':' *');

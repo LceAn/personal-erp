@@ -42,6 +42,7 @@ test("register, login and session round-trip work and protect data routes", asyn
 
   const me = await fetch(`${context.baseURL}/api/auth/me`).then((response) => response.json());
   assert.equal(me.authenticated, false);
+  assert.equal(Object.hasOwn(me,"ledgerCapabilities"), false);
 
   const register = await fetch(`${context.baseURL}/api/auth/register`, {
     method: "POST",
@@ -96,6 +97,11 @@ test("register, login and session round-trip work and protect data routes", asyn
   const meAfter = await fetch(`${context.baseURL}/api/auth/me`, { headers: { cookie: loginCookie } }).then((response) => response.json());
   assert.equal(meAfter.authenticated, true);
   assert.equal(meAfter.user.username, "alice");
+  assert.equal(meAfter.serverVersion, health.version);
+  assert.deepEqual(meAfter.ledgerCapabilities,{
+    ledgerContext:1,receiptRevision:1,recurringMatch:1,renewalMatch:1,phoneBilling:1,phonePlanMembers:1,
+    policyDecision:1,receiptBatch:1,scheduleLink:1,statementMatch:1,paymentSource:1,tripReceipt:1,tripVisit:1,
+  });
 
   // Mutations require the JSON content type (CSRF baseline).
   const formPost = await fetch(`${context.baseURL}/api/log`, { method: "POST", headers: { cookie: loginCookie }, body: "kind=expense" });

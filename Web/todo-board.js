@@ -1,33 +1,33 @@
-import {attentionEvents,ATTENTION_TYPES,tripBenefitAdvice} from './attention-model.js?v=20261231.9';
-import {attentionEventView,attentionSchedule,safeAttentionPolicy} from './attention-view.js?v=20261231.9';
-import {eventMark,MONEY_EVENTS,TASK_REPEATS} from './tasks.js?v=20261231.9';
-import {eventPhrase,dayName} from './companion-model.js?v=20261231.9';
-import {parseQuickTask} from './quick-task.js?v=20261231.9';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
-import {formatCompact,formatMoney,totals} from './model.js?v=20261231.9';
-import {objectImg,taskObject} from './objects.js?v=20261231.9';
-import {notificationChannels} from './reminder-options.js?v=20261231.9';
-import {workspaceHash} from './workspace.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {calm} from './motion.js?v=20261231.9';
+import {attentionEvents,ATTENTION_TYPES,tripBenefitAdvice} from './attention-model.js?v=20270101.12';
+import {attentionEventView,attentionSchedule,safeAttentionPolicy} from './attention-view.js?v=20270101.12';
+import {eventMark,MONEY_EVENTS,TASK_REPEATS} from './tasks.js?v=20270101.12';
+import {eventPhrase,dayName} from './companion-model.js?v=20270101.12';
+import {parseQuickTask} from './quick-task.js?v=20270101.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
+import {formatCompact,formatMoney,totals} from './model.js?v=20270101.12';
+import {objectImg,taskObject} from './objects.js?v=20270101.12';
+import {notificationChannels} from './reminder-options.js?v=20270101.12';
+import {workspaceHash} from './workspace.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {calm} from './motion.js?v=20270101.12';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=day=>`${Number(day.slice(5,7))} 月 ${Number(day.slice(8))} 日`;
 const week=day=>'周'+'日一二三四五六'[new Date(day+'T12:00:00Z').getUTCDay()];
-const PAY=new Set(['repayment','loanRepayment','recurringExpense','insurance','membership','annualFee']);
+const PAY=new Set(['repayment','loanRepayment','recurringExpense','insurance','membership','phoneBill','annualFee']);
 export const BUCKETS=[['late','晚了'],['today','今天'],['tomorrow','明天'],['week','这几天'],['later','再往后'],['someday','没定日子']];
 const bucketOf=(day,today)=>!day?'someday':day<today?'late':day===today?'today':day===addFinanceDays(today,1)?'tomorrow':day<=addFinanceDays(today,7)?'week':'later';
 
 // 页面和测试共用：把档案里的到期、要付的钱、自己写的待办排进同一张清单。
 export function todoList(state,{filter='all',day='',reference=new Date(),skip=()=>false}={}){
   const today=financeDay(reference),other=Boolean(day)&&(day<today||day>addFinanceDays(today,45)),events=attentionEvents(state,other?{from:day,to:day,reference}:{from:today,to:addFinanceDays(today,45),reference,includeOverdue:true}).filter(e=>e.eventType!=='statement'&&!skip(e));
-  const missed=new Map(other?[]:events.filter(e=>e.day<today&&!MONEY_EVENTS.has(e.eventType)).map(e=>[e.eventType+e.sourceID,e.id]));
+  const missed=new Map(other?[]:events.filter(e=>e.day<today&&!e.renewalDay&&!MONEY_EVENTS.has(e.eventType)).map(e=>[e.eventType+e.sourceID,e.id]));
   const rows=[],snoozed=[];
   for(const event of events){
-    if(event.day<today&&missed.has(event.eventType+event.sourceID)&&missed.get(event.eventType+event.sourceID)!==event.id)continue;
+    if(!event.renewalDay&&event.day<today&&missed.has(event.eventType+event.sourceID)&&missed.get(event.eventType+event.sourceID)!==event.id)continue;
     const mark=eventMark(state,event,today);if(mark==='seen')continue;
     const view=attentionEventView(event,reference),row={id:event.id,event,task:event.eventType==='task'?(state.tasks||[]).find(t=>t.id===event.sourceID):null,title:eventPhrase(event),day:event.day,time:event.time||'',amount:Number.isFinite(event.amount)?event.amount:null,
-      money:MONEY_EVENTS.has(event.eventType),kind:event.eventType==='task'?'mine':PAY.has(event.eventType)?'pay':'due',icon:view.icon,action:view.action,note:event.eventType==='task'?event.note:event.remaining!==undefined?`还剩 ${event.remaining} 次`:event.eventType==='membership'&&event.amount?'会自动扣费':'',late:event.day<today,debt:view.tone==='danger'};
+      money:Boolean(event.renewalDay)||MONEY_EVENTS.has(event.eventType),kind:event.eventType==='task'?'mine':PAY.has(event.eventType)?'pay':'due',icon:view.icon,action:view.action,note:event.schedulePlanID||event.needsReceiptReview||event.eventType==='phoneBill'||event.eventType==='task'?event.note:event.remaining!==undefined?`还剩 ${event.remaining} 次`:event.renewalDay?'核对实际扣费':'',late:event.day<today,debt:view.tone==='danger'};
     if(mark==='snooze')snoozed.push({...row,until:state.attentionMarks[event.id].until});else rows.push(row);
   }
   for(const task of state.tasks||[])if(task.status==='open'&&!task.due)rows.push({id:'task:'+task.id+':',event:{id:'task:'+task.id+':',eventType:'task',sourceID:task.id,target:'tasks'},task,title:task.title,day:'',time:'',amount:null,money:false,kind:'mine',icon:'target',note:task.note||'',late:false});

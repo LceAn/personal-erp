@@ -1,25 +1,33 @@
-import {boardHTML} from './travel-board.js?v=20261231.9';
-import {loanCardHTML} from './loan-view.js?v=20261231.9';
-import {travelArt} from './travel-art.js?v=20261231.9';
-import {sortTickets,ticketHTML} from './tickets.js?v=20261231.9';
-import {LIFE_FIELDS} from './life-fields.js?v=20261231.9';
-import {editorGroups,EDIT_SECTIONS} from './record-editor.js?v=20261231.9';
+import {workspaceHash} from './workspace.js?v=20270101.12';
+import {ticketBanner} from './trip-check.js?v=20270101.12';
+import {tripLedger,tripLedgerIndex} from './trip-ledger.js?v=20270101.12';
+import {billingJournal} from './billing-journal.js?v=20270101.12';
+import {localText as policyText} from './locale.js?v=20270101.12';
+import {addFinanceDays,financeDay} from './recurrence.js?v=20270101.12';
+import {billingAccount,currencyCode,policyKey,isPolicyBill} from './billing-sources.js?v=20270101.12';
+import {paymentAccountLabel} from './record-options.js?v=20270101.12';
+import {boardHTML} from './travel-board.js?v=20270101.12';
+import {loanCardHTML} from './loan-view.js?v=20270101.12';
+import {travelArt} from './travel-art.js?v=20270101.12';
+import {sortTickets,ticketHTML} from './tickets.js?v=20270101.12';
+import {LIFE_FIELDS} from './life-fields.js?v=20270101.12';
+import {editorGroups,EDIT_SECTIONS} from './record-editor.js?v=20270101.12';
 export {LIFE_FIELDS};
-import {phonePlanRows, phonePlanID, phonePrice} from './phone-plans.js?v=20261231.9';
-import {recordSelection,recordToolbar,VISION_KINDS,VISION_PRIORITY} from './record-tools.js?v=20261231.9';
-import { nativeAmount } from "./record-options.js?v=20261231.9";
-import {tripAdviceHTML} from './attention.js?v=20261231.9';
-import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20261231.9';
-import { calendarDate } from './calendar.js?v=20261231.9';
-import {BOOK_STATES, MOVIE_STATES, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, hasPremiumDue, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import {posterVersion} from './movie-library.js?v=20261231.9';
-export {moviesHTML,movieMetricsHTML,bumpPosterVersion} from './movie-library.js?v=20261231.9';
-import { bookshelfHTML } from './bookshelf.js?v=20261231.9';
-import { addDays, ageLabel, allocationBlocksHTML, blisterHTML, coverGridHTML, docCardHTML, elapsedMonths, gainBarHTML, heroHTML, horizonHTML, monthOffset, monthWallHTML, nudgeHTML, petLifelineHTML, petTagHTML, premiumStripHTML, presetAttrs, receiptHTML, shareBarHTML, spanLabel, sproutsHTML, starterHTML, tagHTML, validityRailHTML, wallColumns, yearBarsHTML } from './record-scenes.js?v=20261231.9';
-import { travelCoverage } from './geo-places.js?v=20261231.9';
-import { formatTravelStops, travelRoute } from './travel-route.js?v=20261231.9';
-import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20261231.9';
+import {phonePlanRows, phonePlanID, phonePrice, phoneSubscriptionPrice} from './phone-plans.js?v=20270101.12';
+import {recordSelection,recordToolbar,VISION_KINDS,VISION_PRIORITY} from './record-tools.js?v=20270101.12';
+import { nativeAmount } from "./record-options.js?v=20270101.12";
+import {tripAdviceHTML} from './attention.js?v=20270101.12';
+import { summarizeLogs, incomeYearSummary, formatMoney, formatCompact, currentBalance, logDisplayAmount, rateFor } from './model.js?v=20270101.12';
+import { calendarDate } from './calendar.js?v=20270101.12';
+import {BOOK_STATES, MOVIE_STATES, TRIP_STATES, VISION_STATES, POLICY_TYPES, POLICY_STATUS, POLICY_CYCLES, HOLDING_TYPES, HEALTH_TYPES, LOAN_TYPES, PET_COST_TYPES, DONATION_CAUSES, MEDICATION_STATES, MEDICATION_TYPES, MEDICATION_FORMS, MEDICATION_FREQUENCIES, MEDICATION_UNITS, MEDICATION_LOW_STOCK_DAYS, MEDICATION_EXPIRY_SOON_DAYS, insuranceCoverageMatrix, hasPremiumDue, medicationStockDays, networkSiteNames, networkParentCandidates, networkLocation} from './life-model.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import {posterVersion} from './movie-library.js?v=20270101.12';
+export {moviesHTML,movieMetricsHTML,bumpPosterVersion} from './movie-library.js?v=20270101.12';
+import { bookshelfHTML } from './bookshelf.js?v=20270101.12';
+import { daysBetween, addDays, ageLabel, allocationBlocksHTML, blisterHTML, coverGridHTML, docCardHTML, elapsedMonths, gainBarHTML, heroHTML, horizonHTML, monthOffset, monthWallHTML, nudgeHTML, petLifelineHTML, petTagHTML, premiumStripHTML, presetAttrs, receiptHTML, shareBarHTML, spanLabel, sproutsHTML, starterHTML, tagHTML, validityRailHTML, wallColumns, yearBarsHTML } from './record-scenes.js?v=20270101.12';
+import { travelCoverage } from './geo-places.js?v=20270101.12';
+import { formatTravelStops, travelRoute } from './travel-route.js?v=20270101.12';
+import {VEHICLE_PLATE_STYLES} from './vehicle-plates.js?v=20270101.12';
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={book:'书籍',movie:'电影',trip:'旅行',vision:'愿景'};
 const states={book:BOOK_STATES,movie:MOVIE_STATES,trip:TRIP_STATES,vision:VISION_STATES};
@@ -39,7 +47,7 @@ export function networkParentOptions(state, id, location, parentID, includeOther
   return '<option value="">无上级（顶层设备）</option>'+legacy+[...groups.keys()].sort((a,b)=>a===b?0:a===location?-1:b===location?1:a.localeCompare(b,'zh')).map(group).join('');
 }
 
-import {documentFormHTML} from './document-editor.js?v=20261231.9';
+import {documentFormHTML} from './document-editor.js?v=20270101.12';
 export function lifeFormHTML(type,item={},state={}) {
  if(type==='document')return documentFormHTML(item);
  // 动态选项：贷款账户、车辆与宠物选择器需要当前账本；旧调用不传 state 时退化为文本输入。
@@ -62,6 +70,22 @@ export function lifeFormHTML(type,item={},state={}) {
   if(type==='phone'&&key==='title'&&value===item.number)value='';
   if(key==='status'&&value==='archived')value=item.archivedFrom||Object.keys(states[type])[0];
   const attrs=`name="${key}" id="life-${key}"`;
+  if(kind==='phoneMember'){
+    const eligible=(state.memberships||[]).filter(m=>phoneSubscriptionPrice({...item,membershipID:m.id},m));
+    if(!value&&!eligible.length)return '';
+    const invalid=value&&!eligible.some(m=>m.id===value);
+    return `<label class="span-two">${label}<select ${attrs}><option value="">独立核对话费</option>
+      ${invalid?`<option selected value="${esc(value)}">原订阅与号码不符，请核对</option>`:''}
+      ${eligible.map(m=>`<option value="${esc(m.id)}" ${m.id===value?'selected':''}>${esc(m.name)}</option>`).join('')}</select></label>`;
+  }
+  if(kind==='billPayer'){
+    const eligible=(state.accounts||[]).filter(billingAccount);
+    const missing=value&&!eligible.some(a=>a.id===value);
+    return `<label class="span-two">${label}<select ${attrs}><option value="">扣费时核对</option>
+      ${missing?`<option selected value="${esc(value)}">原账户不可用</option>`:''}
+      ${eligible.map(a=>`<option value="${esc(a.id)}" ${a.id===value?'selected':''}>${esc(paymentAccountLabel(a))} · ${esc(currencyCode(a.currency))}</option>`).join('')}
+      </select><small class="ph-rule-note">填写付款日期后可在日历核对。自动关联需单独开启。</small></label>`;
+  }
   if(kind==='check'){
     const caption=key==='travelConditionsConfirmed'?'已核对本次行程符合权益的额外条件（如支付卡、票种、身份）':label;
     return `<label class="life-check span-two"><input ${attrs} type="checkbox" value="true" ${value===true||value==='true'?'checked':''} /><span>${esc(caption)}</span></label>`;
@@ -89,10 +113,10 @@ export function lifeFormHTML(type,item={},state={}) {
   ['file','安排与笔记',['itinerary','notes']],
  ],phone:[
   ['chip','号码信息',['number','title','country','region','carrier','kind','status']],
-  ['wallet','计费与套餐',['planID','billingCycle','billingAmount','billingCurrency','nextBillingDate','expiresAt']],
+  ['wallet','计费与套餐',['planID','membershipID','billingCycle','billingAmount','billingCurrency','nextBillingDate','expiresAt','paymentAccountID']],
   ['file','SIM 资料与备注',['iccid','notes']],
  ],phonePlan:[
-  ['wallet','套餐与计费',['title','carrier','billingCycle','billingAmount','billingCurrency','nextBillingDate']],
+  ['wallet','套餐与计费',['title','carrier','billingCycle','billingAmount','billingCurrency','nextBillingDate','paymentAccountID']],
   ['chip','套餐内容',['dataAllowance','voiceAllowance','smsAllowance','notes']],
  ],vehicle:[
   ['car','车辆资料',['title','energy','plate','plateStyle']],['wallet','购入与里程',['purchaseDate','purchasePrice','mileageKm']],['file','其他信息',['notes']],
@@ -146,15 +170,11 @@ export function booksHTML(state,filter='all',query='',opts={}) {
   options:[['reading','正在读','book','记下页数，随时更新进度'],['completed','读完了','archive','补上读完日期和评分'],['planned','想读','sparkles','加入想读清单']].map(([status,label,icon,hint])=>({icon,label,hint,attrs:presetAttrs('book',{status})})),fallback:`<button class="primary-button" data-life-add="book" data-primary-inline>＋ 新增书籍</button>`});
  return toolbar+(rows.length?bookshelfHTML(rows,{showCover:opts.posterSource!=='off',posterVersion:posterVersion||opts.cacheVersion,selected:opts.selected||'',edit:opts.edit!==false,list:opts.layout==='list',pages:opts.pages}):filterEmpty('book',query?'没有匹配的书':'这一格还空着',query?'换个书名、作者或分类试试。':'切回「全部」可以看到整个书架。'));
 }
-function tripLedger(state,id){
- const originals=new Set(state.logs.filter(r=>r.kind==='expense'&&r.tripID===id).map(r=>r.id));
- return state.logs.filter(r=>originals.has(r.id)||(r.kind==='purchaseRefund'&&originals.has(r.refundOfID)));
-}
 export function tripSpending(state,id){return summarizeLogs(state,tripLedger(state,id));}
 function tripExpenseDays(state,logs){
  const days=new Map();
  for(const log of [...logs].sort((a,b)=>Date.parse(b.occurredAt)-Date.parse(a.occurredAt))){
-  const day=calendarDate(log.occurredAt);
+  const day=financeDay(log.occurredAt);
   if(!days.has(day))days.set(day,[]);
   days.get(day).push(log);
  }
@@ -188,8 +208,12 @@ export function tripDetailHTML(state,trip,panel){
   <div class="travel-detail-actions"><button class="link-button" data-life-archive="trip" data-life-id="${id}">${trip.status==='archived'?'恢复行程':'归档行程'}</button></div>`;
  }
  if(panel==='tickets'){
-  const tickets=sortTickets(trip.tickets),paidOf=ticket=>{const log=ticket.logID&&state.logs.find(row=>row.id===ticket.logID);return log?Math.abs(logDisplayAmount(state,log)||0):null;};
-  return `<div class="ticket-list">${tickets.length?tickets.map(ticket=>ticketHTML(ticket,{paid:paidOf(ticket),money:formatMoney})).join(''):'<div class="ticket-empty"><h3>把机票和车票放在一起</h3><p>登记班次和时间后，会出现在日历里，足迹大屏也能按先后回放这趟路线。花费关联已有账单，不会重复记账。</p></div>'}</div>
+  const tickets=sortTickets(trip.tickets),ledger=tripLedgerIndex(state);
+  const paidOf=ticket=>{
+    const log=ledger.purchases.get(ticket.logID);
+    return log?summarizeLogs(state,[log,...(ledger.refunds.get(log.id)||[])]).expense:null;
+  };
+  return `${ticketBanner(state,trip)}<div class="ticket-list">${tickets.length?tickets.map(ticket=>ticketHTML(ticket,{paid:paidOf(ticket),money:formatMoney})).join(''):'<div class="ticket-empty"><h3>把机票和车票放在一起</h3><p>登记班次和时间后，会出现在日历里，足迹大屏也能按先后回放这趟路线。花费关联已有账单，不会重复记账。</p></div>'}</div>
   <div class="travel-detail-actions"><button class="primary-button" type="button" data-ticket-add>添加票据</button>${tickets.length||trip.routeStops?.length?'<button class="secondary-button" type="button" data-ticket-play>在大屏回放</button>':''}</div>`;
  }
  const logs=tripLedger(state,trip.id);
@@ -198,9 +222,11 @@ export function tripDetailHTML(state,trip,panel){
  return `<section class="travel-expense-summary" aria-label="开销汇总">
   <div class="travel-detail-facts"><div><small>已记账开销</small><strong>${formatMoney(spent.expense)}</strong></div><div><small>计划预算</small><strong>${trip.budget?formatMoney(trip.budget):'未设置'}</strong></div><div><small>${trip.budget&&remaining<0?'超出预算':'预算剩余'}</small><strong>${trip.budget?formatMoney(Math.abs(remaining)):'—'}</strong></div></div>
   ${trip.budget?`<div class="life-progress ${remaining<0?'is-over':''}"><i style="width:${Math.max(0,Math.min(100,spent.expense/trip.budget*100))}%"></i></div>`:''}</section>
+  ${ticketBanner(state,trip)}
   <section class="travel-detail-loglist"><h3>关联流水 <small>${spent.logCount} 笔${spent.refunded?' · 已扣除退款 '+formatMoney(spent.refunded):''}</small></h3>
+  ${logs.length?`<a class="link-button tr-period-ledger" data-tr-ledger href="${esc(workspaceHash('logs',{trip:trip.id}))}">${policyText('在账本中查看','View in ledger')} ${uiIcon('chevron')}</a>`:''}
   ${logs.length?tripExpenseDays(state,logs):'<p class="life-meta">这趟行程还没有关联的支出。</p>'}</section>
-  <div class="travel-detail-actions"><button class="primary-button" data-trip-expense="${id}">记旅行开销</button><button class="secondary-button" data-trip-link="${id}">关联已有支出</button></div>`;
+  ${['cancelled','archived'].includes(trip.status)?'':`<div class="travel-detail-actions"><button class="primary-button" data-trip-expense="${id}">记旅行开销</button><button class="secondary-button" data-trip-link="${id}">关联已有支出</button></div>`}`;
 }
 // 按出发年份分组：旅行天然是时间轴，混在一起看不出节奏。
 function tripYearGroups(rows){
@@ -485,36 +511,77 @@ const strip=rows=>metrics(rows).replace('class="life-metrics','class="rc-strip l
 const editAction=(type,label='编辑')=>row=>`<div class="rc-card-foot"><button type="button" class="link-button" data-life-edit="${type}" data-life-id="${esc(row.id)}">${label}</button></div>`;
 const daysUntil=day=>{if(!day)return null;const today=calendarDate(new Date());return Math.round((new Date(day+'T12:00:00Z')-new Date(today+'T12:00:00Z'))/86400000);};
 
+function policyActions(row,desk,today,readOnly){
+ const {term,period,receipt}=row,selected=desk.periodDays.get(row.id),once=row.cycle==='single';
+ const day=selected||period?.focus||receipt?.day||row.skippedRenewals?.at(-1);
+ const review=period?.reviewDays.includes(day);
+ const due=period&&day<=today&&row.status!=='lapsed';
+ const canOpen=day&&row.id;
+ const paid=receipt?.resolved&&receipt.day===day;
+ const label=review?policyText('核对已有流水','Match receipt'):paid?policyText('查看缴费','View payment'):
+   !period?policyText('缴费记录','Payments'):due?policyText('核对保费','Review premium'):policyText('缴费安排','Billing schedule');
+ const expiry=term.changed?policyText('后续保单有变化','Check next policy'):term.linked?policyText('已关联续保','Renewal linked'):
+   term.ended?policyText('本次不续保','Not renewing'):policyText('续保安排','Renewal options');
+ const latest=receipt?`<button type="button" class="pc-last" data-log-id="${esc(receipt.log.id)}" aria-haspopup="dialog">
+   <span>${receipt.refund?policyText('最近净额','Latest net'):policyText('最近实付','Latest payment')} · ${esc(receipt.actual)}</span>
+   <b>${esc(nativeAmount(receipt.net,receipt.account.currency))}</b>${uiIcon('chevron')}</button>`:'';
+ return `<div class="pc-actions">${latest}
+   ${canOpen?`<button type="button" class="pc-line ${review||due?'is-open':''}" aria-haspopup="dialog" data-renewal-check="${esc(policyKey(row.id))}" data-renewal-day="${esc(day)}">
+    ${uiIcon('wallet')}<span>${label}</span><small>${esc(day)}</small>${uiIcon('chevron')}</button>`:
+     once&&!row.singlePaidOn&&!readOnly?`<button type="button" class="pc-line" data-life-edit="policy" data-life-id="${esc(row.id)}">
+      ${uiIcon('calendar')}<span>${policyText('补充趸缴实付日','Add payment date')}</span>${uiIcon('chevron')}</button>`:''}
+   ${row.expiresAt&&(term.open||term.next||term.ended)?`<button type="button" class="pc-line ${term.open&&(term.changed||row.expiresAt<=addFinanceDays(today,30))?'is-open':''}" aria-haspopup="dialog" data-policy-review="${esc(row.id)}" data-policy-day="${esc(row.expiresAt)}">
+    ${uiIcon('shield')}<span>${expiry}</span><small>${esc(row.expiresAt)}</small>${uiIcon('chevron')}</button>`:''}
+   ${term.prior?`<button type="button" class="pc-line" aria-haspopup="dialog" data-policy-review="${esc(term.prior.id)}" data-policy-day="${esc(term.prior.expiresAt)}">
+     ${uiIcon('shield')}<span>${policyText('查看上期保单','Previous policy')}</span>${uiIcon('chevron')}</button>`:''}
+  </div>`;
+}
+
 export function insuranceHTML(state,filter='all',opts={}) {
- const desk=recordSelection('insurance',state,filter,opts);
- const {all,rows}=desk,active=all.filter(r=>r.status==='active'),today=calendarDate(new Date());
+ const ref=opts.reference||new Date(),today=financeDay(ref),desk=recordSelection('insurance',state,filter,opts,ref);
+ const {all,rows}=desk,active=all.filter(r=>r.status==='active');
+ const {journal,totals}=billingJournal(state,isPolicyBill,today);
+ const ytd=totals.map(([code,n])=>esc(nativeAmount(n,code)));
+ const paymentLabel=policyText('查看缴费与退款','Payments and refunds');
+ const value=ytd.length?ytd[0]+(ytd.length>1?' +'+(ytd.length-1):''):journal.length?policyText('历史缴费','Past bills'):'—';
+ const actual=journal.length?`<button type="button" data-policy-history aria-haspopup="dialog" title="${paymentLabel}" aria-label="${paymentLabel} · ${value}">${value}${uiIcon('chevron')}</button>`:value;
+ const reviewCount=all.filter(r=>r.checking).length;
+ const decisions=all.filter(r=>r.term.open&&(r.term.changed||r.expiresAt<=addFinanceDays(today,90))).length;
+ const openWork=(mode,label,count)=>count?`<button type="button" aria-pressed="${desk.mode===mode}" data-policy-mode="${mode}">${label} <b>${count}</b>${uiIcon('chevron')}</button>`:'';
  const annualCost=active.filter(r=>r.cycle!=='single').reduce((s,r)=>s+r.premium*(r.cycle==='monthly'?12:1),0);
  const singleCount=active.filter(r=>r.cycle==='single').length;
- const pending=all.filter(row=>hasPremiumDue(row,today));
+ const pending=all.filter(row=>hasPremiumDue(row,today)&&!row.period?.reviewDays.includes(row.nextDueDate));
  const overdue=pending.filter(row=>row.nextDueDate<today).length;
- const dueSoon=pending.filter(row=>row.nextDueDate>=today&&daysUntil(row.nextDueDate)<=90).length;
+ const dueSoon=pending.filter(row=>row.nextDueDate>=today&&row.nextDueDate<=addFinanceDays(today,90)).length;
  const coverage=active.reduce((s,r)=>s+(r.coverage||0),0);
- const matrix=insuranceCoverageMatrix(state).map(row=>({...row,unnamed:row.name==='未填写被保人'}));
+ const matrix=insuranceCoverageMatrix(state,today).map(row=>({...row,unnamed:row.name==='未填写被保人'}));
  const toolbar=`<div class="life-toolbar rd-filters">${chips([['all','全部'],['active','生效中'],...(all.some(row=>row.status==='pending')?[['pending','待生效']]:[]),['lapsed','停缴'],['expired','已到期']],filter,'data-life-filter')}<button class="primary-button" data-life-add="policy" data-primary-inline>＋ 新增保单</button></div>`;
  const fallback=addButton('policy','新增保单');
  if(!all.length)return starterHTML({tone:'cover',title:'先为家人登记一张保单',note:'按被保人查看保障范围，按月份核对下一笔保费。',
   options:[['life','寿险','家里的主要收入来源'],['critical','重疾险','确诊后一次性给付'],['medical','医疗险','报销住院和门诊'],['accident','意外险','保费低，每年续'],['vehicle','车险','到期前记得比价'],['property','家财险','房屋和室内财产']]
    .map(([type,label,hint])=>({icon:type==='vehicle'?'car':type==='property'?'home':type==='medical'?'health':'shield',label,hint,attrs:presetAttrs('policy',{insType:type,title:label})})),fallback})
-  +`<p class="life-footnote">保单只是保障档案，不改变净资产；实际缴费请在收支账本记账。</p>`;
+  +`<p class="life-footnote">建档不会扣款。缴费后可关联已有流水，或直接登记实付。</p>`;
  return strip([
-  ['年化保费',formatMoney(annualCost),singleCount?`另含趸缴保单 ${singleCount} 张`:'按生效保单的缴费周期年化'],
-  ['生效保单',active.length,`共 ${all.length} 张档案`],
-  ['90 天内待缴',dueSoon,overdue?`另有 ${overdue} 张已过缴费日，待核对`:dueSoon?'按下次缴费日统计':'近期没有缴费安排'],
-  ['生效总保额',formatMoney(coverage),'保障额度合计，详见各保单条款'],
- ])+(matrix.length?coverGridHTML(matrix,POLICY_TYPES,['life','critical','medical','accident']):'')
- +(pending.length?premiumStripHTML(desk.premiums,desk.month):'')+toolbar+recordToolbar(desk)
- +`<div class="life-grid">${rows.map(r=>{const due=daysUntil(r.nextDueDate),urgent=hasPremiumDue(r,today)&&due!==null&&due<=30;return `<article class="card life-record-card rc-policy" data-policy="${r.insType}"><div class="life-card-heading"><span class="rc-policy-type">${uiIcon(r.insType==='vehicle'?'car':r.insType==='property'?'home':r.insType==='medical'?'health':'shield')}${POLICY_TYPES[r.insType]||'其他'}</span>${r.status==='active'?'':tagHTML('muted',r.status==='pending'?'待生效':POLICY_STATUS[r.status]||'已停用')}</div><h3>${esc(r.title)}</h3><p class="life-meta">${[r.insurer,r.insured&&'被保人 '+r.insured].filter(Boolean).map(esc).join('，')||'保险公司与被保人待补'}</p>
+  ['年化保费',formatMoney(annualCost),singleCount?policyText(`另含趸缴保单 ${singleCount} 张`,`Plus ${singleCount} single-premium`):'按生效保单的缴费周期年化'],
+  ['本年实付保费',actual,journal.length?paymentLabel:'暂无关联实付'],
+  ['90 天内待缴',dueSoon,overdue?policyText(`另有 ${overdue} 张已过缴费日，待核对`,`Plus ${overdue} overdue`):dueSoon?'按下次缴费日统计':'近期没有缴费安排'],
+  ['生效总保额',formatMoney(coverage),`${policyText('生效保单','Active policies')} ${active.length} / ${all.length}`],
+ ])+`<dialog class="sim-dialog ph-actual-dialog" aria-labelledby="insurance-actual-title"></dialog>`
+ +(reviewCount||decisions?`<div class="pc-inbox">
+  ${openWork('checking',policyText('保费待核对','Review payments'),reviewCount)}
+  ${openWork('expiring',policyText('保障待处理','Review coverage'),decisions)}</div>`:'')
+ +(matrix.length?coverGridHTML(matrix,POLICY_TYPES,['life','critical','medical','accident']):'')
+ +(desk.premiums.some(m=>m.total)?premiumStripHTML(desk.premiums,desk.month):'')+toolbar+recordToolbar(desk)
+ +`<div class="life-grid">${rows.map(r=>{const date=desk.periodDays.get(r.id)||(r.cycle==='single'?r.singlePaidOn:hasPremiumDue(r,today)?r.nextDueDate:'');
+ const due=date?daysBetween(today,date):null,urgent=r.cycle!=='single'&&due!==null&&due<=30&&!r.period?.reviewDays.includes(date);return `<article class="card life-record-card rc-policy" data-policy="${esc(r.insType)}"><div class="life-card-heading"><span class="rc-policy-type">${uiIcon(r.insType==='vehicle'?'car':r.insType==='property'?'home':r.insType==='medical'?'health':'shield')}${POLICY_TYPES[r.insType]||'其他'}</span>${r.status==='active'?'':tagHTML('muted',r.status==='pending'?'待生效':POLICY_STATUS[r.status]||'已停用')}</div><h3 translate="no">${esc(r.title)}</h3><p class="life-meta">${[r.insurer,r.insured&&policyText('被保人 ','Insured ')+r.insured].filter(Boolean).map(esc).join(' · ')||'保险公司与被保人待补'}</p>
  <div class="rc-policy-cover"><small>保障额度</small><strong>${r.coverage?plainMoney(r.coverage):'未填'}</strong></div>
- <div class="life-finance-row"><div><small>保费</small><strong>${r.premium?plainMoney(r.premium):'未填'}<small>${POLICY_CYCLES[r.cycle]||'年缴'}</small></strong></div><div><small>下次缴费</small><strong class="${urgent?'tone-red':''}">${r.cycle==='single'?'趸缴':hasPremiumDue(r,today)?esc(r.nextDueDate):'—'}</strong>${urgent?`<small>${due<0?`已过 ${-due} 天`:due===0?'就在今天':`还有 ${due} 天`}</small>`:''}</div></div>
- ${r.effectiveAt||r.expiresAt?`<p class="life-meta">保障期间 ${r.effectiveAt||'?'} → ${r.expiresAt||'长期'}</p>`:''}
- ${r.policyNumber?`<p class="life-meta">保单号 ${esc('•••• '+r.policyNumber.slice(-4))}</p>`:''}${r.notes?`<details class="life-notes"><summary>保障范围与备注</summary><p>${esc(r.notes)}</p></details>`:''}${editAction('policy','编辑保单')(r)}</article>`;}).join('')}</div>
+ <div class="life-finance-row"><div><small>保费</small><strong>${r.premium?plainMoney(r.premium):'未填'}<small>${POLICY_CYCLES[r.cycle]||'年缴'}</small></strong></div><div><small>${desk.month?'所选缴费日':r.cycle==='single'?'趸缴实付日':r.period?.reviewDays.includes(date)?'保费待核对':'下次缴费'}</small><strong class="${urgent?'tone-red':''}">${date?esc(date):'—'}</strong>${urgent?`<small>${due<0?`已过 ${-due} 天`:due===0?'就在今天':`还有 ${due} 天`}</small>`:''}</div></div>
+ ${r.effectiveAt||r.expiresAt?`<p class="life-meta">${policyText('保障期间','Coverage')} ${esc(r.effectiveAt||'—')} → ${esc(r.expiresAt||policyText('长期','Open-ended'))}</p>`:''}
+ ${r.policyNumber?`<p class="life-meta">${policyText('保单号','Policy no.')} ${esc('•••• '+r.policyNumber.slice(-4))}</p>`:''}${r.notes?`<details class="life-notes"><summary>保障范围与备注</summary><p>${esc(r.notes)}</p></details>`:''}${policyActions(r,desk,today,opts.readOnly)}
+ <div class="rc-card-foot"><small>${r.receiptMatching==='exact'&&r.period?policyText('已开启自动关联','Auto-match on'):''}</small>
+ ${opts.readOnly?'':`<button type="button" class="link-button" data-life-edit="policy" data-life-id="${esc(r.id)}">编辑保单</button>`}</div></article>`;}).join('')}</div>
  ${rows.length?'':filterEmpty('shield','这个状态下没有保单','切回「全部」可以看到其他保单。')}
- <p class="life-footnote">保单只是保障档案，不改变净资产；实际缴费请在收支账本记账。</p>`;
+ <p class="life-footnote">建档不会扣款。缴费后可关联已有流水，或直接登记实付。</p>`;
 }
 
 export function investmentsHTML(state,filter='all',opts={}) {
@@ -548,7 +615,7 @@ export function investmentsHTML(state,filter='all',opts={}) {
  </div></article>${footnote}`;
 }
 
-export {documentsHTML} from './document-archive.js?v=20261231.9';
+export {documentsHTML} from './document-archive.js?v=20270101.12';
 
 export function healthHTML(state,filter='all',reference=new Date(),opts={}) {
  const now=calendarDate(reference),thisYear=now.slice(0,4);
@@ -759,4 +826,4 @@ export function pensionCardHTML(state,year=Number(calendarDate(new Date()).slice
    '<p class="security-panel-caption">按年记录自愿缴存和年末市值，独立于五险一金汇总。</p>'}</article>`;
 }
 
-export { networkHTML, networkDetailHTML } from './network-view.js?v=20261231.9';
+export { networkHTML, networkDetailHTML } from './network-view.js?v=20270101.12';

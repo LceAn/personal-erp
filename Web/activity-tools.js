@@ -1,5 +1,5 @@
-import {uiIcon} from './icons.js?v=20261231.9';
-import {nudgeHTML} from './record-scenes.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {nudgeHTML} from './record-scenes.js?v=20270101.12';
 
 const descriptions={
   bots:['chat','等待第一条机器人消息','接好一个渠道后，发送消息或测试连通性。这里会保留处理结果、耗时和可查看的原文。','机器人设置','#settings?tab=integrations&section=bots'],

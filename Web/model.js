@@ -1,23 +1,35 @@
-import {statementColumn,tableColumns,tableDirection,tableCategory} from './statement-template.js?v=20261231.9';
-import {english} from './locale.js?v=20261231.9';
-import { logSnapshot } from './ledger-activity.js?v=20261231.9';
-import {validFace} from './card-art.js?v=20261231.9';
-import {validatedTerms} from './member-terms.js?v=20261231.9';
-import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20261231.9';
-import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20261231.9';
-import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20261231.9';
-export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20261231.9';
-import {hobbyAttribution} from './hobby-links.js?v=20261231.9';
-import {gameSignal,linkGamePayment} from './game-payments.js?v=20261231.9';
-import { normalizeGameState, applyGameRecord } from './game-model.js?v=20261231.9';
-import { financeDay, addFinanceDays, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20261231.9';
-import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20261231.9';
-import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20261231.9';
-import { matchingClassificationRule } from './assistant-rules.js?v=20261231.9';
-import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20261231.9';
-import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20261231.9';
-import { usePass } from './hobby-pass.js?v=20261231.9';
-import { inventoryIconLabel } from './inventory-icons.js?v=20261231.9';
+import {attachEntryVisit,tripPaymentEvidence} from './trip-assignment.js?v=20270101.12';
+import {detachPayment,isPaymentSource} from './payment-sources.js?v=20270101.12';
+import {applyTripReceipt,priorTripEdit,rememberTripEdit,verifyExpectedTickets,automaticTickets,matchTripReceipts,recheckTripLog,afterTripChange,tripSnapshot} from './trip-receipts.js?v=20270101.12';
+import {dropTripExpenses,restoreTripExpense,repairTripPointers} from './trip-ledger.js?v=20270101.12';
+import {duplicatePlan,scheduleIndex} from './schedule-index.js?v=20270101.12';
+import {applyScheduleLink,reportingPlans} from './schedule-links.js?v=20270101.12';
+import {applyReceiptBatch} from './receipt-queue.js?v=20270101.12';
+import {decidePolicyTerm,savePolicyTerm} from './policy-terms.js?v=20270101.12';
+import {billingSources,billingKey,isArchiveBill,policyKey,billEstimate} from './billing-sources.js?v=20270101.12';
+import {refreshPhoneAgreements,anyAutomaticBills,memberSnapshot,canTrackRenewal,renewalBook,renewalWindow,resolvedRenewal,renewalNote,reviewRenewal,recordRenewal,matchNewRenewals,recheckRenewal,refreshRenewalDates} from './renewal-match.js?v=20270101.12';
+import {manualDuplicate,postedReceipts,postedSnapshot,attachStatementEvidence} from './statement-reconcile.js?v=20270101.12';
+import {matchNewReceipts,reviewReceipt,receiptReview,recheckReceipt,restoreReceipt} from './recurring-match.js?v=20270101.12';
+import {statementColumn,tableColumns,tableDirection,tableCategory} from './statement-template.js?v=20270101.12';
+import {english} from './locale.js?v=20270101.12';
+import { logSnapshot } from './ledger-activity.js?v=20270101.12';
+import {validFace} from './card-art.js?v=20270101.12';
+import {validatedTerms} from './member-terms.js?v=20270101.12';
+import { pairedDigitalSubscriptions, membershipMonthlyCost } from './digital-model.js?v=20270101.12';
+import {normalizeBenefitRule,travelBenefitFit} from './attention-rules.js?v=20270101.12';
+import {SOCIAL_CONTRIBUTIONS,SECURITY_BASES,normalizeSecurityPlan} from './security-plan.js?v=20270101.12';
+export {SOCIAL_CONTRIBUTIONS} from './security-plan.js?v=20270101.12';
+import {hobbyAttribution} from './hobby-links.js?v=20270101.12';
+import {gameSignal,linkGamePayment} from './game-payments.js?v=20270101.12';
+import { normalizeGameState, applyGameRecord } from './game-model.js?v=20270101.12';
+import { financeDay, addFinanceDays, membershipOccurrence, recurrenceFrequency, recurrencePeriod, periodOccurrence, recurrenceDates, recurrenceRecorded, pendingOccurrences, recurringMonthAmount } from './recurrence.js?v=20270101.12';
+import { isMealCard, mealFundingAccount, isRecordTag, isWalletBalanceAccount, bankCardSuffix, paymentType, isBankCard } from './record-options.js?v=20270101.12';
+import { normalizeLifeState, applyLifeRecord, LIFE_COLLECTIONS } from './life-model.js?v=20270101.12';
+import { matchingClassificationRule } from './assistant-rules.js?v=20270101.12';
+import { linkExpensePurchase, reconcilePurchaseAutomation } from './purchase-automation.js?v=20270101.12';
+import { HOBBY_PROFILES, updateHobbyProfile } from './hobby-profile.js?v=20270101.12';
+import { usePass } from './hobby-pass.js?v=20270101.12';
+import { inventoryIconLabel } from './inventory-icons.js?v=20270101.12';
 /**
  * The browser domain model mirrors PersonalERPCore's Universal Log rules.
  * It deliberately has no DOM or storage dependency so it can be tested in
@@ -167,16 +179,19 @@ function buildIndex(state) {
     if (!accountsByID.has(item.id)) accountsByID.set(item.id, item);
     accountKind.set(item.id, item.kind);
   }
-  return { accountsByID, accountKind };
+  const incomeCommitmentIDs = new Set((state.commitments || []).filter(row=>row.kind==="income").map(row=>row.id));
+  return { accountsByID, accountKind, incomeCommitmentIDs };
 }
 
 const indexCache = new WeakMap();
 
 function index(state) {
   const cached = indexCache.get(state);
-  if (cached && cached.logsLength === state.logs.length) return cached.data;
+  if (cached && cached.logsLength === state.logs.length && cached.accounts === state.accounts &&
+      cached.commitments === state.commitments && cached.commitmentCount === state.commitments?.length) return cached.data;
   const data = buildIndex(state);
-  indexCache.set(state, { logsLength: state.logs.length, data });
+  indexCache.set(state, { logsLength: state.logs.length, accounts:state.accounts, commitments:state.commitments,
+    commitmentCount:state.commitments?.length, data });
   return data;
 }
 
@@ -383,6 +398,7 @@ export function rateFor(state, currency) {
  */
 function applySchemaGuarantees(next) {
   normalizeLifeState(next);
+  repairTripPointers(next);
   normalizeGameState(next);
   if (!Array.isArray(next.socialSecurityPlans)) next.socialSecurityPlans = [];
   next.schemaVersion = SCHEMA_VERSION;
@@ -853,9 +869,19 @@ export function applyRecord(state, input) {
   const recordType = String(input.recordType || "");
   // Apply small changes to the current ledger, including when replaying offline operations.
   if (recordType === "tagChange") return renameTag(state, input.from, input.to).state;
+  if(['tripTicket','tripTicketDelete','tripLogLink'].includes(recordType)&&priorTripEdit(state,input,invalidRenewal))return state;
+  if(recordType==='paymentSource')return detachPayment(state,input,invalidRenewal);
+  if(recordType==='tripReceipt')return applyTripReceipt(state,input,invalidRenewal);
+  if(recordType==='scheduleLink')return applyScheduleLink(state,input,invalidRenewal);
+  if(recordType==='receiptBatch')return applyReceiptBatch(state,input,invalidRenewal);
+  if(recordType==='policyDecision')return decidePolicyTerm(state,input,invalidRenewal);
+  if(recordType==='renewalMatch')return reviewRenewal(state,input,invalidRenewal);
+  if(recordType==='recurringMatch')return reviewReceipt(state,input,message=>{throw new ValidationError(message);});
   if (recordType === "commitmentAutomation") {
     const item = state.commitments.find(c=>c.id===input.commitmentID);
     if(!item || typeof input.enabled!=="boolean")throw new ValidationError("请选择有效的周期计划");
+    if(input.enabled&&(item.billingDelegate||scheduleIndex(state).byPlan.get(item.id)?.some(p=>p.status==='pending')))
+      throw new ValidationError('请先核对可能重复的月度安排');
     if(input.enabled && (item.isActive===false || (item.totalTerms>0 && item.paidTerms>=item.totalTerms) ||
         !state.accounts.some(a=>a.id===item.cashAccountID && !a.archived && a.kind==='cash')))
       throw new ValidationError("请先检查计划状态和收付账户");
@@ -963,6 +989,7 @@ export function applyRecord(state, input) {
     const position=next.logs.findIndex(log=>log.id===input.logID);
     const log=next.logs[position];
     if(!log || !['expense','commitmentTrigger','fixedAssetPurchase'].includes(log.kind) || !(spendingAmount(next,log)>0))throw new ValidationError('请选择已有的消费流水');
+    if(log.renewalReceipt)throw new ValidationError('请先核对订阅扣费并解除关联，再调整归类');
     const choice=String(input.choice);
     if(!['auto','ignore','membership','digital','movie','game'].includes(choice))throw new ValidationError('请选择有效的展示位置');
     const updated={...log};
@@ -1125,6 +1152,7 @@ export function applyRecord(state, input) {
   } else if (recordType === "commitment") {
     const kind = ["debtService", "income"].includes(input.kind) ? input.kind : "fixedCost";
     const existingCommitment=next.commitments.find(row=>row.id===id);
+    if(existingCommitment?.billingDelegate)throw new ValidationError('此计划已交由缴费档案管理，请在对应档案中调整');
     if(existingCommitment&&existingCommitment.kind!==kind&&next.logs.some(row=>row.commitmentID===id))throw new ValidationError('已有入账的周期档案不能更改收支类型，请新建档案');
     const amount = assertAmount(input.amount);
     const dueDay = numberInRange(input.dueDay || 1, 1, 31, "扣款日");
@@ -1328,13 +1356,18 @@ export function applyRecord(state, input) {
     if (next.exchangeRatesSnapshot) next.exchangeRatesSnapshot = { ...next.exchangeRates };
   } else if (recordType === "membership") {
     const previous=next.memberships.find(item=>item.id===id);
+    if(input.expectedMember!==undefined&&input.expectedMember!==memberSnapshot(previous))invalidRenewal('订阅已变化，请刷新后重新核对');
+    for(const date of [input.nextBillingDate,input.renewalDate]){
+      if(/^\d{4}-\d{2}-\d{2}$/.test(date)&&financeDay(date+'T12:00:00Z')!==date)invalidRenewal('请填写有效的扣费或到期日期');
+    }
     const price = optionalNumber(input.price);
     if (price < 0) throw new ValidationError("会员价格不能小于 0");
     const billingCycle = ["monthly", "yearly", "unknown"].includes(input.billingCycle) ? input.billingCycle : "monthly";
     const nextBillingDate = optionalISODate(input.nextBillingDate, "下次续费日");
     const renewalDate = optionalISODate(input.renewalDate, "会员到期日");
     const paymentTarget = input.paymentAccountID ? account(next, input.paymentAccountID) : null;
-    if (input.paymentAccountID && (!paymentTarget || !["cash", "creditCard"].includes(paymentTarget.kind))) throw new ValidationError("扣款账户必须是现金或信用卡");
+    if (input.paymentAccountID && (!paymentTarget || paymentTarget.archived&&paymentTarget.id!==previous?.paymentAccountID ||
+        !["cash", "creditCard"].includes(paymentTarget.kind)&&!isWalletBalanceAccount(paymentTarget))) throw new ValidationError("请选择可用的储蓄卡、余额或信用卡");
     const status = ["active", "paused", "cancelled"].includes(input.status) ? input.status : "active";
     const benefits = Array.isArray(input.benefits) ? input.benefits.map((item) => String(item).trim()).filter(Boolean) : String(input.benefits || "").split(/[、,，]/).map((item) => item.trim()).filter(Boolean);
     const terms=input.entitlements===undefined?previous?.entitlements:validatedTerms(input.entitlements,ValidationError);
@@ -1348,6 +1381,23 @@ export function applyRecord(state, input) {
       memberAccount:String(input.memberAccount??previous?.memberAccount??'').trim().slice(0,120),level:String(input.level??previous?.level??'').trim().slice(0,50),
       renewUnknown:input.renewUnknown===undefined?previous?.renewUnknown:input.renewUnknown===true,
       name: requiredText(input.name, "会员名称"), provider: String(input.provider || "").trim(), category: String(input.category || "其他").trim(), plan: String(input.plan || "").trim(), price, billingCycle, nextBillingDate, renewalDate:terms?.length?optionalISODate(terms.at(-1).end,"会员到期日"):renewalDate, autoRenew: input.autoRenew === true || input.autoRenew === "true", status, paymentAccountID: paymentTarget?.id, benefits, startedAt: input.startedAt || undefined, lastUsedAt: input.lastUsedAt || undefined, notes: String(input.notes || "").trim() });
+    const saved=next.memberships.find(item=>item.id===id);
+    if(!previous)saved.receiptRevision=1;
+    if(previous){
+      const changed=financeDay(previous.nextBillingDate||'')!==financeDay(nextBillingDate||'')||previous.billingCycle!==billingCycle;
+      if(changed){
+        // Editing the schedule is an explicit reset of the reference date.
+        // Past evidence stays searchable. It must not resurrect earlier dues.
+        saved.billingAnchor=canTrackRenewal(saved)?financeDay(nextBillingDate):undefined;
+        saved.skippedRenewals=[];
+        saved.renewalHolds=[];
+      }
+      if(previous.receiptMatching==='exact'&&(changed||saved.paymentAccountID!==previous.paymentAccountID||
+        previous.price!==saved.price||previous.name!==saved.name||!canTrackRenewal(saved)||saved.status!=='active'))
+        saved.receiptMatching='review';
+      if(memberSnapshot(previous)!==memberSnapshot(saved))saved.receiptRevision=Number(previous.receiptRevision||0)+1;
+      if(saved.billingAnchor)return refreshRenewalDates(next,new Set([id]));
+    }
   } else if (recordType === "payrollStatement") {
     const month = String(input.month || "");
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ValidationError("请选择有效的薪资扣缴月份");
@@ -1398,6 +1448,25 @@ export function applyRecord(state, input) {
   } else if (applyGameRecord(next,{...input,id},ValidationError,(s,l,k)=>k==='refund'?incomeAmount(s,l):spendingAmount(s,l))) {
     // Library metadata and cost associations do not mutate the financial ledger.
   } else if (applyLifeRecord(next,{...input,id},ValidationError)) {
+    if(['tripTicket','tripTicketDelete','tripLogLink'].includes(recordType)){
+      const old=state.trips?.find(t=>t.id===(recordType==='tripLogLink'?input.expectedTrip||input.tripID:id));
+      if(input.expectedJourney!==undefined&&input.expectedJourney!==tripSnapshot(old))throw new ValidationError('行程或票据已变化，请刷新后重新核对');
+      if(input.expectedLog!==undefined&&input.expectedLog!==logSnapshot(state.logs.find(l=>l.id===input.logID)))
+        throw new ValidationError('付款或退款已变化，请刷新后重新核对');
+      if(recordType==='tripLogLink'&&input.expectedPayment!==undefined&&input.tripID&&['archived','cancelled'].includes(old?.status))
+        throw new ValidationError('请选择可登记开销的旅行');
+      if(recordType==='tripLogLink'&&input.expectedPayment!==undefined&&
+        input.expectedPayment!==tripPaymentEvidence(state,state.logs.find(l=>l.id===input.logID)))
+        throw new ValidationError('付款或退款已变化，请刷新后重新核对');
+      return rememberTripEdit(afterTripChange(state,next,input,id),input);
+    }
+    if(recordType==='policy'){
+      const saved=savePolicyTerm(state,next,input,id,invalidRenewal);
+      if(saved===state)return saved;
+      const policy=saved.insurancePolicies.find(p=>p.id===id);
+      return policy.billingAnchor?refreshRenewalDates(saved,new Set([policyKey(id)])):saved;
+    }
+    if(['phone','phonePlan','phonePlanDelete'].includes(recordType))return refreshPhoneAgreements(state,next);
     // Life records are persisted through the same per-user repository.
   } else throw new ValidationError("资料类型无效");
   return next;
@@ -1445,7 +1514,7 @@ function recordMonth(date) {
 /** Income, payslip and benefit records are separate facts: never create ledger income from a payslip. */
 export function incomeMonthSummary(state, month) {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month))) throw new ValidationError("请选择有效的收入月份");
-  const logs = state.logs.filter((row) => recordMonth(row.occurredAt) === month);
+  const logs = monthWindow(state,month).reverse();
   return summarizeIncomeMonth(state, month, logs);
 }
 
@@ -1489,29 +1558,25 @@ export function annualBudgetSummary(state, year, reference = new Date()) {
   if(!Number.isInteger(selected)||selected<1900||selected>9999)throw new ValidationError("请选择有效的预算年份");
   const today=financeDay(reference),current=today.slice(0,7);
   const budget=(state.annualBudgets||[]).find(row=>Number(row.year)===selected)||null;
-  const byMonth=new Map(),monthly=new Map((state.monthlyBudgets||[]).map(row=>[row.month,row]));
-  for(const log of state.logs){
-    if(!log.occurredAt)continue;
-    const date=financeDay(log.occurredAt);
-    if(!date.startsWith(selected+'-')||date>today)continue;
-    const key=date.slice(0,7);
-    if(!byMonth.has(key))byMonth.set(key,[]);
-    byMonth.get(key).push(log);
-  }
+  const monthly=new Map((state.monthlyBudgets||[]).map(row=>[row.month,row]));
+  const cutoff=selected<Number(today.slice(0,4))?selected+'-12-31':today;
+  const actual=ledgerWindow(state,selected+'-01-01',cutoff);
   const months=Array.from({length:12},(_,index)=>{
     const month=selected+'-'+String(index+1).padStart(2,'0');
-    const {income,expense,net,logCount}=summarizeLogs(state,byMonth.get(month)||[]);
+    const entries=month>current?[]:month===current?ledgerWindow(state,month+'-01',today):monthWindow(state,month);
+    const {income,expense,net,logCount}=summarizeLogs(state,entries);
     const plan=monthly.get(month);
     return {month,happened:month<=current,isCurrent:month===current,income,expense,net,logCount,
       budgetTotal:plan?Number(plan.totalBudget||0):null,savingsGoal:plan?Number(plan.savings??plan.savingsGoal??0):null};
   });
-  const total=(field)=>roundMoney(months.reduce((sum,row)=>sum+row[field],0));
-  const ytd={income:total('income'),expense:total('expense'),net:total('net')};
+  // Round the full window once, just like review and the linked ledger.
+  const {income,expense,net}=summarizeLogs(state,actual);
+  const ytd={income,expense,net};
   const monthsElapsed=months.filter(row=>row.happened).length,remainingMonths=12-monthsElapsed;
   const projection=monthsElapsed?roundMoney(ytd.net/monthsElapsed*12):0;
   const savingsGoal=Number(budget?.savingsGoal||0),expenseBudget=Number(budget?.expenseBudget||0);
   const requiredMonthly=remainingMonths&&savingsGoal>0&&savingsGoal>ytd.net?roundMoney((savingsGoal-ytd.net)/remainingMonths):0;
-  return {year,budget,months,ytd,monthsElapsed,remainingMonths,projection,savingsGoal,expenseBudget,requiredMonthly,achieved:savingsGoal>0?ytd.net/savingsGoal:null};
+  return {year,cutoff,budget,months,ytd,monthsElapsed,remainingMonths,projection,savingsGoal,expenseBudget,requiredMonthly,achieved:savingsGoal>0?ytd.net/savingsGoal:null};
 }
 
 export function incomeYearSummary(state, year) {
@@ -1689,7 +1754,7 @@ const dataPromptsCache = new WeakMap();
 
 export function dataPrompts(state, reference = new Date(), options = {}) {
   const windowDays = Math.min(90, Math.max(1, Math.floor(Number(options.daysAhead) || 7)));
-  const day = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate()).toISOString().slice(0, 10);
+  const day = financeDay(reference);
   const cached = dataPromptsCache.get(state);
   if (cached && cached.day === day && cached.windowDays === windowDays) return cached.prompts;
   const prompts = [];
@@ -1800,9 +1865,21 @@ export function dataPrompts(state, reference = new Date(), options = {}) {
       }
     }
   });
+  const charges=renewalBook(state);
   state.memberships.forEach((item) => {
-    const days = item.nextBillingDate ? promptDays(item.nextBillingDate, reference) : null;
-    if (item.status === "active" && days !== null && days <= windowDays) prompts.push({ id: `membership-renew-${item.id}`, tone: days < 0 ? "red" : "amber", title: days < 0 ? `${item.name}续费待核对` : `${item.name}即将续费`, note: days < 0 ? `已逾期 ${Math.abs(days)} 天 · ${formatMoney(item.price)}` : `${days === 0 ? "今天" : `${days} 天后`}扣款 · ${formatMoney(item.price)}`, target: "memberships" });
+    const billing=renewalWindow(charges.get(item.id),day);
+    const due=billing?.focus||financeDay(item.nextBillingDate||'');
+    const days=due?Math.round((Date.parse(due)-Date.parse(day))/DAY):null;
+    const count=billing?.period?.candidates.length||0;
+    if(item.status==='active'&&days!==null&&days<=windowDays){
+      const price=Number(item.price)>0?' · '+formatMoney(item.price):'';
+      prompts.push({id:`membership-renew-${item.id}-${due}${count?'-review':''}`,tone:days<0?'red':'amber',
+        sourceID:item.id,day:due,...(billing?{renewalDay:due}:{}),
+        ...(count?{needsReceiptReview:true,amount:null,candidateCount:count}:{}),
+        title:item.name+(count?' · 核对已有流水':days<0?'续费待核对':'即将续费'),
+        note:count?renewalNote(billing.period):days<0?`${due} · 尚未核对${price}`:
+          `${days===0?'今天':days+' 天后'}${item.autoRenew?'预计扣款':'到期'}${price}`,target:'memberships'});
+    }
     if (item.status === "active" && item.autoRenew && !item.paymentAccountID) prompts.push({ id: `membership-account-${item.id}`, tone: "amber", title: `${item.name}缺少扣款账户`, note: "补充扣款账户后才能核对续费资金", target: "memberships" });
     if (item.status === "active" && item.lastUsedAt && promptDays(item.lastUsedAt, reference) < -90) prompts.push({ id: `membership-unused-${item.id}`, tone: "blue", title: `${item.name}超过 90 天未使用`, note: "建议评估是否继续订阅", target: "memberships" });
   });
@@ -1889,7 +1966,7 @@ export function assetCenterSnapshot(state, referenceDate = new Date()) {
   });
   const possessions = state.possessions.map((item) => ({ item, ...possessionValuation(item, referenceDate) })).filter((row) => row.owned);
   for (const row of possessions) row.dailyCost = possessionDailyCost(row, row.item.purchaseDate, referenceDate);
-  const obligations = state.commitments.filter((item) => item.isActive && item.kind !== "income" && (!item.totalTerms || Number(item.paidTerms || 0) < Number(item.totalTerms)) && (!item.startDate || !hobbyDay(item.startDate) || hobbyDay(item.startDate) <= hobbyDay(referenceDate)));
+  const obligations = reportingPlans(state,financeDay(referenceDate).slice(0,7)).filter((item) => item.isActive && item.kind !== "income" && (!item.totalTerms || Number(item.paidTerms || 0) < Number(item.totalTerms)) && (!item.startDate || !hobbyDay(item.startDate) || hobbyDay(item.startDate) <= hobbyDay(referenceDate)));
   const fixedMonthly = obligations.reduce((sum, item) => sum + Math.max(0, recurringMonthAmount(item,financeDay(referenceDate).slice(0,7))) * rateFor(state, account(state, item.cashAccountID)?.currency), 0);
   const sumDebt = (kind) => accounts.filter((row) => row.item.kind === kind).reduce((sum, row) => sum + Math.max(0, row.cny), 0);
   const grossAssets = summary.liquidAssets + summary.restrictedAssets + summary.fixedAssets;
@@ -3114,8 +3191,8 @@ export function incomeDeltaOf(item, accountKind, incomeCommitmentIDs, convert = 
 }
 
 export function incomeAmount(state, item) {
-  const incomeCommitmentIDs = new Set((state.commitments || []).filter((item) => item.kind === "income").map((item) => item.id));
-  return incomeDeltaOf(item, index(state).accountKind, incomeCommitmentIDs, (line) => lineBaseAmount(state, line));
+  const {accountKind,incomeCommitmentIDs}=index(state);
+  return incomeDeltaOf(item, accountKind, incomeCommitmentIDs, (line) => lineBaseAmount(state, line));
 }
 
 // Transfers and card payments have an amount but no income/expense sign.
@@ -3152,6 +3229,49 @@ export function purchaseRefundStatus(state, original) {
   const refunds = state.logs.filter(row => row.kind === "purchaseRefund" && row.refundOfID === original.id);
   const refunded = roundMoney(refunds.reduce((sum, row) => sum + Math.abs(Number(row.entries[0]?.monetaryDelta || 0)), 0));
   return { source, paid, refunds, refunded, remaining: Math.max(0, roundMoney(paid - refunded)) };
+}
+
+// Immutable ledger snapshots share one lazily built date index. A new array on
+// edit/deletion or a changed length while importing invalidates it. No account
+// totals are cached here, so currency/plan edits reuse dates but not amounts.
+const dateIndexes=new WeakMap();
+export function ledgerWindow(state,from,to){
+  const logs=state.logs;
+  if(!from&&!to)return logs.slice();
+  return ledgerSpan(state,from,to).logs;
+}
+
+// Adjacent history supports a direct jump to the previous populated period.
+export function ledgerSpan(state,from,to){
+  const logs=state.logs;
+  const start=from?Date.parse(from+'T00:00:00+08:00'):-Infinity;
+  const stop=to?Date.parse(to+'T23:59:59.999+08:00')+1:Infinity;
+  if(Number.isNaN(start)||Number.isNaN(stop))return {logs:[]};
+  let data=dateIndexes.get(logs);
+  if(!data||data.length!==logs.length){
+    const rows=[];
+    for(const item of logs){
+      const time=Date.parse(item.occurredAt);
+      if(Number.isFinite(time))rows.push({time,item});
+    }
+    rows.sort((a,b)=>a.time-b.time);
+    data={rows,length:logs.length};dateIndexes.set(logs,data);
+  }
+  const {rows}=data;
+  function lowerBound(time){
+    let lo=0,hi=rows.length;
+    while(lo<hi){const mid=(lo+hi)>>>1;if(rows[mid].time<time)lo=mid+1;else hi=mid;}
+    return lo;
+  }
+  const result=[],begin=lowerBound(start),end=lowerBound(stop);
+  for(let i=begin;i<end;i++)result.push(rows[i].item);
+  return {logs:result,previous:rows[Math.min(begin,end)-1]?.item};
+}
+
+export function monthWindow(state,key){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(key)||key<'1900-01')throw new ValidationError('请选择有效报表月份');
+  const [y,m]=key.split('-').map(Number);
+  return ledgerWindow(state,key+'-01',new Date(Date.UTC(y,m,0)).toISOString().slice(0,10));
 }
 
 const monthlyStatsCache = new WeakMap();
@@ -3211,7 +3331,7 @@ export function monthlyStats(state, referenceDate = new Date()) {
     return cashTimelines.reduce((sum, item) => sum + balanceAt(item.timeline, endOfDay.getTime()) * item.rate, 0);
   });
   const averageDailyAvailableFunds = dailyAvailableFunds.reduce((sum, value) => sum + value, 0) / measuredDays;
-  const plannedDailySpend = Math.max(1, state.commitments.filter((item) => item.isActive && item.kind !== "income").reduce((sum, item) => sum + recurringMonthAmount(item,key)*rateFor(state,account(state,item.cashAccountID)?.currency), 0) / daysInMonth + expense / Math.max(1, daysInMonth));
+  const plannedDailySpend = Math.max(1, reportingPlans(state,key).filter((item) => item.isActive && item.kind !== "income").reduce((sum, item) => sum + recurringMonthAmount(item,key)*rateFor(state,account(state,item.cashAccountID)?.currency), 0) / daysInMonth + expense / Math.max(1, daysInMonth));
   const budget = (state.monthlyBudgets || []).find((item) => item.month === key) || { totalBudget: 0, diningBudget: 0, savingsGoal: 0 };
   const periodStatus = isCurrentMonth ? "current" : key < today.slice(0,7) ? "past" : "future";
   const remainingDays = isCurrentMonth ? Math.max(1, daysInMonth - Number(today.slice(8)) + 1) : daysInMonth;
@@ -3292,9 +3412,15 @@ export function budgetCopySource(state,month){
  * 没映射到的分类按 lifestyle 计（弹性支出兜底），避免漏算。
  */
 export const BUDGET_CATEGORY_MAP = {
+  生鲜买菜:"essential", 水电燃气:"essential", 通讯网络:"essential", 住房:"essential",
   居住: "essential", 餐饮: "essential", 交通: "essential", 医疗: "essential", 教育: "essential", 日用: "essential", 固定支出: "essential",
   数码: "lifestyle", 娱乐: "lifestyle", 其他: "lifestyle", 固定资产: "lifestyle",
 };
+
+export function budgetBucket(item){
+  const category=spendingCategory(item);
+  return Object.hasOwn(BUDGET_CATEGORY_MAP,category)?BUDGET_CATEGORY_MAP[category]:'lifestyle';
+}
 
 /** 金额统一保留两位小数，避免 0.1+0.2 这类浮点尾巴进入账本。 */
 /** Arithmetic for the amount field, with normal precedence and no code evaluation. */
@@ -3343,31 +3469,27 @@ function monthStartDate(key) {
  * 某个月的预算方案：收入、三项的预算/已用/剩余/进度、结余与超分配判定。
  * 只读，不修改 state。
  */
-export function monthlyBudgetPlan(state, month, draft = null, {financeTime = false} = {}) {
+const budgetActualCache=new WeakMap();
+function budgetActuals(state,month){
+  const cached=budgetActualCache.get(state);
+  if(cached?.month===month&&cached.logs===state.logs&&cached.length===state.logs.length)return cached.value;
+  const groups={essential:0,lifestyle:0};
+  const stats=ledgerSummary(state,monthWindow(state,month),groups);
+  // Preserve the report’s exact ledger totals. Rounding individual categories
+  // first overstates or understates purchases in currencies with small units.
+  const value={...stats,essential:roundMoney(groups.essential),lifestyle:roundMoney(groups.lifestyle)};
+  budgetActualCache.set(state,{month,logs:state.logs,length:state.logs.length,value});
+  return value;
+}
+
+export function monthlyBudgetPlan(state, month, draft = null) {
   const key = monthKeyOf(month);
   if (!key) throw new ValidationError("请选择预算月份");
   const saved = (state.monthlyBudgets || []).find((item) => item.month === key);
-  // 草稿与已保存预算共用计算规则；预览不会写入账本。
   const raw = draft || saved;
-  const stats = financeTime
-    ? summarizeLogs(state, state.logs.filter(log => financeDay(log.occurredAt).startsWith(key)))
-    : monthlyStats(state, monthStartDate(key));
+  const stats = budgetActuals(state,key);
   const income = roundMoney(raw?.income || 0);
-
-  const spending = financeTime
-    ? Object.fromEntries(stats.categories.map(({label,value}) => [label,value]))
-    : stats.categorySpending || {};
-  const spentOf = (id) => {
-    if (id === "savings") {
-      // 储蓄的「已用」就是本月真正存下来的钱；为负表示这个月在净消耗存款。
-      return Math.max(0, roundMoney(stats.income - stats.expense));
-    }
-    let total = 0;
-    for (const [label, value] of Object.entries(spending)) {
-      if ((BUDGET_CATEGORY_MAP[label] || "lifestyle") === id) total += Number(value) || 0;
-    }
-    return roundMoney(total);
-  };
+  const spentOf = id => id==='savings'?Math.max(0,stats.net):stats[id];
 
   const items = BUDGET_ALLOCATIONS.map((definition) => {
     const amount = roundMoney(raw?.[definition.id] || 0);
@@ -3379,7 +3501,7 @@ export function monthlyBudgetPlan(state, month, draft = null, {financeTime = fal
       amount,
       spent,
       remaining,
-      progress: amount > 0 ? Math.min(1, spent / amount) : (!isSavings && income > 0 && spent > 0 ? 1 : 0),
+      progress: amount > 0 ? Math.max(0, Math.min(1, spent / amount)) : (!isSavings && income > 0 && spent > 0 ? 1 : 0),
       ratio: income > 0 ? amount / income : 0,
       over: !isSavings && income > 0 && spent > amount + 0.005,
       overBy: !isSavings && income > 0 ? roundMoney(Math.max(0, spent - amount)) : 0,
@@ -3390,7 +3512,7 @@ export function monthlyBudgetPlan(state, month, draft = null, {financeTime = fal
   });
 
   const allocated = roundMoney(items.reduce((sum, item) => sum + item.amount, 0));
-  const spent = roundMoney(items.filter((item) => item.id !== "savings").reduce((sum, item) => sum + item.spent, 0));
+  const spent = stats.expense;
 
   return {
     month: key,
@@ -3399,7 +3521,9 @@ export function monthlyBudgetPlan(state, month, draft = null, {financeTime = fal
     allocated,
     spent,
     actualIncome: roundMoney(stats.income),
-    actualBalance: roundMoney(stats.income - stats.expense),
+    actualBalance: stats.net,
+    refunded: stats.refunded,
+    roundingDifference: roundMoney(spent-stats.essential-stats.lifestyle),
     savingsSaved: items.find((item) => item.id === "savings").spent,
     // 剩余可分配：收入减去三项已分配，负数说明超分配
     unallocated: roundMoney(income - allocated),
@@ -3557,9 +3681,15 @@ function mealTransfer(state,input,occurredAt){
   return transfer;
 }
 
+function invalidRenewal(message){throw new ValidationError(message);}
 export function applyLog(state, input) {
   const next = workingCopy(state);
   if (input.id && next.logs.some((item) => item.id === input.id)) return next;
+  if(input.tripVisit!==undefined&&(input.kind!=='expense'||!input.tripID||input.importKey))invalidRenewal('请选择可登记开销的旅行');
+  if(input.renewal&&(input.kind!=='expense'||input.mealCardID||input.importKey||input.cardInstallmentTerms))
+    invalidRenewal('请使用单笔实际支出核对订阅');
+  const duplicate=manualDuplicate(state,input);
+  if(duplicate&&duplicate.snapshot!==input.confirmSeparate)throw new ValidationError(duplicate.payment?'同日已有相符的导入流水，请核对后再记账':'已有同日同名的周期流水，请先核对是否为另一笔交易');
   const occurredAt = input.occurredAt ? new Date(input.occurredAt) : new Date();
   if (Number.isNaN(occurredAt.getTime())) throw new ValidationError("日期格式无效");
   const title = String(input.title || "").trim();
@@ -3704,6 +3834,9 @@ export function applyLog(state, input) {
       if (commitment.skippedPeriods?.includes(period)) throw new ValidationError('本期已暂缓，请先在周期收支中恢复');
       if(recurrenceRecorded(next,commitment,financeDay(occurredAt)))throw new ValidationError(recurrenceFrequency(commitment)==='weekly'?'该周期承诺本周已经记账':'该周期承诺本月已经记账');
       const on=financeDay(occurredAt);if(commitment.startDate&&on<financeDay(commitment.startDate)||commitment.endDate&&on>financeDay(commitment.endDate))throw new ValidationError('入账日期不在周期档案的有效期间');
+      if(commitment.billingDelegate||duplicatePlan(next,commitment,periodOccurrence(commitment,on).due||on))
+        throw new ValidationError('请先核对可能重复的月度安排');
+      if(receiptReview(next,commitment,on))throw new ValidationError('本期有待核对的流水，请先在周期收支中核对');
       const actualAmount = input.amount !== undefined ? assertAmount(input.amount, "本期金额") : commitment.amount;
       const actualPrincipal = input.amount !== undefined ? Math.min(commitment.principalPart || 0, actualAmount) : commitment.principalPart;
       let paymentAccountID=commitment.cashAccountID;
@@ -3755,6 +3888,7 @@ export function applyLog(state, input) {
   item.counterparty = String(input.counterparty ?? input.title ?? "").trim();
   item.monthKey = occurredAt.toISOString().slice(0, 7);
   if(item.mealCardID)item.category=item.kind==='transfer'?'饭卡往来':'餐饮';
+  attachEntryVisit(next,item,input,invalidRenewal);
   insertLogSorted(next.logs, item);
   verifyMealHistory(next,item);
   if(item.mealCardID)return next;
@@ -3764,9 +3898,19 @@ export function applyLog(state, input) {
   }
   if(item.kind==='expense'&&(!input.importKey||typeof input.purchaseText==='string'||input.linkPurchase===true)){
     const rule=matchingClassificationRule(next.importRules,item.counterparty,item.title,item.memo);
-    return linkExpensePurchase(next,item.id,{description:input.purchaseText,hint:input.purchaseHint,merchant:input.purchaseMerchant,rule:rule?.link});
+    if(rule?.link==='none'&&!input.renewal)item.noRenewalMatch=true;
+    if(rule?.link==='none')item.noTripMatch=true;
+    const linked=input.renewal?recordRenewal(state,next,item,input.renewal,invalidRenewal):
+      linkExpensePurchase(next,item.id,{description:input.purchaseText,hint:input.purchaseHint,merchant:input.purchaseMerchant,rule:rule?.link});
+    if(input.importKey)return linked;
+    const periods=linked.commitments.some(row=>row.receiptMatching==='exact')?
+      matchNewReceipts(linked,[linked.logs.find(log=>log.id===item.id)]):linked;
+    const paid=input.renewal||!anyAutomaticBills(periods)?periods:
+      matchNewRenewals(periods,[periods.logs.find(log=>log.id===item.id)]);
+    return item.tripID||!automaticTickets(paid)?paid:matchTripReceipts(paid,new Set([item.id]));
   }
-  if(item.kind==='purchaseRefund')return reconcilePurchaseAutomation(next,next.logs.find(row=>row.id===item.refundOfID));
+  if(item.kind==='income'&&!input.importKey)return matchNewReceipts(next,[item]);
+  if(item.kind==='purchaseRefund')return reconcilePurchaseAutomation(recheckRenewal(next,null,item,invalidRenewal),next.logs.find(row=>row.id===item.refundOfID));
   return next;
 }
 
@@ -3774,7 +3918,7 @@ const CNY_FORMATTER = new Intl.NumberFormat("zh-CN", { style: "currency", curren
 const INTEGER_FORMATTER = new Intl.NumberFormat("zh-CN");
 const EN_COMPACT_FORMATTER = new Intl.NumberFormat("en-US",{maximumFractionDigits:2});
 const DECIMAL_FORMATTER = new Intl.NumberFormat("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric" });
+const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", timeZone:"Asia/Shanghai" });
 
 // The editor and the write path must agree on which entries represent one
 // amount. Always work in the account currency, before dashboard conversion.
@@ -3929,6 +4073,9 @@ function reviseLogAccounts(state,next,item,patch){
 }
 
 function finishLogEdit(state,next,previous,item){
+  if(previous.statementReceipt&&(previous.kind!==item.kind||financeDay(previous.occurredAt)!==financeDay(item.occurredAt)||
+    previous.entries[0].accountID!==item.entries[0].accountID||previous.entries[0].monetaryDelta!==item.entries[0].monetaryDelta))
+    throw new ValidationError(isPaymentSource(previous)?'请先在流水详情中解除账单来源，再修改日期、金额或账户':previous.renewalReceipt?'请先在订阅核对中解除账单来源，再修改日期、金额或账户':'请先在周期收支中解除账单来源，再修改日期、金额或账户');
   // Validate the complete history of both the removed and newly added leg.
   verifyMealHistory(next,{entries:[...previous.entries,...item.entries]});
   if(item.kind==='creditRepayment'){
@@ -3948,7 +4095,12 @@ function finishLogEdit(state,next,previous,item){
         ?{...row,paymentAccountID:target}:row);
   }
   const purchase=item.kind==='purchaseRefund'?next.logs.find(row=>row.id===item.refundOfID):item;
-  return reconcilePurchaseAutomation(next,purchase);
+  const checked=reconcilePurchaseAutomation(recheckRenewal(recheckReceipt(next,previous,item),previous,item,invalidRenewal),purchase);
+  if(previous.tripID&&previous.kind==='expense'&&item.kind!=='expense'){
+    const cleared=dropTripExpenses(checked,new Map([[item.id,item]]),'converted');
+    return {...cleared,logs:cleared.logs.map(l=>l.id===item.id?{...l,tripID:undefined}:l)};
+  }
+  return item.tripID?recheckTripLog(checked,checked.logs.find(l=>l.id===item.id),previous):checked;
 }
 
 
@@ -4004,7 +4156,7 @@ export function updateLogMeta(state, id, patch = {}) {
   if(desired!==item.kind&&!['expense','fixedAssetPurchase'].every(k=>[item.kind,desired].includes(k)))throw new ValidationError('当前只支持普通支出与固资购买之间转换');
   const occurredAt=patch.occurredAt?optionalISODate(patch.occurredAt,'发生时间'):item.occurredAt;
   const changedDate=Date.parse(occurredAt)!==Date.parse(item.occurredAt);
-  if(item.statementBatch&&item.commitmentID){
+  if(item.statementBatch&&item.commitmentID&&!item.periodMatch){
     const plan=state.commitments.find(c=>c.id===item.commitmentID);
     if(desired!==item.kind||changedDate&&(!plan||recurrencePeriod(plan,occurredAt)!==item.recurrencePeriod))throw new ValidationError("已关联周期计划的流水不能跨期或更改收支类型");
   }
@@ -4070,7 +4222,8 @@ export function restoreLog(state, item) {
       typeof item.title !== "string" || !Array.isArray(item.entries) || !item.entries.length ||
       !["income","expense","fixedAssetPurchase","creditRepayment","transfer","purchaseRefund","balanceAdjustment","benefitRedemption"].includes(item.kind))
     throw new ValidationError("回收记录不完整或类型无法恢复");
-  const next = workingCopy(state);
+  let next = workingCopy(state);
+  next=restoreReceipt(next,item,message=>{throw new ValidationError(message);});
   if (next.logs.some(row => row.id === item.id || (item.importKey && row.importKey === item.importKey)))
     throw new ValidationError("这笔流水已在账本中，请勿重复恢复");
   for (const line of item.entries) {
@@ -4106,7 +4259,7 @@ export function restoreLog(state, item) {
   }
   insertLogSorted(next.logs,item);
   verifyMealHistory(next,item);
-  return reconcilePurchaseAutomation(next,original || item);
+  return reconcilePurchaseAutomation(recheckRenewal(restoreTripExpense(next,item),null,item,invalidRenewal),original || item);
 }
 
 export function removeLog(state, id) {
@@ -4116,6 +4269,7 @@ export function removeLog(state, id) {
   const item = next.logs[index];
   if (next.logs.some(row => row.refundOfID === id)) throw new ValidationError("这笔消费关联了退款，请先核对并移除退款记录");
   if (item.kind === "payroll") throw new ValidationError("薪资入账参与年度累计个税计算，不能直接删除，请用新日志冲正");
+  if(item.statementReceipt)throw new ValidationError(isPaymentSource(item)?'请先在流水详情中解除账单来源，再删除这条流水':item.renewalReceipt?'请先在订阅核对中解除账单来源，再删除这条流水':'请先在周期收支中解除账单来源，再删除这条流水');
   if (item.kind === "commitmentTrigger") throw new ValidationError("周期承诺入账推进了期数，不能直接删除，请在周期责任中调整");
   next.logs.splice(index, 1);
   // Keep the asset and its valuations for recovery, without counting deleted
@@ -4126,7 +4280,7 @@ export function removeLog(state, id) {
     return {...rest,removedSourceLogID:id,purchaseVoided:'removed'};
   });
   verifyMealHistory(next,item);
-  return reconcilePurchaseAutomation(next,item.refundOfID?next.logs.find(row=>row.id===item.refundOfID):item);
+  return reconcilePurchaseAutomation(recheckRenewal(recheckReceipt(dropTripExpenses(next,new Map([[id,item]])),item,null),item,null,invalidRenewal),item.refundOfID?next.logs.find(row=>row.id===item.refundOfID):item);
 }
 
 /**
@@ -4151,6 +4305,7 @@ export function advanceOverdueMemberships(state, today = new Date()) {
   let changed = false;
   let next = state;
   (state.memberships || []).forEach((item, index) => {
+    if(item.billingAnchor||item.receiptRevision)return; // Preserve reviewed periods on legacy callers.
     if (item.status !== "active" || item.autoRenew !== true || !item.nextBillingDate || item.billingCycle==="unknown") return;
     let rolled = item.nextBillingDate;
     let guard = 0;
@@ -4196,7 +4351,7 @@ export function dueCommitmentTriggers(state, today = new Date()) {
   const day=financeDay(today);
   return (state.commitments||[]).filter(r=>r.isActive!==false&&r.autoTrigger===true).flatMap(row=>{
     const from=recurrenceFrequency(row)==='weekly'?addFinanceDays(day,-6):day.slice(0,7)+'-01';
-    return pendingOccurrences(state,row,from,day).map(on=>({commitmentID:row.id,occurredAt:on+'T09:00:00+08:00',title:row.name+'（自动入账）'}));
+    return pendingOccurrences(state,row,from,day).filter(on=>!duplicatePlan(state,row,on)&&!receiptReview(state,row,on)).map(on=>({commitmentID:row.id,occurredAt:on+'T09:00:00+08:00',title:row.name+'（自动入账）'}));
   });
 }
 
@@ -4370,7 +4525,7 @@ export function statementCommitment(state,row){
   const matches=state.commitments.filter(c=>c.isActive!==false&&!(c.totalTerms>0)&&
     c.cashAccountID===row.accountID&&Number(c.amount)===Number(row.amount)&&
     c.kind===(row.direction==='收入'?'income':'fixedCost')&&recurrenceDates(c,day,day).length);
-  return matches.length===1&&!recurrenceRecorded(state,matches[0],day)?matches[0]:null;
+  return matches.length===1&&!duplicatePlan(state,matches[0],day)&&!recurrenceRecorded(state,matches[0],day)?matches[0]:null;
 }
 
 // Validate the whole group before posting its first row. Preview, the legacy
@@ -4398,7 +4553,7 @@ export function importStatementRows(state, rows, accountID, options={}) {
   const recovered=new Map(),addedKeys=new Map(),totals=new Map(),sources=new Set();
   const failed=[];
   let next=state, applied=0, skipped=0, income=0, expense=0, first='',last='';
-  const batchID=batch?uuid():'',linkedPeriods=new Set();
+  const batchID=batch?uuid():'',linkedPeriods=new Set(),evidence=new Map();
   rows.forEach((row,position)=>{
     try{
       if(!row||!['收入','支出'].includes(row.direction)||typeof row.importKey!=='string'||
@@ -4412,7 +4567,8 @@ export function importStatementRows(state, rows, accountID, options={}) {
       const original=known.get(row.importKey);
       const seen=addedKeys.get(row.importKey);
       if(original||seen){
-        if((original&&(original.kind!==kind||roundMoney(Math.abs(logDisplayAmount(state,original)))!==amount))||
+        const actual=original&&logDisplayAmount(state,original);
+        if((original&&((original.kind!==kind&&!(original.statementReceipt&&actual*(kind==='income'?1:-1)>0))||roundMoney(Math.abs(actual))!==amount))||
            (seen&&(seen.direction!==row.direction||Number(seen.amount)!==amount)))throw new ValidationError('交易单号相同但金额或方向不一致，请核对原单');
         const description=String(row.memo||'').trim().slice(0,2000);
         if(!batch&&original&&!original.statementMemo&&['现金账户减少','信用卡负债增加','现金流入'].includes(original.memo)
@@ -4424,6 +4580,22 @@ export function importStatementRows(state, rows, accountID, options={}) {
       const id=accountID||row.accountID,target=account(state,id);
       if(!mealFundingAccount(target)||kind==='income'&&target.kind!=='cash')throw new ValidationError(kind==='income'?'请选择在用的人民币现金、储蓄卡或余额账户':'请选择在用的人民币付款账户');
       if(preserve&&at>Date.now())throw new ValidationError('未来交易无法保留当前余额');
+      const posted=postedReceipts(state,{...row,accountID:id});
+      if(row.existingReceipt||posted.some(h=>h.sameName)){
+        if(!batch||!row.existingReceipt||!posted.length||postedSnapshot(posted)!==row.existingReceipt.expected)
+          throw new ValidationError(posted.some(h=>h.payment)?'发现同日相符的原单，请选择关联原单或单独入账':'发现同日周期流水或状态已变化，请核对后再导入');
+        if(row.existingReceipt.action==='attach'){
+          const hit=posted.find(h=>h.log.id===row.existingReceipt.logID);
+          if(!hit?.sameAmount||row.linkPlan||evidence.has(hit.log.id))throw new ValidationError('账单与已有流水不匹配或本批已关联过');
+          evidence.set(hit.log.id,{plan:hit.plan,member:hit.member,payment:hit.payment,reason:hit.reason,row});
+          addedKeys.set(row.importKey,{...row,skipAutoMatch:true});
+          sources.add(row.importKey.split(':')[0]);
+          if(!first||day<first)first=day;
+          if(!last||day>last)last=day;
+          return;
+        }
+        if(row.existingReceipt.action!=='separate')throw new ValidationError('请核对同日周期流水');
+      }
       let link;
       if(batch&&row.linkPlan){
         const match=statementCommitment(state,{...row,accountID:id});
@@ -4455,7 +4627,7 @@ export function importStatementRows(state, rows, accountID, options={}) {
     }catch(error){failed.push({position:position+1,row:row?.sourceRow||position+1,error:error.message});}
   });
   if(recovered.size)next={...next,logs:next.logs.map(log=>recovered.has(log.id)?{...log,statementMemo:recovered.get(log.id)}:log)};
-  if(batch&&applied){
+  if(batch&&(applied||evidence.size)){
     // Compensate each account immediately before its earliest imported row.
     // This leaves opening balances, existing entries and income statistics untouched.
     const offsets=new Set();
@@ -4475,11 +4647,61 @@ export function importStatementRows(state, rows, accountID, options={}) {
       if(!row&&!offsets.has(item.id))return item;
       return {...item,...row?.link,statementBatch:batchID,...(row?{statementMethod:String(row.payMethod||'').slice(0,100)}:{})};
     });
-    const summary={id:batchID,at:new Date().toISOString(),sources:[...sources],applied,first,last,income:income/100,expense:expense/100,
+    next=attachStatementEvidence(next,evidence,batchID);
+    const summary={id:batchID,at:new Date().toISOString(),sources:[...sources],applied,matched:evidence.size,first,last,income:income/100,expense:expense/100,
       preserve,adjustments:offsets.size,accounts:totals.size};
     next.statementBatches=[summary,...(state.statementBatches||[])].slice(0,30);
   }
-  return {state:next,applied,skipped,recovered:recovered.size,failed};
+  // Wait for the complete batch: two receipts can be indistinguishable.
+  const chosen=[],fresh=[];
+  if(applied&&(linkedPeriods.size||next.commitments.some(row=>row.receiptMatching==='exact'))){
+    const plans=new Map(next.commitments.map(plan=>[plan.id,plan]));
+    for(const log of next.logs){
+      const entry=addedKeys.get(log.importKey);
+      if(!entry)continue;
+      if(entry.link)chosen.push({row:plans.get(entry.link.commitmentID),day:financeDay(log.occurredAt),log,mode:'statement'});
+      else if(!entry.skipAutoMatch)fresh.push(log);
+    }
+    next=matchNewReceipts(next,fresh,chosen);
+  }
+  if(applied&&anyAutomaticBills(next)){
+    const eligible=next.logs.filter(log=>{
+      const entry=addedKeys.get(log.importKey);
+      return entry&&(!batch||log.statementBatch===batchID)&&!(entry.skipRenewalMatch??entry.skipAutoMatch);
+    });
+    next=matchNewRenewals(next,eligible);
+  }
+  if(applied&&automaticTickets(next)){
+    const eligible=new Set();
+    for(const log of next.logs){
+      const entry=addedKeys.get(log.importKey);
+      if(!entry||log.kind!=='expense'||batch&&log.statementBatch!==batchID||(entry.skipTripMatch??entry.skipAutoMatch))continue;
+      if(matchingClassificationRule(next.importRules,log.counterparty,log.title,log.memo)?.link==='none')continue;
+      eligible.add(log.id);
+    }
+    next=matchTripReceipts(next,eligible);
+  }
+  if(applied&&rows.some(r=>r?.expectedTicket))verifyExpectedTickets(state,next,addedKeys,invalidRenewal);
+  if(applied&&rows.some(r=>r?.expectedRenewal)){
+    const requested=new Map(rows.filter(r=>r?.expectedRenewal).map(r=>[r.importKey,r]));
+    const before=billingSources(state);
+    for(const log of next.logs){
+      if(!addedKeys.has(log.importKey)||!requested.has(log.importKey))continue;
+      const {expectedRenewal,expectedMember}=requested.get(log.importKey);
+      if(billingKey(log.renewalReceipt)!==expectedRenewal||log.renewalReceipt?.mode!=='automatic'||
+          expectedMember!==undefined&&memberSnapshot(before.get(expectedRenewal))!==expectedMember)
+        throw new ValidationError('订阅匹配条件已变化，请重新核对本批账单');
+    }
+  }
+  if(applied&&rows.some(r=>r?.expectedAutoPlan)){
+    const requested=new Map(rows.filter(r=>r?.expectedAutoPlan).map(r=>[r.importKey,r.expectedAutoPlan]));
+    for(const log of next.logs){
+      if(!addedKeys.has(log.importKey)||!requested.has(log.importKey))continue;
+      if(log.commitmentID!==requested.get(log.importKey)||log.periodMatch?.mode!=='automatic')
+        throw new ValidationError('自动关联条件已变化，请刷新账本再核对本批');
+    }
+  }
+  return {state:next,applied,matched:evidence.size,skipped,recovered:recovered.size,failed};
 }
 
 /**
@@ -4493,7 +4715,22 @@ export function importStatementRows(state, rows, accountID, options={}) {
 export function spendingCategory(item) {
   return String(item.category || (item.kind === "commitmentTrigger" ? "固定支出" : item.kind === "fixedAssetPurchase" ? "固定资产" : "其他"));
 }
+// Raw contributions intentionally keep fractional CNY until aggregation.
+// A refund is part of spending, even when it is the only row in the period.
+export function flowContribution(state,item,flow){
+  if(flow==='income')return incomeAmount(state,item);
+  if(flow==='expense')return spendingAmount(state,item)-refundAmount(state,item);
+  if(flow==='net')return incomeAmount(state,item)-flowContribution(state,item,'expense');
+  if(flow!=='cashChange'||item.kind==='balanceAdjustment')return 0;
+  let total=0;
+  for(const line of item.entries)if(account(state,line.accountID)?.kind==='cash')total+=lineBaseAmount(state,line);
+  return total;
+}
+
 export function summarizeLogs(state, logs) {
+  return ledgerSummary(state,logs);
+}
+function ledgerSummary(state, logs,groups) {
   let income = 0, expense = 0, refunded = 0, cashChange = 0, adjustment = 0, transfers = 0;
   const grouped = new Map();
   for (const item of logs) {
@@ -4503,6 +4740,7 @@ export function summarizeLogs(state, logs) {
     refunded += refund;
     expense += spent;
     if (spent !== 0) {
+      if(groups)groups[budgetBucket(item)]+=spent;
       const label = spendingCategory(item);
       grouped.set(label, (grouped.get(label) || 0) + spent);
     }
@@ -4533,7 +4771,7 @@ export function rangeReport(state, startDate, endDate) {
   const startMs=Date.parse(from+'T00:00:00+08:00');
   const endMs=Date.parse(to+'T23:59:59.999+08:00');
   if(!from||!to||from>to||from!==financeDay(startMs)||to!==financeDay(endMs))throw new ValidationError("报表日期区间无效");
-  const logs = state.logs.filter((item) => { const time = Date.parse(item.occurredAt); return Number.isFinite(time) && time >= startMs && time <= endMs; });
+  const logs = ledgerWindow(state,from,to);
   return { startDate: startMs, endDate: endMs, ...summarizeLogs(state, logs) };
 }
 
@@ -4601,28 +4839,28 @@ export function taxSummary(state,year=new Date().getFullYear(),reference=new Dat
 
 export function cashFlowForecast(state, days = 30, reference = new Date()) {
   const count = Math.min(90, Math.max(1, Math.floor(Number(days) || 30)));
-  const start = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate());
+  const first=financeDay(reference),through=addFinanceDays(first,count);
+  const start = new Date(first+'T00:00:00');
   const dayKey = (date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
   const startingBalance = state.accounts.filter((item) => item.kind === "cash")
     .reduce((sum, item) => sum + currentBalanceAt(state, item.id, reference) * rateFor(state, item.currency), 0);
   const events = [];
-  for(const item of state.commitments||[])for(const on of pendingOccurrences(state,item,financeDay(start),financeDay(new Date(start.getFullYear(),start.getMonth(),start.getDate()+count)))) {
+  for(const item of state.commitments||[])for(const on of pendingOccurrences(state,item,first,through)) {
+    if(duplicatePlan(state,item,on)||receiptReview(state,item,on))continue;
     events.push({date:new Date(on+'T12:00:00'),amount:(item.kind==='income'?1:-1)*Math.abs(Number(item.amount||0))*rateFor(state,account(state,item.cashAccountID)?.currency),label:item.name});
   }
-  for (const item of state.memberships || []) {
-    if (item.status !== "active" || item.autoRenew === false || account(state, item.paymentAccountID)?.kind === "creditCard") continue;
-    let cursor = item.nextBillingDate ? new Date(item.nextBillingDate) : null;
-    if (!cursor || Number.isNaN(cursor.getTime())) continue;
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + count, 23, 59, 59);
-    const anchorDay = cursor.getDate();
-    let guard = 0;
-    while (cursor <= end && guard < 60) {
-      if (cursor >= start) {
-        events.push({ date: new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()), amount: -Math.abs(Number(item.price || 0)), label: item.name });
-      }
-      const next = new Date(cursor.getFullYear(), cursor.getMonth() + (item.billingCycle === "yearly" ? 12 : 1), 1);
-      cursor = new Date(next.getFullYear(), next.getMonth(), Math.min(anchorDay, new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
-      guard += 1;
+  const months=new Set([first.slice(0,7),through.slice(0,7)]);
+  for(let offset=28;offset<count;offset+=28)months.add(addFinanceDays(first,offset).slice(0,7));
+  const charges=renewalBook(state);
+  for(const item of billingSources(state).values()){
+    if(item.status!=='active'||!item.autoRenew||!item.nextBillingDate||!(item.price>0)||
+        account(state,item.paymentAccountID)?.kind==='creditCard')continue;
+    const entry=charges.get(item.id),estimate=billEstimate(state,item);
+    if(!estimate||isArchiveBill(item)&&!entry)continue;
+    for(const month of months){
+      const on=membershipOccurrence(item,month);
+      if(!on||on<first||on>through||resolvedRenewal(entry,on)||entry?.reviews.has(on))continue;
+      events.push({date:new Date(on+'T12:00:00'),amount:-estimate,label:item.name});
     }
   }
   const byDay = new Map();
@@ -4729,7 +4967,7 @@ export function formatCompact(value) {
   return `${sign}¥${exact}`;
 }
 
-const EN_SHORT_DATE_FORMATTER=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric"});
+const EN_SHORT_DATE_FORMATTER=new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",timeZone:"Asia/Shanghai"});
 export function formatDate(value) {
   return (english()?EN_SHORT_DATE_FORMATTER:SHORT_DATE_FORMATTER).format(new Date(value));
 }

@@ -1,8 +1,8 @@
-import {isMealCard,mealFundingAccount,paymentAccountLabel} from './record-options.js?v=20261231.9';
-import {mealCardSummary,formatMoney,paymentAccountRemoval} from './model.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {starterHTML} from './record-scenes.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {isMealCard,mealFundingAccount,paymentAccountLabel} from './record-options.js?v=20270101.12';
+import {mealCardSummary,formatMoney,paymentAccountRemoval} from './model.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {starterHTML} from './record-scenes.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=value=>formatMoney(Math.abs(value));

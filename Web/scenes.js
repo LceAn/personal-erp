@@ -1,8 +1,8 @@
 // 流水的河、账户的抽屉墙、预算的玻璃缸。共用 relief.js 画实体，排布来自 scene-models.js。
-import { createRelief, hex } from './relief.js?v=20261231.9';
-import { tones } from './scene-tones.js?v=20261231.9';
-import { tick } from './motion.js?v=20261231.9';
-import { DAY_STEP, packDay, cargoTop, DRAWER, drawerWall, TANK_H, overflowLimit, budgetTanks, moveDivider } from './scene-models.js?v=20261231.9';
+import { createRelief, hex } from './relief.js?v=20270101.12';
+import { tones } from './scene-tones.js?v=20270101.12';
+import { tick } from './motion.js?v=20270101.12';
+import { DAY_STEP, packDay, cargoTop, DRAWER, drawerWall, TANK_H, overflowLimit, budgetTanks, moveDivider } from './scene-models.js?v=20270101.12';
 
 const night=()=>document.documentElement.dataset.theme==='dark';
 const css=name=>{const value=getComputedStyle(document.documentElement).getPropertyValue(name).trim();return /^#[0-9a-f]{6}$/i.test(value)?hex(value):hex('#94a3a6');};

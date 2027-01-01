@@ -1,6 +1,6 @@
-import {reviewLandscape,reviewPalette} from './review-art.js?v=20261231.9';
-import {PRODUCT} from './product-config.js?v=20261231.9';
-import {reviewData,reviewMarkdownText} from './review.js?v=20261231.9';
+import {reviewLandscape,reviewPalette} from './review-art.js?v=20270101.12';
+import {PRODUCT} from './product-config.js?v=20270101.12';
+import {reviewData,reviewMarkdownText} from './review.js?v=20270101.12';
 
 // A keepsake contains only calendar labels and aggregate counts. Never use
 // names, ledger amounts, transaction labels, or the user's notes in the SVG.

@@ -1,14 +1,14 @@
-import {comparePayday} from './payday.js?v=20261231.9';
+import {comparePayday} from './payday.js?v=20270101.12';
 // Structured message content is shared by the settings preview and dispatchers.
 // Template values are plain text. No evaluation or recursive interpolation.
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {REMINDER_TYPES} from './reminder-options.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {REMINDER_TYPES} from './reminder-options.js?v=20270101.12';
 
 export const templateGroups=[
   ['工资与收支',['payday','income','recurringIncome','recurringExpense','budget']],
   ['账单与还款',['repayment','loanRepayment','statement','annualFee']],
   ['自己记的',['task']],
-  ['订阅与保障',['membership','hobbyCard','benefit','insurance','warranty']],
+  ['订阅与保障',['membership','phoneBill','hobbyCard','benefit','insurance','policyExpiry','warranty']],
   ['生活与档案',['travel','document','medication','profile']],
   ['合并简报',['month','week','digest']],
 ];
@@ -21,10 +21,12 @@ const definitions={
   loanRepayment:['🏠','贷款还款提醒','请确保扣款账户余额充足，并核对银行扣款记录。'],
   statement:['🧾','信用卡出账提醒','请查看本期账单，确认应还金额和最后还款日。'],
   annualFee:['💳','信用卡年费核对','{说明}'],
+  phoneBill:['📱','通信缴费提醒','{说明}'],
   membership:['🔔','会员续费提醒','{说明}'],
   hobbyCard:['🎟️','兴趣卡券到期','{说明}'],
   benefit:['🎫','权益提醒','{说明}'],
-  insurance:['🛡️','保险续保提醒','请核对保障期限、保费和续保安排。'],
+  insurance:['🛡️','保费缴纳提醒','请核对本期实际保费，缴费与保障到期分别处理。'],
+  policyExpiry:['🛡️','保障到期提醒','{说明}'],
   task:['✅','今天要做的事','做完了记得回来勾掉。'],
   warranty:['📦','保修即将到期','请检查设备状况，留好购买凭证。'],
   travel:['🚄','出行准备','{说明}'],
@@ -38,7 +40,7 @@ const definitions={
 };
 export const templates=Object.fromEntries(Object.entries(definitions).map(([type,[icon,title,body]])=>[type,{
   icon,title,body,label:({payday:'发薪日提醒',month:'月初简报',week:'周初简报',digest:'多项提醒'})[type]||REMINDER_TYPES[type],
-  variables:['month','week','digest'].includes(type)?['数量']:type==='payday'?['日期','星期','到卡金额','税前工资','个税','个人社保','个人公积金','个人五险一金','核对提示']:['事项','日期','星期',...(['income','recurringIncome','recurringExpense','repayment','loanRepayment','membership','insurance'].includes(type)?['金额']:[]),'说明']
+  variables:['month','week','digest'].includes(type)?['数量']:type==='payday'?['日期','星期','到卡金额','税前工资','个税','个人社保','个人公积金','个人五险一金','核对提示']:['事项','日期','星期',...(['income','recurringIncome','recurringExpense','repayment','loanRepayment','membership','phoneBill','insurance'].includes(type)?['金额']:[]),'说明']
 }]));
 export function validateTemplateChanges(input){
   const fail=text=>{throw Object.assign(Error(text),{statusCode:422});};
@@ -132,6 +134,20 @@ function itemContent(event,saved,today,payroll) {
   const when=delta===0?'今天':delta===1?'明天':delta===2?'后天':delta<0?'已过 '+(-delta)+' 天':delta>2?'还有 '+delta+' 天':'';
   const day=valid?Number(event.day.slice(5,7))+'月'+Number(event.day.slice(8))+'日':'';
   const displayDate=valid?[when,(event.day.slice(0,4)===today.slice(0,4)?'':event.day.slice(0,4)+'年')+day,unit].filter(Boolean).join(' · '):'';
+  if(event.schedulePlanID){
+    const fields=[['事项',limited(clean(event.title),160)]];
+    if(displayDate)fields.push(['计划日',displayDate]);
+    return {title:'📅 月度安排待核对',fields,body:limited(clean(event.note),410)};
+  }
+  if(event.needsReceiptReview){
+    const name=limited(clean(event.title).replace(/ · 核对已有流水$/,''),160);
+    const fields=[['事项',name]];
+    if(displayDate)fields.push(['计划日',displayDate]);
+    if(type==='insurance')return {title:'🛡️ 保费待核对',fields,body:limited(clean(event.note),410)};
+    if(type==='phoneBill')return {title:'📱 通信缴费待核对',fields,body:limited(clean(event.note),410)};
+    if(type==='membership')return {title:'🧾 订阅扣费待核对',fields,body:limited(clean(event.note),410)};
+    return {title:'🧾 周期流水待核对',fields,body:limited(clean(event.note),410)+' 本期不会自动重复登记。'};
+  }
   if(type==='payday')return paydayContent(config,payroll?.month===event.day?.slice(0,7)?payroll:null,displayDate,{日期:day||'日期待定',星期:unit||'待定'});
   const value=type==='income'?event.recordedAmount??event.amount:event.amount;
   const amount=Number.isFinite(value)?money.format(value):'';

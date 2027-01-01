@@ -18,7 +18,7 @@
 
 ## 选一种启动方式
 
-以下以 **v1.5.0** 为例。多行命令使用 Bash，适用于 Linux、macOS 和已接通 Docker 的 WSL。Docker 预构建镜像支持 `linux/amd64` 和 `linux/arm64`。选择 Docker 时，先确认终端连接的是你要部署的主机。
+以下以 **v1.6.0** 为例。多行命令使用 Bash，适用于 Linux、macOS 和已接通 Docker 的 WSL。Docker 预构建镜像支持 `linux/amd64` 和 `linux/arm64`。选择 Docker 时，先确认终端连接的是你要部署的主机。
 
 ```bash
 docker context show
@@ -34,9 +34,9 @@ docker volume ls --filter name=erp-data
 需要 Git 和 Compose v2。下面的命令用于全新目录。`.env` 只在不存在时创建，固定镜像版本，首次允许注册。
 
 ```bash
-git clone --depth 1 --branch v1.5.0 https://github.com/LceAn/personal-erp.git &&
+git clone --depth 1 --branch v1.6.0 https://github.com/LceAn/personal-erp.git &&
 cd personal-erp &&
-(test -e .env || printf '%s\n' 'ERP_VERSION=1.5.0' 'ERP_DISABLE_REGISTRATION=0' > .env) &&
+(test -e .env || printf '%s\n' 'ERP_VERSION=1.6.0' 'ERP_DISABLE_REGISTRATION=0' > .env) &&
 docker compose config --quiet &&
 docker compose config --images &&
 docker compose pull &&
@@ -44,7 +44,7 @@ docker compose up -d &&
 docker compose ps
 ```
 
-镜像应为 `ghcr.io/lcean/personal-erp:1.5.0`。之后都在这个目录运行 Compose 命令。省略 `ERP_VERSION` 时仓库配置跟随 `latest`，终端里已导出的变量可能覆盖 `.env`。[Compose 变量优先级](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
+镜像应为 `ghcr.io/lcean/personal-erp:1.6.0`。之后都在这个目录运行 Compose 命令。省略 `ERP_VERSION` 时仓库配置跟随 `latest`，终端里已导出的变量可能覆盖 `.env`。[Compose 变量优先级](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)
 
 **用 NAS 图形界面**时，可以把[仓库的 Compose 文件](../docker-compose.yml)作为项目导入，设置上述两个变量。确认端口只绑定 `127.0.0.1`，容器内的数据目录是 `/app/data`。若要用宿主机目录，在第一次启动前把 `erp-data:/app/data` 改为 `./data:/app/data`，确保该目录可写。更换挂载不会搬迁已有数据。
 
@@ -59,7 +59,7 @@ docker run -d --name personal-erp \
   -p 127.0.0.1:4173:4173 \
   -v erp-data:/app/data \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:1.5.0
+  ghcr.io/lcean/personal-erp:1.6.0
 ```
 
 PowerShell 可以将这条命令写在一行，去掉所有行尾的 `\`。暂停和继续分别用 `docker stop personal-erp`、`docker start personal-erp`。下一步是[创建管理员](#首次登录与关闭注册)。
@@ -69,7 +69,7 @@ PowerShell 可以将这条命令写在一行，去掉所有行尾的 `\`。暂�
 需要 Git 和支持内置 [`node:sqlite`](https://nodejs.org/docs/latest-v22.x/api/sqlite.html) 的 Node.js，建议使用 22.x 的更新补丁版本，最低 22.13。浏览器资源随服务提供，无需另行构建。
 
 ```bash
-git clone --depth 1 --branch v1.5.0 https://github.com/LceAn/personal-erp.git &&
+git clone --depth 1 --branch v1.6.0 https://github.com/LceAn/personal-erp.git &&
 cd personal-erp &&
 node -v &&
 npm ci --omit=dev &&
@@ -100,7 +100,7 @@ curl -fsS http://127.0.0.1:4173/api/health
 curl -fsS http://127.0.0.1:4173/api/auth/me
 ```
 
-- 健康检查应返回 `"ok":true` 以及 `"version":"1.5.0"`，默认存储为 `"storage":"json"`。容器启动初期可能需要等几秒。
+- 健康检查应返回 `"ok":true` 以及 `"version":"1.6.0"`，默认存储为 `"storage":"json"`。容器启动初期可能需要等几秒。
 - 关闭注册后，第二个请求应显示 `"registrationOpen":false`。命令未带浏览器会话，`"authenticated":false` 正常。若配置后仍开放，核对原目录和环境变量，并重新创建容器。只重启不会应用新的容器环境。
 - 新装可用[第一笔午餐](../README.zh-CN.md#记下第一笔再查回来)演练，正式账本用真实收支。记下日期和金额，重启服务后再登录核对。升级时直接核对已有记录和附件。
 
@@ -202,9 +202,9 @@ printf '%s\n' "$restore_dir/data"
 
 **先记下现有版本、镜像标识、账号、挂载、项目名和环境配置，再做好[整机备份](#备份与恢复)。** 查看[发布说明](https://github.com/LceAn/personal-erp/releases)。切换前先让使用者完成同步并暂停录入。
 
-- **Compose**　在原目录更新 `.env` 中的 `ERP_VERSION=1.5.0`，保留注册开关和数据库配置。用 `docker compose config --images` 检查版本，执行 `docker compose pull && docker compose up -d`。旧文件若写死 `:latest`，先对照[当前配置](../docker-compose.yml)合并差异。不要执行会删除卷的 `docker compose down -v`。
-- **Docker run**　运行 `docker pull ghcr.io/lcean/personal-erp:1.5.0`，然后按下节重建。
-- **Node.js**　先保存原来的版本与本地改动，停服后在原目录依次执行 `git fetch --tags`、`git switch --detach v1.5.0`、`npm ci --omit=dev`。带上原有环境变量和数据目录启动。
+- **Compose**　在原目录更新 `.env` 中的 `ERP_VERSION=1.6.0`，保留注册开关和数据库配置。用 `docker compose config --images` 检查版本，执行 `docker compose pull && docker compose up -d`。旧文件若写死 `:latest`，先对照[当前配置](../docker-compose.yml)合并差异。不要执行会删除卷的 `docker compose down -v`。
+- **Docker run**　运行 `docker pull ghcr.io/lcean/personal-erp:1.6.0`，然后按下节重建。
+- **Node.js**　先保存原来的版本与本地改动，停服后在原目录依次执行 `git fetch --tags`、`git switch --detach v1.6.0`、`npm ci --omit=dev`。带上原有环境变量和数据目录启动。
 
 升级后按[验收步骤](#验收)核对版本、注册状态和数据。需要回退时，先另存升级后的数据，保留新增记录。用旧版本和升级前的备份在独立位置恢复，确认无误后再切换。仅切换程序版本无法撤销数据变化。
 
@@ -214,7 +214,7 @@ printf '%s\n' "$restore_dir/data"
 
 ```bash
 docker volume inspect erp-data >/dev/null &&
-docker pull ghcr.io/lcean/personal-erp:1.5.0 &&
+docker pull ghcr.io/lcean/personal-erp:1.6.0 &&
 docker stop personal-erp &&
 docker rename personal-erp personal-erp-old &&
 docker run -d --name personal-erp \
@@ -222,7 +222,7 @@ docker run -d --name personal-erp \
   -v erp-data:/app/data \
   -e ERP_DISABLE_REGISTRATION=1 \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:1.5.0
+  ghcr.io/lcean/personal-erp:1.6.0
 ```
 
 旧容器保持停止，直到新版通过验收。若重建失败，先检查新容器是否已创建、端口是否有占用，以及原卷还在哪里，避免两个容器共写。

@@ -1,8 +1,8 @@
-import {termPicker,updateTerms,bindTerms} from './credit-entry.js?v=20261231.9';
-import {entryParties,suggestedLogName} from './quick-entry.js?v=20261231.9';
-import {logSnapshot} from './ledger-activity.js?v=20261231.9';
-import {paymentType,paymentAccountLabel,nativeAmount,isMealCard,recordTagChoices,isRecordTag,expenseCategoryGroups,EXPENSE_CATEGORIES,INCOME_CATEGORIES,ASSET_CATEGORIES} from './record-options.js?v=20261231.9';
-import {HOBBY_COST_TYPES,LOG_KINDS,logAmountPolicy,logAccountFields,sameAccountRefunds,updateLogMeta,account,currentBalance,mealCardSummary,roundMoney} from './model.js?v=20261231.9';
+import {termPicker,updateTerms,bindTerms} from './credit-entry.js?v=20270101.12';
+import {entryParties,suggestedLogName} from './quick-entry.js?v=20270101.12';
+import {logSnapshot} from './ledger-activity.js?v=20270101.12';
+import {paymentType,paymentAccountLabel,nativeAmount,isMealCard,recordTagChoices,isRecordTag,expenseCategoryGroups,EXPENSE_CATEGORIES,INCOME_CATEGORIES,ASSET_CATEGORIES} from './record-options.js?v=20270101.12';
+import {HOBBY_COST_TYPES,LOG_KINDS,logAmountPolicy,logAccountFields,sameAccountRefunds,updateLogMeta,account,currentBalance,mealCardSummary,roundMoney} from './model.js?v=20270101.12';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function categoryOptions(type,current='',state){
  const rows=type==='fixedAssetPurchase'?ASSET_CATEGORIES:type==='income'?INCOME_CATEGORIES:state&&type==='expense'?Object.values(expenseCategoryGroups(state)).flat():EXPENSE_CATEGORIES;
@@ -199,7 +199,7 @@ export function bindPaymentEditor(host,state,item){
 export function logEditorHTML(state,item){
  const policy=logAmountPolicy(state,item);
  const hasRefund=state.logs.some(log=>log.refundOfID===item.id);
- const types=!hasRefund&&!item.mealCardID&&!item.commitmentID&&['expense','fixedAssetPurchase'].includes(item.kind)?[['expense','普通支出'],['fixedAssetPurchase','固资购买']]:[[item.kind,LOG_KINDS.find(k=>k.id===item.kind)?.title||'记录']];
+ const types=!item.statementReceipt&&!hasRefund&&!item.mealCardID&&!item.commitmentID&&['expense','fixedAssetPurchase'].includes(item.kind)?[['expense','普通支出'],['fixedAssetPurchase','固资购买']]:[[item.kind,LOG_KINDS.find(k=>k.id===item.kind)?.title||'记录']];
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(item.occurredAt)).map(p=>[p.type,p.value]));
  const date=`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
  const selected=(item.tags||[]).filter(isRecordTag);
@@ -208,14 +208,14 @@ export function logEditorHTML(state,item){
  const rest=choices.filter(tag=>!primary.includes(tag));
  const tagBox=tag=>`<label><input type="checkbox" data-edit-tag value="${esc(tag)}" ${selected.includes(tag)?'checked':''} /><span>${esc(tag)}</span></label>`;
  const suggested=suggestedLogName(item);
- const dateLocked=['balanceAdjustment','benefitRedemption'].includes(item.kind);
- const amountField=policy.reason?`<p class="log-notice span-two">${esc(policy.reason)}</p>`:
+ const dateLocked=!!item.statementReceipt||['balanceAdjustment','benefitRedemption'].includes(item.kind);
+ const amountField=item.statementReceipt?`<p class="log-notice span-two">已核对账单来源。要修改金额、账户或日期，请先解除来源。</p>`:policy.reason?`<p class="log-notice span-two">${esc(policy.reason)}</p>`:
    `<label class="edit-money span-two"><span>${item.kind==='purchaseRefund'?'退款金额':item.kind==='commitmentTrigger'?'本期金额':'金额'} · ${esc(policy.currency)}</span>
      <input id="edit-amount" type="text" inputmode="decimal" autocomplete="off" required maxlength="14" data-initial="${policy.amount}" value="${policy.amount.toFixed(2)}" aria-describedby="edit-amount-hint">
      <small id="edit-amount-hint" aria-live="polite">${item.kind==='commitmentTrigger'?'只修改本期，保留后续计划金额。':item.cardInstallmentTerms?'更改期数会重新计算分期计划，消费总额只记一次。':item.kind==='transfer'?'转出和转入账户将同步调整。':item.kind==='creditRepayment'?'付款账户和信用卡负债将同步调整。':hasRefund?'保留已登记的退款，消费金额不能低于已退金额。':'修改后保留原凭证和关联记录。'}</small></label>`;
  return `<div class="log-editor-heading"><h2>编辑记录</h2></div><div class="editor-form form-grid">
  ${amountField}
- ${accountFieldsHTML(state,item)}
+ ${item.statementReceipt?'':accountFieldsHTML(state,item)}
  <label class="span-two">名称 / 用途<input id="edit-title" value="${esc(item.title)}" maxlength="200" required /></label>
  ${suggested?'<button type="button" class="span-two entry-name-suggestion" data-apply-log-name="'+esc(suggested)+'">使用建议名称「'+esc(suggested)+'」</button>':''}
  <label>记录类型<select id="edit-kind" ${types.length===1?'disabled':''}>${types.map(([v,l])=>`<option value="${v}" ${v===item.kind?'selected':''}>${esc(l)}</option>`).join('')}</select></label>

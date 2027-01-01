@@ -12,6 +12,23 @@ export const ROADMAP = [
 ];
 export const CHANGELOG = [
   {
+    version: '1.6.0', date: '2027-01-01', title: '核对已付款项，追踪每趟旅行的实际开销',
+    items: [
+      '周期收支、订阅、手机套餐和保费可与真实流水核对。按需开启精确匹配，遇到差额、争用或退款会留待确认。',
+      '已经手记的收支可以补上账单来源。多项匹配可一起确认或撤销，原有付款和余额保留。',
+      '点选旅行站点后可直接记开销。车票、机票和历史消费可以核对原单，周月年回顾按实际付款与退款日期汇总。',
+      '已有独立号码时也能创建共享套餐，保存前核对所选号码的最新缴费状态。改进跨页返回、写入重试与启动恢复。',
+      '联网后先检查服务是否支持待同步的关联。服务过旧或回执不完整时，本机保留记录，可按原编号重试。'
+    ],
+    en: { title: 'Match payments and trace the cost of a trip', items: [
+      'Check recurring payments, subscriptions, phone plans and premiums against real transactions. Opt into exact matching. Differences, competing matches and refunds stay in review.',
+      'Attach statement details to existing entries. Confirm or undo a group of matches without changing the original payments or balances.',
+      'Record expenses at a stop and match purchases to trips or tickets. Weekly, monthly and yearly reviews follow the dates when payments and refunds actually reached the ledger.',
+      'Create a shared plan from standalone lines. Check for changes on selected lines before saving. Improved return navigation, retries and startup recovery.',
+      'Reconnecting checks support for queued links. An outdated service or incomplete receipt leaves the entry on your device to retry with the same ID.'
+    ] }
+  },
+  {
     version: '1.5.0', date: '2026-12-31', title: '欢迎导览、中英文界面与证件档案',
     items: [
       '注册前可以预览日历、财务总览和助手。首次设置可以选择语言、外观、金额格式和首页。',

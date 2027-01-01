@@ -1,6 +1,6 @@
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {achievementReport} from './achievements.js?v=20261231.9';
-import {achievementsHTML,achievementGalleryHTML,achievementDetailHTML} from './achievement-view.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {achievementReport} from './achievements.js?v=20270101.12';
+import {achievementsHTML,achievementGalleryHTML,achievementDetailHTML} from './achievement-view.js?v=20270101.12';
 
 export function createAchievementUI({root,dialog,getState,getOwner,showNear,defaultStatus=()=>'all',notify}) {
   const defaults={status:'all',category:'all',tier:'all',query:''};

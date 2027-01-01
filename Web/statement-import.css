@@ -268,3 +268,33 @@
  #im-bulk {grid-template-columns:1fr auto;gap:6px}
  #im-bulk small{font-size:12px}
 }
+
+.im-previous label {align-items:stretch;flex-direction:column;gap:6px;border-bottom:1px solid var(--line)}
+.im-previous select {width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+
+/* Statement evidence explains why a matched row didn't debit the account. */
+.sr-head,.sr-links,.sr-entry,.im-picks {display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.sr-evidence {display:grid;gap:7px;margin:14px 0;background:var(--surface-soft);border:1px solid var(--line);border-radius:16px;padding:14px}
+.sr-evidence [hidden] {display:none!important}
+.sr-evidence :is(time,small,p,li),.im-previous small {font-size:12px;line-height:1.6;color:var(--text-soft);margin:0;overflow-wrap:anywhere}
+.sr-evidence p,.sr-evidence strong {font-size:14px;color:var(--text);line-height:1.5}
+.sr-head,.sr-links,.im-picks {flex-wrap:wrap}
+.sr-links details {font-size:13px;min-width:0}
+.sr-links summary {cursor:pointer;padding:6px 0}
+.sr-links ol {list-style:none;padding:0;margin:0}
+.sr-links li {display:flex;gap:8px;flex-wrap:wrap}
+.sr-evidence[aria-busy=true] {pointer-events:none;opacity:.75}
+button.sr-entry {width:100%;border:0;border-block-end:1px solid var(--line);background:transparent;padding:12px 0;cursor:pointer;font:inherit;color:var(--text);text-align:start;font-size:14px}
+.sr-entry>span:first-child {min-width:0;display:grid;gap:3px}
+.sr-entry>span:last-child {display:flex;align-items:center;gap:5px;flex:none;font-variant-numeric:tabular-nums}
+.sr-entry:hover,.sr-entry:focus-visible {color:var(--primary)}
+.sr-entry svg,[data-source-batch] svg {flex:none;width:14px;height:14px}
+[data-source-batch] {display:inline-flex;align-items:center;gap:5px}
+.im-picks {justify-content:start;gap:16px}
+.im-picks button,.sr-links button,[data-source-batch] {min-height:36px;font-size:13px}
+@media(max-width:560px){
+  .sr-entry {flex-wrap:wrap}
+  .im-picks button,.sr-links button,[data-source-batch] {min-height:44px}
+}
+.im-match-summary {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0;padding:6px 12px;color:var(--text-soft);background:var(--surface-soft);border-radius:12px}
+.im-match-summary button {min-height:36px;font-size:13px}

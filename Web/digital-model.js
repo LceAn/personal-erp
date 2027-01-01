@@ -1,5 +1,6 @@
-import {memberTerms} from './member-terms.js?v=20261231.9';
-import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20261231.9';
+import {renewalBook,renewalWindow} from './renewal-match.js?v=20270101.12';
+import {memberTerms} from './member-terms.js?v=20270101.12';
+import { financeDay, addFinanceDays, membershipOccurrence } from './recurrence.js?v=20270101.12';
 export function membershipMonthlyCost(item) {
   const price = Math.max(0, Number(item?.price || 0));
   const term=item?.purchaseTerm;
@@ -57,7 +58,7 @@ export function pairedDigitalSubscriptions(members = [], digitalAssets = []) {
   return matches;
 }
 
-function subscriptionRows(members, assets, today) {
+function subscriptionRows(members, assets, today, book) {
   const matches = pairedDigitalSubscriptions(members,assets);
   const taken = new Set(matches.values());
   const rows = members.map(member => {
@@ -65,7 +66,9 @@ function subscriptionRows(members, assets, today) {
     const explicitTerms=Boolean(member.entitlements?.length);
     const anchor = financeDay(member.nextBillingDate || (!explicitTerms ? member.renewalDate : '') || '');
     let date = anchor || (!explicitTerms ? asset?.expiresAt || '' : '');
-    if (member.status === 'active' && member.autoRenew && anchor && anchor < today && ['monthly','yearly'].includes(member.billingCycle)) {
+    const billing=book.get(member.id),window=renewalWindow(billing,today);
+    if(window&&member.status==='active')date=window.next;
+    else if (member.status === 'active' && member.autoRenew && anchor && anchor < today && ['monthly','yearly'].includes(member.billingCycle)) {
       const [year,month] = today.split('-').map(Number);
       const yearMonth = member.billingCycle === 'yearly' ? year+'-'+anchor.slice(5,7) : today.slice(0,7);
       const nextMonth = member.billingCycle === 'yearly' ? (year+1)+'-'+anchor.slice(5,7) : new Date(Date.UTC(year,month,1)).toISOString().slice(0,7);
@@ -74,7 +77,7 @@ function subscriptionRows(members, assets, today) {
     }
     const terms=memberTerms(member,asset),last=terms.at(-1)?.end;
     const valid=explicitTerms?last>=today:!member.purchaseCoverage||!date||date>=today;
-    return {member, asset,terms, title:member.name, active:member.status === 'active' && valid,
+    return {member, asset,terms, billing,window, title:member.name, active:member.status === 'active' && valid,
       purchaseTerm:member.purchaseTerm,
       price:member.price, cycle:member.billingCycle, date,
       dateLabel:anchor && date !== anchor ? '预计续费' : member.nextBillingDate ? '下次续费' : '有效期至'};
@@ -90,7 +93,7 @@ function subscriptionRows(members, assets, today) {
 
 export function digitalSnapshot(state, today = financeDay()) {
   const assets = state.digitalAssets || [];
-  const subscriptions = subscriptionRows(state.memberships || [], assets.filter(a => a.billing === 'subscription'), today);
+  const subscriptions = subscriptionRows(state.memberships || [], assets.filter(a => a.billing === 'subscription'), today, renewalBook(state));
   const rights = assets.filter(a => a.billing !== 'subscription').slice()
     .sort((a,b) => String(b.purchasedAt || '').localeCompare(String(a.purchasedAt || '')) || a.title.localeCompare(b.title, 'zh-CN'));
   const held = rights.filter(a => !['expired','transferred'].includes(a.status) && (!a.expiresAt || a.expiresAt >= today));
@@ -103,7 +106,13 @@ export function digitalSnapshot(state, today = financeDay()) {
   const due = [], schedule = [];
   for (const sub of subscriptions) {
     const dates = [];
-    if (sub.active && inWindow(sub.date)) dates.push(sub);
+    if ((sub.active||sub.window&&sub.member.status==='active') && inWindow(sub.date))
+      dates.push(sub.window?.reviewDays.includes(sub.date)?{...sub,dateLabel:'扣费待核对'}:sub);
+    if(sub.member?.renewalDate&&sub.member.status==='active'&&!sub.member.entitlements?.length&&sub.member.nextBillingDate){
+      const ends=financeDay(sub.member.renewalDate);
+      if(inWindow(ends)&&ends!==sub.date&&ends!==sub.asset?.expiresAt)
+        dates.push({member:sub.member,title:sub.title,date:ends,dateLabel:'权益到期'});
+    }
     if (sub.member && sub.asset?.status === 'active' && inWindow(sub.asset.expiresAt) &&
         !sub.member.entitlements?.some(term => term.end === sub.asset.expiresAt)) {
       dates.push({title:sub.title,date:sub.asset.expiresAt,dateLabel:'授权到期'});

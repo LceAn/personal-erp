@@ -8,9 +8,9 @@
 export const PRODUCT = Object.freeze({
   name: '家底册',
   description: '个人与家庭财务',
-  version: '1.5.0',
-  build: '20261231.9',
-  releasedAt: '2026-12-31',
+  version: '1.6.0',
+  build: '20270101.12',
+  releasedAt: '2027-01-01',
   // 对外地址集中在这里：关于页、平台页、错误诊断都从这里取，避免各处手写不一致。
   repo: 'https://github.com/LceAn/personal-erp',
   publicRepo: 'https://github.com/LceAn/personal-erp',

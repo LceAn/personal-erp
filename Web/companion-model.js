@@ -1,8 +1,8 @@
-import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.9';
-import {eventMark,MONEY_EVENTS} from './tasks.js?v=20261231.9';
-import {recordedStatus,medicationSnapshot,medicationStockDays} from './life-model.js?v=20261231.9';
-import {creditCardSnapshots,formatMoney,logDisplayAmount,monthlyBudgetPlan,summarizeLogs,totals} from './model.js?v=20261231.9';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20270101.12';
+import {eventMark,MONEY_EVENTS} from './tasks.js?v=20270101.12';
+import {recordedStatus,medicationSnapshot,medicationStockDays} from './life-model.js?v=20270101.12';
+import {creditCardSnapshots,formatMoney,logDisplayAmount,monthlyBudgetPlan,summarizeLogs,totals} from './model.js?v=20270101.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
 // 助手看账本的方式：每条提醒都带依据和去处，只由账本算出，不靠模型猜。没有配置 AI 时也照常工作。
 
 const gap=(from,to)=>Math.round((Date.parse(to+'T12:00:00Z')-Date.parse(from+'T12:00:00Z'))/86400000);
@@ -10,7 +10,7 @@ const median=values=>{const s=[...values].sort((a,b)=>a-b),m=s.length>>1;return 
 export const dayName=(day,today)=>{const d=gap(today,day);return d===0?'今天':d===1?'明天':d===2?'后天':d===-1?'昨天':d<0?`${-d} 天前`:d<7?`周${'日一二三四五六'[new Date(day+'T12:00:00Z').getUTCDay()]}`:`${Number(day.slice(5,7))} 月 ${Number(day.slice(8))} 日`;};
 // 事项在哪个页面处理。
 export const EVENT_ROUTES={commitments:{view:'assets',tab:'commitments'},'cards-billing':{view:'cards-billing'},'cards-manage':{view:'cards-manage'},'income-monthly':{view:'income-monthly'},
-  memberships:{view:'digital',tab:'subscriptions'},benefits:{view:'assets',tab:'benefits'},possessions:{view:'assets',tab:'possessions'},insurance:{view:'insurance'},documents:{view:'documents'},
+  phones:{view:'phones'},memberships:{view:'digital',tab:'subscriptions'},benefits:{view:'assets',tab:'benefits'},possessions:{view:'assets',tab:'possessions'},insurance:{view:'insurance'},policyExpiry:{view:'insurance'},documents:{view:'documents'},
   medications:{view:'medications'},travel:{view:'travel'},hobbies:{view:'hobbies'},tasks:{view:'notifications'},logs:{view:'logs'}};
 
 const expenses=(state,from,to)=>(state.logs||[]).flatMap(row=>{
@@ -18,9 +18,9 @@ const expenses=(state,from,to)=>(state.logs||[]).flatMap(row=>{
   return day>=from&&day<=to&&value<0&&!['transfer','creditRepayment','balanceAdjustment'].includes(row.kind)?[{row,day,value:-value,category:row.transactionCategory||row.category||''}]:[];
 });
 
-const PHRASES={repayment:t=>`还${t}账单`,loanRepayment:t=>`还${t}`,membership:t=>`${t}续费`,insurance:t=>`${t}续保`,document:t=>`${t}要到期`,warranty:t=>`${t}过保`,medication:t=>`${t}要过期`,
+const PHRASES={repayment:t=>`还${t}账单`,loanRepayment:t=>`还${t}`,phoneBill:t=>t+'缴费',membership:t=>`${t}续费`,insurance:t=>`${t}缴费`,policyExpiry:t=>`${t}保障到期`,document:t=>`${t}要到期`,warranty:t=>`${t}过保`,medication:t=>`${t}要过期`,
   benefit:t=>`用掉${t}`,recurringExpense:t=>`付${t}`,recurringIncome:t=>`收${t}`,annualFee:t=>`核对${t}年费`,hobbyCard:t=>`${t}要到期`};
-export const eventPhrase=event=>/到期$/.test(event.title)?event.title:PHRASES[event.eventType]?.(event.title)||event.title;
+export const eventPhrase=event=>event.schedulePlanID?`核对${event.title}的月度安排`:event.needsReceiptReview?`核对${event.title}流水`:/到期$/.test(event.title)?event.title:PHRASES[event.eventType]?.(event.title)||event.title;
 function todoSignals(state,today,reference){
   const events=attentionEvents(state,{from:today,to:addFinanceDays(today,7),reference,includeOverdue:true}).filter(e=>!eventMark(state,e,today)&&e.eventType!=='statement');
   // 同一项连着错过几期，只提最近那期。
@@ -29,7 +29,7 @@ function todoSignals(state,today,reference){
     const left=gap(today,event.day),debt=event.eventType==='repayment'&&event.certainty==='confirmed'&&event.amount>0;
     const level=left<0?(debt?4:2):left===0?3:left<=2?2:1;
     return {key:'event:'+event.id,kind:'todo',level:level+(event.important?1:0),title:eventPhrase(event),label:ATTENTION_TYPES[event.eventType],day:event.day,when:dayName(event.day,today),overdue:left<0,
-      amount:Number.isFinite(event.amount)?event.amount:null,why:left<0?(debt?'账单已过还款日':'日期已过，还没有处理记录'):event.note||'',event:{id:event.id,type:event.eventType,sourceID:event.sourceID,money:MONEY_EVENTS.has(event.eventType)},route:EVENT_ROUTES[event.target]||{view:'notifications'}};
+      amount:Number.isFinite(event.amount)?event.amount:null,why:event.schedulePlanID||event.needsReceiptReview?event.note:left<0?(debt?'账单已过还款日':'日期已过，还没有处理记录'):event.note||'',event:{id:event.id,type:event.eventType,sourceID:event.sourceID,money:MONEY_EVENTS.has(event.eventType)},route:EVENT_ROUTES[event.target]||{view:'notifications'}};
   }).sort((a,b)=>b.level-a.level||a.day.localeCompare(b.day));
 }
 

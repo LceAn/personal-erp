@@ -1,9 +1,11 @@
-import {formatMoney,roundMoney} from './model.js?v=20261231.9';
-import {workspaceHash} from './workspace.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {featuredReviewPeriods,reviewMatches} from './review-period.js?v=20261231.9';
-import {reviewData,reviewCollections} from './review-data.js?v=20261231.9';
-import {reviewLandscape} from './review-art.js?v=20261231.9';
+import {localText as say} from './locale.js?v=20270101.12';
+import {reviewTripsHTML} from './review-trips.js?v=20270101.12';
+import {formatMoney,roundMoney} from './model.js?v=20270101.12';
+import {workspaceHash} from './workspace.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {featuredReviewPeriods,reviewMatches} from './review-period.js?v=20270101.12';
+import {reviewData,reviewCollections} from './review-data.js?v=20270101.12';
+import {reviewLandscape} from './review-art.js?v=20270101.12';
 
 export {reviewData};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -264,7 +266,7 @@ function payrollDetails(d){
   const p=d.payroll;
   if(!p)return `<section class="review-week-notice"><h3>按实际发生日期统计</h3>
     <p>工资单、个税和五险一金按月记录，不把整月金额均摊到这一周。</p>
-    ${[...new Set([d.start.slice(0,7),d.end.slice(0,7)])].map(m=>`<button class="secondary-button" data-review-month="${m}">核对 ${m} 薪税</button>`).join('')}</section>`;
+    ${[...new Set([d.start.slice(0,7),d.end.slice(0,7)])].map(m=>`<button class="secondary-button" data-review-month="${m}">${say('核对 '+m+' 薪税','Review payroll · '+m)}</button>`).join('')}</section>`;
   const items=[[p.estimatedNetMonths?'工资实发（含测算）':'工资实发',p.netSalary],['个人五险一金',p.personalBenefits],
     ['单位五险一金',p.employerBenefits],['已扣 / 已缴个税',p.actualTax]];
   const hasData=items.some(([,n])=>n!=null);
@@ -333,7 +335,7 @@ export function reviewHTML(state,input={},reference=new Date(),{readOnly=false}=
   return `<div class="rv-report" data-review-key="${d.key}">
     ${cover(d,readOnly)}
     ${d.future?'':d.summary.logCount?`${moneyOverview(d)}${context}<div class="rv-finances">${chart(d)}${categories(d)}</div>${budgetReview(d)}`:emptyReview(d)}
-    ${!d.future?payrollDetails(d)+memories(d)+lifeDetails(d):''}
+    ${!d.future?payrollDetails(d)+reviewTripsHTML(d)+memories(d)+lifeDetails(d):''}
     ${writing(d,readOnly,state)}
   </div>`;
 }
@@ -367,6 +369,16 @@ export function reviewMarkdownText(d){
     `工资实发${p.estimatedNetMonths?'（含测算）':''}：${money(p.netSalary)}`,'个人五险一金：'+money(p.personalBenefits),
     '单位五险一金：'+money(p.employerBenefits),'已扣 / 已缴个税：'+money(p.actualTax),'');
   if(!p)lines.push('周回顾不均摊月度工资单和税费。','');
+  const trips=d.travel?.rows.filter(row=>row.cumulative.logCount);
+  if(trips?.length){
+    lines.push('## 旅行收支','','按交易日计入账本，累计截至 '+d.cutoff+'。','');
+    for(const row of trips){
+      const r=row.period;
+      const paid=r.logCount?'实付 '+money(r.paid)+' · 退款 '+money(r.refunded)+' · 本期净支出 '+money(r.expense):'本期无关联流水';
+      lines.push('- '+inline(row.title)+' · '+paid+' · 累计 '+money(row.cumulative.expense));
+    }
+    lines.push('');
+  }
   if(d.milestones?.length)lines.push('## 生活记录','',...d.milestones.map(r=>'- '+r.label+'（'+r.count+' 笔） '+r.value),'');
   for(const group of reviewCollections){
     const events=d.moments.filter(item=>item.group===group.key);

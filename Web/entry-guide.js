@@ -1,8 +1,8 @@
-import {uiIcon} from './icons.js?v=20261231.9';
-import {english,language,localText as say,savedLanguage} from './locale.js?v=20261231.9';
-import {setLanguage} from './i18n.js?v=20261231.9';
-import {welcomeArt} from './welcome-art.js?v=20261231.9';
-import {starterArt} from './record-art.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {english,language,localText as say,savedLanguage} from './locale.js?v=20270101.12';
+import {setLanguage} from './i18n.js?v=20270101.12';
+import {welcomeArt} from './welcome-art.js?v=20270101.12';
+import {starterArt} from './record-art.js?v=20270101.12';
 
 const homes=['calendar','dashboard','assistant'];
 const labels=()=>({

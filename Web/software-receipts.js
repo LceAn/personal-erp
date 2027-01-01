@@ -1,5 +1,5 @@
-import {spendingAmount,refundAmount} from './model.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
+import {spendingAmount,refundAmount} from './model.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
 const software=[
   ['Bartender',/bartender\s*\d*\s*(?:pro|mega|版本|序列号|激活码)/i],
   ['CleanMyMac',/cleanmymac\s*\d*/i],['CloudDrive2',/cloud\s*drive\s*2/i],

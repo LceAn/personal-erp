@@ -1,120 +1,140 @@
-import {parseFormEntry} from './entry-language.js?v=20261231.9';
-import {t,toEnglish} from './ui-copy.js?v=20261231.9';
-import {initLanguage,setLanguage} from './i18n.js?v=20261231.9';
-import {localText,savedLanguage,preferredLanguage,LANGUAGE_KEY} from './locale.js?v=20261231.9';
-import {createEntryGuide} from './entry-guide.js?v=20261231.9';
-import {installMonthPicker} from './month-picker.js?v=20261231.9';
-import {createBotListPlugin} from './bot-list-plugin.js?v=20261231.9';
-import {movieDetailHTML} from './movie-library.js?v=20261231.9';
-import {showAccountMovements,knownPaymentRate} from './account-activity.js?v=20261231.9';
-import {bindRecordEditor} from './record-editor.js?v=20261231.9';
-import {DESK_VIEWS,recordSelection,recordCSV,csvCell} from './record-tools.js?v=20261231.9';
-import { createAdminConsole, adminTime } from "./admin.js?v=20261231.9";
-import {createAccountCenter} from './account-center.js?v=20261231.9';
-import {termRow} from './member-terms.js?v=20261231.9';
-import {journey,boardHTML,boardDetails} from './travel-board.js?v=20261231.9';
-import {createTravelActions} from './travel-actions.js?v=20261231.9';
-import {createCloudPanel} from './cloud.js?v=20261231.9';
-import {bindDocumentEditor,pendingOriginals} from './document-editor.js?v=20261231.9';
-import {createDocumentFiles} from './document-files.js?v=20261231.9';
-import {createAppleInbox} from './apple-inbox.js?v=20261231.9';
-import {paydayBreakdown} from './payday.js?v=20261231.9';
-import { mealCardUI,mealCardsHTML } from './meal-cards.js?v=20261231.9';
-import { mealCardSummary,paymentAccountRemoval } from './model.js?v=20261231.9';
-import { bindReceiptCenter, receiptLocation } from './digital-receipts.js?v=20261231.9';
-import { digitalCenterHTML, filterDigitalCards, bindAISpending } from './digital-center.js?v=20261231.9';
-import { aiSpending } from './ai-spending.js?v=20261231.9';
-import {PRODUCT,VERSION_LABEL} from './product-config.js?v=20261231.9';
-import {SHORTCUTS,SHORTCUT_IDS,normalizeShortcut,formatShortcut,effectiveShortcut,shortcutMatches,conflictingShortcut} from './shortcuts.js?v=20261231.9';
-import {createWebPlatform,installationState} from './platform.js?v=20261231.9';
-import {createSidebar} from './sidebar.js?v=20261231.9';
-import {createFeatureDirectory} from './app-shell.js?v=20261231.9';
-import {createAttentionUI,benefitRuleFormHTML} from './attention.js?v=20261231.9';
-import {createSecuritySettingsUI} from './security-settings.js?v=20261231.9';
-import {createMonthlyUI} from './monthly-review-ui.js?v=20261231.9';
-import {reviewFor,monthlySecurityDraft,salaryCandidates} from './monthly-review.js?v=20261231.9';
-import {securityHTML,securityCSV,securityReport} from './security.js?v=20261231.9';
-import {reviewHTML,refreshReviewInvitations,bindReviewChart} from './review.js?v=20261231.9';
-import {createReviewExport} from './review-card.js?v=20261231.9';
-import {reviewPeriod,suggestedReviewPeriod,shiftReviewPeriod,reviewMatches} from './review-period.js?v=20261231.9';
-import {personalViews,navigationSelection,sidebarNavigationHTML,mobileNavigationHTML,navigationDestinations,navigationCatalog,dailyHomeView,NAVIGATION_ITEM_IDS,NAVIGATION_PRESETS,presetHidden,PROFILE_ROLES,recommendedPreset} from './navigation.js?v=20261231.9';
-import {attentionSnapshot} from './attention-model.js?v=20261231.9';
-import {steamMatches} from './steam-receipts.js?v=20261231.9';
-import {createGamesUI} from './games.js?v=20261231.9';
-import {GAME_COST_KINDS} from './game-model.js?v=20261231.9';
-import {reminderEvents} from './alerts.js?v=20261231.9';
-import {createMessageEditor} from './message-editor.js?v=20261231.9';
-import {createReminderSettings} from './reminder-settings.js?v=20261231.9';
-import {createFacePicker,faceHTML,isPrintedFace} from './card-faces.js?v=20261231.9';
-import {createCreditLimitDialog,cardJournalHTML} from './credit-limit.js?v=20261231.9';
-import {recurringReport,recurringCSV} from './recurring-desk.js?v=20261231.9';
-import {filterPaymentRows,paymentOverviewHTML,stackCards,paymentAccountsHTML,recurringView,cardInstallmentListHTML} from './payment-views.js?v=20261231.9';
-import {termPicker,bindTerms,updateTerms,repaymentOptions} from './credit-entry.js?v=20261231.9';
-import {logEditorHTML,categoryOptions,bindPaymentEditor,paymentPatch} from './log-editor.js?v=20261231.9';
-import {AI_SPEND_TAG,AI_SKIP_TAG,SYSTEM_TAGS,COMMON_TAGS,INCOME_CATEGORIES,isMealCard,expenseCategoryGroups,expensePaymentChoices,frequentExpenseCategories,matchesExpenseCategory,dailyPayment,paymentRegion,ACCOUNT_REGIONS,isRecordTag,recordTagChoices,TAG_GROUPS,paymentType,nativeAmount,isWalletBalanceAccount,paymentAccountLabel,isBankCard,bankCardSuffix} from './record-options.js?v=20261231.9';
-import {isQuickAccount,matchesQuickAccount,entryTitle,titleCategory,recentEntryTitles,entryParties} from './quick-entry.js?v=20261231.9';
-import {financeDay,addFinanceDays,recurrenceLabel,recurrenceFrequency,pendingOccurrences,recurringMonthAmount,upcomingPeriodEntries} from './recurrence.js?v=20261231.9';
-import { createConnectionsUI } from './connections.js?v=20261231.9';
-import { createChatActivityUI } from './chat-activity.js?v=20261231.9';
-import { createFinanceAssistantUI } from './finance-assistant.js?v=20261231.9';
-import { createRuleSettings } from './rule-settings.js?v=20261231.9';
-import {createBackupCenter,clearBackupCache} from './backup.js?v=20261231.9';
-import { createStorageSettings } from './storage-settings.js?v=20261231.9';
-import {createStatementCenter} from "./statement-center.js?v=20261231.9";
-import { STATEMENT_SOURCES, statementSource } from './statement-import.js?v=20261231.9';
-import { createModelHistory } from './model-history.js?v=20261231.9';
-import { createScreenshotArchive } from './screenshot-archive.js?v=20261231.9';
-import { createApiSettings } from './api-settings.js?v=20261231.9';
-import { createBotHistory, renderDelivery } from './activity-log.js?v=20261231.9';
-import { createCardNumberDialog } from './card-number.js?v=20261231.9';
-import { createAIModelSettings } from './ai-model-settings.js?v=20261231.9';
-import { travelPoints } from './geo-places.js?v=20261231.9';
-import { travelRoute } from './travel-route.js?v=20261231.9';
-import { renderTravelChart } from './travel-echarts.js?v=20261231.9';
-import {purchaseSnapshot,linkedProfile} from './purchase-links.js?v=20261231.9';
-import {purchaseLogControls,purchasePanel} from './purchase-views.js?v=20261231.9';
-import {chinaHoliday,hasChinaHolidaySchedule,chinaHolidayYears} from './china-holidays.js?v=20261231.9';
-import { calendarScene } from "./calendar-scene.js?v=20261231.9";
-import { calendarDateLabel } from "./calendar-labels.js?v=20261231.9";
-import { INVENTORY_SORTS, VIEW_SETTING_GROUPS, VIEW_SETTING_IDS, settingsForView, bindViewPreferences, viewSettingsHTML, viewSetting, readViewSettings, setViewSetting, resetViewSettings } from './view-settings.js?v=20261231.9';
-import { HOBBY_STARTS, hobbyStartHTML, hobbyFocusHTML, hobbyCardHTML, hobbyOverviewHTML, hobbyWalletHTML, hobbyActivitiesHTML } from './hobby-card.js?v=20261231.9';
-import { createBookshelfUI } from './bookshelf.js?v=20261231.9';
-import { plannedBooks,booksHTML,moviesHTML,movieMetricsHTML,tripsHTML,travelListContent,tripMapHeadingHTML,tripMapLegendHTML,tripDetailHTML,travelMapDestinationsHTML,visionsHTML,lifeFormHTML,networkParentOptions,insuranceHTML,investmentsHTML,healthHTML,medicationsHTML,loansHTML,petsHTML,donationsHTML,pensionCardHTML,bumpPosterVersion } from './life.js?v=20261231.9';
-import { createNetworkUI } from './network-ui.js?v=20261231.9';
-import {vehiclesHTML} from './vehicles.js?v=20261231.9';
-import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, suggestedHobbyCardEnd } from './hobby-profile.js?v=20261231.9';
-import {createProgressUI} from './progress.js?v=20261231.9';
-import {createAchievementUI} from './achievement-ui.js?v=20261231.9';
-import {platformHTML} from './platform-info.js?v=20261231.9';
-import { createRuntimeStatus } from './status.js?v=20261231.9';
-import { createAccountAvatar } from './account-avatar.js?v=20261231.9';
-import {connectivityHTML} from './connectivity.js?v=20261231.9';
-import {createCharacterUI,SLOTS,characterOf,LEVEL_LABELS} from './character.js?v=20261231.9';
-import { ledgerSearchRows, recordMatches, searchWords, searchProfiles, searchWorkspace, visibleTag } from './workspace-search.js?v=20261231.9';
-import { logSnapshot } from './ledger-activity.js?v=20261231.9';
-import { createLedgerUpdates } from './ledger-updates.js?v=20261231.9';
-import {bindPhoneDeck,phoneFee,phoneRegionName} from './phones.js?v=20261231.9';
-import {phoneCity,phonePlanFormModel,phoneSubscriptionPrice} from './phone-plans.js?v=20261231.9';
-import {createTicketEditor} from './tickets.js?v=20261231.9';
-import {createTravelRouteEditor} from './travel-route-editor.js?v=20261231.9';
-import { calendarTrips, calendarHeat, calendarDate, calendarMonth, calendarCells, calendarDayLedger, calendarSelection, shiftCalendarDay, shiftCalendarMonth } from './calendar.js?v=20261231.9';
-import { weatherLabel, healthExportStream, hasHealthMetrics, dailyMetricsOf, hasWeather, vitalItems, vitalDetails, formatTemperature, HealthExportParser, mergeDailyMetrics, monthDayKeys } from './daily-metrics.js?v=20261231.9';
-import { uiIcon, logIcon } from './icons.js?v=20261231.9';
-import { nudgeHTML,starterHTML } from './record-scenes.js?v=20261231.9';
-import { calm, settle, installSegments, flyObject, tossCoin, installDepth, turnLeaf, glideTo, moveNavPill, installScrubbing, installSheets, installSwipe, slideIn, rollText, tick } from './motion.js?v=20261231.9';
-import { mountCardStack } from './card-stack.js?v=20261231.9';
-import { mountShowroom } from './showroom.js?v=20261231.9';
-import { objectImg, objectFor, objectURL } from './objects.js?v=20261231.9';
-import { mountCargoRiver, mountDrawers, mountTanks } from './scenes.js?v=20261231.9';
-import { daysGone } from './scene-models.js?v=20261231.9';
-import { cashFlowLabels, inCashFlow, dashboardMonth, dashboardFigures } from './dashboard.js?v=20261231.9';
-import { mountRings } from './worth-rings.js?v=20261231.9';
-import { sectionRows } from './section-model.js?v=20261231.9';
-import { mountTerrain } from './terrain.js?v=20261231.9';
-import { yearDays } from './terrain-model.js?v=20261231.9';
-import { mountWater } from './water.js?v=20261231.9';
-import { riverModel, mountRiver, categorySlot } from './river.js?v=20261231.9';
-import { rulerDays, rulerHTML, mountRuler } from './day-ruler.js?v=20261231.9';
+import {visitOptions,paymentBreakdown} from './trip-suggestions.js?v=20270101.12';
+import {visitRequest} from './trip-assignment.js?v=20270101.12';
+import {tripPostings,tripOrigin} from './trip-activity.js?v=20270101.12';
+import {createSourceReview} from './source-review.js?v=20270101.12';
+import {sourceDetached,similarPayment} from './payment-sources.js?v=20270101.12';
+import {createTripCheck,tripLogReview} from './trip-check.js?v=20270101.12';
+import {tripConfirmed,tripSnapshot,priorTripEdit} from './trip-receipts.js?v=20270101.12';
+import {duplicatePlan,duplicateBill,scheduledBillID,belongsToPlan} from './schedule-index.js?v=20270101.12';
+import {createScheduleCheck} from './schedule-check.js?v=20270101.12';
+import {createPaymentReview} from './payment-review.js?v=20270101.12';
+import {createPolicyCheck} from './policy-check.js?v=20270101.12';
+import {policyRenewalDefaults,policySnapshot} from './policy-terms.js?v=20270101.12';
+import {billingJournal} from './billing-journal.js?v=20270101.12';
+import {billingKey,phoneEditSnapshot,phoneLineStamp,isPhoneBill,isArchiveBill,isPolicyBill,policyKey,billingSources,effectiveBill} from './billing-sources.js?v=20270101.12';
+import {createRenewalCheck,paymentLinks} from './renewal-check.js?v=20270101.12';
+import {memberSnapshot,canTrackRenewal} from './renewal-match.js?v=20270101.12';
+import {createReceiptCheck,matchButton} from './receipt-check.js?v=20270101.12';
+import {ledgerContext,ledgerHeaders,missingLedgerCapability} from './ledger-context.js?v=20270101.12';
+import {manualDuplicate} from './statement-reconcile.js?v=20270101.12';
+import {receiptReview,receiptRevision} from './recurring-match.js?v=20270101.12';
+import {parseFormEntry} from './entry-language.js?v=20270101.12';
+import {t,toEnglish} from './ui-copy.js?v=20270101.12';
+import {initLanguage,setLanguage} from './i18n.js?v=20270101.12';
+import {localText,savedLanguage,preferredLanguage,LANGUAGE_KEY} from './locale.js?v=20270101.12';
+import {createEntryGuide} from './entry-guide.js?v=20270101.12';
+import {installMonthPicker} from './month-picker.js?v=20270101.12';
+import {createBotListPlugin} from './bot-list-plugin.js?v=20270101.12';
+import {movieDetailHTML} from './movie-library.js?v=20270101.12';
+import {showAccountMovements,knownPaymentRate} from './account-activity.js?v=20270101.12';
+import {bindRecordEditor} from './record-editor.js?v=20270101.12';
+import {DESK_VIEWS,recordSelection,recordCSV,csvCell} from './record-tools.js?v=20270101.12';
+import { createAdminConsole, adminTime } from "./admin.js?v=20270101.12";
+import {createAccountCenter} from './account-center.js?v=20270101.12';
+import {termRow} from './member-terms.js?v=20270101.12';
+import {journey,boardHTML,boardDetails} from './travel-board.js?v=20270101.12';
+import {createTravelActions} from './travel-actions.js?v=20270101.12';
+import {createCloudPanel} from './cloud.js?v=20270101.12';
+import {bindDocumentEditor,pendingOriginals} from './document-editor.js?v=20270101.12';
+import {createDocumentFiles} from './document-files.js?v=20270101.12';
+import {createAppleInbox} from './apple-inbox.js?v=20270101.12';
+import {paydayBreakdown} from './payday.js?v=20270101.12';
+import { mealCardUI,mealCardsHTML } from './meal-cards.js?v=20270101.12';
+import { mealCardSummary,paymentAccountRemoval } from './model.js?v=20270101.12';
+import { bindReceiptCenter, receiptLocation } from './digital-receipts.js?v=20270101.12';
+import { digitalCenterHTML, filterDigitalCards, bindAISpending } from './digital-center.js?v=20270101.12';
+import { aiSpending } from './ai-spending.js?v=20270101.12';
+import {PRODUCT,VERSION_LABEL} from './product-config.js?v=20270101.12';
+import {SHORTCUTS,SHORTCUT_IDS,normalizeShortcut,formatShortcut,effectiveShortcut,shortcutMatches,conflictingShortcut} from './shortcuts.js?v=20270101.12';
+import {createWebPlatform,installationState} from './platform.js?v=20270101.12';
+import {createSidebar} from './sidebar.js?v=20270101.12';
+import {createFeatureDirectory} from './app-shell.js?v=20270101.12';
+import {createAttentionUI,benefitRuleFormHTML} from './attention.js?v=20270101.12';
+import {createSecuritySettingsUI} from './security-settings.js?v=20270101.12';
+import {createMonthlyUI} from './monthly-review-ui.js?v=20270101.12';
+import {reviewFor,monthlySecurityDraft,salaryCandidates} from './monthly-review.js?v=20270101.12';
+import {securityHTML,securityCSV,securityReport} from './security.js?v=20270101.12';
+import {reviewHTML,refreshReviewInvitations,bindReviewChart} from './review.js?v=20270101.12';
+import {createReviewExport} from './review-card.js?v=20270101.12';
+import {reviewPeriod,suggestedReviewPeriod,shiftReviewPeriod,reviewMatches} from './review-period.js?v=20270101.12';
+import {personalViews,navigationSelection,sidebarNavigationHTML,mobileNavigationHTML,navigationDestinations,navigationCatalog,dailyHomeView,NAVIGATION_ITEM_IDS,NAVIGATION_PRESETS,presetHidden,PROFILE_ROLES,recommendedPreset} from './navigation.js?v=20270101.12';
+import {attentionSnapshot} from './attention-model.js?v=20270101.12';
+import {steamMatches} from './steam-receipts.js?v=20270101.12';
+import {createGamesUI} from './games.js?v=20270101.12';
+import {GAME_COST_KINDS} from './game-model.js?v=20270101.12';
+import {reminderEvents} from './alerts.js?v=20270101.12';
+import {createMessageEditor} from './message-editor.js?v=20270101.12';
+import {createReminderSettings} from './reminder-settings.js?v=20270101.12';
+import {createFacePicker,faceHTML,isPrintedFace} from './card-faces.js?v=20270101.12';
+import {createCreditLimitDialog,cardJournalHTML} from './credit-limit.js?v=20270101.12';
+import {recurringReport,recurringCSV} from './recurring-desk.js?v=20270101.12';
+import {filterPaymentRows,paymentOverviewHTML,stackCards,paymentAccountsHTML,recurringView,cardInstallmentListHTML} from './payment-views.js?v=20270101.12';
+import {termPicker,bindTerms,updateTerms,repaymentOptions} from './credit-entry.js?v=20270101.12';
+import {logEditorHTML,categoryOptions,bindPaymentEditor,paymentPatch} from './log-editor.js?v=20270101.12';
+import {AI_SPEND_TAG,AI_SKIP_TAG,SYSTEM_TAGS,COMMON_TAGS,INCOME_CATEGORIES,isMealCard,expenseCategoryGroups,expensePaymentChoices,frequentExpenseCategories,matchesExpenseCategory,dailyPayment,paymentRegion,ACCOUNT_REGIONS,isRecordTag,recordTagChoices,TAG_GROUPS,paymentType,nativeAmount,isWalletBalanceAccount,paymentAccountLabel,isBankCard,bankCardSuffix} from './record-options.js?v=20270101.12';
+import {isQuickAccount,matchesQuickAccount,entryTitle,titleCategory,recentEntryTitles,entryParties} from './quick-entry.js?v=20270101.12';
+import {financeDay,entryMoment,addFinanceDays,recurrenceLabel,recurrenceFrequency,pendingOccurrences,recurringMonthAmount,upcomingPeriodEntries} from './recurrence.js?v=20270101.12';
+import { createConnectionsUI } from './connections.js?v=20270101.12';
+import { createChatActivityUI } from './chat-activity.js?v=20270101.12';
+import { createFinanceAssistantUI } from './finance-assistant.js?v=20270101.12';
+import { createRuleSettings } from './rule-settings.js?v=20270101.12';
+import {createBackupCenter,clearBackupCache} from './backup.js?v=20270101.12';
+import { createStorageSettings } from './storage-settings.js?v=20270101.12';
+import {createStatementCenter} from "./statement-center.js?v=20270101.12";
+import { STATEMENT_SOURCES, statementSource } from './statement-import.js?v=20270101.12';
+import { createModelHistory } from './model-history.js?v=20270101.12';
+import { createScreenshotArchive } from './screenshot-archive.js?v=20270101.12';
+import { createApiSettings } from './api-settings.js?v=20270101.12';
+import { createBotHistory, renderDelivery } from './activity-log.js?v=20270101.12';
+import { createCardNumberDialog } from './card-number.js?v=20270101.12';
+import { createAIModelSettings } from './ai-model-settings.js?v=20270101.12';
+import { travelPoints } from './geo-places.js?v=20270101.12';
+import { travelRoute } from './travel-route.js?v=20270101.12';
+import { renderTravelChart } from './travel-echarts.js?v=20270101.12';
+import {purchaseSnapshot,linkedProfile} from './purchase-links.js?v=20270101.12';
+import {purchaseLogControls,purchasePanel} from './purchase-views.js?v=20270101.12';
+import {chinaHoliday,hasChinaHolidaySchedule,chinaHolidayYears} from './china-holidays.js?v=20270101.12';
+import { calendarScene } from "./calendar-scene.js?v=20270101.12";
+import { calendarDateLabel } from "./calendar-labels.js?v=20270101.12";
+import { INVENTORY_SORTS, VIEW_SETTING_GROUPS, VIEW_SETTING_IDS, settingsForView, bindViewPreferences, viewSettingsHTML, viewSetting, readViewSettings, setViewSetting, resetViewSettings } from './view-settings.js?v=20270101.12';
+import { HOBBY_STARTS, hobbyStartHTML, hobbyFocusHTML, hobbyCardHTML, hobbyOverviewHTML, hobbyWalletHTML, hobbyActivitiesHTML } from './hobby-card.js?v=20270101.12';
+import { createBookshelfUI } from './bookshelf.js?v=20270101.12';
+import { plannedBooks,booksHTML,moviesHTML,movieMetricsHTML,tripsHTML,travelListContent,tripMapHeadingHTML,tripMapLegendHTML,tripDetailHTML,travelMapDestinationsHTML,visionsHTML,lifeFormHTML,networkParentOptions,insuranceHTML,investmentsHTML,healthHTML,medicationsHTML,loansHTML,petsHTML,donationsHTML,pensionCardHTML,bumpPosterVersion } from './life.js?v=20270101.12';
+import { createNetworkUI } from './network-ui.js?v=20270101.12';
+import {vehiclesHTML} from './vehicles.js?v=20270101.12';
+import { HOBBY_PROFILES, HOBBY_CARD_TYPES, hobbyProfileID, hobbyAccessCards, suggestedHobbyCardEnd } from './hobby-profile.js?v=20270101.12';
+import {createProgressUI} from './progress.js?v=20270101.12';
+import {createAchievementUI} from './achievement-ui.js?v=20270101.12';
+import {platformHTML} from './platform-info.js?v=20270101.12';
+import { createRuntimeStatus } from './status.js?v=20270101.12';
+import { createAccountAvatar } from './account-avatar.js?v=20270101.12';
+import {connectivityHTML} from './connectivity.js?v=20270101.12';
+import {createCharacterUI,SLOTS,characterOf,LEVEL_LABELS} from './character.js?v=20270101.12';
+import { ledgerSearchRows, recordMatches, searchWords, searchProfiles, searchWorkspace, visibleTag } from './workspace-search.js?v=20270101.12';
+import { logSnapshot } from './ledger-activity.js?v=20270101.12';
+import { createLedgerUpdates } from './ledger-updates.js?v=20270101.12';
+import {openBillingJournal,openPhoneJournal,bindPhoneDeck,phoneFee,phoneRegionName} from './phones.js?v=20270101.12';
+import {phoneCity,phonePlanFormModel,phoneSubscriptionPrice} from './phone-plans.js?v=20270101.12';
+import {createTicketEditor} from './tickets.js?v=20270101.12';
+import {createTravelRouteEditor} from './travel-route-editor.js?v=20270101.12';
+import { calendarTrips, calendarHeat, calendarDate, calendarMonth, calendarCells, calendarDayLedger, calendarSelection, shiftCalendarDay, shiftCalendarMonth } from './calendar.js?v=20270101.12';
+import { weatherLabel, healthExportStream, hasHealthMetrics, dailyMetricsOf, hasWeather, vitalItems, vitalDetails, formatTemperature, HealthExportParser, mergeDailyMetrics, monthDayKeys } from './daily-metrics.js?v=20270101.12';
+import { uiIcon, logIcon } from './icons.js?v=20270101.12';
+import { nudgeHTML,starterHTML } from './record-scenes.js?v=20270101.12';
+import { calm, settle, installSegments, flyObject, tossCoin, installDepth, turnLeaf, glideTo, moveNavPill, installScrubbing, installSheets, installSwipe, slideIn, rollText, tick } from './motion.js?v=20270101.12';
+import { mountCardStack } from './card-stack.js?v=20270101.12';
+import { mountShowroom } from './showroom.js?v=20270101.12';
+import { objectImg, objectFor, objectURL } from './objects.js?v=20270101.12';
+import { mountCargoRiver, mountDrawers, mountTanks } from './scenes.js?v=20270101.12';
+import { daysGone } from './scene-models.js?v=20270101.12';
+import { cashFlowLabels, inCashFlow, dashboardMonth, dashboardFigures } from './dashboard.js?v=20270101.12';
+import { mountRings } from './worth-rings.js?v=20270101.12';
+import { sectionRows } from './section-model.js?v=20270101.12';
+import { mountTerrain } from './terrain.js?v=20270101.12';
+import { yearDays } from './terrain-model.js?v=20270101.12';
+import { mountWater } from './water.js?v=20270101.12';
+import { riverModel, mountRiver, categorySlot } from './river.js?v=20270101.12';
+import { rulerDays, rulerHTML, mountRuler } from './day-ruler.js?v=20270101.12';
 import {
   LOG_KINDS,
   SCHEMA_VERSION,
@@ -131,7 +151,7 @@ import {
   previousMonthBudget, budgetCopySource, suggestedBudget,
   roundMoney,
   evaluateAmountExpression,
-  spendingCategory,
+  spendingCategory,budgetBucket,ledgerWindow,monthWindow,
   cashFlowSeries,
   creditAnnualFeeSchedule,
   creditCardSnapshots,
@@ -194,21 +214,21 @@ import {
   setCompactMoneyEnabled,
   totals,
   upgradeState,
-} from "./model.js?v=20261231.9";
-import { SETTINGS_SECTIONS, SETTINGS_SUBSECTIONS, WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspacePrimaryAction, workspacePage, workspaceSectionKey, ABOUT_LABELS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "./workspace.js?v=20261231.9";
-import {benefitDesk,benefitReport,benefitCSV} from './benefit-desk.js?v=20261231.9';
-import { incomePreset,incomeYearCSV,incomeYearHTML } from './income-desk.js?v=20261231.9';
-import { annualPlanHTML,annualPlanCSV,setupAnnualEditor } from './annual-plan.js?v=20261231.9';
-import { annualBudgetSummary } from "./model.js?v=20261231.9";
-import { prepaymentSimulation } from "./life-model.js?v=20261231.9";
-import {aboutGroup,aboutOverview,featureMapHTML,manualPage,manualDefault,manualDirectoryHTML,manualNavigationHTML,releaseListHTML,roadmapHTML} from './about.js?v=20261231.9';
+} from "./model.js?v=20270101.12";
+import { SETTINGS_SECTIONS, SETTINGS_SUBSECTIONS, WORKSPACE_VIEWS, WORKSPACE_GROUPS, workspacePrimaryAction, workspacePage, workspaceSectionKey, ABOUT_LABELS, workspaceRoute, workspaceHash, setupProgress, WorkspaceDrafts } from "./workspace.js?v=20270101.12";
+import {benefitDesk,benefitReport,benefitCSV} from './benefit-desk.js?v=20270101.12';
+import { incomePreset,incomeYearCSV,incomeYearHTML } from './income-desk.js?v=20270101.12';
+import { annualPlanHTML,annualPlanCSV,setupAnnualEditor } from './annual-plan.js?v=20270101.12';
+import { annualBudgetSummary } from "./model.js?v=20270101.12";
+import { prepaymentSimulation } from "./life-model.js?v=20270101.12";
+import {aboutGroup,aboutOverview,featureMapHTML,manualPage,manualDefault,manualDirectoryHTML,manualNavigationHTML,releaseListHTML,roadmapHTML} from './about.js?v=20270101.12';
 
-import { accountChecksHTML, assetDirectoryCSV, conversionFields, assetAccountsHTML, assetPossessionsHTML, assetPossessionDetailHTML } from "./assets.js?v=20261231.9";
-import { moneyViewHTML } from "./money-view.js?v=20261231.9";
-import { INVENTORY_ICON_GROUPS, inventoryIcon, inventoryIconLabel } from "./inventory-icons.js?v=20261231.9";
-import { inventoryArt } from "./inventory-art.js?v=20261231.9";
+import { accountChecksHTML, assetDirectoryCSV, conversionFields, assetAccountsHTML, assetPossessionsHTML, assetPossessionDetailHTML } from "./assets.js?v=20270101.12";
+import { moneyViewHTML } from "./money-view.js?v=20270101.12";
+import { INVENTORY_ICON_GROUPS, inventoryIcon, inventoryIconLabel } from "./inventory-icons.js?v=20270101.12";
+import { inventoryArt } from "./inventory-art.js?v=20270101.12";
 
-import { blankLedger, readCachedLedger, LocalLedgerCache } from "./session.js?v=20261231.9";
+import { blankLedger, readCachedLedger, LocalLedgerCache } from "./session.js?v=20270101.12";
 
 const APP_BUILD = PRODUCT.build;
 const clientPlatform = createWebPlatform({window,document});
@@ -220,6 +240,7 @@ const SIDEBAR_KEY = "personal-erp.sidebar-collapsed";
 const NOTIFICATION_READ_KEY = "personal-erp.notifications.read.v1";
 const NOTIFICATION_SENT_KEY = "personal-erp.notifications.sent.v1";
 const LAST_USER_KEY = "personal-erp.last-user";
+const LAST_SCOPE_KEY = "personal-erp.last-ledger.v1";
 const ENTRY_SEEN_KEY = "personal-erp.account-entry-seen";
 const FIRST_HOME_VIEWS = ["calendar","dashboard","assistant"];
 let firstSetupOwner="",firstSetupReturn=null;
@@ -227,7 +248,8 @@ let firstSetupOwner="",firstSetupReturn=null;
 // Per-user local caches: two accounts sharing one browser must never see (or
 // flush into each other) the other's ledger cache or offline queue.
 function scopedKeys() {
-  const owner = authUser?.id || localStorage.getItem(LAST_USER_KEY) || "guest";
+  const userID = authUser?.id || localStorage.getItem(LAST_USER_KEY) || "guest";
+  const owner = authUser?.sharedLedger?userID+':shared':userID;
   return {
     state: `${STORAGE_KEY}:${owner}`,
     pending: `${PENDING_KEY}:${owner}`,
@@ -240,8 +262,13 @@ function scopedKeys() {
 }
 
 function rememberLastUser() {
-  if (authUser?.id) localStorage.setItem(LAST_USER_KEY, authUser.id);
-  else localStorage.removeItem(LAST_USER_KEY);
+  if (authUser?.id) {
+    localStorage.setItem(LAST_USER_KEY, authUser.id);
+    localStorage.setItem(LAST_SCOPE_KEY,JSON.stringify({id:authUser.id,sharedLedger:!!authUser.sharedLedger,sharedRole:authUser.sharedRole}));
+  } else {
+    localStorage.removeItem(LAST_USER_KEY);
+    localStorage.removeItem(LAST_SCOPE_KEY);
+  }
 }
 const PREFERENCES_KEY = "personal-erp.preferences.v1";
 const DEFAULT_PREFERENCES = { theme: "system", contrast: "system", pageSize: 120, moneyStyle: "compact", daysAhead: 7, accent: "mono", fontScale: "standard", reduceMotion: false, weekStart: 1, defaultHome: "calendar", hiddenNav: [], shortcuts: {}, recentAmounts: [], recentCategories: [], weather: null };
@@ -731,7 +758,7 @@ updateDailyEntryDestination();
 const featureDirectory=createFeatureDirectory({dialog:$("#mobile-more-sheet"),getAdmin:()=>authUser?.role==='admin',getHidden:activeNavHidden});
 const escapeHTML = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character]);
 const kind = (id) => LOG_KINDS.find((item) => item.id === id) || LOG_KINDS[0];
-const localDateValue = (date = new Date()) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+const localDateValue = financeDay;
 const monthValue = (date = new Date()) => localDateValue(date).slice(0, 7);
 // System-created names have localized labels. A custom name stays verbatim
 // even if it happens to be a word such as “设置”.
@@ -790,21 +817,23 @@ let assetFilters = {accounts:defaultAssetFilters("accounts"), possessions:defaul
 let securityMonth = "";
 let logSearch = "";
 let logMonth = "";
-let logFlow = "", logCategory = "";
+let logFlow = "", logCategory = "", logBucket = "";
 let logSource = "";
 let logDateScope = null;
 let logAccount = "";
-let logPlan = "";
+let logPlan = "", logTrip = "", logVisit = "";
 let logSort = viewSetting(preferences,"logs","sort");
 let syncTimer;
 let promptSnapshotInitialized = false;
 
-let notificationReadCache = null;
+let notificationReadCache = null,notificationReadOwner='';
 
 function readNotificationIDs() {
-  if (notificationReadCache) return notificationReadCache;
+  const key=scopedKeys().notificationsRead;
+  if (notificationReadCache&&notificationReadOwner===key) return notificationReadCache;
+  notificationReadOwner=key;
   try {
-    const value = JSON.parse(localStorage.getItem(scopedKeys().notificationsRead) || "[]");
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
     notificationReadCache = new Set(Array.isArray(value) ? value.map(String) : []);
   } catch (_) {
     notificationReadCache = new Set();
@@ -814,6 +843,7 @@ function readNotificationIDs() {
 
 function writeNotificationIDs(ids) {
   localStorage.setItem(scopedKeys().notificationsRead, JSON.stringify([...ids].slice(-200)));
+  notificationReadOwner=scopedKeys().notificationsRead;
   notificationReadCache = ids;
 }
 
@@ -821,8 +851,14 @@ window.addEventListener("storage", (event) => {
   if (event.key?.startsWith(NOTIFICATION_READ_KEY) || event.key?.startsWith(NOTIFICATION_SENT_KEY)) notificationReadCache = null;
 });
 
+let localPromptCache;
 function promptItems() {
-  return serverPrompts.length ? serverPrompts : reminderEvents({...state,notificationSettings:{...state.notificationSettings,reminderDays:preferences.daysAhead}});
+  if(serverPrompts.length)return serverPrompts;
+  const day=financeDay(),days=state.notificationSettings?.reminderDays||preferences.daysAhead;
+  if(localPromptCache?.state===state&&localPromptCache.day===day&&localPromptCache.days===days)return localPromptCache.items;
+  const items=reminderEvents(state,new Date(),{daysAhead:days});
+  localPromptCache={state,day,days,items};
+  return items;
 }
 
 function unreadNotificationCount(prompts = promptItems()) {
@@ -848,9 +884,9 @@ async function persistNotificationSettings(settings,strict=false) {
   if(!strict){state={...state,notificationSettings:proposed};persistLocal({flash:false});}
   if(!apiAvailable){if(strict)throw new Error('服务器未连接，请恢复网络后保存');return false;}
   try{
-    const response=await fetch('/api/notification-settings',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(settings)});
+    const response=await fetch('/api/notification-settings',{method:'PUT',headers:{...ledgerHeaders(authUser),'content-type':'application/json'},body:JSON.stringify(settings)});
     const payload=await response.json();if(response.status===401){handleAuthExpired();throw new Error('登录已过期，请重新登录后保存设置');}if(!response.ok)throw new Error(payload.error||'服务器未保存设置');
-    if(saveOwner!==scopedKeys().state)throw new Error('账户已切换，请在当前账户重新核对设置');
+    if(saveOwner!==scopedKeys().state||authUser?.sharedRole==='read')throw new Error('账户已切换，请在当前账户重新核对设置');
     state={...state,notificationSettings:payload.settings};persistLocal({flash:false});return true;
   }catch(error){if(strict)throw error;return false;}
 }
@@ -928,7 +964,7 @@ function savePendingOperations(operations) {
 
 function enqueuePending(type, input) {
   const operations = pendingOperations();
-  if (!operations.some((item) => item.input?.id === input.id)) operations.push({ type, input, queuedAt: new Date().toISOString() });
+  if (!operations.some((item) => item.input?.id === input.id)) operations.push({ type, input, ledger:ledgerContext(authUser), queuedAt: new Date().toISOString() });
   savePendingOperations(operations);
 }
 
@@ -936,19 +972,46 @@ const mutationEndpoint = { log: "/api/log", account: "/api/account", record: "/a
 const localMutation = { log: applyLog, account: applyAccount, record: applyRecord };
 const PENDING_OPERATIONS_LIMIT = 1000;
 
+function requireLedgerSupport(type,input) {
+  if(authUser?.id&&missingLedgerCapability(sessionCapabilities,type,input))
+    throw new ValidationError(localText("服务端暂不支持这项关联，请升级服务后重试","This service cannot save the link. Update it and try again."));
+}
+
+function mutationReceived(payload,type,input){
+  if(!isValidState(payload))return false;
+  if(type!=='log'||!input.id)return true;
+  const saved=payload.logs.find(l=>l.id===input.id);
+  if(!saved)return false;
+  if(input.tripVisit){
+    const trip=payload.trips?.find(t=>t.id===input.tripID);
+    // A later reassignment can change the current stop. The original
+    // posting event is still a valid receipt for the queued operation.
+    const posted=trip?.receiptHistory?.some(row=>row.action==='postedAtVisit'&&row.logID===input.id&&row.visitID===input.tripVisit.visitID);
+    if(!posted&&!(saved.tripID===input.tripID&&trip?.spendLinks?.some(l=>l.logID===input.id&&l.visitID===input.tripVisit.visitID)))return false;
+  }
+  return !input.renewal||!!saved.renewalReceipt&&billingKey(saved.renewalReceipt)===billingKey(input.renewal)&&saved.renewalReceipt.day===input.renewal.day;
+}
+
 async function flushPendingOperations(serverState, isCurrent = () => true) {
   const operations = pendingOperations();
+  // Preflight the complete queue before posting a prefix to an older service.
+  for(const op of operations){
+    if(op.ledger!==undefined&&op.ledger!==ledgerContext(authUser))throw new ValidationError("离线操作属于另一个账本");
+    requireLedgerSupport(op.type,op.input);
+  }
   let latest = serverState;
   for (let index = 0; index < operations.length; index += 1) {
     if (!isCurrent()) return latest;
     const operation = operations[index];
-    const response = await fetch(mutationEndpoint[operation.type], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(operation.input) });
+    const response = await fetch(mutationEndpoint[operation.type], { method: "POST", headers: { ...ledgerHeaders(authUser),"content-type": "application/json" }, body: JSON.stringify(operation.input) });
     const payload = await response.json();
     if (!isCurrent()) return latest;
     if (!response.ok) {
       savePendingOperations(operations.slice(index));
       throw new ValidationError(payload.error || "离线记录无法自动合并");
     }
+    if(!mutationReceived(payload,operation.type,operation.input))
+      throw new ValidationError(localText("未收到完整记账回执，请核对后重试","Incomplete posting receipt. Check the ledger and retry."));
     latest = payload;
     savePendingOperations(operations.slice(index + 1));
   }
@@ -1047,22 +1110,48 @@ window.addEventListener("pagehide", flushLocalCache);
 async function commitMutation(type, input) {
   if (!appReady) throw new ValidationError("账本尚未载入，请先恢复连接后再操作");
   if (authUser?.sharedRole === 'read') throw new ValidationError('当前为只读账本');
+  const generation=bootGeneration,scope=reviewScope();
+  const assertCurrent=()=>{
+    if(generation!==bootGeneration||!appReady||scope!==reviewScope()||authUser?.sharedRole==='read')
+      throw new ValidationError("当前账本已切换，请刷新后重新核对");
+  };
   setLoading(true);
   try {
     if (apiAvailable) {
       try {
-        const response = await fetch(mutationEndpoint[type], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input) });
-        const payload = await response.json();
-        if (response.status === 401) {
+        requireLedgerSupport(type,input);
+        const stable=type==='log'&&input.id&&input.tripVisit;
+        const body=JSON.stringify(input);
+        const send=()=>fetch(mutationEndpoint[type],{method:'POST',headers:{...ledgerHeaders(authUser),
+          'content-type':'application/json'},body,...(stable?{signal:AbortSignal.timeout(15000)}:{})});
+        let response;
+        try{response=await send();}catch(error){if(!stable)throw error;}
+        assertCurrent();
+        // A lost response can follow a committed posting. Reuse its id and
+        // date, and never reinterpret a denied request as an offline expense.
+        if(stable&&(!response||[502,503,504].includes(response.status))){
+          await new Promise(resolve=>setTimeout(resolve,400));
+          assertCurrent();
+          response=await send();
+          assertCurrent();
+        }
+        if(response.status===401){
           handleAuthExpired();
           throw new ValidationError("登录已过期，请重新登录");
         }
-        if (!response.ok) throw new ValidationError(payload.error || "服务器拒绝了这次操作");
+        if(!response.ok){
+          const error=await response.json().catch(()=>null);
+          throw new ValidationError(error?.error||"服务器拒绝了这次操作");
+        }
+        const payload=await response.json();
+        assertCurrent();
+        if(!mutationReceived(payload,type,input))throw new Error('Missing saved state');
         state = payload;
         persistLocal();
         return;
       } catch (error) {
         if (error instanceof ValidationError) throw error;
+        assertCurrent();
         apiAvailable = false;
         apiStorage = "local";
         setSyncStatus("error", "服务器不可用，操作已加入待同步队列");
@@ -1077,10 +1166,16 @@ async function commitMutation(type, input) {
     enqueuePending(type, input);
     persistLocal();
   } finally {
-    setLoading(false);
+    if(generation===bootGeneration)setLoading(false);
   }
 }
 
+function sayEntryDuplicate(duplicate,day){
+  const payer=state.accounts.find(a=>a.id===duplicate.log.entries[0]?.accountID);
+  const value=nativeAmount(duplicate.amount,payer?.currency);
+  return localText(`${day} 已登记“${duplicate.log.title}” ${value}。只有确认为另一笔交易时才继续。`,
+    `${duplicate.log.title} (${value}) was recorded on ${day}. Continue only if this is a separate transaction.`);
+}
 async function commitLog(input) {
   return commitMutation("log", { ...input, id: input.id || newID() });
 }
@@ -1092,6 +1187,9 @@ async function commitAccount(input) {
 async function commitRecord(input) {
   const normalized = { ...input, id: input.id || newID() };
   if (normalized.recordType === "possession" && normalized.purchaseStatus === "purchased") normalized.purchaseLogID ||= newID();
+  if(['tripLogLink','tripTicket','tripTicketDelete'].includes(normalized.recordType))normalized.tripOperation ||= newID();
+  if(normalized.recordType==='tripLogLink'&&normalized.expectedPayment!==undefined)
+    return commitReviewAction(normalized);
   return commitMutation("record", normalized);
 }
 
@@ -1131,7 +1229,7 @@ async function writeMonthly(input){
   }
   state=payload;persistLocal({flash:false});renderAfterMutation();
 }
-const monthlyUI=createMonthlyUI({getState:()=>state,canEdit:()=>authUser?.sharedRole!=='read',isReady:()=>appReady,
+const monthlyUI=createMonthlyUI({payments:()=>paymentReview.preview(),getState:()=>state,canEdit:()=>authUser?.sharedRole!=='read',isReady:()=>appReady,
   write:writeMonthly,accounts:selectOptions,toast,
   edit:row=>row.kind==='salary'?openPayslip('',row.month):openRecordDialog('socialSecurity','',{month:row.month})});
 const messageEditor = createMessageEditor({getState:()=>state,getOwner:()=>scopedKeys().state,onSave:settings=>persistNotificationSettings(settings,true),notify:toast,isReady:()=>appReady&&apiAvailable,canWrite:()=>authUser?.sharedRole!=='read'});
@@ -1151,9 +1249,10 @@ async function syncChatLedger(id,{open=false,required=false,manual=false,review=
     const previous=state;
     const generation=bootGeneration;
     try{
-      const response=await fetch('/api/state',{cache:'no-store'});
+      const response=await fetch('/api/state',{cache:'no-store',headers:ledgerHeaders(authUser)});
       if (generation !== bootGeneration || owner !== authUser?.id) return;
       if(response.status===401)return handleAuthExpired();
+      if(response.status===409)return changeLedgerSession();
       if(!response.ok)throw Error('无法载入最新流水');
       const ledger=await response.json();
       if(!isValidState(ledger))throw Error('账本数据未能完整载入');
@@ -1232,7 +1331,7 @@ const cardNumberDialog=createCardNumberDialog({getUser:()=>authUser,onExpired:ha
 const aiModelSettings=createAIModelSettings({getUser:()=>authUser,isReady:()=>appReady&&apiAvailable,onExpired:handleAuthExpired,confirmAction});
 const securitySettings=createSecuritySettingsUI({getState:()=>state,getOwner:()=>scopedKeys().state,isReady:()=>appReady,commitRecord,onChange:renderAfterMutation,notify:toast});
 $("#record-form .form-grid").insertAdjacentHTML('beforeend',benefitRuleFormHTML());
-const attentionUI=createAttentionUI({getState:()=>state,isReady:()=>appReady,getOwner:()=>scopedKeys().state,onSave:settings=>persistNotificationSettings(settings,true),commitRecord,onChange:renderAfterMutation,onRouteChange:syncWorkspaceRoute,notify:toast,openBenefit:(id,cardID)=>openRecordDialog('benefit',id,{linkedAccountID:cardID}),canEdit:()=>authUser?.sharedRole!=='read',openSource:openAttentionSource});
+const attentionUI=createAttentionUI({onReview:()=>paymentReview.render(),getState:()=>state,isReady:()=>appReady,getOwner:()=>scopedKeys().state,onSave:settings=>persistNotificationSettings(settings,true),commitRecord,onChange:renderAfterMutation,onRouteChange:syncWorkspaceRoute,notify:toast,openBenefit:(id,cardID)=>openRecordDialog('benefit',id,{linkedAccountID:cardID}),canEdit:()=>authUser?.sharedRole!=='read',openSource:openAttentionSource});
 
 
 const BACKUP_REMINDER_MS = 30 * 24 * 60 * 60 * 1000;
@@ -1249,6 +1348,14 @@ function remindAboutBackup() {
 }
 
 function showAuthScreen({directLogin=false}={}) {
+  receiptCheck.clear();
+  renewalCheck.clear();
+  policyCheck.clear();
+  paymentReview.clear();
+  scheduleCheck.clear();
+  tripCheck.clear();
+  sourceReview.clear();
+  localPromptCache=undefined;
   entryGuide.cancel();
   if(botList.syncUser(null))applyNavigationVisibility();
   ledgerUpdates.clear();
@@ -1263,7 +1370,7 @@ function showAuthScreen({directLogin=false}={}) {
   cloudPanel.render("");
   statementCenter.clear();
   travelActions.close();travelMapSelection.routes.clear();
-  Object.assign(travelMapSelection,{day:'',tripID:'',stop:0,undo:null});
+  Object.assign(travelMapSelection,{day:'',focusVisit:'',tripID:'',stop:0,undo:null});
   documentFiles.clear();
   accountAvatar.clear();
   runtimeView.clear();
@@ -1611,6 +1718,10 @@ async function submitAuth(event) {
 
 async function boot() {
   const generation = ++bootGeneration;
+  paymentReview.clear();
+  scheduleCheck.clear();
+  tripCheck.clear();
+  sourceReview.clear();
   botList.unmount();
   ledgerUpdates.clear();
   const isCurrent = () => generation === bootGeneration;
@@ -1619,6 +1730,7 @@ async function boot() {
   budgetDraft = null;
   appReady = false;
   apiAvailable = false;
+  sessionCapabilities = undefined;
   serverPrompts = [];
   netWorthSnapshots = [];
   snapshotGeneration += 1;
@@ -1646,11 +1758,18 @@ async function boot() {
       if(authUser?.id)localStorage.setItem(ENTRY_SEEN_KEY,"1");
       updateUserChip();
       serverVersion = me?.serverVersion || "";
+      sessionCapabilities = me?.ledgerCapabilities;
       $$('.auth-tab[data-auth-tab="register"]').forEach(tab => { tab.hidden = !registrationOpen; });
       if (!registrationOpen && authMode === "register") setAuthMode("login");
     } else if (!meResponse) {
       const lastUserID = localStorage.getItem(LAST_USER_KEY);
-      if (lastUserID && authUser?.id !== lastUserID) authUser = { id:lastUserID, username:"离线账户", displayName:"离线账户" };
+      if (lastUserID && authUser?.id !== lastUserID){
+        let scope={};
+        try{scope=JSON.parse(localStorage.getItem(LAST_SCOPE_KEY))||{};}catch{}
+        authUser = { id:lastUserID, username:"离线账户", displayName:"离线账户",
+          sharedLedger:scope.id===lastUserID&&scope.sharedLedger===true,
+          sharedRole:scope.id===lastUserID?scope.sharedRole:undefined };
+      }
       hydrateRecentInputs();
       throw new Error("无法核对账户，正在检查本机账本副本");
     } else if (meResponse.status !== 404) {
@@ -1660,9 +1779,9 @@ async function boot() {
     cached = readCachedLedger(localStorage, scopedKeys().state);
     hydrateRecentInputs();
     const [stateResponse, health, prompts] = await Promise.all([
-      fetch("/api/state", { cache:"no-store" }),
+      fetch("/api/state", { cache:"no-store",headers:ledgerHeaders(authUser) }),
       fetch("/api/health", { cache:"no-store" }).then(row=>row.ok?row.json():null).catch(()=>null),
-      fetch(`/api/prompts?days=${state.notificationSettings?.reminderDays||preferences.daysAhead}`, { cache:"no-store" }).then(row=>row.ok?row.json():null).then(row=>row?.prompts||[]).catch(()=>[]),
+      fetch(`/api/prompts?days=${state.notificationSettings?.reminderDays||preferences.daysAhead}`, { headers:ledgerHeaders(authUser),cache:"no-store" }).then(row=>row.ok?row.json():null).then(row=>row?.prompts||[]).catch(()=>[]),
     ]);
     if (!isCurrent()) return;
     if ([401,403].includes(stateResponse.status)) { handleAuthExpired(); return; }
@@ -1674,9 +1793,11 @@ async function boot() {
     apiStorage = health?.storage || "server";
     serverPrompts = prompts;
     const queued = pendingOperations().length;
-    const loaded = queued ? await flushPendingOperations(payload, isCurrent) : payload;
+    const held=queued&&authUser?.sharedRole==='read';
+    const loaded = queued&&!held ? await flushPendingOperations(payload, isCurrent) : payload;
     if (!isCurrent()) return;
     state = loaded;
+    if(queued)serverPrompts=[];
     appReady = true;
     if(firstSetupPending())openFirstSetup();
     else hideAuthScreen();
@@ -1684,7 +1805,7 @@ async function boot() {
     notifyNewPrompts(serverPrompts);
     setLedgerStatus("ready");
     persistLocal({flash:false});
-    setSyncStatus("server", queued ? `已合并 ${queued} 条离线操作` : `已连接 · ${apiStorage === "mysql" ? "MySQL" : "JSON"}`);
+    setSyncStatus("server", held?"只读 · 待同步操作已暂停":queued ? `已合并 ${queued} 条离线操作` : `已连接 · ${apiStorage === "mysql" ? "MySQL" : "JSON"}`);
     loadNetWorthSnapshots();
   } catch (error) {
     if (!isCurrent()) return;
@@ -1700,7 +1821,7 @@ async function boot() {
       setLedgerStatus("offline", count ? `有 ${count} 条记录待同步，连接恢复后重试；同步完成前请保留此设备的数据。` : "当前为上次保存在此设备的账本副本，联网后重试以获取最新数据。");
       if (error instanceof ValidationError) {
         clearTimeout(reconnectTimer);
-        $("#ledger-status-message").textContent = error.message+"。待同步记录已保留，请核对后重试。";
+        $("#ledger-status-message").textContent = error.message+localText("。待同步记录已保留，请核对后重试。"," Pending records are still on this device.");
       }
       setSyncStatus("local", "本机账本副本 · 等待连接恢复");
       updateUserChip();
@@ -1729,8 +1850,9 @@ async function refreshPrompts() {
   if (!apiAvailable) return;
   const generation = bootGeneration, baseline = state;
   try {
-    const response = await fetch(`/api/prompts?days=${state.notificationSettings?.reminderDays||preferences.daysAhead}&changes=1`, { cache: "no-store" });
+    const response = await fetch(`/api/prompts?days=${state.notificationSettings?.reminderDays||preferences.daysAhead}&changes=1`, { headers:ledgerHeaders(authUser),cache: "no-store" });
     if (generation!==bootGeneration) return;
+    if(response.status===409)return changeLedgerSession();
     if (response.status === 401) {
       handleAuthExpired();
       return;
@@ -1743,7 +1865,11 @@ async function refreshPrompts() {
       if (authUser?.id && (userID!==authUser.id || shared!==Boolean(authUser.sharedLedger) || role!==(authUser.sharedRole||''))) {
         return changeLedgerSession();
       }
-      if (!pendingOperations().length) ledgerUpdates.check(payload.activity,state.logs);
+      const receiptChanged=payload.activity.receiptRevision!=null&&payload.activity.receiptRevision!==receiptRevision(state);
+      if(receiptChanged&&canRefreshLedger()&&!pendingOperations().length){
+        await syncChatLedger();
+        if(generation!==bootGeneration||!appReady)return;
+      }else if (!pendingOperations().length) ledgerUpdates.check(payload.activity,state.logs);
       if(payload.activity.healthAt&&payload.activity.healthAt!==state.healthSync?.at){
         const data=await fetch('/api/daily-metrics',{cache:'no-store'});
         if(data.ok){
@@ -2462,6 +2588,8 @@ const cloudPanel=createCloudPanel({
   copy:text=>clientPlatform.copyText(text),confirm:confirmAction,notify:toast,
 });
 const statementCenter=createStatementCenter({
+  requireLedgerSupport,
+  onReviewPayments:id=>paymentReview.openImport(id),
   context:()=>({state,user:authUser,ready:appReady,online:apiAvailable,queued:pendingOperations().length,signed:!!localStorage.getItem(LAST_USER_KEY)}),
   esc:escapeHTML,confirm:confirmAction,notify:toast,expire:handleAuthExpired,
   commit:next=>{state=next;persistLocal();renderAfterMutation();},
@@ -2699,6 +2827,7 @@ let logRenderLimit = preferences.pageSize;
 let notificationFilter = "all";
 let netWorthSnapshots = [];
 let serverVersion = "";
+let sessionCapabilities;
 let statsMode = "month";
 let insightFlow=viewSetting(preferences,'insights','showFlow');
 let logTagFilter = "all";
@@ -2948,7 +3077,7 @@ let travelMapCoverage=null;
 let travelMapRequest=null;
 let travelMapSource=viewSetting(preferences,'travel','mapSource');
 let travelMapMessage="";
-const travelMapSelection={day:"",routes:new Map(),undo:null,world:false,mapMode:"all",mapRegion:"",tripID:"",stop:0};
+const travelMapSelection={day:"",focusVisit:'',routes:new Map(),undo:null,world:false,mapMode:"all",mapRegion:"",tripID:"",stop:0};
 let activeTravelRoute=null;
 
 const selectedTravel=()=>(state.trips||[]).find(trip=>trip.id===travelMapSelection.tripID);
@@ -2963,7 +3092,7 @@ let travelDetailPanel='info';
 async function openTravelAtlas(button,{play=''}={}) {
   button.disabled=true;
   try{
-    const {openAtlas}=await import('./atlas.js?v=20261231.9');
+    const {openAtlas}=await import('./atlas.js?v=20270101.12');
     const atlas=openAtlas({state,play,onOpenTrip:id=>{selectTravelTrip(id);openTravelDetails();},onAddTrip:()=>openLifeDialog('trip')});
     atlas.element.addEventListener('close',()=>button.isConnected&&button.focus({preventScroll:true}));
   }catch(error){console.error(error);toast('足迹大屏没有打开，请检查网络后重试','error');}
@@ -3011,14 +3140,18 @@ travelDetails.addEventListener('keydown',event=>{
   const tab=travelDetails.querySelector(`[data-travel-panel=${panel}]`);
   tab.click();tab.focus();
 });
+let ticketChoices=new Map();
 const ticketEditor=createTicketEditor({
-  save:commitRecord,
+  save:(record,trip)=>commitRecord({...record,expectedJourney:tripSnapshot(trip),
+    ...(record.logID?{expectedLog:logSnapshot(ticketChoices.get(record.logID))}:{})}),
   choices(trip,ticket){
-    const used=new Set((state.trips||[]).flatMap(row=>row.tickets||[]).filter(item=>item.id!==ticket?.id).map(item=>item.logID));
-    const rows=state.logs.filter(log=>log.kind==='expense'&&(!log.tripID||log.tripID===trip.id)&&!used.has(log.id)).map(log=>({log,day:financeDay(log.occurredAt),own:log.tripID===trip.id||log.id===ticket?.logID}));
-    // 票常常提前买：先列已归到这趟旅行的，再列出发前后两个月内的。
-    const near=row=>row.own||!trip.startDate||Math.abs(Date.parse(row.day)-Date.parse(trip.startDate))<60*864e5;
-    return '<option value="">暂不关联</option>'+rows.filter(near).sort((a,b)=>b.own-a.own||b.day.localeCompare(a.day)).slice(0,120).map(({log,day})=>`<option value="${escapeHTML(log.id)}">${escapeHTML(log.title)}，${day}，${formatMoney(Math.abs(logDisplayAmount(state,log)||0))}</option>`).join('');
+    const used=new Set((state.trips||[]).flatMap(row=>(row.tickets||[]).filter(item=>row.id!==trip.id||item.id!==ticket?.id)).map(item=>item.logID));
+    const rows=state.logs.filter(log=>log.kind==='expense'&&(!log.tripID||log.tripID===trip.id)&&!used.has(log.id)).map(log=>({
+      log,day:financeDay(log.occurredAt),rank:log.id===ticket?.logID?2:log.tripID===trip.id?1:0}));
+    const near=row=>row.rank||!trip.startDate||Math.abs(Date.parse(row.day)-Date.parse(trip.startDate))<=180*864e5;
+    const visible=rows.filter(near).sort((a,b)=>b.rank-a.rank||b.day.localeCompare(a.day)).slice(0,120);
+    ticketChoices=new Map(visible.map(({log})=>[log.id,log]));
+    return '<option value="">暂不关联</option>'+visible.map(({log,day})=>`<option value="${escapeHTML(log.id)}">${escapeHTML(log.title)}，${day}，${formatMoney(Math.abs(logDisplayAmount(state,log)||0))}</option>`).join('');
   },
   onSaved(message){renderAfterMutation();renderTravelDetails();toast(message);},
 });
@@ -3031,7 +3164,7 @@ const travelRouteEditor=createTravelRouteEditor({
   dialog:$("#travel-route-editor"),
   save:commitRecord,
   onSaved(id){
-    if(travelMapSelection.tripID===id)Object.assign(travelMapSelection,{day:'',stop:0,undo:null});
+    if(travelMapSelection.tripID===id)Object.assign(travelMapSelection,{day:'',focusVisit:'',stop:0,undo:null});
     renderAfterMutation();
     $("[data-edit-route]")?.focus({preventScroll:true});
     toast('路线已保存');
@@ -3113,7 +3246,7 @@ function syncTravelDayPosition(){
 function changeTravelDay(day,keep=false){
   const trip=selectedTravel();if(!trip)return;
   travelMapSelection.day=day;
-  if(!keep)travelMapSelection.stop=0;
+  if(!keep){travelMapSelection.stop=0;travelMapSelection.focusVisit='';}
   const model=journey(trip,travelMapSelection);
   activeTravelRoute=model.route;
   travelMapSelection.day=model.day;
@@ -3125,9 +3258,13 @@ function changeTravelDay(day,keep=false){
   syncTravelDayPosition();
   syncWorkspaceRoute();
 }
-function selectTravelStop(number,moveMap=true){
+function selectTravelStop(number,moveMap=true,explicit=true){
   if(!activeTravelRoute?.stops.some(stop=>stop.number===number))return;
   travelMapSelection.stop=number;
+  if(explicit){
+    travelMapSelection.focusVisit=activeTravelRoute.stops.find(s=>s.number===number)?.visitID||'';
+    syncWorkspaceRoute();
+  }
   $$("[data-route-stop]").forEach(button=>button.setAttribute("aria-pressed",String(Number(button.dataset.routeStop)===number)));
   const trip=selectedTravel(),panel=$('.tp-right');
   if(panel&&trip){
@@ -3141,7 +3278,7 @@ function selectTravelStop(number,moveMap=true){
 function selectTravelTrip(id,{scrollMap=false}={}){
   if(id&&!(state.trips||[]).some(trip=>trip.id===id))return;
   if(travelMapSelection.tripID===id&&!travelMapSelection.mapRegion)return;
-  Object.assign(travelMapSelection,{day:'',undo:null});
+  Object.assign(travelMapSelection,{day:'',focusVisit:'',undo:null});
   travelMapSelection.tripID=id;
   $('#travel-content .travel-workspace').classList.toggle('tp-active',!!id);
   travelMapSelection.mapRegion="";
@@ -3151,6 +3288,7 @@ function selectTravelTrip(id,{scrollMap=false}={}){
   activeTravelRoute=plan?.route||null;
   travelMapSelection.stop=plan?.current?.number||0;
   $("#travel-map-summary").innerHTML=tripMapHeadingHTML(trip,activeTravelRoute,travelMapCoverage,state);
+  setTripReturn();
   const world=$('[data-map-world]');if(world)world.hidden=Boolean(trip);
   $('.atlas-back').hidden=!trip;
   if(trip)$('.travel-place-index').open=false;
@@ -3205,6 +3343,11 @@ phoneDirectory.addEventListener('change',event=>{
   phoneCityFilter=event.target.value;renderPhones();$("#phone-city-filter")?.focus({preventScroll:true});
 });
 phoneDirectory.addEventListener('click',async event=>{
+  if(event.target.closest('[data-renewal-check]')){
+    phoneDirectory.querySelector('.sim-schedule[open]')?.close();
+    phoneDirectory.querySelector('.ph-fee-dialog[open]')?.close();
+    return; // The shared payment handler opens the selected period.
+  }
   const mask=event.target.closest('[data-phone-mask]');
   if(mask){
     phoneMasked=mask.getAttribute('aria-pressed')!=='true';
@@ -3242,14 +3385,16 @@ phoneDirectory.addEventListener('click',async event=>{
   if(remove){
     const plan=phonePlanFormModel(state,remove.dataset.phoneDeletePlan);
     if(!plan)return;
+    const expectedPhone=phoneEditSnapshot(state,'phonePlan',plan.id);
     const confirmed=await confirmAction({title:'删除套餐 · '+plan.title,text:`将解除 ${plan.members.length} 个号码的套餐绑定。号码档案会保留。`,confirmLabel:'删除套餐',danger:true});
     if(!confirmed)return;
     remove.disabled=true;
-    try{await commitRecord({recordType:'phonePlanDelete',id:plan.id});renderAfterMutation();toast('已删除套餐');}
+    try{await commitRecord({recordType:'phonePlanDelete',id:plan.id,expectedPhone});renderAfterMutation();toast('已删除套餐');}
     catch(error){toast(error.message,'error');}
     finally{remove.disabled=false;}
     return;
   }
+  if(event.target.closest('[data-phone-history]'))return openPhoneJournal(phoneDirectory,state);
   if(event.target.closest('[data-phone-fees]')){
     phoneDirectory.querySelector('.ph-fee-dialog')?.showModal();return;
   }
@@ -3294,10 +3439,12 @@ function renderTravel(){
   const trip=selectedTravel();
   const model=trip?journey(trip,travelMapSelection):null;
   activeTravelRoute=model?.route||null;
-  if(appReady)Object.assign(travelMapSelection,{day:model?.day||'',stop:model?.current?.number||0});
+  if(appReady)Object.assign(travelMapSelection,{day:model?.day||'',stop:model?.current?.number||0,
+    focusVisit:travelMapSelection.focusVisit===model?.current?.visitID?travelMapSelection.focusVisit:''});
   const {points,coverage}=travelPoints(state);
   travelMapCoverage=coverage;
   $("#travel-content").innerHTML=tripsHTML(state,lifeFilters.travel,lifeSearch.travel,{...travelMapSelection,mapSource:travelMapSource,mapMessage:travelMapMessage,coverage});
+  setTripReturn();
   if(activeTravelRoute){
     $("#travel-map-legend").innerHTML=tripMapLegendHTML(activeTravelRoute);
     syncTravelDayPosition();
@@ -3313,14 +3460,14 @@ async function mountTravelMapIfNeeded(points,coverage){
   try{
     const config={points,coverage,onRegion:selectTravelRegion,onStop:number=>selectTravelStop(number,false),signal:request.signal,initialRegion:travelMapSelection.mapRegion};
     const rendered=travelMapSource==="street"
-      ? await (await import("./travel-streets.js?v=20261231.9")).renderStreetMap(container,config)
+      ? await (await import("./travel-streets.js?v=20270101.12")).renderStreetMap(container,config)
       : await renderTravelChart(container,config);
     if(!rendered)return;
     if(request.signal.aborted||activeView!=="travel"||container!==$("#travel-map-canvas")){rendered.destroy();return;}
     travelChart=rendered;
     travelChart.setSelection(travelMapSelection.mapMode,travelMapSelection.mapRegion,travelMapSelection.world);
     travelChart.setRoute(activeTravelRoute);
-    if(travelMapSelection.stop)selectTravelStop(travelMapSelection.stop,false);
+    if(travelMapSelection.stop)selectTravelStop(travelMapSelection.stop,false,false);
   }catch(error){
     if(request.signal.aborted||!container.isConnected)return;
     if(travelMapSource==="street"){
@@ -3458,7 +3605,9 @@ function renderReview(){
 }
 function selectReview(input){try{reviewSelection=reviewPeriod(input);renderReview();syncWorkspaceRoute();}catch(e){toast(e.message,'error');renderReview();}}
 const openReviewExport=createReviewExport($("#review-export-dialog"),clientPlatform);
-function renderInsurance(){ $("#insurance-content").innerHTML=insuranceHTML(state,lifeFilters.insurance,deskOptions('insurance')); }
+function renderInsurance(){
+  $('#insurance-content').innerHTML=insuranceHTML(state,lifeFilters.insurance,{...deskOptions('insurance'),readOnly:authUser?.sharedRole==='read'});
+}
 function renderInvestments(){ $("#investments-content").innerHTML=investmentsHTML(state,lifeFilters.investments,deskOptions('investments')); }
 const documentFiles=createDocumentFiles({
   context:()=>({state,user:authUser,online:apiAvailable,active:activeView==='documents'}),
@@ -3599,6 +3748,12 @@ function openLifeDialog(type,id='',preset={}){
   if(!keys[type]&&type!=='phonePlan')return;
   const item=type==='phonePlan'?phonePlanFormModel(state,id):(state[keys[type]]||[]).find(r=>r.id===id);
   $("#life-dialog").dataset.lifeType=type;
+  const form=$("#life-form");
+  form.expectedPhone=['phone','phonePlan'].includes(type)?phoneEditSnapshot(state,type,id):undefined;
+  form.phoneLineStamps=type==='phonePlan'?new Map(state.phones.map(row=>[row.id,phoneLineStamp(row)])):null;
+  form.expectedPolicy=type==='policy'?policySnapshot(item):undefined;
+  form.receiptScope=reviewScope();
+  form.newTerm=null;form.returnToPolicy='';form.returnToBill='';
   $("#life-form").reset();$("#life-type").value=type;$("#life-id").value=item?.id||'';
   $("#life-dialog-title").textContent=`${item?'编辑':'新增'}${{book:'书籍',movie:'电影',trip:'旅行',vision:'愿景',policy:'保单',holding:'持仓',document:'证件档案',healthRecord:'健康记录',medication:'药品',loan:'贷款档案',vehicle:'车辆档案',vehicleCost:'用车费用',pet:'宠物档案',petCost:'宠物开销',donation:'捐赠',pensionRecord:'养老金缴存',networkDevice:'网络设备',networkSite:'网络区域',phone:'手机号',phonePlan:'手机套餐',digitalAsset:'虚拟资产'}[type]}`;
   const defaults={};
@@ -3633,12 +3788,15 @@ function openLifeDialog(type,id='',preset={}){
   }
   if(type==='phone'){
     const selector=$('#life-planID'), summary=$('#life-fields .ph-shared-billing');
-    const member=item?.membershipID?state.memberships?.find(m=>m.id===item.membershipID):null;
-    const source=phoneSubscriptionPrice(item,member);
+    const linked=$('#life-membershipID');
     const showBilling=()=>{
+      const member=linked?.value?state.memberships?.find(m=>m.id===linked.value):null;
+      const source=phoneSubscriptionPrice(item,member);
       const plan=phonePlanFormModel(state,selector.value);
-      for(const key of ['billingCycle','billingAmount','billingCurrency','nextBillingDate']){
-        $('#life-'+key).closest('label').hidden=Boolean(plan);
+      for(const key of ['billingCycle','billingAmount','billingCurrency','nextBillingDate','paymentAccountID']){
+        const field=$('#life-'+key);
+        field.closest('label').hidden=Boolean(plan||source);
+        field.disabled=Boolean(plan);
       }
       summary.hidden=!plan&&!source;
       summary.textContent=plan?[plan.title,'全组 '+(phoneFee(plan)||'费用待补'),plan.nextBillingDate&&'下次付款 '+plan.nextBillingDate].filter(Boolean).join(' · '):'';
@@ -3655,6 +3813,7 @@ function openLifeDialog(type,id='',preset={}){
         }
       }
     };
+    linked?.addEventListener('change',showBilling);
     selector.addEventListener('change',showBilling);
     showBilling();
   }
@@ -3673,7 +3832,7 @@ function openLifeDialog(type,id='',preset={}){
 const PLAN_SHORT_LABELS = {
   还款日: "还款", 账单日: "出账", 会员续费: "续费", 到期提醒: "到期",
   固定收入: "收入", 固定支出: "支出", 分期还款: "分期", 旅程出发: "出发",
-  旅程返程: "返程", 续保缴费: "续保", 保险续保: "续保", 权益到期: "权益",
+  旅程返程: "返程", 保费缴纳: "保费", 保障到期: "到期", 续保缴费: "续保", 保险续保: "续保", 权益到期: "权益",
   月供还款: "月供", 愿景目标: "目标", 观影: "观影", 开始阅读: "开读", 读完: "读完",
   生日: "生日", 通关: "通关", 公益捐赠: "捐赠", 用药提醒: "用药", 出行准备: "出行",
   保修到期: "保修", 证件到期: "证件", 年费核对: "年费", 出行准备: "出行", 用药提醒: "用药",
@@ -3734,11 +3893,11 @@ function calendarPlanValue(event) {
 function calendarSelectedPlans(plans) {
   if(!plans.length)return '';
   const commonNote=plans.length>1 && plans.every(plan=>plan.note===plans[0].note) ? plans[0].note : '';
-  const icons={card:'card',cardStatement:'card',membership:'repeat',loan:'wallet',vision:'target'};
+  const icons={policy:'shield',policyExpiry:'shield',card:'card',cardStatement:'card',membership:'repeat',phoneBill:'phone',loan:'wallet',vision:'target'};
   return `<section class="calendar-agenda-section">
     <h3>待办 <small>${plans.length}</small></h3>
     ${commonNote?`<p class="calendar-plan-note">${escapeHTML(commonNote)}</p>`:''}
-    ${plans.map(event=>`<button class="calendar-event is-plan" data-calendar-target="${event.target}" data-calendar-record="${escapeHTML(event.sourceID||'')}">
+    ${plans.map(event=>`<button class="calendar-event is-plan" data-calendar-target="${event.target}" data-calendar-occurrence="${escapeHTML(event.day)}"${event.renewalDay?` data-billing-period="${escapeHTML(event.renewalDay)}"`:''} data-calendar-record="${escapeHTML(event.sourceID||'')}">
       <span class="calendar-event-icon">${uiIcon(icons[event.source]||'calendar')}</span>
       <span class="calendar-event-copy">
         <strong>${escapeHTML(event.title)}</strong>
@@ -3759,7 +3918,7 @@ function calendarOtherPlans(report,href) {
     <h3>${showRows?'当月其他待办':'当月待办'} <small>${showRows?rows.length:report.plans.length}</small>
       <a class="link-button" href="${href}">查看全部 ${uiIcon('chevron')}</a>
     </h3>
-    ${showRows?rows.slice(0,5).map(event=>`<button class="calendar-event is-plan" data-calendar-target="${event.target}" data-calendar-record="${escapeHTML(event.sourceID||'')}">
+    ${showRows?rows.slice(0,5).map(event=>`<button class="calendar-event is-plan" data-calendar-target="${event.target}" data-calendar-occurrence="${escapeHTML(event.day)}"${event.renewalDay?` data-billing-period="${escapeHTML(event.renewalDay)}"`:''} data-calendar-record="${escapeHTML(event.sourceID||'')}">
       <time datetime="${event.day}" class="calendar-due-date">${event.day.slice(8)}<small>日</small></time>
       <span class="calendar-event-copy"><strong>${escapeHTML(event.title)}</strong><small>${escapeHTML(event.label)}</small></span>
       <span class="calendar-event-value">${calendarPlanValue(event)}</span>
@@ -4354,6 +4513,7 @@ function renderDashboard() {
 }
 
 function promptDestination(target) {
+  if(target==='policyExpiry')return {view:'insurance'};
   if(target==='memberships')return {view:'digital',digitalTab:'subscriptions'};
   if(["cards-billing","cards-manage","payments","payment-debit","payment-virtual","payment-meal","logs","income","income-monthly","travel","documents","insurance"].includes(target))return {view:target};
   if (target === "hobbies") return { view: "hobbies" };
@@ -4372,6 +4532,22 @@ function promptDestination(target) {
 
 // Existing record IDs drive cross-view actions. A removed ID can never open a new-record form.
 function openAttentionSource(item, { historical = false } = {}) {
+  const key=scheduledBillID(item),bill=key&&billingSources(state).get(key);
+  const duplicate=bill&&duplicateBill(state,bill,item.day);
+  if(duplicate)return scheduleCheck.open(duplicate.plan.id,key);
+  if(item.target==='policyExpiry')return policyCheck.open(item.sourceID,item.day);
+  if(item.target==='insurance'&&item.day)return renewalCheck.open(policyKey(item.sourceID),item.day);
+  if(item.target==='phones'&&item.day&&isPhoneBill(billingSources(state).get(item.sourceID)))
+    return renewalCheck.open(item.sourceID,item.day);
+  if(item.target==='memberships'&&item.day&&!item.termExpiry&&
+     canTrackRenewal(state.memberships.find(row=>row.id===item.sourceID))){
+    return renewalCheck.open(item.sourceID,item.day);
+  }
+  if(item.target==='commitments'&&item.day){
+    const row=state.commitments.find(r=>r.id===item.sourceID);
+    if(row&&(row.billingDelegate||duplicatePlan(state,row,item.day)))return scheduleCheck.open(row.id);
+    if(row&&receiptReview(state,row,item.day))return receiptCheck.open(row.id,item.day);
+  }
   if (item.target === 'commitments' && item.day && item.day <= financeDay() && !historical && authUser?.sharedRole !== 'read') {
     const commitment = state.commitments.find((row) => row.id === item.sourceID && row.isActive);
     if (commitment) {
@@ -4430,15 +4606,15 @@ function openRelatedRecord(target,id,{month,day}={}) {
   if(Object.hasOwn(WORKSPACE_VIEWS,target))return link(target,{month});
 }
 
-function relatedRecordButton(target,id,label) {
-  return `<button type="button" class="link-button" data-related-target="${escapeHTML(target)}" data-related-record="${escapeHTML(id)}">${escapeHTML(label)}</button>`;
+function relatedRecordButton(target,id,label,day,visit) {
+  return `<button type="button" class="link-button" data-related-target="${escapeHTML(target)}" data-related-record="${escapeHTML(id)}"${day?` data-related-day="${escapeHTML(day)}"`:''}${visit?` data-related-visit="${escapeHTML(visit)}"`:''}>${escapeHTML(label)}</button>`;
 }
 
 function markNotificationsRead(ids = promptItems().map((item) => item.id)) {
   const read = readNotificationIDs();
   ids.forEach((id) => read.add(String(id)));
   writeNotificationIDs(read);
-  persistNotificationSettings({ lastReadAt: new Date().toISOString() });
+  if(authUser?.sharedRole!=='read')persistNotificationSettings({ lastReadAt: new Date().toISOString() });
   updateNotificationBadge();
 }
 
@@ -4478,25 +4654,28 @@ function renderNotifications() {
     const heading = dayLabel(item) !== lastDayLabel ? (lastDayLabel = dayLabel(item), `<div class="log-day-divider"><span>${dayLabel(item)}</span></div>`) : "";
     const destination = promptDestination(item.target);
     const isRead = read.has(String(item.id));
-    return `${heading}<button class="notification-row ${isRead ? "is-read" : ""}" data-notification-id="${escapeHTML(item.id)}" data-prompt-target="${escapeHTML(item.target)}"${item.target==='documents'&&item.sourceID?` data-prompt-source="${escapeHTML(item.sourceID)}"`:''}><i class="${item.tone}">${item.tone === "red" ? "!" : item.tone === "amber" ? "◷" : "i"}</i><span><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.note)}</small><em>${destination.view === "assets" ? `打开${workspacePage("assets",destination).title}` : destination.view === "digital" ? "打开虚拟资产 · 订阅会员" : destination.view === "cards" ? "打开卡片总览" : destination.view === "cards-strategy" ? "打开用卡策略" : destination.view === "insights" ? "打开月度洞察" : destination.view === "budget" ? "打开月度预算" : destination.view === "hobbies" ? "打开兴趣项目" : "查看详情"}</em></span><b>${isRead ? "已读" : "未读"} ›</b></button>`;
+    return `${heading}<button class="notification-row ${isRead ? "is-read" : ""}" data-notification-id="${escapeHTML(item.id)}" data-prompt-target="${escapeHTML(item.target)}"${['documents','commitments','memberships','phones','insurance','policyExpiry'].includes(item.target)&&item.sourceID?` data-prompt-source="${escapeHTML(item.sourceID)}" data-prompt-day="${escapeHTML(item.day||'')}"`:''}><i class="${item.tone}">${item.tone === "red" ? "!" : item.tone === "amber" ? "◷" : "i"}</i><span><strong>${escapeHTML(item.title)}</strong><small>${escapeHTML(item.note)}</small><em>${item.schedulePlanID?'核对重复安排':item.needsReceiptReview?'核对已有流水':item.target==='policyExpiry'?'续保安排':item.target==='insurance'?'核对保费':item.renewalDay?'核对扣费':destination.view === "assets" ? `打开${workspacePage("assets",destination).title}` : destination.view === "digital" ? "打开虚拟资产 · 订阅会员" : destination.view === "cards" ? "打开卡片总览" : destination.view === "cards-strategy" ? "打开用卡策略" : destination.view === "insights" ? "打开月度洞察" : destination.view === "budget" ? "打开月度预算" : destination.view === "hobbies" ? "打开兴趣项目" : "查看详情"}</em></span><b>${isRead ? "已读" : "未读"} ›</b></button>`;
   }).map((html) => html).join("") : `<div class="notification-empty"><span>✓</span><strong>${notificationFilter === "unread" ? "没有未读消息" : notificationFilter === "critical" ? "没有高优先级消息" : "暂无站内消息"}</strong><p>账本提示与资料提醒会显示在这里。</p></div>`;
   updateNotificationBadge(all);
 }
 
 function filteredLogs() {
+  const filterPlan=logPlan&&state.commitments.find(p=>p.id===logPlan);
   const words = searchWords(logSearch);
   const searchIndex = words.length ? ledgerSearchRows(state) : null;
   const scopedDays=logDateScope?.days?new Set(logDateScope.days.split(',')):null;
-  const decorated = state.logs.filter((item) => {
+  const rows=logTrip?tripPostings(state,logTrip,{...logDateScope,visitID:logVisit}):
+    logMonth?monthWindow(state,logMonth):logDateScope?ledgerWindow(state,logDateScope.from,logDateScope.to):state.logs;
+  const decorated = rows.filter((item) => {
     if (activeLogFilter !== "all" && item.kind !== activeLogFilter) return false;
-    const day=financeDay(item.occurredAt);
-    if (logMonth && !day.startsWith(logMonth)) return false;
+    if (logTrip&&logMonth&&financeDay(item.occurredAt).slice(0,7)!==logMonth)return false;
+    if (logBucket && budgetBucket(item)!==logBucket) return false;
     if (logFlow && !inCashFlow(state,item,logFlow)) return false;
     if (logCategory && (logFlow==='income'?item.category||kind(item.kind).title:spendingCategory(item))!==logCategory) return false;
     if (logSource && statementSource(item) !== logSource) return false;
     if (logAccount && !item.entries.some(line => line.accountID === logAccount)) return false;
-    if (logPlan && item.commitmentID !== logPlan) return false;
-    if (logDateScope && (!day || (scopedDays ? !scopedDays.has(day) : day<logDateScope.from||day>logDateScope.to))) return false;
+    if (logPlan && item.commitmentID !== logPlan && !belongsToPlan(filterPlan,item)) return false;
+    if (scopedDays && !scopedDays.has(financeDay(item.occurredAt))) return false;
     if (logTagFilter !== "all" && !(item.tags || []).includes(logTagFilter)) return false;
     if (searchIndex && !recordMatches(searchIndex.get(item.id),words)) return false;
     return true;
@@ -4514,7 +4693,7 @@ function resetLogFilters(clearScope=true) {
   logSort = viewSetting(preferences,'logs','sort') || 'newest';
   logRenderLimit = preferences.pageSize;
   if (clearScope) {
-    logCategory = logFlow = logPlan = logAccount = logSource = logMonth = '';
+    logBucket = logCategory = logFlow = logTrip = logVisit = logPlan = logAccount = logSource = logMonth = '';
     logDateScope = null;
   }
 }
@@ -4542,11 +4721,16 @@ function renderLogFilters() {
   $('#log-filters').innerHTML = kinds.map(row =>
     `<button type="button" class="filter ${activeLogFilter===row.id?'active':''}" aria-pressed="${activeLogFilter===row.id}" data-log-filter="${row.id}">${logIcon(row.id)}${row.id==='commitmentTrigger'?'周期入账':row.title}</button>`
   ).join('');
+  const trip=logTrip&&state.trips?.find(t=>t.id===logTrip);
+  const visit=logVisit&&trip?.routeStops?.find(v=>v.visitID===logVisit);
   const chips = [
+    ['trip',logTrip && (trip?.title || localText('行程已移除','Trip removed'))],
+    ['visit',logVisit && (visit?.name || localText('站点已移除','Stop removed'))],
     ['account',logAccount && (selected ? paymentAccountLabel(selected) : '账户已移除')],
     ['plan',logPlan && (state.commitments.find(row=>row.id===logPlan)?.name || '周期档案已移除')],
     ['tag',logTagFilter!=='all' && visibleTag(logTagFilter)],
     ['flow',logFlow&&cashFlowLabels[logFlow]],
+    ['bucket',logBucket&&(logBucket==='essential'?'生活必需开销':'额外娱乐支出')],
     ['category',logCategory&&'分类 · '+logCategory],
     ['kind',activeLogFilter!=='all' && kind(activeLogFilter).title]
   ].filter(([,label]) => label);
@@ -4564,6 +4748,14 @@ function renderLogFilters() {
 }
 
 function renderLogs() {
+  const back=$('#ledger-return'),origin=history.state?.ledgerSource;
+  back.hidden=true;
+  if(activeView==='logs'&&origin&&validLedgerOrigin(origin)){
+    const source=workspaceRoute(origin);
+    back.href=workspaceHash(source.view,source.context);
+    back.querySelector('strong').textContent=workspacePage(source.view,source.context).title;
+    back.hidden=false;
+  }
   renderLogFilters();
   const logs = filteredLogs();
   const stats = summarizeLogs(state,logs);
@@ -4591,7 +4783,7 @@ function renderLogs() {
   const byDay=new Map();
   if(logSort!=='amount')for(const item of logs){const key=financeDay(item.occurredAt);if(!byDay.has(key))byDay.set(key,[]);byDay.get(key).push(item);}
   const groups=[...byDay].map(([key,items])=>{const sum=summarizeLogs(state,items);return {day:key,income:sum.income,expense:sum.expense};});
-  const hasFilters = logCategory || logFlow || logPlan || logAccount || logSearch || logMonth || logSource || logDateScope || logTagFilter !== "all" || activeLogFilter !== "all";
+  const hasFilters = logCategory || logFlow || logTrip || logPlan || logAccount || logSearch || logMonth || logSource || logDateScope || logTagFilter !== "all" || activeLogFilter !== "all";
   const emptyWithReset = emptyState("还没有匹配的记录", hasFilters ? "试试清除筛选或换一个关键词。" : "添加收入或支出，逐步建立你的收支记录。", hasFilters || authUser?.sharedRole==="read" ? null : { kind: "expense", label: "记第一笔" }) + (hasFilters ? `<button class="load-more" data-clear-log-filters>清除全部筛选条件</button>` : "");
   // 必须写成箭头函数：直接 map(renderLogRow) 会把数组下标当成 maxExtras 传进去。
   const totalsByDay=new Map(groups.map(group=>[group.day,group]));
@@ -4600,13 +4792,13 @@ function renderLogs() {
     const key=financeDay(item.occurredAt),group=totalsByDay.get(key);
     if(!group||key===openDay)return renderLogRow(item,2);
     openDay=key;
-    return `<div class="log-day" data-log-day="${key}"><h3>${ledgerDayTitle(key)}</h3><span>${group.income>0?`<b class="tone-green">+${formatCompact(group.income)}</b>`:''}${group.expense>0?`<b>-${formatCompact(group.expense)}</b>`:''}</span></div>`+renderLogRow(item,2);
+    return `<div class="log-day" data-log-day="${key}"><h3>${ledgerDayTitle(key)}</h3><span>${group.income>0?`<b class="tone-green">+${formatCompact(group.income)}</b>`:''}${group.expense>0?`<b>-${formatCompact(group.expense)}</b>`:group.expense<0?`<b>退款净额 ${formatCompact(-group.expense)}</b>`:''}</span></div>`+renderLogRow(item,2);
   }).join("");
   $("#all-logs").innerHTML = (visible.length ? rows : emptyWithReset) + (remainder > 0 ? `<button class="load-more" data-load-more-logs>显示更多（还有 ${remainder} 条）</button>` : "");
   const shown=new Set(visible.map(item=>financeDay(item.occurredAt))),days=rulerDays(groups.filter(group=>shown.has(group.day)));
   $("#ledger-ruler").innerHTML=rulerHTML(days);
   mountRuler($("#ledger-ruler [data-day-ruler]"),{days,titleOf:ledgerDayTitle,
-    describe:row=>row.has?[row.expense>0&&`花了 ${formatCompact(row.expense)}`,row.income>0&&`进账 ${formatCompact(row.income)}`].filter(Boolean).join('，')||'有内部变动':'没有记录',
+    describe:row=>row.has?[row.expense>0&&`花了 ${formatCompact(row.expense)}`,row.expense<0&&`退款净额 ${formatCompact(-row.expense)}`,row.income>0&&`进账 ${formatCompact(row.income)}`].filter(Boolean).join('，')||'有内部变动':'没有记录',
     listTop:()=>topbarEnd()+($("#ledger-ruler").offsetHeight||0)+10});
   // 河和时间尺是同一根时间轴：拖哪边，另一边都跟着走。
   const track=$("#ledger-ruler .day-ruler-track"),cargo=new Map();
@@ -4628,6 +4820,123 @@ function ledgerDayTitle(day) {
 }
 
 let planDesk={};
+const receiptOptions={
+  stateOf:()=>state,scope:reviewScope,reload:()=>syncChatLedger(null,{required:true,manual:true}),canEdit:()=>appReady&&authUser?.sharedRole!=='read',
+  commit:commitRecord,online:()=>apiAvailable,showLog:openLogDetail,requestID:newID,notify:toast,confirmAction,
+  refresh:()=>{renderAfterMutation();if($('#log-dialog').open)renderEntryExisting();}
+};
+// A batch depends on several live agreements. Unlike recording a single
+// expense offline, its outcome must be acknowledged by the current ledger.
+// Retry a lost response with the identical operation id and payload.
+async function commitReviewAction(input){
+  const owner=reviewScope(),generation=bootGeneration;
+  const assertCurrent=()=>{
+    if(owner!==reviewScope()||generation!==bootGeneration||!receiptOptions.canEdit())
+      throw new ValidationError(localText('账本或权限已变化，请刷新后重试','Ledger or permission changed. Reload and try again.'));
+    if(!apiAvailable||pendingOperations().length)
+      throw new ValidationError(localText('请先恢复连接并同步本机记录','Reconnect and sync local changes first.'));
+    requireLedgerSupport('record',input);
+  };
+  const body=JSON.stringify(input);
+  if(new Blob([body]).size>2400000)throw new ValidationError(localText('所选流水内容较长，请分批确认','This selection is too large. Match fewer receipts at a time.'));
+  setLoading(true);
+  try{
+    for(let attempt=0;attempt<2;attempt++){
+      assertCurrent();
+      try{
+        const response=await fetch('/api/record',{method:'POST',headers:{...ledgerHeaders(authUser),
+          'content-type':'application/json'},body,signal:AbortSignal.timeout(15000)});
+        assertCurrent();
+        if(response.status===401){handleAuthExpired();throw new ValidationError('登录已过期，请重新登录');}
+        if(response.status>=500)throw Error('Ledger unavailable');
+        if(!response.ok){
+          const error=await response.json().catch(()=>null);
+          throw new ValidationError(error?.error||'请刷新后重新核对');
+        }
+        const payload=await response.json();
+        assertCurrent();
+        if(!isValidState(payload))throw Error('Missing review state');
+        const verified=input.recordType==='paymentSource'?sourceDetached(payload.logs.find(l=>l.id===input.logID),input.id):
+          input.recordType==='tripLogLink'?priorTripEdit(payload,input,msg=>{throw new ValidationError(msg);}):
+          input.recordType==='tripReceipt'?tripConfirmed(payload.trips.find(t=>t.id===input.tripID),input):
+          input.recordType==='scheduleLink'?
+          payload.commitments.find(p=>p.id===input.commitmentID)?.receiptHistory?.some(e=>e.operation===input.id&&e.action===input.action):
+          payload.receiptBatches?.some(b=>b.id===input.id||b.undoID===input.id);
+        if(!verified)throw Error('Missing review confirmation');
+        state=payload;persistLocal({flash:false});
+        return;
+      }catch(error){
+        if(error instanceof ValidationError)throw error;
+        assertCurrent();
+        if(attempt)throw Object.assign(new Error(localText('服务器还未确认这次结果。可以重试同一请求，或刷新核实。',
+          'No confirmation from the server. Retry this request or reload to verify.')),{retryable:true});
+        await new Promise(resolve=>setTimeout(resolve,400));
+      }
+    }
+  }finally{if(generation===bootGeneration)setLoading(false);}
+}
+const confirmedReview={...receiptOptions,isReady:()=>appReady,commit:commitReviewAction,
+  scope:()=>JSON.stringify([reviewScope(),bootGeneration,authUser?.sharedRole]),
+  online:()=>apiAvailable&&!pendingOperations().length};
+const paymentReview=createPaymentReview(confirmedReview);
+const tripCheck=createTripCheck(confirmedReview);
+const sourceReview=createSourceReview(confirmedReview);
+const scheduleCheck=createScheduleCheck({...confirmedReview,openBill:id=>renewalCheck.open(id)});
+const receiptCheck=createReceiptCheck(receiptOptions);
+const renewalCheck=createRenewalCheck({...receiptOptions,post:commitLog,edit:(id,row)=>{
+  if(!isArchiveBill(row))return openRecordDialog('membership',id);
+  openLifeDialog(row.sourceType,row.sourceID);
+  $('#life-form').returnToBill=id;
+}});
+const policyCheck=createPolicyCheck({...receiptOptions,edit:(item,row)=>{
+  openLifeDialog('policy',item.id);
+  $('#life-form').returnToPolicy=row.id;
+},create:(row,expectedPrior)=>{
+  openLifeDialog('policy','',policyRenewalDefaults(row));
+  const form=$('#life-form');
+  form.newTerm={id:newID(),renewalOfID:row.id,priorExpiry:row.expiresAt,termOperation:newID(),expectedPrior};
+  form.returnToPolicy=row.id;
+  $('#life-dialog-title').textContent=localText('登记后续保单','Record next policy');
+  const start=form.elements.effectiveAt;
+  start.required=true;start.min=addFinanceDays(row.expiresAt,1);
+  const context=document.createElement('p');
+  context.className='rd-editor-note span-two';
+  context.textContent=localText(`原保障至 ${row.expiresAt}，请按新合同填写生效日与缴费日期。保存后自动关联原保单。`,
+    `Coverage ends on ${row.expiresAt}. Enter dates from the new contract. Saving links both policies.`);
+  $('#life-fields').prepend(context);
+}});
+$('#insurance-content').addEventListener('click',event=>{
+  if(event.target.closest('[data-policy-history]'))return openBillingJournal($('#insurance-content'),
+    billingJournal(state,isPolicyBill).journal,localText('保费缴纳记录','Premium payments'));
+  const target=event.target.closest('[data-policy-review]');
+  if(target)return policyCheck.open(target.dataset.policyReview,target.dataset.policyDay);
+  const mode=event.target.closest('[data-policy-mode]');
+  if(mode){
+    clearDesk('insurance');lifeFilters.insurance='all';
+    if(mode.getAttribute('aria-pressed')!=='true')deskFilters.insurance.mode=mode.dataset.policyMode;
+    renderInsurance();
+    const feedback=$('#insurance-content .rd-feedback')||$('#insurance-content .life-grid');
+    if(feedback){feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'center'});}
+  }
+});
+document.addEventListener('click',event=>{
+  const travel=event.target.closest('[data-trip-receipt]');
+  if(travel){
+    if(travel.closest('#detail-dialog'))$('#detail-dialog').close();
+    return tripCheck.open(travel.dataset.tripReceipt,travel.dataset.trTicket,travel.dataset.trBatch);
+  }
+  const schedule=event.target.closest('[data-schedule-check]');
+  if(schedule)return scheduleCheck.open(schedule.dataset.scheduleCheck,schedule.dataset.scheduleSource,schedule.dataset.slImport);
+  const renewal=event.target.closest('[data-renewal-check]');
+  if(renewal){
+    if(renewal.closest('#detail-dialog'))$('#detail-dialog').close();
+    return renewalCheck.open(renewal.dataset.renewalCheck,renewal.dataset.renewalDay);
+  }
+  const button=event.target.closest('[data-receipt-check]');
+  if(!button)return;
+  if(button.closest('#detail-dialog'))$('#detail-dialog').close();
+  receiptCheck.open(button.dataset.receiptCheck,button.dataset.receiptDay);
+});
 let recurringFilter=viewSetting(preferences,'assets','recurring');
 let inventoryDetailID="";
 const inventoryDetailDialog=$("#possession-detail-dialog");
@@ -4702,7 +5011,7 @@ function renderAssets() {
   $('#asset-ledger-heading').hidden=activeAssetTab!=='accounts';
   $("#view-assets").classList.toggle("is-recurring",activeAssetTab==="commitments");
   $("#view-assets").classList.toggle("is-security",activeAssetTab==="security");
-  const summary = assetCenterSnapshot(state);
+  const summary = isInventory||activeAssetTab==="accounts"?assetCenterSnapshot(state):null;
   const tabConfig = {
     accounts: { title: "账户明细", description: "查看资金与负债的账面余额和流水，关联贷款可查看档案。", add: "新增账户", count: state.accounts.length },
     benefits: { title: "权益库存", description: "把到期时间、可用数量和实际价值放在一起管理。", add: "新增权益", count: state.benefits.length },
@@ -5728,7 +6037,7 @@ function renderMonthBudgetInsight(report) {
   const budget = monthlyStats(state, selectedStatsDate()).budget;
   const cap = Number(budget.totalBudget || 0);
   $("#budget-card").hidden = false;
-  const progress = cap > 0 ? report.expense / cap * 100 : 0;
+  const progress = cap > 0 ? Math.max(0,report.expense / cap * 100) : 0;
   $("#budget-card").innerHTML = `<div class="panel-heading"><div><p class="eyebrow">PLAN VS ACTUAL</p><h3>预算执行</h3><p>${month} · 计划与实际分开展示</p></div><button class="secondary-button" data-goto-budget>调整预算</button></div>${cap > 0 ? `<div class="budget-execution"><strong class="${progress > 100 ? "tone-red" : ""}">${progress.toFixed(0)}<small>%</small></strong><span>支出预算使用率</span></div><div class="progress"><span class="${progress > 100 ? "warn" : ""}" style="width:${Math.min(100, progress)}%"></span></div><div class="insight-item"><span>实际支出 / 预算</span><strong>${formatCompact(report.expense)} / ${formatCompact(cap)}</strong></div><div class="insight-item"><span>${report.expense > cap ? "超出预算" : "预算剩余"}</span>${reportMoney(Math.abs(cap - report.expense), report.expense > cap ? "tone-red" : "")}</div>` : `<div class="report-empty"><strong>还没有支出预算</strong><p>先设置储蓄、必需与娱乐计划，再对照实际执行情况。</p></div>`}<p class="data-caption">实际收入 ${formatCompact(plan.actualIncome)} · 实际结余 ${formatCompact(plan.actualBalance)}。结余是账本计算值，不代表已转入储蓄账户。</p>`;
 }
 
@@ -5784,6 +6093,11 @@ function budgetDraftPlan() {
  * 储蓄项要读真实结余：模型里储蓄的「已用」取 max(0, 收入−支出)，
  * 支出大于收入的月份会显示成 0，看着像"没开始"，其实是净流出。
  */
+function budgetUsageLink(item,totals){
+  const key=item.id, savings=key==='savings';
+  const href=workspaceHash('logs',{month:totals.month,flow:savings?'net':'expense',bucket:savings?'':key});
+  return `<a href="${escapeHTML(href)}" data-budget-ledger="${key}">${budgetUsageText(item,totals)}${uiIcon('chevron')}</a>`;
+}
 function budgetUsageText(item, totals) {
   if (item.id === "savings") {
     const actual = roundMoney(Number(totals?.actualBalance ?? item.spent) || 0);
@@ -5792,6 +6106,7 @@ function budgetUsageText(item, totals) {
     if (actual < 0) return `本月净流出 ${formatMoney(-actual)} · <b class="tone-red">离目标还差 ${formatMoney(roundMoney(goal-actual))}</b>`;
     return `本月结余 ${formatMoney(actual)}${goal > 0 && actual >= goal ? ` · <b class="tone-green">目标达成</b>` : ` · 还差 ${formatMoney(Math.max(0, goal - actual))}`}`;
   }
+  if(item.spent<0)return `退款净额 ${formatMoney(-item.spent)} · 还剩 ${formatMoney(item.remaining)}`;
   return `已花 ${formatMoney(item.spent)}${item.over ? ` · <b class="tone-red">超支 ${formatMoney(item.overBy)}</b>` : ` · 还剩 ${formatMoney(Math.max(0, item.remaining))}`}`;
 }
 
@@ -5841,7 +6156,7 @@ function renderBudgetSummary(plan) {
   const savingsGoal = amountOf("savings");
   const spent = roundMoney(plan.spent || 0);
   const remaining = roundMoney(spendingCap - spent);
-  const usedPercent = spendingCap > 0 ? Math.round((spent / spendingCap) * 100) : 0;
+  const usedPercent = spendingCap > 0 ? Math.max(0, Math.round((spent / spendingCap) * 100)) : 0;
   const over = plan.allocated > 0 && spent > spendingCap;
   const configured = plan.income > 0;
   const source = budgetCopySource(state,plan.month);
@@ -5862,7 +6177,13 @@ function renderBudgetSummary(plan) {
       ["最近预算",source?formatCompact(roundMoney(Number(source.essential||0)+Number(source.lifestyle||0))):"暂无",source?source.month+" 可花额度":"首次制定"],
     ];
 
-  const factsHTML = `<div class="bg-facts">${facts.map(([label, value, note]) => `<div class="bg-fact"><small>${label}</small><strong>${value}</strong><span>${note}</span></div>`).join("")}</div>`;
+  const flows={'本月已花':'expense','本月实际收入':'income','本月结余':'net'};
+  const factsHTML=`<div class="bg-facts">${facts.map(([label,value,note])=>{
+    const flow=flows[label],link=flow?workspaceHash('logs',{month:plan.month,flow}):'';
+    const text=flow==='expense'&&plan.refunded?'本月净支出':label;
+    const inner=`<small>${text}${flow?uiIcon('chevron'):''}</small><strong>${value}</strong><span>${note}</span>`;
+    return link?`<a class="bg-fact" data-budget-flow="${flow}" href="${escapeHTML(link)}">${inner}</a>`:`<div class="bg-fact">${inner}</div>`;
+  }).join('')}</div>`;
 
   if (!configured) {
     host.innerHTML = `<article class="card bg-hero-card is-empty">
@@ -5973,7 +6294,7 @@ function renderMonthlyBudget() {
     const share = budgetPercent(item.amount,totals.income);
     const percent = Math.round(item.progress * 100);
     return `<div class="budget-alloc-row ${item.over ? "is-over" : ""}" data-budget-row="${item.id}">
-      <div class="budget-alloc-name"><strong>${escapeHTML(item.label)}</strong><p>${escapeHTML(item.hint)}</p><span class="budget-alloc-used">${budgetUsageText(item, totals)}</span></div>
+      <div class="budget-alloc-name"><strong>${escapeHTML(item.label)}</strong><p>${escapeHTML(item.hint)}</p><span class="budget-alloc-used">${budgetUsageLink(item, totals)}</span></div>
       <div class="budget-alloc-side">
         <label class="budget-alloc-input"><span class="sr-only">${escapeHTML(item.label)}每月预算</span><i>¥</i><input type="number" min="0" step="0.01" inputmode="decimal" data-budget-field="${item.id}" data-budget-mode="amount" value="${item.amount || ""}" placeholder="0.00" /></label>
         <label class="budget-alloc-input is-percent"><span class="sr-only">${escapeHTML(item.label)}占收入比例</span><input type="number" min="0" max="100" step="0.01" inputmode="decimal" data-budget-field="${item.id}" data-budget-mode="percent" value="${share}" placeholder="0" /><i>%</i></label>
@@ -6003,7 +6324,7 @@ function syncBudgetDraft() {
     if (!item) return;
     row.classList.toggle("is-over", item.over);
     const used = row.querySelector(".budget-alloc-used");
-    if (used) used.innerHTML = budgetUsageText(item, totals);
+    if (used) used.innerHTML = budgetUsageLink(item, totals);
     const bar = row.querySelector(".budget-alloc-bar .progress span");
     if (bar) { bar.className = item.over ? "warn" : ""; bar.style.width = `${Math.min(100, Math.max(0, item.progress * 100)).toFixed(1)}%`; }
     const caption = row.querySelector(".budget-alloc-bar small");
@@ -6029,7 +6350,8 @@ function renderBudgetStructureCard(rows, totals, { preview = false } = {}) {
   $("#budget-progress-card").innerHTML = `<div class="panel-heading"><div><h3>预算去向</h3><p>${preview ? "建议比例预览" : "每月预算怎么分，后面的百分比是建议值"}</p></div><button class="asset-action" data-configure-budget>分类预算</button></div>
     <div class="budget-structure-bar">${rows.map((item) => `<span class="is-${item.id}" style="width:${widthOf(item).toFixed(2)}%" title="${escapeHTML(item.label)} ${Math.round(widthOf(item))}%"></span>`).join("")}</div>
     <div class="budget-structure-legend">${legend}</div>
-    <p class="budget-structure-note">${note}</p>`;
+    <p class="budget-structure-note">${note}</p>
+    ${totals.roundingDifference?'<p class="budget-structure-note">外币折算后各分组单独取整，合计以全部流水为准。</p>':''}`;
 }
 
 function applyBudgetRatios() {
@@ -6511,14 +6833,15 @@ function currentWorkspaceContext() {
   if(activeView==='phones'&&phoneDirectoryTab==='plans')return {tab:'plans'};
   if(activeView==='digital')return lifeFilters.digital==='all' && viewSetting(preferences,'digital','defaultTab')==='all'?{}:{tab:lifeFilters.digital};
   if (activeView === "notifications") return attentionUI.getContext();
-  if (activeView === "calendar") return {month:calendarMonthValue,day:calendarDay};
+  if (activeView === "calendar") return {month:calendarMonthValue,day:calendarDay,
+    detail:$('.calendar-workspace').classList.contains('day-open')?'day':''};
   if(activeView==='review'){const p=reviewSelection;return {period:p.period,...(p.period==='year'?{year:p.year}:p.period==='month'?{month:p.month}:{week:p.week})};}
   if (activeView === "dashboard") return { month: $("#dashboard-month").value };
-  if(activeView==='travel')return {trip:travelMapSelection.tripID,day:travelMapSelection.day};
+  if(activeView==='travel')return {trip:travelMapSelection.tripID,day:travelMapSelection.day,visit:travelMapSelection.focusVisit};
   if(activeView==='loans')return {loan:focusedLoanID};
   if(activeView==='network')return networkUI.context();
   if(activeView==='cards-billing')return {section:billingSection,card:billingCardID,installment:billingInstallmentID};
-  if (activeView === "logs") return { ...(logDateScope || { month: logMonth }), source: logSource, account:logAccount, plan:logPlan, flow:logFlow, category:logCategory };
+  if (activeView === "logs") return { ...(logDateScope || { month: logMonth }), source: logSource, account:logAccount, plan:logPlan, trip:logTrip,visit:logVisit, flow:logFlow, bucket:logBucket, category:logCategory };
   if (activeView === "assets") return { tab: activeAssetTab, kind:activeAssetTab==="accounts"&&assetFilters.accounts.kind!=="all"?assetFilters.accounts.kind:"", month: activeAssetTab === "security" ? securityMonth : activeAssetTab==="commitments"?planDesk.month||"":"" };
   if(activeView==="settings")return {tab:activeSettingsTab,section:settingsSubpages.get(activeSettingsTab)};
   if (activeView === "about") return { tab: activeAboutTab, doc:activeAboutTab==="manual"?activeManualDoc:undefined, version:activeAboutTab==="changelog"?activeAboutRelease:undefined };
@@ -6532,6 +6855,56 @@ function currentWorkspaceContext() {
 }
 
 let restoringWorkspace = false;
+// Keep the exact source only in this history entry. A copied ledger URL never
+// carries a name, an arbitrary redirect or another member's navigation state.
+const sourceViews=new Set(['budget','budget-annual','calendar','dashboard','insights','review','assets',
+  'income','income-monthly','cards-billing','payments','payment-virtual','payment-debit','payment-meal',
+  'travel','digital','notifications','hobbies','games']);
+function validLedgerOrigin(hash){
+  if(typeof hash!=='string'||hash.length>1000||!hash.startsWith('#'))return false;
+  const {view,context}=workspaceRoute(hash);
+  return sourceViews.has(view)&&workspaceHash(view,context)===hash;
+}
+// Keep the incoming review or filtered ledger as a browser history entry.
+// A shared trip URL can never supply a redirect or override the back button.
+function validTripSource(hash){
+  return typeof hash==='string'&&hash.length<1001&&/^#(?:logs|review)(?:\?|$)/.test(hash)&&
+    (hash==='#logs'||validLedgerOrigin(hash)||workspaceHash('logs',workspaceRoute(hash).context)===hash);
+}
+function openTripFromSource(id,day,visit){
+  if(!state.trips?.some(row=>row.id===id))return toast(localText('行程已移除','Trip removed'),'error');
+  const from=workspaceHash(activeView,currentWorkspaceContext());
+  history.pushState(validTripSource(from)?{tripSource:from}:null,'',workspaceHash('travel',{trip:id,day,visit}));
+  restoreWorkspaceFromLocation();
+}
+function setTripReturn(){
+  const button=$('#travel-content .trip-return'),from=history.state?.tripSource;
+  if(!button||!validTripSource(from))return;
+  const label=from.startsWith('#logs')?localText('返回账本','Back to ledger'):localText('返回回顾','Back to review');
+  button.removeAttribute('data-map-trip');button.dataset.tripSourceBack='';
+  button.setAttribute('aria-label',label);
+  button.innerHTML=uiIcon('chevron')+escapeHTML(label);
+}
+document.addEventListener('click',event=>{
+  if(!appReady||event.defaultPrevented||event.button||event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return;
+  const route=event.target.closest('a[data-rv-route]');
+  if(route&&activeView==='review'){
+    event.preventDefault();return openTripFromSource(workspaceRoute(route.hash).context.trip);
+  }
+  if(event.target.closest('[data-trip-source-back]')&&activeView==='travel'&&validTripSource(history.state?.tripSource)){
+    event.preventDefault();history.back();return;
+  }
+  if(event.target.closest('#ledger-return')&&activeView==='logs'&&validLedgerOrigin(history.state?.ledgerSource)){
+    event.preventDefault();history.back();return;
+  }
+  const link=event.target.closest('a[href^="#logs"]');
+  if(!link||link.target||!sourceViews.has(activeView)||workspaceRoute(link.hash).view!=='logs')return;
+  const from=workspaceHash(activeView,currentWorkspaceContext());
+  if(!validLedgerOrigin(from))return;
+  event.preventDefault();
+  history.pushState({ledgerSource:from},'',link.hash);
+  restoreWorkspaceFromLocation();
+});
 function syncWorkspaceRoute() {
   const target = workspaceHash(activeView, currentWorkspaceContext());
   if (target === location.hash) return;
@@ -6544,12 +6917,15 @@ function syncWorkspaceRoute() {
   // trips replaces that entry, and returning reuses the original overview.
   if(!restoringWorkspace&&sameView&&activeView==='travel'){
     if(travelMapSelection.tripID&&!previous.context.trip)return history.pushState({fromTripList:true},"",target);
+    if(travelMapSelection.tripID&&validTripSource(history.state?.tripSource))return history.replaceState(history.state,'',target);
     if(history.state?.fromTripList){
       if(!travelMapSelection.tripID)return history.back();
       return history.replaceState(history.state,"",target);
     }
   }
-  history[restoringWorkspace || (sameView&&!accountStep) ? "replaceState" : "pushState"](null, "", target);
+  const retained=sameView&&activeView==='logs'&&validLedgerOrigin(history.state?.ledgerSource)
+    ?{ledgerSource:history.state.ledgerSource}:null;
+  history[restoringWorkspace || (sameView&&!accountStep) ? "replaceState" : "pushState"](retained, "", target);
 }
 
 function locationRoute() {
@@ -6602,6 +6978,7 @@ function defaultView(view){
   return view==='digital'&&viewSetting(preferences,'digital','defaultTab')==='phones'?'phones':view;
 }
 function applyWorkspaceRoute(route) {
+  const fromOtherView=route.view!==activeView;
   if(route.view==='digital'&&!route.context.tab)route={...route,view:defaultView(route.view)};
   if(route.view!==activeView)useViewDefaults(route.view);
   if(route.view==='notifications')attentionUI.restore({period:viewSetting(preferences,'notifications','period'),...route.context});
@@ -6616,14 +6993,22 @@ function applyWorkspaceRoute(route) {
     const period=context.period||viewSetting(preferences,'review','period');
     reviewSelection=context[period]?reviewPeriod({...context,period}):suggestedReviewPeriod(period);
   }
-  if (activeView === "calendar") { const selection=calendarSelection(context.month,context.day); calendarMonthValue=selection.month; calendarDay=selection.day; }
+  if (activeView === "calendar") {
+    const selection=calendarSelection(context.month,context.day);
+    calendarMonthValue=selection.month;calendarDay=selection.day;
+    // Keep legacy day URLs and desktop layout. A narrow-screen visit from
+    // another view should land on the requested day's agenda, not the grid.
+    const agenda=context.detail==='day'||Boolean(context.day&&fromOtherView&&($('#workspace').clientWidth||window.innerWidth)<850);
+    $('.calendar-workspace').classList.toggle('day-open',agenda);
+    if(agenda)calendarFilter='all';
+  }
   if (activeView === "assets") { activeAssetTab = context.tab || "accounts"; if(activeAssetTab==="accounts")assetFilters.accounts=defaultAssetFilters("accounts",context.kind); securityMonth = activeAssetTab==="security"?context.month||"":""; if(activeAssetTab==="commitments")planDesk.month=context.month||""; }
   if(activeView==="settings"){
     activeSettingsTab=context.tab||"account";
     if(activeSettingsTab==='account'&&!context.section)settingsSubpages.set('account','profile');
     if(SETTINGS_SUBSECTIONS[activeSettingsTab]?.includes(context.section))settingsSubpages.set(activeSettingsTab,context.section);
   }
-  if(activeView==='travel'){travelMapSelection.day=context.day||'';travelMapSelection.tripID=context.trip||'';travelMapSelection.stop=0;travelMapSelection.mapRegion='';}
+  if(activeView==='travel'){travelMapSelection.day=context.day||'';travelMapSelection.focusVisit=context.visit||'';travelMapSelection.tripID=context.trip||'';travelMapSelection.stop=0;travelMapSelection.mapRegion='';}
   if(activeView==='network')networkUI.restore(context);
   if(activeView==='loans'){focusedLoanID=context.loan||'';if(!focusedLoanID)lifeFilters.loans='all';}
   if(activeView==='cards-billing'){billingSection=context.section||'';billingCardID=context.card||'';billingInstallmentID=context.installment||'';}
@@ -6643,9 +7028,11 @@ function applyWorkspaceRoute(route) {
     const sameScope=workspaceHash('logs',currentWorkspaceContext())===workspaceHash('logs',context);
     logMonth=context.month||"";
     logFlow=context.flow||'';
+    logBucket=context.bucket||'';
     logCategory=context.category||'';
     logAccount=context.account||"";
     logPlan=context.plan||"";
+    logTrip=context.trip||"";logVisit=logTrip&&context.visit||"";
     logSource=context.source||"";
     logDateScope=context.from?{from:context.from,to:context.to,days:context.days}:null;
     if (!sameScope || !restoringWorkspace) resetLogFilters(false);
@@ -6660,7 +7047,17 @@ function applyWorkspaceRoute(route) {
   }
 }
 
+let lastPopURL='';
 function restoreWorkspaceFromLocation(event) {
+  // A history traversal and a same-page fragment navigation may each emit
+  // popstate followed by hashchange. The first event already restored the
+  // whole view, including the selected filters and the current editor.
+  if(event?.type==='popstate')lastPopURL=location.href;
+  else{
+    const repeated=event?.type==='hashchange'&&event.newURL&&event.newURL===lastPopURL;
+    lastPopURL='';
+    if(repeated)return;
+  }
   // One anchor navigation may fire both popstate and hashchange. Keep the
   // newly focused review editor and its selection intact on the second event.
   if(event?.type==='hashchange'&&activeView==='review'&&location.hash===workspaceHash('review',currentWorkspaceContext()))return;
@@ -7263,8 +7660,13 @@ function revealTab(bar) {
   if(item.left < boundary.left || item.right > boundary.right)
     bar.scrollLeft+=item.left-boundary.left-(bar.clientWidth-item.width)/2;
 }
+let tabFrame=0;
 function revealActiveTabs() {
-  for(const bar of $$('#workspace-subnav, #workspace-subnav-detail, .view.active .activity-tabs, .view.active .garage-vehicle-list, #card-portfolio-filters')) revealTab(bar);
+  if(tabFrame)return;
+  tabFrame=requestAnimationFrame(()=>{
+    tabFrame=0;
+    for(const bar of $$('#workspace-subnav:not([hidden]), #workspace-subnav-detail:not([hidden]), .view.active .activity-tabs, .view.active .garage-vehicle-list, .view.active #card-portfolio-filters'))revealTab(bar);
+  });
 }
 window.addEventListener('resize',revealActiveTabs);
 window.addEventListener('resize',()=>moveNavPill($('.mobile-nav')));
@@ -7313,6 +7715,15 @@ workspaceToolRow.addEventListener("change", syncTopbarTools);
 // Mutations only invalidate the visible view plus shared chrome; other views
 // re-render lazily when navigated to.
 function renderAfterMutation() {
+  // A completed payment must immediately disappear from the bell, even offline.
+  renewalCheck.refresh();
+  policyCheck.refresh();
+  paymentReview.update();
+  scheduleCheck.update();
+  tripCheck.update();
+  sourceReview.update();
+  receiptCheck.refresh();
+  serverPrompts=[];
   renderActiveView();
   if (activeView !== "hobbies" && $("#hobby-detail-dialog").open) renderHobbyDetail();
   renderViewState();
@@ -7546,7 +7957,7 @@ function renderEntryExisting(){
     .map(row=>({row,quantity:redeemableBenefit(state,row,date)})).filter(({quantity})=>quantity>0);
   $("#entry-existing-count").textContent=[recurring.length&&recurring.length+' 项周期收支',benefits.length&&benefits.length+' 项权益'].filter(Boolean).join(' · ');
   const labels={income:'固定收入',fixedCost:'固定支出',debtService:'分期还款'};
-  const pending=recurring.map(({row,due})=>`<button type="button" data-entry-recurring="${escapeHTML(row.id)}"><span><strong>${escapeHTML(row.name)}</strong><small>${labels[row.kind]||'周期收支'} · ${escapeHTML(due.slice(5))} 计划</small></span><b>${escapeHTML(nativeMoney(row.amount,account(state,row.cashAccountID)))}</b>${uiIcon('chevron')}</button>`).join('');
+  const pending=recurring.map(({row,due})=>`<button type="button" data-entry-recurring="${escapeHTML(row.id)}"><span><strong>${escapeHTML(row.name)}</strong><small>${duplicatePlan(state,row,due)?localText('核对重复安排','Check overlap'):receiptReview(state,row,due)?'待匹配':labels[row.kind]||'周期收支'} · ${escapeHTML(due.slice(5))} 计划</small></span><b>${escapeHTML(nativeMoney(row.amount,account(state,row.cashAccountID)))}</b>${uiIcon('chevron')}</button>`).join('');
   const stock=benefits.map(({row,quantity})=>`<button type="button" data-entry-benefit="${escapeHTML(row.id)}"><span><strong>${escapeHTML(row.name)}</strong><small>可用权益</small></span><b>余 ${escapeHTML(quantity)} 次</b>${uiIcon('chevron')}</button>`).join('');
   $("#entry-existing-list").innerHTML=(pending?`<section><h3>本期可确认</h3>${pending}</section>`:'')+
     (stock?`<section><h3>权益核销</h3>${stock}</section>`:'')||'<p class="entry-empty">所选日期暂无可确认的周期收支或可核销权益。</p>';
@@ -7557,13 +7968,25 @@ entryExisting.addEventListener('click',event=>{
   const benefit=event.target.closest('[data-entry-benefit]');
   if(!recurring&&!benefit)return;
   const date=$("#log-date").value||financeDay();
+  if(recurring){
+    const match=upcomingPeriodEntries(state,date).find(({row})=>row.id===recurring.dataset.entryRecurring);
+    if(match&&duplicatePlan(state,match.row,match.due))return scheduleCheck.open(match.row.id);
+  }
   openLogDialog(recurring?'commitmentTrigger':'benefitRedemption',{
     date,commitmentID:recurring?.dataset.entryRecurring,benefitID:benefit?.dataset.entryBenefit,amount:benefit?1:undefined
   });
 });
+let entryStops;
+function selectEntryTrip(visitID=''){
+  const trip=state.trips?.find(t=>t.id===$('#log-trip').value);
+  entryStops=visitOptions($('#log-visit'),trip,visitID);
+  $('#log-visit-field').hidden=activeLogKind!=='expense'||!entryStops.options.size;
+}
+$('#log-trip').addEventListener('change',()=>selectEntryTrip());
 function renderKindPicker() {
   renderLogTagChoices();
   $("#log-trip-field").hidden = activeLogKind!=="expense";
+  $("#log-visit-field").hidden = activeLogKind!=="expense"||!entryStops?.options.size;
   const primary = ["expense", "income"];
   const option = (item) => {
     const unavailable = kindAvailability(state, item.id);
@@ -7702,7 +8125,7 @@ $("#entry-split").addEventListener('click',()=>{
 function updateEntrySummary(){
   refreshEntryName();
   const parts=[$("#log-note").value.trim()&&dailyEntry()?"有备注":""];
-  if($("#log-trip").value&&activeLogKind==='expense')parts.push('已关联旅行');
+  if($("#log-trip").value&&activeLogKind==='expense')parts.push(entryStops?.options.get($('#log-visit').value)?.visit.name||localText('已关联旅行','Trip linked'));
   if($("#log-hobby").value&&!$("#hobby-field").hidden)parts.push('已关联兴趣');
 
   $("#entry-details-summary").textContent=parts.filter(Boolean).join(' · ');
@@ -7827,7 +8250,7 @@ function updateFormPreview() {
   const monetary = !["benefitRedemption", "payroll"].includes(activeLogKind);
   $("#amount-prefix").textContent = activeLogKind === "benefitRedemption" ? "×" : monetary && accountCurrency(amountAccount) !== "CNY" ? accountCurrency(amountAccount) : "¥";
   const showAmount = (value) => activeLogKind === "benefitRedemption" ? `${value} 次` : nativeMoney(value, monetary ? amountAccount : null);
-  const occurredAt = new Date(`${$("#log-date").value || localDateValue()}T09:00:00`);
+  const occurredAt = new Date(entryMoment($("#log-date").value||financeDay(),activeLogKind));
 
   if(plan){
     const action=plan.kind==='income'?'入账':'付款';
@@ -7937,6 +8360,11 @@ function updateFormFields() {
 function openLogDialog(requestedKind = "expense", preset = {}) {
   if (!appReady) return toast("账本尚未载入，请先重试连接", "error");
   if (authUser?.sharedRole==='read') return toast('当前为只读账本','error');
+  if(requestedKind==='commitmentTrigger'&&preset.commitmentID){
+    const row=state.commitments.find(r=>r.id===preset.commitmentID),date=preset.date||financeDay();
+    if(row&&(row.billingDelegate||duplicatePlan(state,row,date)))return scheduleCheck.open(row.id);
+    if(row&&receiptReview(state,row,date))return receiptCheck.open(row.id,date);
+  }
   activeLogKind = requestedKind;
   hobbyEntryRequired = Boolean(preset.requireHobby);
   expandedLogKinds = false;
@@ -7961,8 +8389,9 @@ function openLogDialog(requestedKind = "expense", preset = {}) {
   $("#quick-entry-error").textContent = "";
   $("#quick-entry-status").hidden = true;
   populateSelects();
-  $("#log-trip").innerHTML = `<option value="">不关联旅行</option>`+(state.trips||[]).filter(t=>t.status!=="archived").map(t=>`<option value="${escapeHTML(t.id)}">${escapeHTML(t.title)}</option>`).join("");
+  $("#log-trip").innerHTML = `<option value="">不关联旅行</option>`+(state.trips||[]).filter(t=>!["archived","cancelled"].includes(t.status)).map(t=>`<option value="${escapeHTML(t.id)}">${escapeHTML(t.title)}</option>`).join("");
   if(preset.tripID)$("#log-trip").value=preset.tripID;
+  selectEntryTrip(preset.visitID||'');
   const selectedDay = activeView === 'calendar' ? calendarDay : activeView === 'logs' ? ledgerDay() : '';
   $("#log-date").value = preset.date ?? (selectedDay || localDateValue());
   $("#log-date").dataset.exampleDate = $("#log-date").value;
@@ -8092,7 +8521,7 @@ $("#quick-entry").addEventListener("click",event=>{
   field.focus();
 });
 
-const fullDate = date => new Intl.DateTimeFormat(localText("zh-CN","en"), { dateStyle: "full" }).format(date);
+const fullDate = date => new Intl.DateTimeFormat(localText("zh-CN","en"), { dateStyle: "full", timeZone:"Asia/Shanghai" }).format(date);
 
 // Copy into a draft only. Import IDs, refund links and attachment IDs belong
 // to the original and must never be replayed as a second transaction.
@@ -8381,12 +8810,16 @@ async function saveLogEdit(id) {
 
 function logContextHTML(item) {
   const day=financeDay(item.occurredAt);
+  const origin=tripOrigin(state,item);
   const steamOrder=state.steamHistory&&Array.from(steamMatches(state).links).find(([,logID])=>logID===item.id)?.[0];
   const gameIDs=new Set(state.gameCosts?.filter(row=>!row.archived&&(row.logID===item.id||(steamOrder&&row.orderID===steamOrder))).map(row=>row.gameID));
+  const commitment=state.commitments?.find(row=>row.id===item.commitmentID);
   const buttons=[
+    paymentLinks(state,item),tripLogReview(state,item),
+    commitment?matchButton(commitment,item.periodMatch?.day||day,item.periodMatch?.mode==='automatic'?'自动关联':'核对关联'):'',
     day?`<a class="link-button" href="${workspaceHash('calendar',{month:day.slice(0,7),day})}">当日日历</a>`:'',
     item.kind==='payroll'&&day?`<a class="link-button" href="${workspaceHash('income-monthly',{month:day.slice(0,7)})}">当月薪税</a>`:'',
-    state.trips?.some(row=>row.id===item.tripID)?relatedRecordButton('travel',item.tripID,'关联旅行'):'',
+    origin?relatedRecordButton('travel',origin.trip.id,origin.visit?origin.trip.title+' · '+origin.visit.name:origin.trip.title,origin.visit?.day,origin.visit?.visitID):'',
     state.hobbies?.some(row=>row.id===item.hobbyID)?relatedRecordButton('hobbies',item.hobbyID,'兴趣投入'):'',
     ...(state.games||[]).filter(g=>gameIDs.has(g.id)).map(g=>relatedRecordButton('games',g.id,g.title)),
     state.commitments?.some(row=>row.id===item.commitmentID)?relatedRecordButton('commitments',item.commitmentID,'周期档案'):'',
@@ -8423,6 +8856,7 @@ function openLogDetail(id) {
   const related = original ? `<button class="link-button" data-refund-open-log="${escapeHTML(original.id)}">查看原消费</button>` : (refundStatus?.refunds || []).map(row => `<button class="link-button" data-refund-open-log="${escapeHTML(row.id)}">查看退款 ${escapeHTML(nativeAmount(Math.abs(row.entries[0]?.monetaryDelta),refundStatus.source.currency))}</button>`).join("");
   const blocked=item.kind==='payroll'?'工资影响累计个税，请在当月薪税核对，不能直接删除。':
     item.kind==='commitmentTrigger'?'周期入账已计入期数，不能直接删除。可在周期档案核对进度。':
+    item.statementReceipt?'已核对账单来源，解除来源后可改金额、账户或删除。':
     refundStatus?.refunds.length?'如需删除原消费，请先打开并删除关联退款。':'';
   const key=escapeHTML(item.id);
   const duplicable = !policy.reason&&['income','expense','fixedAssetPurchase','creditRepayment','transfer'].includes(item.kind)
@@ -8441,9 +8875,9 @@ function openLogDetail(id) {
     <div class="detail-actions">
       <p id="delete-log-error" class="form-error" role="alert"></p>
       ${blocked?'':`<button type="button" class="secondary-button danger-text" data-delete-log="${key}">${uiIcon('trash')}删除记录</button>`}
-      <button class="primary-button" type="button" data-edit-log="${key}">${uiIcon('edit')}${policy.reason?'编辑记录':'编辑金额与账户'}</button>
+      <button class="primary-button" type="button" data-edit-log="${key}">${uiIcon('edit')}${policy.reason||item.statementReceipt?'编辑记录':'编辑金额与账户'}</button>
     </div>`:'';
-  $("#detail-body").innerHTML = `<span class="detail-kind">${logIcon(item.kind)} ${metadata.title}${item.category ? ` · ${escapeHTML(item.category)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}</span><h2 translate="no">${escapeHTML(item.title)}</h2><div class="detail-date">${fullDate(new Date(item.occurredAt))}</div>${value!==null||adjustment!==null?`<button type="button" class="detail-total ${value < 0 ? 'tone-red' : value > 0 ? 'tone-green' : ''}" data-copy-amount="${value ?? adjustment}" title="复制金额">${total}${uiIcon('copy')}</button>`:`<div class="detail-total">${total}</div>`}<div class="entry-list">${entries}</div>${item.counterparty&&item.counterparty!==item.title?`<p class="detail-memo">${item.kind==='income'?'付款方':'商户'} · ${escapeHTML(item.counterparty)}</p>`:''}${item.memo&&item.memo!==item.counterparty ? `<p class="detail-memo">${escapeHTML(item.memo)}</p>` : ""}${item.statementMemo?`<p class="detail-memo">账单商品说明 · ${escapeHTML(item.statementMemo)}</p>`:""}${related ? `<div class="refund-related">${related}</div>` : ""}${logContextHTML(item)}${attachmentBlock}
+  $("#detail-body").innerHTML = `<span class="detail-kind">${logIcon(item.kind)} ${metadata.title}${item.category ? ` · ${escapeHTML(item.category)}` : ""}${hobby ? ` · ${escapeHTML(hobby.name)}` : ""}</span><h2 translate="no">${escapeHTML(item.title)}</h2><div class="detail-date">${fullDate(new Date(item.occurredAt))}</div>${value!==null||adjustment!==null?`<button type="button" class="detail-total ${value < 0 ? 'tone-red' : value > 0 ? 'tone-green' : ''}" data-copy-amount="${value ?? adjustment}" title="复制金额">${total}${uiIcon('copy')}</button>`:`<div class="detail-total">${total}</div>`}<div class="entry-list">${entries}</div>${item.counterparty&&item.counterparty!==item.title?`<p class="detail-memo">${item.kind==='income'?'付款方':'商户'} · ${escapeHTML(item.counterparty)}</p>`:''}${item.memo&&item.memo!==item.counterparty ? `<p class="detail-memo">${escapeHTML(item.memo)}</p>` : ""}${item.statementMemo?`<p class="detail-memo">账单商品说明 · ${escapeHTML(item.statementMemo)}</p>`:""}${related ? `<div class="refund-related">${related}</div>` : ""}${logContextHTML(item)}${sourceReview.detailHTML(item,writable)}${attachmentBlock}
     ${actions}`;
   if (apiAvailable) loadAttachments(item.id);
   $("#detail-dialog").scrollTop = 0;
@@ -8473,6 +8907,8 @@ document.addEventListener('click',async event=>{
   const relatedRecord=event.target.closest('[data-related-target]');
   if(relatedRecord){
     relatedRecord.closest('dialog')?.close();
+    if(relatedRecord.dataset.relatedTarget==='travel'&&['review','logs'].includes(activeView))
+      return openTripFromSource(relatedRecord.dataset.relatedRecord,relatedRecord.dataset.relatedDay,relatedRecord.dataset.relatedVisit);
     return openRelatedRecord(relatedRecord.dataset.relatedTarget,relatedRecord.dataset.relatedRecord);
   }
   const installment=event.target.closest('[data-open-purchase-installments]');
@@ -8824,10 +9260,11 @@ function openRecordDialog(type, id = "", preset = {}) {
   $("#record-commitment-category").innerHTML=categoryOptions('expense',item?.category||'固定支出');
   if(type==='commitment')syncCommitmentFields(true,item?.category);
   $("#record-commitment-hobby").innerHTML = `<option value="">不关联兴趣项目</option>${selectOptions(state.hobbies || [])}`;
-  $("#record-membership-account").innerHTML = `<option value="">不关联账户</option>${selectOptions(state.accounts.filter((candidate) => ["cash", "creditCard"].includes(candidate.kind)))}`;
+  $("#record-membership-account").innerHTML = `<option value="">不关联账户</option>${selectOptions(state.accounts.filter(a=>(!a.archived||a.id===item?.paymentAccountID)&&(["cash","creditCard"].includes(a.kind)||isWalletBalanceAccount(a))))}`;
   $("#record-possession-hobby").innerHTML = `<option value="">不关联兴趣项目</option>${selectOptions(state.hobbies || [])}`;
   $("#record-possession-date").value = localDateValue();
   $("#record-commitment-start").value = localDateValue();
+  $("#record-form").expectedMember=undefined;
   $("#record-membership-next").value = "";
   $("#record-membership-renewal").disabled=false;
   $("#member-terms").replaceChildren();
@@ -8874,7 +9311,7 @@ function openRecordDialog(type, id = "", preset = {}) {
     }
     if (type === "commitment") { $("#record-commitment-kind").disabled=state.logs.some(l=>l.commitmentID===item.id); $("#record-commitment-frequency").value=recurrenceFrequency(item);$("#record-commitment-weekday").value=item.weekday||1;$("#record-commitment-end").value=item.endDate?financeDay(item.endDate):""; $("#record-commitment-auto").checked = item.autoTrigger === true; setCardField("#record-commitment-kind", item.kind); setCardField("#record-commitment-category", item.category); setCardField("#record-commitment-amount", item.amount); setCardField("#record-commitment-day", item.dueDay); setCardField("#record-commitment-principal", item.principalPart); setCardField("#record-commitment-total-principal", item.totalPrincipal); setCardField("#record-commitment-total-terms", item.totalTerms); setCardField("#record-commitment-paid-terms", item.paidTerms); setCardField("#record-commitment-start", item.startDate ? String(item.startDate).slice(0, 10) : localDateValue()); setCardField("#record-commitment-mode", item.repaymentMode); setCardField("#record-commitment-cash", item.cashAccountID); setCardField("#record-commitment-liability", item.liabilityAccountID); setCardField("#record-commitment-platform", item.platform); setCardField("#record-commitment-hobby", item.hobbyID); $("#record-commitment-active").checked = item.isActive !== false; }
     if (type === "hobby") { setCardField("#record-hobby-budget", item.monthlyBudget ?? ""); setCardField("#record-hobby-category", item.category); setCardField("#record-hobby-profile", item.profileType || ""); setCardField("#record-hobby-goal", item.goal); setCardField("#record-hobby-status", item.status || "active"); setCardField("#record-hobby-started", item.startedAt ? String(item.startedAt).slice(0, 10) : localDateValue()); setCardField("#record-hobby-target", item.targetDate ? String(item.targetDate).slice(0, 10) : ""); setCardField("#record-hobby-target-sessions", item.targetSessions); setCardField("#record-hobby-completed-sessions", item.completedSessions); setCardField("#record-hobby-notes", item.notes); }
-    if (type === "membership") { $("#member-terms").innerHTML=(item.entitlements||[]).map(termRow).join("");$("#record-membership-renewal").disabled=Boolean(item.entitlements?.length);setCardField("#record-membership-identity",item.memberAccount);setCardField("#record-membership-level",item.level);setCardField("#record-membership-acquisition",item.acquisitionPrice??""); setCardField("#record-membership-name", item.name); setCardField("#record-membership-provider", item.provider); setCardField("#record-membership-category", item.category); setCardField("#record-membership-plan", item.plan); setCardField("#record-membership-price", item.price); setCardField("#record-membership-cycle", item.billingCycle || "monthly"); setCardField("#record-membership-next", item.nextBillingDate ? String(item.nextBillingDate).slice(0, 10) : ""); setCardField("#record-membership-renewal", item.renewalDate ? String(item.renewalDate).slice(0, 10) : ""); setCardField("#record-membership-account", item.paymentAccountID); setCardField("#record-membership-status", item.status || "active"); $("#record-membership-auto").value=item.autoRenew?"auto":item.renewUnknown?"unknown":"manual"; setCardField("#record-membership-benefits", (item.benefits || []).join("、")); setCardField("#record-membership-notes", item.notes); }
+    if (type === "membership") { $("#record-form").expectedMember=memberSnapshot(item);$("#member-terms").innerHTML=(item.entitlements||[]).map(termRow).join("");$("#record-membership-renewal").disabled=Boolean(item.entitlements?.length);setCardField("#record-membership-identity",item.memberAccount);setCardField("#record-membership-level",item.level);setCardField("#record-membership-acquisition",item.acquisitionPrice??""); setCardField("#record-membership-name", item.name); setCardField("#record-membership-provider", item.provider); setCardField("#record-membership-category", item.category); setCardField("#record-membership-plan", item.plan); setCardField("#record-membership-price", item.price); setCardField("#record-membership-cycle", item.billingCycle || "monthly"); setCardField("#record-membership-next", financeDay(item.nextBillingDate||"")); setCardField("#record-membership-renewal", financeDay(item.renewalDate||"")); setCardField("#record-membership-account", item.paymentAccountID); setCardField("#record-membership-status", item.status || "active"); $("#record-membership-auto").value=item.autoRenew?"auto":item.renewUnknown?"unknown":"manual"; setCardField("#record-membership-benefits", (item.benefits || []).join("、")); setCardField("#record-membership-notes", item.notes); }
     if (type === "socialSecurity") { setCardField("#record-social-month", item.month); setCardField("#record-social-city", item.city); setCardField("#record-social-employer", item.employer); setCardField("#record-social-employee-base", item.employeeBase); setCardField("#record-social-employer-base", item.employerBase); setCardField("#record-social-pension-employee", item.pensionEmployee); setCardField("#record-social-pension-employer", item.pensionEmployer); setCardField("#record-social-medical-employee", item.medicalEmployee); setCardField("#record-social-medical-employer", item.medicalEmployer); setCardField("#record-social-unemployment-employee", item.unemploymentEmployee); setCardField("#record-social-unemployment-employer", item.unemploymentEmployer); setCardField("#record-social-provident-employee", item.providentFundEmployee); setCardField("#record-social-provident-employer", item.providentFundEmployer); setCardField("#record-social-provident-rate", item.providentFundRate===null||item.providentFundRate===undefined?"":Number((Number(item.providentFundRate)*100).toFixed(2))); setCardField("#record-social-status", item.status || "draft"); setCardField("#record-social-paid", item.paidAt ? financeDay(item.paidAt) : ""); setCardField("#record-social-note", item.note); }
   }
   if(type==='benefit'){
@@ -9266,6 +9703,8 @@ document.addEventListener("click", async (event) => {
   const prompt = event.target.closest("[data-prompt-target]");
   if (prompt) {
     if (prompt.dataset.notificationId) markNotificationsRead([prompt.dataset.notificationId]);
+    if(['commitments','memberships','phones','insurance','policyExpiry'].includes(prompt.dataset.promptTarget)&&prompt.dataset.promptSource&&prompt.dataset.promptDay)
+      return openAttentionSource({target:prompt.dataset.promptTarget,sourceID:prompt.dataset.promptSource,day:prompt.dataset.promptDay});
     if(prompt.dataset.promptTarget==='documents'&&prompt.dataset.promptSource)return openRelatedRecord('documents',prompt.dataset.promptSource);
     const destination = promptDestination(prompt.dataset.promptTarget);
     activeView = destination.view;
@@ -9634,18 +10073,7 @@ $("#log-form").addEventListener("submit", async (event) => {
       }else $("#log-account").focus();
       return;
     }
-    const amount = evalAmountExpression(form.get("amount"));
-    const occurred = String(form.get("occurredAt"));
-    if (Number.isFinite(amount) && amount > 0) {
-      const day = new Date(`${occurred}T09:00:00`).getTime();
-      const duplicate = state.logs.find((item) => item.kind === activeLogKind
-        && Math.abs(new Date(item.occurredAt).getTime() - day) < 2 * 86_400_000
-        && Math.abs(Math.abs(logDisplayAmount(state, item) || 0) - amount) < 0.005
-        && (String(form.get("title")).trim() === "" || item.title === String(form.get("title")).trim()));
-      if (duplicate && !duplicate.__confirmed) {
-        if (!(await confirmAction({ title: "可能重复记账", text: `已存在金额相同、日期接近的「${duplicate.title}」，仍要继续吗？`, confirmLabel: "继续记账" }))) return;
-      }
-    }
+
   }
   const typedTag=$("#log-tag-search").value.trim();
   if(typedTag){
@@ -9662,10 +10090,31 @@ $("#log-form").addEventListener("submit", async (event) => {
     const id=newID();
     const terms=form.get("cardInstallmentTerms");
     const day=String(form.get("occurredAt"));
-    const occurredAt=activeLogKind==="benefitRedemption"
-      ? day===financeDay()?new Date().toISOString():day+"T23:59:59+08:00"
-      : day===financeDay()&&Date.parse(day+'T09:00:00+08:00')>Date.now()?new Date().toISOString():day+"T09:00:00+08:00";
-    await commitLog({id,cardInstallmentTerms:terms?Number(terms):undefined, tripID:activeLogKind==="expense"?$("#log-trip").value:undefined, kind: activeLogKind, amount: evalAmountExpression(form.get("amount")),  actualBalance: activeLogKind === "balanceAdjustment" ? evalAmountExpression(form.get("amount")) : undefined, title: String(form.get("title")||"").trim(), counterparty:dailyEntry()?String(form.get("counterparty")||"").trim():undefined, memo:dailyEntry()?String(form.get("memo")||"").trim():undefined, accountID: form.get("accountID"), fromAccountID: form.get("fromAccountID"), toAccountID: form.get("toAccountID"), creditAccountID: form.get("creditAccountID"), benefitID: form.get("benefitID"), category: form.get("category"), transactionCategory: activeLogKind === "expense" ? form.get("transactionCategory") : undefined, incomeCategory: activeLogKind === "income" ? $("#log-income-category").value : undefined, commitmentID: form.get("commitmentID"), paymentAccountID:activeLogKind==="commitmentTrigger"?form.get("paymentAccountID")||undefined:undefined, hobbyID: $("#hobby-field").hidden?undefined:form.get("hobbyID"), hobbyCostType: activeLogKind === "expense" && form.get("hobbyID") ? form.get("hobbyCostType") : undefined, tags: String(form.get("tags") || "").split(/[、,，]/).map((tag) => tag.trim()).filter(Boolean), employeeSocialSecurity: form.get("employeeSocialSecurity"), providentFund: form.get("providentFund"), medicalInsurance: form.get("medicalInsurance"), specialAdditionalDeduction: form.get("specialAdditionalDeduction"), occurredAt });
+    const occurredAt=entryMoment(day,activeLogKind);
+    const input={id,cardInstallmentTerms:terms?Number(terms):undefined, tripID:activeLogKind==="expense"?$("#log-trip").value:undefined, kind: activeLogKind, amount: evalAmountExpression(form.get("amount")),  actualBalance: activeLogKind === "balanceAdjustment" ? evalAmountExpression(form.get("amount")) : undefined, title: String(form.get("title")||"").trim(), counterparty:dailyEntry()?String(form.get("counterparty")||"").trim():undefined, memo:dailyEntry()?String(form.get("memo")||"").trim():undefined, accountID: form.get("accountID"), fromAccountID: form.get("fromAccountID"), toAccountID: form.get("toAccountID"), creditAccountID: form.get("creditAccountID"), benefitID: form.get("benefitID"), category: form.get("category"), transactionCategory: activeLogKind === "expense" ? form.get("transactionCategory") : undefined, incomeCategory: activeLogKind === "income" ? $("#log-income-category").value : undefined, commitmentID: form.get("commitmentID"), paymentAccountID:activeLogKind==="commitmentTrigger"?form.get("paymentAccountID")||undefined:undefined, hobbyID: $("#hobby-field").hidden?undefined:form.get("hobbyID"), hobbyCostType: activeLogKind === "expense" && form.get("hobbyID") ? form.get("hobbyCostType") : undefined, tags: String(form.get("tags") || "").split(/[、,，]/).map((tag) => tag.trim()).filter(Boolean), employeeSocialSecurity: form.get("employeeSocialSecurity"), providentFund: form.get("providentFund"), medicalInsurance: form.get("medicalInsurance"), specialAdditionalDeduction: form.get("specialAdditionalDeduction"), occurredAt };
+    if(input.tripID&&$('#log-visit').value){
+      const option=entryStops?.options.get($('#log-visit').value);
+      if(entryStops?.tripID!==input.tripID||!option)throw new ValidationError(localText('请重新选择站点','Choose a stop again.'));
+      input.tripVisit={visitID:option.visitID,expected:option.expected};
+    }
+    if(['expense','income'].includes(input.kind))input.guardStatement=true;
+    const duplicate=manualDuplicate(state,input);
+    if(duplicate){
+      const scope=reviewScope();
+      if(!await confirmAction({title:duplicate.payment?localText('同日已有导入流水','Imported transaction found'):duplicate.policy?localText('同日已有保费缴纳','Premium already recorded'):duplicate.phone?localText('同日已有通信缴费','Phone bill already recorded'):duplicate.member?localText('同日已有订阅付款','Subscription payment already recorded'):'同日已有周期流水',text:sayEntryDuplicate(duplicate,day),confirmLabel:'是另一笔，继续记账'}))return;
+      if(scope!==reviewScope()||!$("#log-dialog").open)return;
+      input.confirmSeparate=duplicate.snapshot;
+    }else{
+      const similar=similarPayment(state,input);
+      if(similar){
+        const scope=reviewScope(),amount=Math.abs(similar.entries[0].monetaryDelta);
+        if(!await confirmAction({title:localText('可能重复记账','Possible duplicate'),
+          text:sayEntryDuplicate({log:similar,amount},financeDay(similar.occurredAt)),
+          confirmLabel:localText('是另一笔，继续记账','Record a separate payment')}))return;
+        if(scope!==reviewScope()||!$("#log-dialog").open)return;
+      }
+    }
+    await commitLog(input);
     if (activeLogKind === "payroll") $("#stats-month").value = String(form.get("occurredAt")).slice(0, 7);
     $("#log-dialog").close();
     renderAfterMutation();
@@ -9678,7 +10127,8 @@ $("#log-form").addEventListener("submit", async (event) => {
     }
     const saved=state.logs.find(row=>row.id===id);
     const linked=saved?.purchaseAutomation;
-    const changes=[saved?.cardInstallmentTerms?`${saved.cardInstallmentTerms} 期分期`:'',linked?.profileID?(linked.kind==='possession'?'实物档案':'订阅档案'):''].filter(Boolean);
+    const tripLink=saved&&tripOrigin(state,saved);
+    const changes=[tripLink?.visit?.name||tripLink?.trip?.title||'',isPolicyBill(saved?.renewalReceipt)?'保费缴纳':isPhoneBill(saved?.renewalReceipt)?'通信缴费':saved?.renewalReceipt?'订阅扣费':'',saved?.periodMatch?'周期收支':'',saved?.cardInstallmentTerms?`${saved.cardInstallmentTerms} 期分期`:'',linked?.profileID?(linked.kind==='possession'?'实物档案':'订阅档案'):''].filter(Boolean);
     tossCoin(objectURL(['income','salary'].includes(activeLogKind)?'moneybag':'coin'),$('.sidebar [data-nav-item="logs"]')?.getClientRects().length?$('.sidebar [data-nav-item="logs"]'):$('.sidebar [data-nav-toggle="finance"]'));
     const receipt=`${LOG_TYPE_LABELS[activeLogKind] || kind(activeLogKind).title}已保存`;
     const paid=saved&&['expense','income','fixedAssetPurchase','creditRepayment','transfer'].includes(saved.kind);
@@ -9769,7 +10219,7 @@ $("#record-form").addEventListener("submit", async (event) => {
   else if (type === "benefit") input = { ...base, category: $("#record-benefit-category").value, openingQuantity: $("#record-benefit-quantity").value, unitValue: $("#record-benefit-value").value, expiresAt: $("#record-benefit-expires").value, resetCycle: $("#record-benefit-cycle").value, linkedAccountID: $("#record-benefit-account").value };
   else if (type === "possession") input = { ...base, displayIcon: $("#record-possession-icon").value, storageLocation:$("#record-possession-location").value, serialNumber:$("#record-possession-serial").value, warrantyUntil:$("#record-possession-warranty").value, category: $("#record-possession-category").value, hobbyID: $("#record-possession-hobby").value, purchaseStatus: $("#record-possession-status").value, acquisitionMode: $("#record-possession-acquisition").value, purchasePrice: $("#record-possession-price").value, purchaseDate: $("#record-possession-date").value, targetDate: $("#record-possession-target-date").value, priority: $("#record-possession-priority").value, fundingAccountID: $("#record-possession-funding-account").value, cashAccountID: $("#record-possession-account").value, platform: $("#record-possession-platform").value, memo: $("#record-possession-memo").value };
   else if (type === "commitment") input = { ...base, kind: $("#record-commitment-kind").value,frequency:$("#record-commitment-frequency").value,weekday:$("#record-commitment-weekday").value,endDate:$("#record-commitment-end").value, category: $("#record-commitment-category").value, amount: $("#record-commitment-amount").value, dueDay: $("#record-commitment-day").value, principalPart: $("#record-commitment-principal").value, totalPrincipal: $("#record-commitment-total-principal").value, totalTerms: $("#record-commitment-total-terms").value, paidTerms: $("#record-commitment-paid-terms").value, startDate: $("#record-commitment-start").value, repaymentMode: $("#record-commitment-mode").value, cashAccountID: $("#record-commitment-cash").value, liabilityAccountID: $("#record-commitment-liability").value, platform: $("#record-commitment-platform").value, hobbyID: $("#record-commitment-hobby").value, isActive: $("#record-commitment-active").checked, autoTrigger: $("#record-commitment-auto").checked };
-  else if (type === "membership") input = { ...base, name: $("#record-membership-name").value, provider: $("#record-membership-provider").value, category: $("#record-membership-category").value, plan: $("#record-membership-plan").value, price: $("#record-membership-price").value, billingCycle: $("#record-membership-cycle").value, nextBillingDate: $("#record-membership-next").value, renewalDate: $("#record-membership-renewal").value, paymentAccountID: $("#record-membership-account").value, status: $("#record-membership-status").value, memberAccount:$("#record-membership-identity").value,level:$("#record-membership-level").value,acquisitionPrice:$("#record-membership-acquisition").value,entitlements:[...$("#member-terms").children].map(row=>{const [name,end,time]=row.querySelectorAll("input");return {name:name.value,end:end.value,time:time.value};}),renewUnknown:$("#record-membership-auto").value==="unknown",autoRenew: $("#record-membership-auto").value==="auto", benefits: $("#record-membership-benefits").value, notes: $("#record-membership-notes").value };
+  else if (type === "membership") input = { ...base, expectedMember:event.currentTarget.expectedMember, name: $("#record-membership-name").value, provider: $("#record-membership-provider").value, category: $("#record-membership-category").value, plan: $("#record-membership-plan").value, price: $("#record-membership-price").value, billingCycle: $("#record-membership-cycle").value, nextBillingDate: $("#record-membership-next").value, renewalDate: $("#record-membership-renewal").value, paymentAccountID: $("#record-membership-account").value, status: $("#record-membership-status").value, memberAccount:$("#record-membership-identity").value,level:$("#record-membership-level").value,acquisitionPrice:$("#record-membership-acquisition").value,entitlements:[...$("#member-terms").children].map(row=>{const [name,end,time]=row.querySelectorAll("input");return {name:name.value,end:end.value,time:time.value};}),renewUnknown:$("#record-membership-auto").value==="unknown",autoRenew: $("#record-membership-auto").value==="auto", benefits: $("#record-membership-benefits").value, notes: $("#record-membership-notes").value };
   else if (type === "socialSecurity") input = { ...base, calculation: $("#record-form").securityCalculation||undefined, providentFundEmployeeBase: $("#record-social-fund-employee-base").value, providentFundEmployerBase: $("#record-social-fund-employer-base").value, month: $("#record-social-month").value, city: $("#record-social-city").value, employer: $("#record-social-employer").value, employeeBase: $("#record-social-employee-base").value, employerBase: $("#record-social-employer-base").value, pensionEmployee: $("#record-social-pension-employee").value, pensionEmployer: $("#record-social-pension-employer").value, medicalEmployee: $("#record-social-medical-employee").value, medicalEmployer: $("#record-social-medical-employer").value, unemploymentEmployee: $("#record-social-unemployment-employee").value, unemploymentEmployer: $("#record-social-unemployment-employer").value, providentFundEmployee: $("#record-social-provident-employee").value, providentFundEmployer: $("#record-social-provident-employer").value, providentFundRate: $("#record-social-provident-rate").value===""?"":Number($("#record-social-provident-rate").value)/100, status: $("#record-social-status").value, paidAt: $("#record-social-paid").value, note: $("#record-social-note").value };
   else if (type === "hobby") input = { ...base, profileType: $("#record-hobby-profile").value, monthlyBudget: $("#record-hobby-budget").value, category: $("#record-hobby-category").value, goal: $("#record-hobby-goal").value, status: $("#record-hobby-status").value, startedAt: $("#record-hobby-started").value, targetDate: $("#record-hobby-target").value, targetSessions: $("#record-hobby-target-sessions").value, completedSessions: $("#record-hobby-completed-sessions").value, notes: $("#record-hobby-notes").value };
   else {
@@ -9945,6 +10395,12 @@ $("#record-possession-acquisition").addEventListener("change", updatePossessionP
 $("#record-possession-funding-account").addEventListener("change", updatePossessionPurchaseFields);
 $("#close-detail").addEventListener("click", () => $("#detail-dialog").close());
 $('#detail-dialog').addEventListener('close',()=>{
+  renewalCheck.refresh();
+  policyCheck.refresh();
+  paymentReview.update();
+  scheduleCheck.update();
+  tripCheck.update();
+  sourceReview.update();
   if (!$('#detail-dialog').open) { editingLogID = null; detailSnapshot = ''; }
 });
 $("#clear-log-source").addEventListener("click", () => {
@@ -10142,18 +10598,40 @@ document.addEventListener('click',async event=>{
     catch(e){toast(e.message||'更新失败','error');}finally{archive.disabled=false;}
     return;
   }
-  const trip=event.target.closest('[data-trip-expense]');if(trip)return openLogDialog('expense',{tripID:trip.dataset.tripExpense});
+  const trip=event.target.closest('[data-trip-expense]');
+  if(trip){
+    const {tripExpense:tripID,tripVisit:visitID}=trip.dataset;
+    const target=state.trips.find(t=>t.id===tripID);
+    if(!target||['archived','cancelled'].includes(target.status))return toast(localText('请选择可登记开销的旅行','Choose an active trip.'),'error');
+    const visit=visitID&&target.routeStops?.find(v=>v.visitID===visitID);
+    if(visitID&&!visit)return toast(localText('请重新选择站点','Choose a stop again.'),'error');
+    return openLogDialog('expense',{tripID,visitID,date:visit?.day&&visit.day<=financeDay()?visit.day:undefined});
+  }
   const link=event.target.closest('[data-trip-link]');if(link){
-    $("#trip-link-id").value=link.dataset.tripLink;
-    const logs=state.logs.filter(r=>r.kind==='expense'&&!r.tripID);
-    if(!logs.length)return toast('没有未关联旅行的支出，可以先记一笔旅行开销');
+    const target=state.trips.find(t=>t.id===link.dataset.tripLink);
+    if(!target||['archived','cancelled'].includes(target.status))return toast(localText('请选择可登记开销的旅行','Choose an active trip.'),'error');
+    if(link.dataset.tripVisit&&!target.routeStops?.some(v=>v.visitID===link.dataset.tripVisit))
+      return toast(localText('请重新选择站点','Choose a stop again.'),'error');
+    $("#trip-link-id").value=target.id;
+    if(!state.logs.some(r=>r.kind==='expense'&&!r.tripID))return toast('没有未关联旅行的支出，可以先记一笔旅行开销');
+    tripChoices={state,trip:target,scope:reviewScope(),generation:bootGeneration};
+    visitOptions($('#trip-link-visit'),target,link.dataset.tripVisit);
     $('#trip-link-query').value='';
     renderTripLinkChoices();
 
     $("#trip-link-error").textContent='';$("#trip-link-dialog").showModal();return;
   }
   const unlink=event.target.closest('[data-trip-unlink]');if(unlink){
-    unlink.disabled=true;try{await commitRecord({recordType:'tripLogLink',tripID:'',logID:unlink.dataset.tripUnlink});renderAfterMutation();}catch(e){toast(e.message||'取消关联失败','error');}finally{unlink.disabled=false;}return;
+    const log=state.logs.find(l=>l.id===unlink.dataset.tripUnlink),trip=selectedTravel();
+    if(!trip||log?.tripID!==trip.id)return toast('行程或票据已变化，请刷新后重新核对','error');
+    const remove=visitRequest(state,trip,log,'',true);
+    if(!await confirmAction({title:localText('移出这趟旅行？','Remove from trip?'),text:localText('一并解除票据和站点关联，保留原流水。','Remove ticket and visit links. Keep the payment.'),confirmLabel:localText('解除关联','Unlink')}))return;
+    unlink.disabled=true;
+    try{
+      await commitRecord(remove);
+      renderAfterMutation();
+    }catch(e){toast(e.message||'取消关联失败','error');}finally{unlink.disabled=false;}
+    return;
   }
   if(event.target.closest('[data-review-write]')){
     $('.rv-writing').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'});
@@ -10294,7 +10772,21 @@ function revealSavedRecord(input,id){
 $("#life-form").addEventListener('submit',async event=>{
   event.preventDefault();const form=new FormData(event.currentTarget),input=Object.fromEntries(form);
   const originals=input.recordType==='document'?pendingOriginals(event.currentTarget):[];
-  if(input.recordType==='phonePlan')input.memberIDs=form.getAll('memberIDs');
+  if(input.recordType==='phonePlan'){
+    input.memberIDs=form.getAll('memberIDs');
+    const stamps=event.currentTarget.phoneLineStamps;
+    input.expectedMembers=input.memberIDs.map(id=>stamps?.get(id));
+  }
+  const {returnToBill,returnToPolicy,receiptScope,newTerm}=event.currentTarget;
+  if(receiptScope!==reviewScope()||!appReady||authUser?.sharedRole==='read'){
+    $('#life-error').textContent=localText('账本或权限已变化，请刷新后重试','Ledger or permission changed. Reload and try again.');
+    return;
+  }
+  if(input.recordType==='policy'){
+    input.expectedPolicy=event.currentTarget.expectedPolicy;
+    if(newTerm)Object.assign(input,newTerm);
+  }
+  if(['phone','phonePlan'].includes(input.recordType))input.expectedPhone=event.currentTarget.expectedPhone;
   if(input.recordType==='trip')input.travelConditionsConfirmed=event.currentTarget.querySelector('[name=travelConditionsConfirmed]')?.checked===true;const submit=$("#save-life");submit.disabled=true;$("#life-error").textContent='';
   if(event.currentTarget.dataset.purchaseGroup)input.purchaseGroupKey=event.currentTarget.dataset.purchaseGroup;
   const id=input.id||newID();
@@ -10308,7 +10800,7 @@ $("#life-form").addEventListener('submit',async event=>{
     }
     if(input.recordType==='trip'&&activeView==='travel'){
       // Editing the title or notes should not reset the selected day and station.
-      if(travelMapSelection.tripID!==id)Object.assign(travelMapSelection,{tripID:id,stop:0,mapRegion:'',day:''});
+      if(travelMapSelection.tripID!==id)Object.assign(travelMapSelection,{tripID:id,stop:0,focusVisit:'',mapRegion:'',day:''});
       travelMapSelection.undo=null;
     }
     if(activeView==='vehicles'){
@@ -10323,31 +10815,62 @@ $("#life-form").addEventListener('submit',async event=>{
     if(input.recordType==='phone'&&activeView==='phones'){
       [...phoneDirectory.querySelectorAll('[data-life-edit=phone]')].find(button=>button.dataset.lifeId===id)?.focus({preventScroll:true});
     }
+    if(returnToPolicy)policyCheck.open(returnToPolicy,'',newTerm?
+      localText('后续保单已登记，已关联原保单','New policy saved and linked'):localText('已保存','Saved'));
+    if(returnToBill){
+      const bill=effectiveBill(billingSources(state),returnToBill);
+      if(bill&&canTrackRenewal(bill))renewalCheck.open(bill.id);
+    }
     if(originals.length)await documentFiles.upload(id,originals,true);else toast('已保存');
   }catch(e){$("#life-error").textContent=e.message||'保存失败';}finally{submit.disabled=false;}
 });
+let tripChoices=null;
+function currentTripChoices(){
+  return tripChoices&&tripChoices.scope===reviewScope()&&tripChoices.generation===bootGeneration;
+}
+$('#trip-link-dialog').addEventListener('close',()=>{
+  if($('#trip-link-dialog').open)return;
+  tripChoices=null;
+  $('#trip-link-log').replaceChildren();
+  $('#trip-link-query').value='';
+  visitOptions($('#trip-link-visit'));
+});
+$('#log-dialog').addEventListener('close',()=>{
+  if($('#log-dialog').open)return;
+  entryStops=null;
+  visitOptions($('#log-visit'));
+});
 function renderTripLinkChoices(showAll=false){
-  const trip=state.trips.find(t=>t.id===$('#trip-link-id').value);
-  if(!trip)return;
+  if(!currentTripChoices())return;
+  const {state,trip}=tripChoices;
   const search=$('#trip-link-query').value.trim().toLowerCase();
   const during=[],others=[];
   for(const row of state.logs){
     if(row.kind!=='expense'||row.tripID)continue;
     const day=financeDay(row.occurredAt);
     if(search && ![row.title,row.memo,row.statementMemo,row.counterparty,day].some(v=>String(v||'').toLowerCase().includes(search)))continue;
-    (trip.startDate && trip.endDate && day>=trip.startDate.slice(0,10) && day<=trip.endDate.slice(0,10)?during:others).push({row,day});
+    (trip.startDate && day>=trip.startDate && day<=(trip.endDate||trip.startDate)?during:others).push({row,day});
   }
   const total=during.length+others.length,limit=showAll?total:80;
-  const options=(items,label)=>items.length?`<optgroup label="${label}">${items.map(({row,day})=>`<option value="${escapeHTML(row.id)}">${escapeHTML(row.title)} · ${day} · ${formatMoney(Math.abs(logDisplayAmount(state,row)||0))}</option>`).join('')}</optgroup>`:'';
-  $('#trip-link-log').innerHTML='<option value="">选择一笔支出</option>'+options(during.slice(0,limit),'行程日期内')+options(others.slice(0,Math.max(0,limit-during.length)),during.length?'其他日期':'可选流水');
-  $('#trip-link-count').textContent=`匹配 ${total} 笔，显示 ${Math.min(limit,total)} 笔`;
+  tripChoices.logs=new Map([...during,...others].slice(0,limit).map(({row})=>[row.id,row]));
+  const options=(items,label)=>items.length?`<optgroup label="${label}">${items.map(({row,day})=>{
+    const {amount,refunded}=paymentBreakdown(state,row);
+    return `<option value="${escapeHTML(row.id)}" translate="no">${escapeHTML(row.title)} · ${day} · ${formatMoney(amount)}${refunded?' · '+localText('已退 ','Refunded ')+formatMoney(refunded):''}</option>`;
+  }).join('')}</optgroup>`:'';
+  $('#trip-link-log').innerHTML='<option value="">'+localText('选择一笔支出','Choose a payment')+'</option>'+options(during.slice(0,limit),localText('行程日期内','During trip'))+options(others.slice(0,Math.max(0,limit-during.length)),during.length?localText('其他日期','Other dates'):localText('可选流水','Available payments'));
+  $('#trip-link-count').textContent=localText(`匹配 ${total} 笔，显示 ${Math.min(limit,total)} 笔`,`Showing ${Math.min(limit,total)} of ${total}`);
   $('#trip-link-more').hidden=limit>=total;
 }
 $('#trip-link-query').addEventListener('input',()=>renderTripLinkChoices());
 $('#trip-link-more').addEventListener('click',()=>renderTripLinkChoices(true));
 $("#trip-link-form").addEventListener('submit',async event=>{
   event.preventDefault();const submit=$("#save-trip-link");submit.disabled=true;
-  try{await commitRecord({recordType:'tripLogLink',tripID:$("#trip-link-id").value,logID:$("#trip-link-log").value});$("#trip-link-dialog").close();renderAfterMutation();toast('已关联，未重复记账');}catch(e){$("#trip-link-error").textContent=e.message||'关联失败';}finally{submit.disabled=false;}
+  try{
+    const log=currentTripChoices()&&tripChoices.logs.get($('#trip-link-log').value);
+    if(!log||tripChoices.trip.id!==$('#trip-link-id').value)throw Error(localText('请重新选择支出','Select a payment again.'));
+    await commitRecord(visitRequest(tripChoices.state,tripChoices.trip,log,$('#trip-link-visit').value));
+    $('#trip-link-dialog').close();renderAfterMutation();toast(localText('已关联，未重复记账','Linked. No new entry.'));
+  }catch(e){$('#trip-link-error').textContent=e.message||'关联失败';}finally{submit.disabled=false;}
 });
 document.addEventListener('submit',async event=>{
   if(!event.target.matches('#period-review-form'))return;
@@ -10396,6 +10919,7 @@ function openCalendarDay(day){
   selectCalendarDate(day,true);
   if($("#view-calendar").clientWidth>=850)return;
   $(".calendar-workspace").classList.add("day-open");
+  syncWorkspaceRoute();
   $("#calendar-agenda").scrollTop=0;
   $(".calendar-return")?.focus({preventScroll:true});
 }
@@ -10409,7 +10933,10 @@ $("#workspace").addEventListener("click",event=>{
   }
   if(event.target.closest('[data-calendar-return]')){
     $(".calendar-workspace").classList.remove("day-open");
-    $('#calendar-grid [aria-pressed=true]')?.focus({preventScroll:true});
+    syncWorkspaceRoute();
+    const focusTarget=$('.calendar-sheet').classList.contains('has-terrain')?
+      $('[data-calendar-shape][aria-pressed=true]'):$('#calendar-grid [aria-pressed=true]');
+    focusTarget?.focus({preventScroll:true});
     return;
   }
   const dayStep=event.target.closest('[data-calendar-day-step]')?.dataset.calendarDayStep;
@@ -10433,6 +10960,11 @@ $("#workspace").addEventListener("click",event=>{
   const add=event.target.closest('[data-calendar-add]');
   if(add){openLogDialog(add.dataset.calendarAdd,{date:calendarDay});return;}
   const target=event.target.closest('[data-calendar-target]');
+  if(target?.dataset.billingPeriod)return openAttentionSource({target:target.dataset.calendarTarget,sourceID:target.dataset.calendarRecord,day:target.dataset.billingPeriod});
+  if(target?.dataset.calendarTarget==='policyExpiry')return policyCheck.open(target.dataset.calendarRecord,target.dataset.calendarOccurrence);
+  if(target?.dataset.calendarTarget==='commitments'&&target.dataset.calendarOccurrence){
+    return openAttentionSource({target:'commitments',sourceID:target.dataset.calendarRecord,day:target.dataset.calendarOccurrence});
+  }
   if(target)openRelatedRecord(target.dataset.calendarTarget,target.dataset.calendarRecord,{month:target.dataset.calendarOpenMonth||calendarMonthValue,day:target.dataset.tripDay});
 });
 $("#calendar-agenda").addEventListener('keydown',event=>{
@@ -10457,7 +10989,7 @@ $('#dashboard-now').onclick=()=>{
 for(const step of $$('[data-dashboard-step]'))step.onclick=()=>{
   const input=$('#dashboard-month');
   const [year,month]=input.value.split('-').map(Number);
-  input.value=monthValue(new Date(year,month-1+Number(step.dataset.dashboardStep),1));
+  input.value=monthValue(new Date(Date.UTC(year,month-1+Number(step.dataset.dashboardStep),1,4)));
   renderDashboardPeriod();syncWorkspaceRoute();
 };
 $('#insight-flow-toggle').onclick=()=>{insightFlow=!insightFlow;renderInsights();};
@@ -10520,10 +11052,13 @@ $('#view-logs').addEventListener('click',event => {
     logMonth = period.dataset.logPeriod === 'current' ? financeDay().slice(0,7) : '';
     logDateScope = null;
   } else {
-    if (chip.dataset.removeLogFilter === 'flow') logFlow = logCategory = '';
+    if (chip.dataset.removeLogFilter === 'flow') logFlow = logBucket = logCategory = '';
+    if (chip.dataset.removeLogFilter === 'bucket') logBucket = '';
     if (chip.dataset.removeLogFilter === 'category') logCategory = '';
     if (chip.dataset.removeLogFilter === 'kind') activeLogFilter = 'all';
     if (chip.dataset.removeLogFilter === 'account') logAccount = '';
+    if (chip.dataset.removeLogFilter === 'trip') logTrip=logVisit='';
+    if (chip.dataset.removeLogFilter === 'visit') logVisit='';
     if (chip.dataset.removeLogFilter === 'plan') logPlan = '';
     if (chip.dataset.removeLogFilter === 'tag') logTagFilter = 'all';
   }
@@ -10630,7 +11165,7 @@ $("#delete-account-form").addEventListener("submit", async (event) => {
     if (!response.ok) throw new Error(payload?.error || "删除失败");
     const keys = scopedKeys();
     await clearBackupCache(keys,true);
-    [keys.state, keys.pending, keys.preImport, keys.notificationsRead, keys.notificationsSent, LAST_USER_KEY, PREFERENCES_KEY].forEach((key) => localStorage.removeItem(key));
+    [keys.state, keys.pending, keys.preImport, keys.notificationsRead, keys.notificationsSent, LAST_USER_KEY, LAST_SCOPE_KEY, PREFERENCES_KEY].forEach((key) => localStorage.removeItem(key));
     window.location.reload();
   } catch (error) {
     errorEl.textContent = error.message;

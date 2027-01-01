@@ -21,7 +21,7 @@ docker run -d --name personal-erp \
   -p 127.0.0.1:4173:4173 \
   -v erp-data:/app/data \
   --restart unless-stopped \
-  ghcr.io/lcean/personal-erp:1.5.0
+  ghcr.io/lcean/personal-erp:1.6.0
 ```
 
 Open <http://127.0.0.1:4173> **on the computer running Docker**. Select **Take a tour** to try Calendar, Overview and Assistant before you sign up. Your own ledger starts empty.
@@ -48,6 +48,8 @@ The family cloud plan below expires on January 5. It renews on January 3. Wait u
 
 That's why **Assets & gear → Digital assets → Memberships** keeps the next charge and the expiry date separate. Add in the VPS for the blog and the domain name, and those three annual bills work out to ¥480 a year, or ¥40 a month.
 
+When the ¥168 charge shows up in the ledger, open the renewal reminder and check the payment. If you opt into exact matching and the payment is unambiguous, the reminder updates automatically. A price change stays in the review queue. You can also check shared phone plans and insurance premiums there.
+
 ![Three annual subscriptions. Cloud storage costs ¥168, the blog VPS ¥240 and the domain ¥72. The next charge and the expiry appear as separate items.](docs/screenshots/en/subscriptions.webp)
 
 ## Panoramic calendar
@@ -71,7 +73,9 @@ Tap **Today → Calendar**, select the **19th** and tap **View day’s entries**
 
 ### How much did the whole trip cost?
 
-The family went from Shanghai to Hangzhou, Shaoxing and Ningbo. Lunch went under Dining and the train ticket under Transport. Under **Lifestyle → Travel**, open **Winter in Jiangnan**, select Shanghai and choose **Link existing expense** for each purchase. The Shanghai stop comes to ¥273. All four days come to ¥1,091.
+The family went from Shanghai to Hangzhou, Shaoxing and Ningbo. Lunch went under Dining and the train ticket under Transport. Under **Lifestyle → Travel**, open **Winter in Jiangnan**, select Shanghai and choose **Link payment** for each purchase. The Shanghai stop comes to ¥273. All four days come to ¥1,091.
+
+For a new purchase, select the stop and choose **Add at stop**. If you bought the ticket last month, keep that payment date. **Review** shows the payment in that month and any later refund on the date it arrived. Open either amount to find the original purchase.
 
 ![The four stops on the map, with two purchases linked to Shanghai and the full cost of the trip on the right.](docs/screenshots/en/trip.webp)
 
@@ -116,7 +120,7 @@ If you've already recorded a purchase, use **Balance adjustment** and enter the 
 
 ### Bringing in older statements
 
-In **Settings → Connections & automation → Import data**, start with a few days of WeChat Pay or Alipay transactions. Check for purchases you've already entered. Matching transactions across providers start unchecked so you can decide how many payments actually took place.
+In **Settings → Connections & automation → Import data**, start with a few days of WeChat Pay or Alipay transactions. If you already entered lunch, match the statement row to that purchase. The ledger keeps your entry, adds the statement source and leaves your balance unchanged. Only choose a separate entry if you paid twice. Matching transactions across providers start unchecked so you can decide how many payments actually took place.
 
 If you entered **today's balances**, choose **Backfill · Keep balances** for last month's transactions. Use **Append · Update balances** if your starting balances predate those purchases. The [English CSV example](docs/statement-import-rules.md#英文表格) uses CNY. Changing the interface language won't convert the amounts.
 

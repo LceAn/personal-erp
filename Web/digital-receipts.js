@@ -1,14 +1,16 @@
-import { aiSpending } from './ai-spending.js?v=20261231.9';
-import { softwareReceipts } from './software-receipts.js?v=20261231.9';
-import { purchaseSnapshot, linkedProfile } from './purchase-links.js?v=20261231.9';
-import { paymentReview } from './game-payments.js?v=20261231.9';
-import { financeDay } from './recurrence.js?v=20261231.9';
-import { formatMoney, refundAmount, spendingAmount } from './model.js?v=20261231.9';
-import { paymentAccountLabel } from './record-options.js?v=20261231.9';
-import { recordIntro } from './record-start.js?v=20261231.9';
-import { recordCSV } from './record-tools.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { esc } from './life.js?v=20261231.9';
+import {renewalButton} from './renewal-check.js?v=20270101.12';
+import {localText as say} from './locale.js?v=20270101.12';
+import { aiSpending } from './ai-spending.js?v=20270101.12';
+import { softwareReceipts } from './software-receipts.js?v=20270101.12';
+import { purchaseSnapshot, linkedProfile } from './purchase-links.js?v=20270101.12';
+import { paymentReview } from './game-payments.js?v=20270101.12';
+import { financeDay } from './recurrence.js?v=20270101.12';
+import { formatMoney, refundAmount, spendingAmount } from './model.js?v=20270101.12';
+import { paymentAccountLabel } from './record-options.js?v=20270101.12';
+import { recordIntro } from './record-start.js?v=20270101.12';
+import { recordCSV } from './record-tools.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { esc } from './life.js?v=20270101.12';
 
 const kinds={membership:'会员与订阅',digital:'软件与授权',ai:'AI 服务',game:'游戏与内购'};
 const symbols={membership:'ticket',digital:'chip',ai:'sparkles',game:'game',review:'info',other:'file'};
@@ -66,7 +68,8 @@ export function digitalReceipts(state,today=financeDay()){
     const group=byLog.get(id);
     const account=accounts.get(log.entries[0]?.accountID)||'';
     const details=[log.title,log.statementMemo,log.memo,log.counterparty,account].filter(Boolean).join(' ');
-    const member=auto?.kind==='membership'&&members.get(auto.profileID);
+    const subscription=members.get(log.renewalReceipt?.memberID);
+    const member=subscription||auto?.kind==='membership'&&members.get(auto.profileID);
     const profile=member?{kind:'membership',name:member.name}:linked.get(id);
     const row={id,day,time:new Date(occurredAt).getTime(),title:log.title||'未命名支出',account,paid,refunded,net:paid-refunded};
     const add=(list,type,name,source)=>{
@@ -75,7 +78,10 @@ export function digitalReceipts(state,today=financeDay()){
     // 自动建立会员档案时也有 purchaseLink，不能把它误标为手工选择。
     const inferred=auto&&auto.kind===manual?.kind&&auto.name===manual?.name;
     const composite=/等多件|合并支付|组合订单/.test(details);
-    if(manual?.kind==='ignore'||group?.kind==='movie'){
+    if(subscription){
+      row.renewalReceipt=log.renewalReceipt;
+      add(rows,ai.has(id)?'ai':'membership',subscription.name,say('订阅扣费','Subscription payment'));
+    }else if(manual?.kind==='ignore'||group?.kind==='movie'){
       add(other,'other',row.title,manual?.kind==='ignore'?'已排除':'电影票');
     }else if(manual&&!inferred&&kinds[manual.kind]){
       add(rows,manual.kind,manual.name,'账单归类');
@@ -169,7 +175,7 @@ function renderList(state,report,selection,options,readOnly){
       <span class="drc-what"><strong>${esc(r.name)}</strong><small>${esc(sub)}</small>${title?`<small class="drc-original">${esc(title)}</small>`:''}</span>
       <span class="drc-source">${kinds[r.type]||''}<small>${esc(r.source)}</small></span>
       <span class="drc-pay"><b>${money(r.net)}</b>${r.refunded?`<small>已退 ${money(r.refunded)}</small>`:''}</span>
-    </button>${readOnly?'':`<div class="drc-actions">${main?profileAction(state,r):''}
+    </button>${r.renewalReceipt?`<div class="drc-actions">${renewalButton(r.renewalReceipt.memberID,r.renewalReceipt.day,say('扣费记录','Payments'))}</div>`:readOnly?'':`<div class="drc-actions">${main?profileAction(state,r):''}
       <button type="button" class="link-button" data-drc-edit="${esc(r.id)}">${main?'归类':'核对归类'}</button></div>`}</li>`;
   }).join('')}</ul>
   ${pages<=1?'':`<footer class="drc-pages"><button type="button" data-drc-page="${page-1}" ${page===1?'disabled':''}>上一页</button>

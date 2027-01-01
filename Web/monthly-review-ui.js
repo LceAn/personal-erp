@@ -1,7 +1,7 @@
-import {reviewQueue,reviewFor,reviewAccounts,suggestedReview,reviewSchedule} from './monthly-review.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {formatMoney} from './model.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {reviewQueue,reviewFor,reviewAccounts,suggestedReview,reviewSchedule} from './monthly-review.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {formatMoney} from './model.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>n==null?'待核对':formatMoney(n);
 const labels={salary:'工资与个税',security:'社保公积金'};
@@ -9,7 +9,7 @@ const localTime=stamp=>new Date(Date.parse(stamp)+8*3600000).toISOString().slice
 const due=row=>row.issue||(!row.deadline?'仅手动确认':localTime(row.deadline)+' 自动确认');
 const $=q=>document.querySelector(q);
 
-export function createMonthlyUI({getState,canEdit,isReady,write,edit,accounts,toast}){
+export function createMonthlyUI({getState,canEdit,isReady,write,edit,accounts,toast,payments=()=>0}){
   const bell=$('#monthly-bell'),panel=$('#monthly-inbox'),dialog=$('#monthly-settings');
   const key=r=>r.kind+':'+r.month;
   const settingsButton='<button type="button" class="link-button" data-monthly-plan>流程设置</button>';
@@ -24,18 +24,18 @@ export function createMonthlyUI({getState,canEdit,isReady,write,edit,accounts,to
   }
   function refresh(){
     const rows=isReady()?reviewQueue(getState()):[];
-    const count=rows.length,badge=$('#monthly-count');
+    const paymentsDue=payments(),count=rows.length+paymentsDue,badge=$('#monthly-count');
     badge.hidden=!count;badge.textContent=count>99?'99+':String(count);
     bell.setAttribute('aria-label',`待确认，${count} 项`);
     const html=list(rows);
     const inbox=$('#monthly-items');
-    const content=html||'<p class="mr-clear">目前没有待确认的月度记录</p>';
+    const content=html||(paymentsDue?'':'<p class="mr-clear">目前没有待确认的月度记录</p>');
     if(inbox.innerHTML!==content&&!panel.open)inbox.innerHTML=content;
     const tabBadge=$('#attention-review-count');
     tabBadge.hidden=!count;
     tabBadge.textContent=badge.textContent;
     const board=$('#monthly-board');
-    const boardContent=count?`<div class="mr-list">${html}</div>`:'<div class="attention-empty">'+uiIcon('shield')+'<strong>目前没有待确认记录</strong><p>到了设定的发薪日，工资与缴费草稿会出现在这里。</p></div>';
+    const boardContent=rows.length?`<div class="mr-list">${html}</div>`:'<div class="attention-empty">'+uiIcon('shield')+'<strong>本月工资与缴费暂无待确认项</strong><p>到了设定的发薪日，工资与缴费草稿会出现在这里。</p></div>';
     if(board.innerHTML!==boardContent)board.innerHTML=boardContent;
     return rows;
   }
@@ -103,7 +103,7 @@ export function createMonthlyUI({getState,canEdit,isReady,write,edit,accounts,to
       await write({action:'confirm',kind,month,token:row.token});
       if(panel.open){
         const rows=reviewQueue(getState());
-        if(rows.length)$('#monthly-items').innerHTML=list(rows);else panel.close();
+        if(rows.length||payments())$('#monthly-items').innerHTML=list(rows);else panel.close();
       }
       toast(labels[kind]+'已确认');
     }catch(err){toast(err.message,'error');}

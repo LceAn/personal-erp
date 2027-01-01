@@ -1,5 +1,6 @@
-import { financeDay } from './recurrence.js?v=20261231.9';
-import { workspaceHash } from './workspace.js?v=20261231.9';
+import {billingSources} from './billing-sources.js?v=20270101.12';
+import { financeDay } from './recurrence.js?v=20270101.12';
+import { workspaceHash } from './workspace.js?v=20270101.12';
 
 export const STATEMENT_SOURCES = Object.freeze({ wechat: '微信支付', alipay: '支付宝', table:'通用表格' });
 
@@ -56,8 +57,8 @@ export function statementMonthsHTML(year, sources) {
   }).join('');
 }
 
-import {mealFundingAccount,bankCardSuffix,paymentType} from './record-options.js?v=20261231.9';
-import {logDisplayAmount,statementConflicts} from './model.js?v=20261231.9';
+import {mealFundingAccount,bankCardSuffix,paymentType} from './record-options.js?v=20270101.12';
+import {logDisplayAmount,statementConflicts} from './model.js?v=20270101.12';
 
 const clean=value=>String(value||'').normalize('NFKC').replace(/\s/g,'').toLowerCase();
 export const fundingKey=(source,method)=>source+'|'+clean(method);
@@ -157,6 +158,7 @@ export function planStatement(state,rows){
     for(const item of items){
       item.status='suspect';
       item.note='本批跨平台同日同额同商户，请核对';
+      item.crossPlatform=true;
       item.selected=false;
     }
   }
@@ -193,7 +195,7 @@ export function monthlyCandidates(state,today=financeDay()){
   const cash=new Set(state.accounts.filter(a=>a.kind==='cash'&&mealFundingAccount(a)).map(a=>a.id));
   const groups=new Map();
   for(const log of state.logs){
-    if(!['expense','income'].includes(log.kind)||log.commitmentID||log.entries.length!==1||!cash.has(log.entries[0].accountID))continue;
+    if(!['expense','income'].includes(log.kind)||log.commitmentID||log.renewalReceipt||log.entries.length!==1||!cash.has(log.entries[0].accountID))continue;
     const label=log.counterparty||log.title;
     if(!label||/工资|薪资|代发|转账|红包|退款|账单收入|账单支出|个人收款/.test(label))continue;
     const date=financeDay(log.occurredAt),[y,m,d]=date.split('-').map(Number),period=y*12+m;
@@ -205,12 +207,13 @@ export function monthlyCandidates(state,today=financeDay()){
     months.set(period,months.has(period)?0:d);
   }
   const suggestions=[];
+  const knownServices=new Set([...billingSources(state).values()].map(b=>clean(b.name)));
   for(const g of groups.values()){
     const latest=Math.max(...g.months.keys());
     const days=[0,1,2].map(k=>g.months.get(latest-k));
     if(latest<now-1||!days.every(Boolean)||Math.max(...days)-Math.min(...days)>2)continue;
     if(state.commitments.some(c=>clean(c.name)===clean(g.name)||c.cashAccountID===g.id&&Number(c.amount)===g.amount))continue;
-    if((state.memberships||[]).some(m=>clean(m.name)===clean(g.name)))continue;
+    if(g.kind==='fixedCost'&&knownServices.has(clean(g.name)))continue;
     const day=days.sort((a,b)=>a-b)[1],start=new Date(Date.UTC(year,month,1)).toISOString().slice(0,10);
     suggestions.push({name:g.name,kind:g.kind,amount:g.amount,accountID:g.id,category:g.category,day,start});
   }

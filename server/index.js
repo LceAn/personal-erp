@@ -29,6 +29,9 @@ import { AssetCache, gzipAccepted, matchesValidator } from "./asset-cache.js";
 import { dirname, extname, join, relative, resolve, isAbsolute, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {routeLeg} from './travel-directions.js';
+import {receiptRevision} from '../Web/recurring-match.js';
+import {ledgerContext, LEDGER_CAPABILITIES} from '../Web/ledger-context.js';
+import {undoStatementLinks} from '../Web/statement-reconcile.js';
 import { applyAccount, applyLog, applyRecord, advanceOverdueMemberships, dataPrompts, dueCommitmentTriggers, importStatementRows, upgradeState, isValidState, ledgerAuditReport, seededState, totals, updateLogMeta, ValidationError } from "../Web/model.js";
 import { sendNotification } from "./push.js";
 import { createRuntimeFromEnv, PersistenceError } from "./persistence.js";
@@ -428,7 +431,7 @@ async function routeAPI(request, response, store, sessionUser = null, dingtalk =
     if (Number.isNaN(reference.getTime())) return json(response, 422, { error: "提示日期格式无效" }, request);
     const daysAhead = Math.min(90, Math.max(1, Number(url.searchParams.get("days")) || 7));
     const activity = url.searchParams.get('changes')==='1' ? {
-      ...ledgerSignal(current.logs), ...(current.healthSync?.at?{healthAt:current.healthSync.at}:{}), userID:ownerId, shared:Boolean(sessionUser?.sharedLedger),
+      ...ledgerSignal(current.logs), receiptRevision:receiptRevision(current), ...(current.healthSync?.at?{healthAt:current.healthSync.at}:{}), userID:ownerId, shared:Boolean(sessionUser?.sharedLedger),
       role:sessionUser?.sharedLedger ? (sessionUser.sharedRole==='read'?'read':'write') : ''
     } : undefined;
     return json(response, 200, { activity, monthlyRevision:current.monthlyReview?.revision||0, prompts: reminderEvents({...current,notificationSettings:{...current.notificationSettings,reminderDays:daysAhead}},reference), generatedAt: new Date().toISOString(), settings: current.notificationSettings || {} }, request);
@@ -625,7 +628,8 @@ async function routeAuth(request, response, runtime, url, limiter, mfa, journal,
   }
   if (request.method === "GET" && action === "me") {
     const user = await runtime.verifySession(readSessionToken(request));
-    return json(response, 200, { authenticated: Boolean(user), user: user ? sessionProfile(user) : null, registrationOpen: runtime.registrationEnabled === true, serverVersion: VERSION, storage: runtime.name }, request);
+    return json(response, 200, { authenticated: Boolean(user), user: user ? sessionProfile(user) : null, registrationOpen: runtime.registrationEnabled === true, serverVersion: VERSION,
+      storage: runtime.name, ...(user?{ledgerCapabilities:LEDGER_CAPABILITIES}:{}) }, request);
   }
   if (request.method === "POST" && (action === "register" || action === "login")) {
     const key = `${action}:${clientKey(request)}`;
@@ -862,7 +866,7 @@ function statementRevision(state) {
 
 function applyStatementBatch(current,rows,user,{accountID,batch=true,preserve=false}={}){
   const {state:next,...stats}=importStatementRows(current,rows,accountID,{batch,preserve});
-  if(!batch||!stats.applied)return {next,stats};
+  if(!batch||!stats.applied&&!stats.matched)return {next,stats};
   const existing=new Set((current.games||[]).map(g=>g.id));
   const normalized=upgradeState(next);
   normalized.statementUndo={id:next.statementBatches[0].id,user:user.id,revision:statementRevision(normalized),
@@ -870,9 +874,16 @@ function applyStatementBatch(current,rows,user,{accountID,batch=true,preserve=fa
   return {next:normalized,stats};
 }
 
+function checkLedgerContext(request,user){
+  const expected=request.headers['x-ledger-context'];
+  if(expected!==undefined&&expected!==ledgerContext(user))
+    throw Object.assign(new ValidationError('当前账本已切换，请刷新后重新核对'),{statusCode:409});
+}
+
 async function routeImport(request, response, runtime) {
   const user = await runtime.verifySession(readSessionToken(request));
   if (!user) return json(response,401,{error:"请先登录"},request);
+  checkLedgerContext(request,user);
   if(user.sharedRole==='read')return json(response,403,{error:'共享账本只读权限'},request);
   if(request.method!=='POST')return json(response,405,{error:'请用 POST 提交账单'},request,{allow:'POST'});
   if(!String(request.headers['content-type']||'').includes('application/json'))return json(response,415,{error:'请使用 JSON 请求体'},request);
@@ -886,8 +897,10 @@ async function routeImport(request, response, runtime) {
       const items=current.logs.filter(r=>r.statementBatch===last.id);
       if(items.length!==last.applied+last.adjustments||items.some(r=>!['income','expense','balanceAdjustment'].includes(r.kind)))throw new ValidationError('批次已发生变化，无法撤销');
       const removed=new Set(items.map(r=>r.id)),games=new Set(undo.newGames);
-      const {statementUndo,...rest}=current;
-      return {...rest,logs:current.logs.filter(r=>!removed.has(r.id)),
+      if(current.logs.filter(r=>r.statementReceipt?.batchID===last.id).length!==(last.matched||0))
+        throw new ValidationError('账单关联已变化，无法安全撤销');
+      const {statementUndo,...rest}=undoStatementLinks(current,last.id);
+      return {...rest,logs:rest.logs.filter(r=>!removed.has(r.id)),
         games:(current.games||[]).filter(g=>!games.has(g.id)),
         gameCosts:(current.gameCosts||[]).filter(c=>!removed.has(c.logID)),
         statementBatches:[{...last,undoneAt:new Date().toISOString()},...current.statementBatches.slice(1)]};
@@ -906,7 +919,7 @@ async function routeImport(request, response, runtime) {
     stats=outcome.stats;
     return outcome.next;
   });
-  await writeAudit(runtime,'statement_imported',{username:user.username,detail:'applied '+stats.applied+' skipped '+stats.skipped+' failed '+stats.failed.length});
+  await writeAudit(runtime,'statement_imported',{username:user.username,detail:'applied '+stats.applied+' matched '+stats.matched+' skipped '+stats.skipped+' failed '+stats.failed.length});
   return json(response,200,{state:publicState(nextState),...stats},request);
 }
 
@@ -1282,7 +1295,8 @@ export async function autoExportOnce(runtime, userStore, ledgerID, day, user={id
 }
 
 async function autoBackupOnce(runtime, day) {
-  if (lastAutoBackupDay === day || process.platform === "win32" || typeof runtime.directory !== "string") return;
+  // A test worker may exercise a scheduler tick, never archive a workspace.
+  if (process.env.NODE_TEST_CONTEXT || lastAutoBackupDay === day || process.platform === "win32" || typeof runtime.directory !== "string") return;
   lastAutoBackupDay = day;
   try {
     const { execFile } = await import("node:child_process");
@@ -1392,7 +1406,7 @@ export async function runAutomation(runtime,{reference=new Date(),fetchImpl=fetc
       if(!reminderWindowOpen(state.notificationSettings,reference))continue;
       const subscriptions = await runtime.listPushSubscriptions(userID);
       if (!subscriptions.length) continue;
-      const redPrompts = reminderEvents(state,reference);
+      const redPrompts = reminderEvents(state,reference,{local:false});
       const fresh = await runtime.filterUnsentPush(userID, redPrompts.map((item) => item.id), day);
       if (!fresh.length) continue;
       const keys = await runtime.getVAPIDKeys();
@@ -1966,6 +1980,7 @@ export async function createApp({ store, env=process.env, notificationFetch=fetc
         }
         const user = await runtime.verifySession(readSessionToken(request));
         if (!user) return json(response, 401, { error: "请先登录" }, request);
+        checkLedgerContext(request,user);
         if ((request.method === "POST" || request.method === "PUT") && !String(request.headers["content-type"] || "").includes("application/json")) {
           return json(response, 415, { error: "请使用 application/json 请求体" }, request);
         }

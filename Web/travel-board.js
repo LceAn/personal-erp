@@ -1,7 +1,10 @@
-import {travelRoute,scopedRoute,dayOptions,LEG_MODES,validVisitDate} from './travel-route.js?v=20261231.9';
-import {summarizeLogs,formatMoney} from './model.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {localText as say} from './locale.js?v=20270101.12';
+import {tripReceiptBook} from './trip-receipts.js?v=20270101.12';
+import {tripLedgerIndex} from './trip-ledger.js?v=20270101.12';
+import {travelRoute,scopedRoute,dayOptions,LEG_MODES,validVisitDate} from './travel-route.js?v=20270101.12';
+import {summarizeLogs,formatMoney} from './model.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 export const quote=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short=day=>day?.slice(5).replace('-','/')||'待安排';
@@ -15,9 +18,13 @@ export function legKey(a,b){
 }
 export function journey(trip,ui){
   const full=travelRoute(trip),dates=dayOptions(trip,full);
-  const day=dates.includes(ui.day)?ui.day:'';
+  // Numeric positions change on route edits. Explicit navigation tracks a
+  // confirmed visit id, including two calls at the same place on one day.
+  const focus=ui.focusVisit&&full.stops.find(s=>s.visitID===ui.focusVisit);
+  const wanted=focus&&ui.day?focus.day||'pending':ui.day;
+  const day=dates.includes(wanted)?wanted:'';
   const route=scopedRoute(full,day);
-  const current=route.stops.find(s=>s.number===ui.stop)||route.stops[0];
+  const current=route.stops.find(s=>focus?s.visitID===focus.visitID:s.number===ui.stop)||route.stops[0];
   const lines=[];
   for(let i=1;i<route.stops.length;i++){
     const a=route.stops[i-1],b=route.stops[i];
@@ -33,14 +40,8 @@ export function journey(trip,ui){
 // A receipt belongs to one trip. An optional visit selects a service day, never a new posting date.
 // Refunds always follow their original receipt, including a refund received after the return.
 export function travelCosts(state,trip){
-  const payments=[],refunds=new Map();
-  for(const log of state.logs||[]){
-    if(log.kind==='expense'&&log.tripID===trip.id)payments.push(log);
-    if(log.kind==='purchaseRefund'&&log.refundOfID){
-      if(!refunds.has(log.refundOfID))refunds.set(log.refundOfID,[]);
-      refunds.get(log.refundOfID).push(log);
-    }
-  }
+  const {payments:groups,refunds}=tripLedgerIndex(state);
+  const payments=groups.get(trip.id)||[];
   const links=new Map((trip.spendLinks||[]).map(l=>[l.logID,l.visitID]));
   const visits=new Map((trip.routeStops||[]).filter(v=>v.visitID).map(v=>[v.visitID,v]));
   return payments.map(log=>{
@@ -81,20 +82,26 @@ export function timeline(trip,model,ui){
   }).join('')||`<p class="tp-empty">当天尚未安排站点。${full.stops.some(s=>!s.day)?'<button data-tp-day="pending">从待安排中选择</button>':''}</p>`}</div>
   <div class="tp-foot"><button type="button" class="tp-add" data-tp="new">＋ 添加站点</button>${ui.undo?.id===trip.id?'<button class="tp-link" data-tp="undo">撤销</button>':''}</div></section>`;
 }
-function bookingSummary(costs,model,trip){
+function bookingSummary(state,costs,model,trip,ui){
   const {current,day}=model;
   const pending=day==='pending',outside=costs.filter(c=>c.outside);
   const list=day?costs.filter(c=>c.day===day):costs;
   const linked=current?.visitID?costs.filter(r=>r.visit?.visitID===current.visitID):[];
   const spent=total(list);
+  const focused=current?.visitID&&ui.focusVisit===current.visitID;
+  const inUse=['planned','booked','travelling','completed'].includes(trip.status);
+  const target=focused?` data-trip-visit="${quote(current.visitID)}"`:'';
+  const checks=tripReceiptBook(state).byTrip.get(trip.id)?.filter(r=>r.candidates.length);
   return `<section class="tp-budget">
     <div class="tp-row"><span>${pending?'待安排站点':day?'当日':'全程'}开销</span>${day?'<button type="button" data-tp="daily">查看明细</button>':`<button type="button" data-travel-detail="${quote(trip.id)}" data-trip-costs>全部明细</button>`}</div>
     <div class="tp-money">${list.length?formatMoney(spent):'未关联账单'}</div>
     ${list.length?`<small>${list.length} 笔消费${list.some(c=>c.refunded)?' · 已扣退款':''}${!day&&trip.budget?' · 预算 '+formatMoney(trip.budget):''}</small>`:''}
     ${!day&&outside.length?`<small>含行程外付款 ${outside.length} 笔 · ${formatMoney(total(outside))}</small>`:''}
     ${current?`<div class="tp-row tp-at"><span>本站</span>${linked.length?`<button type="button" data-tp="station">${linked.length} 笔 · ${formatMoney(total(linked))}</button>`:'<b>未关联</b>'}</div>`:''}
-    <button type="button" class="tp-attach" data-tp="cost">分配账单到站点</button>
-    <div class="tp-row"><button data-trip-expense="${quote(trip.id)}">＋ 记开销</button><button data-trip-link="${quote(trip.id)}">关联已有支出</button></div></section>`;
+    ${checks?.length?`<div class="tp-row"><span>待核对票据</span><button type="button" data-trip-receipt="${quote(trip.id)}" aria-haspopup="dialog">${checks.length} 张 ›</button></div>`:''}
+    ${inUse?`<button type="button" class="tp-attach" data-tp="cost">分配账单到站点</button>
+    <div class="tp-row tp-entry-buttons"><button type="button" data-trip-expense="${quote(trip.id)}"${target}>＋ ${focused?say('记本站开销','Add at stop'):say('记开销','Add cost')}</button>
+    <button type="button" data-trip-link="${quote(trip.id)}"${target}>${say('关联已有支出','Link payment')}</button></div>`:''}</section>`;
 }
 export function boardDetails(state,trip,model,ui,costs=travelCosts(state,trip)){
   const {current:s,full,day}=model;
@@ -109,8 +116,8 @@ export function boardDetails(state,trip,model,ui,costs=travelCosts(state,trip)){
     ${key?`<button class="tp-link" type="button" data-tp="route">${road?dist(road)+' · 重新规划':'联网规划此段 ↗'}</button>`:'<small>两站标点后可规划道路</small>'}</div>`:''}`:
   `<div class="tp-kicker">${dayTitle(trip,day)}</div><h3>安排下一站</h3><button class="tp-link" data-tp="new">添加地点</button>`}
   </section>
-  ${bookingSummary(costs,model,trip)}
-  <div class="tp-resource"><button data-tp="ideas">候选地点 <b>${trip.tripIdeas?.length||0} ›</b></button><button data-tp="suggestions">账单待核对 <b>查看 ›</b></button>
+  ${bookingSummary(state,costs,model,trip,ui)}
+  <div class="tp-resource"><button data-tp="ideas">候选地点 <b>${trip.tripIdeas?.length||0} ›</b></button>${['cancelled','archived'].includes(trip.status)?'':'<button data-tp="suggestions">账单待核对 <b>查看 ›</b></button>'}
   <button data-travel-detail="${quote(trip.id)}">行程资料与出行权益 <b>›</b></button></div>`;
 }
 

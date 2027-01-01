@@ -1,4 +1,4 @@
-import { VIEW_SETTING_IDS } from './view-settings.js?v=20261231.9';
+import { VIEW_SETTING_IDS } from './view-settings.js?v=20270101.12';
 // Product navigation is shared by the sidebar, contextual navigation and URL history.
 export const WORKSPACE_VIEWS = {
   calendar: { title: "全景日历", group: "日常财务", description: "按日期查看已记账的收支、计划和生活记录。", navigation:"home" },
@@ -220,9 +220,13 @@ export function workspaceRoute(hash = "", defaults = {}) {
   if(view==='logs'){
     const flow=input.get('flow');
     if(['income','expense','net','cashChange'].includes(flow))context.flow=flow;
-    for(const field of ['account','plan','category']) {
+    for(const field of ['account','plan','category','trip']) {
       const id=input.get(field);
       if(id&&id.length<=160&&!/[\p{C}]/u.test(id))context[field]=id;
+    }
+    const bucket=input.get('bucket');
+    if(['essential','lifestyle'].includes(bucket)&&(!context.flow||context.flow==='expense')){
+      context.flow='expense';context.bucket=bucket;
     }
     const source=input.get('source');
     if(['wechat','alipay','table'].includes(source))context.source=source;
@@ -241,7 +245,10 @@ export function workspaceRoute(hash = "", defaults = {}) {
     if(period==='month'&&validMonth(input.get('month')))context.month=input.get('month');
     if(period==='week'&&validDay(input.get('week')))context.week=input.get('week');
   }
-  if (view === "calendar" && validDay(input.get("day"))) context.day = input.get("day");
+  if (view === "calendar" && validDay(input.get("day"))) {
+    context.day = input.get("day");
+    if(input.get('detail')==='day'&&(!context.month||context.day.startsWith(context.month)))context.detail='day';
+  }
   if(view==='network'){
     const site=input.get('site'),device=input.get('device');
     if(site&&site.length<=200&&!/[\p{C}]/u.test(site))context.site=site;
@@ -251,6 +258,8 @@ export function workspaceRoute(hash = "", defaults = {}) {
   const trip=input.get('trip');
   if(view==='travel'&&trip&&trip.length<=160&&!/[\p{C}]/u.test(trip))context.trip=trip;
   if(view==='travel'&&context.trip&&(validDay(input.get('day'))||input.get('day')==='pending'))context.day=input.get('day');
+  const visit=input.get('visit');
+  if(context.trip&&visit&&/^[\w-]{1,80}$/.test(visit))context.visit=visit;
   const loan=input.get('loan');
   if(view==='loans'&&loan&&loan.length<=160&&!/[\p{C}]/u.test(loan))context.loan=loan;
   if (view === "assets" && ASSET_TABS.includes(input.get("tab"))) context.tab = input.get("tab");

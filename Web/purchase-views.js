@@ -1,7 +1,7 @@
-import {purchaseSnapshot,linkedProfile,purchaseKinds} from './purchase-links.js?v=20261231.9';
-import { describePurchase } from './purchase-automation.js?v=20261231.9';
-import {formatMoney,spendingAmount} from './model.js?v=20261231.9';
-import {esc} from './life.js?v=20261231.9';
+import {purchaseSnapshot,linkedProfile,purchaseKinds} from './purchase-links.js?v=20270101.12';
+import { describePurchase } from './purchase-automation.js?v=20270101.12';
+import {formatMoney,spendingAmount} from './model.js?v=20270101.12';
+import {esc} from './life.js?v=20270101.12';
 
 const labels={digital:'账单中的数字购买',membership:'账单中的会员购买',game:'游戏平台付款',movie:'购票记录'};
 
@@ -39,7 +39,7 @@ export function purchasePanel(state,view,filter='all'){
 }
 
 export function purchaseLogControls(state,log){
-  if(!(spendingAmount(state,log)>0))return '';
+  if(log.renewalReceipt||!(spendingAmount(state,log)>0))return '';
   const group=purchaseSnapshot(state).byLog.get(log.id);
   const titles={membership:'订阅会员',digital:'虚拟资产',movie:'电影',game:'游戏库'};
   const mode=log.purchaseLink?.kind||'auto';
@@ -55,7 +55,7 @@ export function purchaseLogControls(state,log){
     group?`<button type="button" class="link-button" data-purchase-go="${group.kind}">${esc(group.name)} · ${titles[group.kind]}</button>`:'',
   ].filter(Boolean).join('');
   const choices={auto:'自动识别',...purchaseKinds,ignore:'不展示在关联视图'};
-  return `<section class="purchase-log"><div><strong>账单联动</strong> ${links||`<small>${mode==='ignore'?'已排除':'暂无匹配'}</small>`}</div>
+  return `<section class="purchase-log"><div><strong>购买与档案</strong> ${links||`<small>${mode==='ignore'?'已排除':'未关联资产或服务'}</small>`}</div>
     <details><summary>调整归类</summary><label>显示位置<select data-purchase-kind>${Object.entries(choices).map(([key,label])=>`<option value="${key}" ${key===mode?'selected':''}>${label}</option>`).join('')}</select></label>
     <label data-purchase-name-field ${['auto','ignore'].includes(mode)?'hidden':''}>服务或商品名称<input maxlength="80" data-purchase-name value="${esc(log.purchaseLink?.name||group?.name||log.title)}"></label>
     <button type="button" class="secondary-button" data-save-purchase="${esc(log.id)}">保存归类</button><small role="status"></small></details></section>`;

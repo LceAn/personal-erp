@@ -283,3 +283,45 @@ body.reduce-motion :is(.sim-plate,.sim-object) { transition:none; }
   .phone-edit-section .form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .phone-edit-section label:has(#life-number,#life-title,#life-iccid),.phone-edit-section .span-two { grid-column:1/-1; }
 }
+
+/* A compact receipt action sits under the fee, in the same column as its
+   plan. Amounts use native currencies in both the table and the journal. */
+#phones-content :is(.ph-history-trigger,.ph-bill) {
+  display:flex; align-items:center; gap:4px; max-width:100%; font-size:.79rem;
+  border:0; box-shadow:none; background:transparent; border-radius:6px;
+  line-height:1.35; padding:4px 0; min-height:30px; color:var(--text-soft);
+  text-align:start; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+#phones-content :is(.ph-history-trigger,.ph-bill) .ui-icon { width:12px; height:12px; flex:none; }
+#phones-content :is(.ph-history-trigger,.ph-bill):is(:hover,:focus-visible) { color:var(--primary); text-decoration:underline; text-underline-offset:3px; }
+#phones-content .ph-history-trigger { display:grid; grid-template-columns:auto minmax(0,1fr) auto; margin-top:3px; }
+#phones-content .ph-history-trigger strong { overflow-wrap:anywhere; }
+#phones-content .ph-history-trigger strong { color:var(--text); font-weight:620; }
+#phones-content .ph-bill.is-due { color:var(--text); font-weight:620; }
+#phones-content .ph-bill.is-due::before { content:''; flex:none; width:6px; height:6px; border-radius:100%; background:var(--primary); margin-right:3px; }
+#phones-content .ph-bill-wide {
+  justify-content:start; width:100%; padding:11px 12px; border-radius:11px; gap:6px;
+  color:var(--text); background:var(--surface-soft); margin:12px 0 15px;
+}
+#phones-content .ph-bill-wide.is-due { background:color-mix(in srgb,var(--primary) 9%,var(--surface)); }
+#phones-content .ph-bill-wide span { min-width:0; font-weight:500; }
+#phones-content .ph-bill-wide b { margin-left:auto; min-width:min-content; }
+#life-dialog .ph-rule-note { color:var(--text-soft); font-weight:450; font-size:.78rem; line-height:1.5; }
+:is(#phones-content,#insurance-content) .ph-actual-lines button {
+  display:flex; align-items:center; gap:8px; padding:12px 0; width:100%;
+  background:transparent; border:none; border-radius:0; border-top:1px solid var(--line); text-align:start;
+}
+.ph-actual-lines button:hover strong { text-decoration:underline; text-underline-offset:3px; }
+.ph-actual-lines span { flex:1; min-width:0; overflow-wrap:anywhere; display:grid; gap:4px; }
+.ph-actual-lines strong { font-weight:580; }
+.ph-actual-lines small { color:var(--muted); font-size:.76rem; }
+.ph-actual-lines b { font-variant-numeric:tabular-nums; }
+.ph-actual-lines .ui-icon { width:14px; height:14px; color:var(--muted); }
+.ph-year { margin-top:16px; display:flex; align-items:center; gap:14px; color:var(--text-soft); }
+.ph-year select { width:auto; min-width:92px; }
+@container phone-page (max-width:650px) {
+  #phones-content .phone-cost .ph-bill { margin-left:auto; min-height:36px; }
+  #phones-content .ph-bill-wide { flex-wrap:wrap; }
+  #phones-content .ph-bill-wide span { flex:1 1 56%; }
+  #phones-content .ph-history-trigger { font-size:.75rem; gap:3px; }
+}

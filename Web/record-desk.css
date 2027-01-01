@@ -536,3 +536,60 @@ body[data-readonly-ledger] #view-visions :is([data-new-asset-plan],.rc-card-foot
 }
 .bl-start-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 .bl-start-actions a {text-decoration:none}
+
+/* Premium evidence and coverage decisions use independent dates. */
+#insurance-content {--ph-edge:var(--line);--ph-accent:var(--primary)}
+#insurance-content .rc-strip [data-policy-history] {min-height:40px;max-width:100%;margin-block:-5px;padding:0;display:inline-flex;align-items:center;gap:4px;
+  color:inherit;background:none;border:0;font:inherit;white-space:normal;text-align:start;overflow-wrap:anywhere;cursor:pointer}
+#insurance-content .rc-strip [data-policy-history] .ui-icon {width:16px;height:16px;color:var(--primary);flex:none}
+#insurance-content .rc-strip [data-policy-history]:hover {color:var(--primary)}
+#policy-check [data-term-next] {display:inline-flex;align-items:center;gap:5px}
+#insurance-content .rc-premium li strong {max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){
+  #insurance-content .rc-premium ol {grid-template-columns:repeat(4,minmax(0,1fr));row-gap:11px}
+  #insurance-content .rc-premium li {grid-template-rows:35px 18px 16px}
+  #insurance-content .rc-premium-bar {height:35px}
+}
+.pc-inbox {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.pc-inbox button,.pc-actions button {
+  display:flex;align-items:center;gap:8px;min-height:42px;max-width:100%;min-width:0;
+  padding:8px 12px;color:var(--text);background:var(--surface-soft);
+  font:inherit;font-weight:600;font-size:13px;border:1px solid transparent;border-radius:var(--radius-control,11px);
+  text-align:start;white-space:normal;cursor:pointer;overflow-wrap:anywhere;
+}
+.pc-inbox button {border-color:var(--line);background:var(--surface)}
+.pc-inbox b {color:var(--primary);font-variant-numeric:tabular-nums}
+.pc-actions {display:grid;gap:6px;margin-top:auto;min-width:0}
+#insurance-content .rc-policy .rc-card-foot {margin:0;padding-top:0;min-height:0}
+#insurance-content .rc-policy .rc-card-foot:empty {display:none}
+#insurance-content .rc-policy .rc-card-foot small {color:var(--text-soft);font-size:12px}
+.pc-actions .pc-last {padding-inline:3px;background:none;font-weight:500}
+.pc-actions :is(small,b) {font-size:12px;line-height:1.45;font-variant-numeric:tabular-nums;flex:none}
+.pc-actions :is(small,.pc-last span) {color:var(--text-soft);font-weight:500}
+.pc-actions span {flex:1;min-width:0}
+.pc-actions .ui-icon,.pc-inbox .ui-icon {width:15px;height:15px;color:var(--text-soft);flex:none}
+.pc-actions .pc-line.is-open,.pc-inbox button[aria-pressed=true] {background:color-mix(in srgb,var(--primary) 10%,var(--surface))}
+.pc-actions .is-open .ui-icon:first-child {color:var(--primary)}
+.pc-actions button:is(:hover,:focus-visible),.pc-inbox button:is(:hover,:focus-visible) {border-color:var(--primary)}
+#policy-check .rc-split,#policy-check .rc-buttons {flex-wrap:wrap;min-width:0}
+#policy-check .rc-profile .link-button {justify-self:start;font-size:13px;padding:4px 0}
+#policy-check :is(b,button) {overflow-wrap:anywhere;white-space:normal;max-width:100%}
+#policy-check [hidden] {display:none!important}
+#policy-check label {display:grid;gap:8px;min-width:0;font-size:13px;color:var(--text-soft)}
+#policy-check select {
+  width:100%;min-width:0;min-height:42px;max-width:100%;background:var(--surface);
+  color:var(--text);padding:6px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;
+}
+#policy-check[aria-busy=true] :is(button,select) {pointer-events:none;opacity:.65}
+#policy-check .rc-occurrence,#policy-check .rc-profile {grid-template-columns:minmax(0,1fr)}
+#policy-check .rc-occurrence > b {font-size:14px}
+@media (max-width:560px) {
+  .pc-inbox button,.pc-actions button,#insurance-content .rc-card-foot button {min-height:44px}
+  .pc-inbox button {flex:1 1 auto;justify-content:space-between}
+  #policy-check select {font-size:16px}
+}
+@media screen {
+  #insurance-content .life-grid:has(.rc-policy:nth-child(7)) .rc-policy {
+    content-visibility:auto;contain-intrinsic-block-size:auto 430px;
+  }
+}

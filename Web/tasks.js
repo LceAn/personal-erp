@@ -1,4 +1,4 @@
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
 // 个人待办：自己写的事，不生成流水。重复待办只记录「做过哪几天」，下一次由规则推算。
 export const TASK_REPEATS={none:'不重复',daily:'每天',weekdays:'工作日',weekly:'每周',monthly:'每月',yearly:'每年'};
 export const TASK_LIMIT=2000;
@@ -82,10 +82,10 @@ export function applyTask(next,input,ErrorType=Error){
   return true;
 }
 // 稍后提醒与「知道了」只影响显示和推送，不改任何档案；涉及钱的事项以流水为准，不能直接勾掉。
-export const MONEY_EVENTS=new Set(['repayment','loanRepayment','recurringExpense','recurringIncome','insurance','payday']);
+export const MONEY_EVENTS=new Set(['repayment','loanRepayment','recurringExpense','recurringIncome','insurance','payday','phoneBill']);
 export function eventMark(state,event,today=financeDay()){
   const mark=state.attentionMarks?.[event.id];
   if(!mark)return '';
-  if(mark.action==='seen')return MONEY_EVENTS.has(event.eventType)?'':'seen';
+  if(mark.action==='seen')return MONEY_EVENTS.has(event.eventType)||event.renewalDay?'':'seen';
   return mark.until>today?'snooze':'';
 }

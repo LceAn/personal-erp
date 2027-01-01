@@ -1,11 +1,18 @@
-import {financeDay,recurrenceDates,recurrenceLabel,recurrencePeriod} from './recurrence.js?v=20261231.9';
-import {formatCompact,incomeMonthSummary,roundMoney} from './model.js?v=20261231.9';
-import {nativeAmount,paymentAccountLabel} from './record-options.js?v=20261231.9';
-import {knownPaymentRate} from './account-activity.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {starterHTML} from './record-scenes.js?v=20261231.9';
-import {recordCSV} from './record-tools.js?v=20261231.9';
-import {workspaceHash} from './workspace.js?v=20261231.9';
+import {duplicatePlan,scheduleIndex} from './schedule-index.js?v=20270101.12';
+import {managedPeriod} from './schedule-links.js?v=20270101.12';
+import {scheduleBanner,scheduleStatus} from './schedule-check.js?v=20270101.12';
+import {renewalButton} from './renewal-check.js?v=20270101.12';
+import {localText as say} from './locale.js?v=20270101.12';
+import {receiptReview,matchMode,receiptRefund} from './recurring-match.js?v=20270101.12';
+import {matchButton} from './receipt-check.js?v=20270101.12';
+import {financeDay,recurrenceDates,recurrenceLabel,recurrencePeriod} from './recurrence.js?v=20270101.12';
+import {formatCompact,incomeMonthSummary,roundMoney} from './model.js?v=20270101.12';
+import {nativeAmount,paymentAccountLabel} from './record-options.js?v=20270101.12';
+import {knownPaymentRate} from './account-activity.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {starterHTML} from './record-scenes.js?v=20270101.12';
+import {recordCSV} from './record-tools.js?v=20270101.12';
+import {workspaceHash} from './workspace.js?v=20270101.12';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const label=row=>row.kind==='income'?'固定收入':row.kind==='debtService'?'分期还款':'固定支出';
@@ -35,7 +42,10 @@ export function recurringReport(state,options={},today=financeDay()){
     if(!index.has(row.id))index.set(row.id,new Map());
     index.get(row.id).set(period,log);
   }
-  const cards=state.commitments.map(row=>{
+  const schedules=scheduleIndex(state);
+  const cards=state.commitments.map(original=>{
+    const pairs=schedules.byPlan.get(original.id),managed=managedPeriod(state,original,month);
+    const row=managed?.plan||original;
     const cash=accounts.get(row.cashAccountID),rate=cash?knownPaymentRate(state,cash):null;
     const done=row.totalTerms>0&&Number(row.paidTerms||0)>=row.totalTerms;
     const active=!done&&row.isActive!==false;
@@ -44,7 +54,7 @@ export function recurringReport(state,options={},today=financeDay()){
     let remaining=active?(row.totalTerms>0?row.totalTerms-Number(row.paidTerms||0):Infinity):0;
     const events=[];
     for(const day of recurrenceDates({...row,isActive:true,skippedPeriods:[]},from,through)){
-      const period=recurrencePeriod(row,day),actual=uses?.get(period);
+      const period=recurrencePeriod(row,day),actual=uses?.get(period)||managed?.period.paid?.log;
       const skip=active&&row.skippedPeriods?.includes(period);
       if(!actual&&!skip&&remaining<=0)continue;
       const status=actual?'recorded':skip?'skipped':day<=today?'due':'next';
@@ -52,15 +62,18 @@ export function recurringReport(state,options={},today=financeDay()){
       const line=actual?.entries?.find(e=>income?e.monetaryDelta>0:e.monetaryDelta<0);
       const payer=line&&accounts.get(line.accountID);
       const amount=line?Math.abs(line.monetaryDelta):null;
-      events.push({day,period,status,actual,amount,payer});
+      const overlap=pairs&&!managed&&duplicatePlan(state,row,day);
+      const review=!actual&&!skip&&active?(managed?managed.period.candidates.length?managed.period:null:receiptReview(state,row,day)):null;
+      const refund=actual?receiptRefund(state,actual):0;
+      events.push({day,period,status,actual,amount,payer,review,refund,overlap,bill:managed?.bill});
     }
     const due=events.filter(e=>e.status==='due').length;
     const day=events.find(e=>e.status==='due'||e.status==='next')?.day||'';
-    const status=done?'已完成':!active?'已暂停':due?'待核对 '+due+' 期':day?'下次 '+day.slice(5):
+    const status=row.billingDelegate&&!managed&&pairs?.length?scheduleStatus(pairs[0]):done?'已完成':!active?'已暂停':due?'待核对 '+due+' 期':day?'下次 '+day.slice(5):
       events.some(e=>e.status==='skipped')?'已暂缓':events.length?'已入账':'本月无计划';
-    const search=[row.name,row.platform,row.category,label(row),cash&&paymentAccountLabel(cash),cash?.lastFour,
+    const search=[original.name,row.name,row.platform,row.category,label(row),cash&&paymentAccountLabel(cash),cash?.lastFour,
       state.hobbies?.find(h=>h.id===row.hobbyID)?.name].map(key).join(' ');
-    return {row,cash,rate,events,due,day,status,active,income,search};
+    return {row,cash,rate,events,due,day,status,active,income,search,pairs,managed};
   }).sort((a,b)=>Number(!a.due)-Number(!b.due)||Number(!a.active)-Number(!b.active)||
     (a.day||'9999').localeCompare(b.day||'9999')||a.row.name.localeCompare(b.row.name,'zh-CN'));
   const filter=['all','due','income','expense','inactive'].includes(options.filter)?options.filter:'all';
@@ -82,7 +95,7 @@ export function recurringCSV({rows}){
   return recordCSV({
     columns:['名称','类型','频率','计划日期','计划账户','币种','计划金额','状态','入账日期','实际账户','实际金额'],
     rows:rows.flatMap(({row,cash,events})=>events.map(event=>({row,cash,...event}))),
-    cell:({row,cash,day,status,actual,amount,payer})=>[row.name,label(row),recurrenceLabel(row),day,
+    cell:({row,cash,day,status,actual,amount,payer})=>[row.name,label(row),row.billingDelegate?say('按缴费档案','Billing schedule'):recurrenceLabel(row),day,
       cash?paymentAccountLabel(cash):'',cash?.currency||'人民币',row.amount,scheduleState[status],
       actual?financeDay(actual.occurredAt):'',payer?paymentAccountLabel(payer):'',amount??'']
   });
@@ -123,14 +136,22 @@ function periodLine(card,event,today,writable){
   if(actual){
     const paid=amount===null?'':nativeAmount(amount,payer?.currency||card.cash?.currency);
     actions=`<button class="link-button" data-log-id="${esc(actual.id)}">${financeDay(actual.occurredAt).slice(5)} · ${esc(paid)} ${uiIcon('chevron')}</button>`;
+  }else if(event.bill){
+    actions=renewalButton(event.bill.id,day,say('核对缴费','Review payment'),'secondary-button');
+  }else if(event.overlap){
+    actions='';
+  }else if(event.review){
+    actions=matchButton(row,day,'核对已有流水','secondary-button');
   }else if(writable&&card.active){
     if(!skipped&&(status==='due'||early))
       actions=`<button class="primary-button" data-recurring-record="${id}" data-record-day="${entryDate}">${early?'提前记':income?'记收入':'记支出'}</button>`;
     actions+=`<button class="secondary-button" data-defer-commitment="${id}" data-period-day="${day}" data-resume="${skipped}">${skipped?'恢复':'暂缓'}</button>`;
   }
-  return `<div class="rp-event" data-status="${status}">
+  const statusLabel=event.overlap&&!actual?say('需核对安排','Check overlap'):event.refund?'已退款':event.review?'待匹配':(actual?.periodMatch||actual?.renewalReceipt)?.mode==='automatic'?'自动关联':
+    actual?.periodMatch||actual?.renewalReceipt||actual?.statementBatch?'已关联':status==='due'&&day===today?'今天到期':scheduleState[status];
+  return `<div class="rp-event" data-status="${status}" ${event.review?'data-needs-review':''}>
     <a href="${workspaceHash('calendar',{month:day.slice(0,7),day})}" title="查看 ${day} 日历"><time>${day.slice(5)}</time>${uiIcon('chevron')}</a>
-    <span>${status==='due'&&day===today?'今天到期':scheduleState[status]}</span>
+    <span>${statusLabel}</span>
     <div>${actions}</div></div>`;
 }
 
@@ -141,13 +162,14 @@ function planCard(card,today,writable){
   const account=cash?`<button class="link-button" data-account-ledger="${esc(cash.id)}">${esc(paymentAccountLabel(cash))}</button>`:'未关联账户';
   return `<article class="rp-card">
     <header><i>${uiIcon(income?'incoming':'outgoing')}</i>
-      <div><h3>${esc(row.name)}</h3><p>${recurrenceLabel(row)} · ${account}</p></div>
+      <div><h3>${esc(row.name)}</h3><p>${card.managed?say('按缴费档案','Billing schedule'):recurrenceLabel(row)} · ${account}</p></div>
       <div><strong class="${income?'tone-green':''}">${esc(nativeAmount(row.amount,cash?.currency))}</strong><small>${label(row)}${row.autoTrigger?' · 自动':''}</small></div>
     </header>
     ${meter}
+    ${scheduleBanner(card.pairs)}
     ${events.map(event=>periodLine(card,event,today,writable)).join('')}
-    <footer><span>${status}</span><a class="link-button" href="${workspaceHash('logs',{plan:row.id})}">历史流水</a>
-      ${writable?`<button class="link-button" data-edit-record="${esc(row.id)}" data-record-type="commitment">编辑档案</button>`:''}
+    <footer><span>${status}</span>${row.billingDelegate||card.pairs?.some(p=>p.status==='pending')?'':matchButton(row,events.find(e=>e.review)?.day||events.find(e=>e.actual)?.day||events[0]?.day||today,matchMode(row)==='exact'?'自动关联中':'匹配规则')}<a class="link-button" href="${workspaceHash('logs',{plan:row.id})}">历史流水</a>
+      ${writable&&!row.billingDelegate?`<button class="link-button" data-edit-record="${esc(row.id)}" data-record-type="commitment">编辑档案</button>`:''}
     </footer>
   </article>`;
 }

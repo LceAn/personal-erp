@@ -369,3 +369,18 @@
   .recurring-metrics > div:last-child span { margin-left:auto; }
   :is(#ledger-changes,#tag-manager-dialog) .data-dialog-content { padding:16px; }
 }
+
+/* Only actuals link to source rows. Targets remain editable plan values. */
+#ledger-return:not([hidden]) {display:inline-flex;align-items:center;gap:5px;width:fit-content;max-width:100%;margin:0 0 9px;min-height:32px;line-height:1.45}
+#ledger-return svg {width:15px;height:15px;transform:rotate(180deg)}
+#ledger-return strong {font-weight:600}
+#ledger-return[hidden] {display:none!important}
+#view-budget .bg-fact:is(a),.ap-metric .ap-ledger {color:inherit;text-decoration:none}
+#view-budget .budget-alloc-used a {color:var(--text-soft);line-height:1.6;text-decoration:none;display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 0}
+#view-budget a.bg-fact small {color:var(--primary);font-weight:590}
+#view-budget :is(.budget-alloc-used,.bg-fact) svg,.ap-metric .ap-ledger svg {vertical-align:-2px;width:14px;height:14px}
+#view-budget :is(.budget-alloc-used a,a.bg-fact,.bg-fact strong):hover,.ap-metric a.ap-ledger:hover {text-decoration:underline;text-underline-offset:3px}
+.ap-month div.ap-flow {cursor:default}
+
+#view-budget .budget-alloc-used a svg {flex:none;display:inline-block}
+#view-budget a.bg-fact small {display:flex;align-items:center;gap:4px}

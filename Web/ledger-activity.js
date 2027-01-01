@@ -6,6 +6,8 @@ export function logSnapshot(row) {
     row.id,row.kind,row.occurredAt,row.title,row.category,row.memo,row.counterparty,row.tags,
     row.hobbyID,row.hobbyCostType,row.tripID,row.commitmentID,row.recurrencePeriod,row.refundOfID,
     row.mealCardID,row.mealDepositDelta,row.mealPending,row.purchaseAutomation?.profileID,row.purchaseAutomation?.kind,row.cardInstallmentTerms ?? row.installmentTerms,
+    ...(row.paymentSourceRevision?[[row.paymentSourceRevision,row.importKey,row.statementReceipt?.batchID]]:[]),
+    ...(row.renewalReceipt?[[row.renewalReceipt.memberID??[row.renewalReceipt.sourceType,row.renewalReceipt.sourceID],row.renewalReceipt.day,row.renewalReceipt.mode,row.renewalReceipt.refund,row.renewalReceipt.basis]]:[]),
     row.entries.map(line=>[line.id,line.accountID,line.benefitID,line.monetaryDelta,line.quantityDelta,line.note])
   ]);
 }

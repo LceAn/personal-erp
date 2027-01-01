@@ -1,7 +1,7 @@
 // Historical imports keep the shop in title and the purchased item in memo.
-import {spendingAmount, refundAmount} from './model.js?v=20261231.9';
-import {purchaseBrands as brands} from './purchase-automation.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
+import {spendingAmount, refundAmount} from './model.js?v=20270101.12';
+import {purchaseBrands as brands} from './purchase-automation.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
 
 export const purchaseKinds = {membership:'会员购买', digital:'数字购买', game:'游戏平台', movie:'电影票'};
 const subscription = /会员|订阅|[sv]*vip\b|连续包[年月季]|超级年卡|年费套餐|月费套餐|续费/i;
@@ -57,7 +57,7 @@ function identify(log,hints) {
 export function purchaseSnapshot(state){
   if(cache.has(state))return cache.get(state);
   const refunds=new Map(), byLog=new Map(), groups=new Map();
-  const hints=profileHints(state);
+  const hints=profileHints(state),members=new Map((state.memberships||[]).map(m=>[m.id,m]));
   for(const log of state.logs || []){
     if(log.kind==='purchaseRefund' && log.refundOfID){
       refunds.set(log.refundOfID,(refunds.get(log.refundOfID)||0)+refundAmount(state,log));
@@ -65,13 +65,14 @@ export function purchaseSnapshot(state){
   }
   for(const log of state.logs || []){
     if(!['expense','fixedAssetPurchase','commitmentTrigger'].includes(log.kind))continue;
-    const hit=identify(log,hints);
+    const member=members.get(log.renewalReceipt?.memberID);
+    const hit=member?{...signal('membership',member.name,'subscription'),memberID:member.id}:identify(log,hints);
     if(!hit || !hit.name || !Object.hasOwn(purchaseKinds,hit.kind))continue;
     const paid=spendingAmount(state,log);
     if(!(paid>0))continue;
     const refunded=Math.min(paid,refunds.get(log.id)||0);
     const net=Math.round((paid-refunded)*100)/100;
-    const key=[hit.kind,hit.billing||'',keyOf(hit.name)].join('|');
+    const key=member?'membership|receipt|'+member.id:[hit.kind,hit.billing||'',keyOf(hit.name)].join('|');
     if(!groups.has(key))groups.set(key,{...hit,key,net:0,rows:[]});
     const group=groups.get(key);
     group.rows.push({id:log.id,title:log.title,time:new Date(log.occurredAt).getTime(),day:financeDay(log.occurredAt),paid,refunded,net,accountID:log.entries[0]?.accountID});
@@ -86,6 +87,7 @@ export function purchaseSnapshot(state){
 
 export function linkedProfile(state,group,type){
   const rows=(type==='membership'?state.memberships:state.digitalAssets)||[];
+  if(group.memberID)return type==='membership'?rows.find(r=>r.id===group.memberID):null;
   const linked=rows.find(row=>row.purchaseGroupKey===group.key);
   if(linked)return linked;
   const name=keyOf(group.name);

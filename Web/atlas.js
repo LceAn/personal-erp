@@ -1,14 +1,14 @@
-import {atlasModel} from './atlas-model.js?v=20261231.9';
-import {DATA,ARC_RISE,arcPoint,features,region,buildLayer,find} from './atlas-geo.js?v=20261231.9';
-import {createAtlasGL} from './atlas-gl.js?v=20261231.9';
-import {CHINA_CITIES} from './geo-cities.js?v=20261231.9';
-import {TICKET_MODES,MODE_PATHS,DOT,modeIcon,ticketDay,ticketTime,dayShift,distanceKm} from './tickets.js?v=20261231.9';
-import {calm} from './motion.js?v=20261231.9';
-import {formatCompact,formatMoney} from './model.js?v=20261231.9';
+import {atlasModel} from './atlas-model.js?v=20270101.12';
+import {DATA,ARC_RISE,arcPoint,features,region,buildLayer,find} from './atlas-geo.js?v=20270101.12';
+import {createAtlasGL} from './atlas-gl.js?v=20270101.12';
+import {CHINA_CITIES} from './geo-cities.js?v=20270101.12';
+import {TICKET_MODES,MODE_PATHS,DOT,modeIcon,ticketDay,ticketTime,dayShift,distanceKm} from './tickets.js?v=20270101.12';
+import {calm} from './motion.js?v=20270101.12';
+import {formatCompact,formatMoney} from './model.js?v=20270101.12';
 
 // 足迹大屏：世界 → 国家 → 省份 → 城市。只读旅行档案，不改账本。
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const V='?v=20261231.9',cache=new Map();
+const V='?v=20270101.12',cache=new Map();
 const load=path=>{if(!cache.has(path))cache.set(path,fetch(DATA+path+V).then(r=>{if(!r.ok)throw new Error('地图数据没有加载成功');return r.json();}).catch(error=>{cache.delete(path);throw error;}));return cache.get(path);};
 // 「阿坝藏族羌族自治州」这类长名字在图上只写地名。
 const ETHNIC=/(土家|布依|哈尼|朝鲜|柯尔克孜|哈萨克|蒙古|傈僳|景颇|藏|羌|彝|苗|侗|傣|回|壮|白)族?(\p{Script=Han}*族)*自治[州县]$/u;

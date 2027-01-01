@@ -1,8 +1,8 @@
-import {sortTickets,ticketTime,TICKET_MODES} from './tickets.js?v=20261231.9';
-import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import { currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20261231.9';
-import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix, policyPhase, hasPremiumDue } from './life-model.js?v=20261231.9';
+import {sortTickets,ticketTime,TICKET_MODES} from './tickets.js?v=20270101.12';
+import {attentionEvents,ATTENTION_TYPES} from './attention-model.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import { ledgerWindow, currentBalanceAt, possessionValuation, rateFor, summarizeLogs, formatCompact, logDisplayAmount, roundMoney } from './model.js?v=20270101.12';
+import { DONATION_CAUSES, HEALTH_TYPES, insuranceCoverageMatrix, policyPhase, hasPremiumDue } from './life-model.js?v=20270101.12';
 
 const dateFormatter = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
 export function calendarDate(value = new Date()) {
@@ -91,7 +91,8 @@ export function calendarMonth(state, month, reference = new Date(), {adjacentDay
     days.get(event.day).push(event);
   };
   const logs=[];
-  for(const row of state.logs){
+  const window=[month+'-01',month+'-'+String(lastDay(month)).padStart(2,'0'),...adjacent].filter(validCalendarDay).sort();
+  for(const row of ledgerWindow(state,window[0],window.at(-1))){
     const day=calendarDate(row.occurredAt);
     const inMonth=day.startsWith(month);
     if(inMonth)logs.push(row);
@@ -158,10 +159,10 @@ export function calendarMonth(state, month, reference = new Date(), {adjacentDay
   // Calendar and attention board project the same financial occurrences.
   for(const event of attentionEvents(state,{from:month+'-01',to:month+'-'+String(lastDay(month)).padStart(2,'0'),reference})){
     if(event.id.startsWith('travel-visit:')||['statement','warranty'].includes(event.eventType))continue;
-    if(month<currentMonth&&(['recurringIncome','recurringExpense'].includes(event.eventType)||event.certainty==='estimated'||event.certainty==='unknown'))continue;
-    const source=({repayment:event.amount===null?'cardPlan':'card',membership:'membership',hobbyCard:'benefit',recurringIncome:'commitment',recurringExpense:'commitment',insurance:'policy',document:'document',medication:'medication',benefit:'benefit',travel:'travelBenefit',annualFee:'cardFee'})[event.eventType];
+    if(month<currentMonth&&!event.needsReceiptReview&&(['recurringIncome','recurringExpense'].includes(event.eventType)||event.certainty==='estimated'||event.certainty==='unknown'))continue;
+    const source=({repayment:event.amount===null?'cardPlan':'card',membership:'membership',phoneBill:'phoneBill',hobbyCard:'benefit',recurringIncome:'commitment',recurringExpense:'commitment',insurance:'policy',policyExpiry:'policyExpiry',document:'document',medication:'medication',benefit:'benefit',travel:'travelBenefit',annualFee:'cardFee'})[event.eventType];
     const id=event.eventType.startsWith('recurring')?event.id.replace('recurring:','commitment:'):event.id;
-    add({...event,id,occurrenceID:event.id,source,type:'plan',label:event.eventType==='repayment'?'还款日':ATTENTION_TYPES[event.eventType]});
+    add({...event,id,occurrenceID:event.id,source,type:'plan',label:event.schedulePlanID?'核对安排':event.needsReceiptReview?'待匹配':event.termExpiry?'权益到期':event.eventType==='repayment'?'还款日':ATTENTION_TYPES[event.eventType]});
   }
   // ── 补充计划：贷款月供与愿景目标（attention 模型不覆盖的档案型待办） ──
   if(month>=currentMonth)for(const row of state.loans||[]) {
@@ -240,7 +241,7 @@ export function lifePanoramaTiles(state, reference = new Date()) {
     const gaps = insuranceCoverageMatrix(state,today).reduce((sum, row) => sum + row.gaps.length, 0);
     const coverage = policies.reduce((sum, p) => sum + Number(p.coverage || 0), 0);
     const nextDue = policies.filter(p => hasPremiumDue(p,today)).sort((a, b) => a.nextDueDate.localeCompare(b.nextDueDate))[0];
-    push({ id: 'insurance', icon: 'shield', view: 'insurance', label: '保障', primary: `保额 ${formatCompact(coverage)}`, note: `${gaps ? `${gaps} 项缺口 · ` : ''}${nextDue ? `最近续保 ${nextDue.nextDueDate.slice(5)}` : '暂无缴费日'}`, urgent: nextDue && daysUntil(nextDue.nextDueDate) <= 30 ? Math.max(0, daysUntil(nextDue.nextDueDate)) : undefined });
+    push({ id: 'insurance', icon: 'shield', view: 'insurance', label: '保障', primary: `保额 ${formatCompact(coverage)}`, note: `${gaps ? `${gaps} 项缺口 · ` : ''}${nextDue ? `下次缴费 ${nextDue.nextDueDate.slice(5)}` : '暂无缴费日'}`, urgent: nextDue && daysUntil(nextDue.nextDueDate) <= 30 ? Math.max(0, daysUntil(nextDue.nextDueDate)) : undefined });
   }
 
   const donationsYear = (state.donations || []).filter(d => String(d.date || '').startsWith(year) && d.date <= today);

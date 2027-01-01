@@ -1,4 +1,6 @@
-import { addFinanceDays, financeDay } from './recurrence.js?v=20261231.9';
+import {canTrackRenewal,nearCharge} from './renewal-match.js?v=20270101.12';
+import {belongsToService,protectedSubscription} from './renewal-identity.js?v=20270101.12';
+import { addFinanceDays, financeDay } from './recurrence.js?v=20270101.12';
 
 const clean=value=>String(value??'').normalize('NFKC').replace(/[\p{C}]/gu,' ').trim();
 export const purchaseNameKey=value=>clean(value).toLowerCase().replace(/[\s·_\-—]/gu,'');
@@ -85,7 +87,7 @@ const baselineOf=member=>({
 
 function rerenderMember(state,profileID){
   const member=state.memberships.find(row=>row.id===profileID);
-  if(!member||member.purchaseManagedDates===false)return;
+  if(!member||member.purchaseManagedDates===false||member.billingAnchor)return;
   const source=state.logs.filter(row=>row.purchaseAutomation?.profileID===member.id&&!fullyRefunded(state,row))
     .sort((a,b)=>a.occurredAt.localeCompare(b.occurredAt));
   const base=member.purchaseBaseline||{};
@@ -133,7 +135,7 @@ export function reconcilePurchaseAutomation(state,log){
 
 export function linkExpensePurchase(state,id,evidence={}){
   const log=state.logs.find(item=>item.id===id);
-  if(log?.kind!=='expense'||log.entries.length!==1||log.purchaseAutomation||!paymentAmount(log)||fullyRefunded(state,log))return state;
+  if(log?.renewalReceipt||log?.kind!=='expense'||log.entries.length!==1||log.purchaseAutomation||!paymentAmount(log)||fullyRefunded(state,log))return state;
   const account=state.accounts.find(row=>row.id===log.entries[0].accountID);
   if(!account||!['人民币','CNY'].includes(account.currency||'人民币'))return state;
   const signal=describePurchase(log,evidence);
@@ -155,6 +157,10 @@ export function linkExpensePurchase(state,id,evidence={}){
     }
   }else {
     const existing=state.memberships.filter(item=>item.purchaseGroupKey===signal.groupKey||!item.purchaseGroupKey&&sameName(item.name,signal.name));
+    // A VIP label is not proof of a new term, price, or debit mandate.
+    // The renewal desk can reconcile this charge without changing the contract.
+    if(existing.some(protectedSubscription)||state.memberships.some(item=>protectedSubscription(item)&&
+      belongsToService({name:item.name,provider:canTrackRenewal(item)&&nearCharge(item,financeDay(log.occurredAt))?item.provider:''},signal.name,log.title,log.counterparty)))return state;
     const alternate=state.digitalAssets?.filter(item=>item.billing==='subscription'&&
       (item.purchaseGroupKey===signal.groupKey||!item.purchaseGroupKey&&sameName(item.title,signal.name)))||[];
     if(existing.length>1||!existing.length&&alternate.length>1)status='review';

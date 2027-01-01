@@ -32,20 +32,32 @@ export const WIKI = {
       page('statement-import', '从微信或支付宝迁入', `
         <p>打开<a href="#settings?tab=integrations&amp;section=access">数据导入</a>，选择解压后的微信支付 CSV 或 XLSX、支付宝 CSV，也可下载通用 CSV 模板。英文模板的金额列为人民币。</p>
         <ul><li>手里有第一笔之前的余额，选「追加流水」。</li><li>已录入今天的余额，想补以前的记录，选「补录历史」并保留余额。</li></ul>
+        <p>如果手工记过同一笔，先核对账户、日期、商户与金额，选原单补上来源。两笔付款确实都发生时才另记一笔。需要修改金额或账户时，可从原单解除来源再编辑。</p>
         <p>先预览一小段明细。相同平台的同一单号出现不同金额或方向时，整组暂停入账。跨平台同日同额同商户的交易默认不勾选。点「下载筛选内待核对」核对各页原始行号和原因。${guide('statement-import-rules.md','文件格式与撤销条件')}</p>`,
         'Import statements', `
         <p>In <a href="#settings?tab=integrations&amp;section=access">Import data</a>, use an extracted WeChat Pay CSV or XLSX, an Alipay CSV, or download the generic template. The English template requires <code>Amount (CNY)</code>. Do not relabel another currency as CNY.</p>
         <p>Append transactions if the account starts at its balance before the statement. If you already entered today’s balance, add history and keep that balance.</p>
+        <p>If you entered the purchase earlier, check the account, date, merchant and amount, then attach the statement row to the existing payment. Create a second entry only for a second payment. Detach the source from the payment before editing its amount or account.</p>
         <p>Preview a small date range first. Conflicting amounts or directions for a single provider ID hold back the whole group. Similar payments across providers start unchecked. Download the review list to see original row numbers and reasons across pages.</p>`)
     ] },
     { label: '日常使用', en: 'Everyday use', pages: [
       page('features-calendar', '全景日历与旅行', `
         <p>打开<a href="#calendar">全景日历</a>。「全年」里点月份进入「地形」，日期格越高，净支出越多。橙色立柱代表收入。切到「平面」能查看跨日行程。点「待办」只核对提醒。</p>
+        <p>在旅行地图点选站点，用「记本站开销」带入行程、站点和过去的到访日。提前付款请保留实际支付日期。账单待核对里会优先显示站名和到访日都吻合的消费。确认前不会分配站点。</p>
         <p>点日期格，再点「查看当天流水」核对明细。点「记支出」会带入所选日期。已经入账的车票和住宿可以在<a href="#travel">旅行</a>里关联到站点，保留原分类和账户。</p>`,
         'Calendar and travel', `
         <p>Open <a href="#calendar">Calendar</a>. Select a month in Year to open Terrain. Taller days mean more spending after refunds. Orange columns mark income. Use Flat for multi-day trips or Tasks to focus on reminders.</p>
+        <p>Select a stop on a trip map and choose Add at stop. Check the suggested visit date and keep the actual payment date for advance purchases. Find payments highlights matching place names and visit dates. Confirm to link a stop.</p>
         <p>Select a date tile and choose View day’s entries. Add expense uses the selected date. In <a href="#travel">Travel</a>, link existing expenses to stops so the same ticket or hotel stay keeps its category and account.</p>`),
-      page('features-documents', '证件档案', `
+      page('payment-matching', '已付款，怎样核对和撤销', `
+        <p>从日历或待办进入本期核对，查看周期收支、订阅、手机套餐和保费。家庭共享套餐按整组处理，先核实充值是否就是本期缴费。</p>
+        <p>默认由你确认。可以在单项设置中开启或关闭精确匹配。开启后，账户、名称、金额和日期符合规则且归属唯一的实际付款可以自动关联。金额有差异、多处争用或已退款的付款需要复核。只有到期日不会产生一笔付款。</p>
+        <p>一次最多确认 50 个可选项目。撤销最近批次会保留原单。其他成员改动过时，请刷新核对。发生退款的项目要单独处理。</p>`,
+        'Review and undo payment matches', `
+        <p>Open a reminder or calendar item to check a recurring entry, subscription, phone bill or insurance premium. A shared phone plan has one bill. Check whether a top-up paid that bill.</p>
+        <p>Start with manual review or enable exact matching for an individual item. A real payment can match automatically when the account, name, amount and date meet the rule and the match is unique. Review changes, conflicting matches or refunds individually. A due date alone is no proof of payment.</p>
+        <p>Confirm up to 50 eligible matches at a time. Undoing a batch keeps the original payments. If another member changed an item, reload and review the latest details.</p>`),
+        page('features-documents', '证件档案', `
         <p>在<a href="#documents">证件档案</a>新建档案，填写名称、类型和日期，再按需添加原件。用「到期关注」找出已过期、90 天内到期或进入提醒期的资料。归档会保留原件并暂停提醒。</p>
         <p>「复制履历」只包含年份、名称、奖项和机构。分享前仍请核对文字。批量导出时检查选中的档案和文件范围。下载的原件、清单和备份都要妥善保管。</p>`,
         'Documents', `
@@ -53,9 +65,11 @@ export const WIKI = {
         <p>Copying a résumé includes only the year, title, result and issuer. Review the text before sharing it. When exporting multiple documents, check the selection and keep downloaded originals, indexes and backups private.</p>`),
       page('review', '核对一个月的钱去了哪里', `
         <p>在<a href="#review">回顾</a>中选择年度，点柱状图切到某月，再点净支出查到具体流水。转账和还款不重复计入消费。</p>
+        <p>周、月、年回顾中的旅行收支按实际日期统计。点「本期」查看当期付款和退款，点累计查看截至当时的全部收支。站点按到访日归集开销，账本按实际支付日统计。</p>
         <p>在<a href="#dashboard">财务总览</a>分别看收支结余和现金净变动。信用卡消费和还款可能发生在不同月份，所以两项金额可能不同。</p>`,
         'Review your spending', `
         <p>Open <a href="#review">Review</a> and select a month in the annual chart. Follow net expenses to the transactions. Transfers and repayments do not count as new purchases.</p>
+        <p>Open the period amount for a trip to see the payments and refunds posted that week, month or year. The cumulative amount includes earlier entries through the cutoff. Stops group costs by visit date and the ledger keeps payment dates.</p>
         <p>Compare the surplus and change in cash in <a href="#dashboard">Overview</a>. A card purchase and its repayment can fall in different months.</p>`)
     ] },
     { label: '自托管', en: 'Self-hosting', pages: [

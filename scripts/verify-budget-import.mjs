@@ -13,7 +13,7 @@ import { ALIPAY_CSV, WECHAT_MIXED_CSV } from '../tests/fixtures/statements.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright-core');
 const directory = await mkdtemp(join(tmpdir(), 'erp-budget-import-'));
-const server = await createApp({ env: { ERP_DATA_FILE: join(directory, 'state.json'), PORT: '0', HOST: '127.0.0.1' } });
+const server = await createApp({ automation:false, env: { ERP_DATA_FILE: join(directory, 'state.json'), PORT: '0', HOST: '127.0.0.1' } });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 let browser;
@@ -22,6 +22,7 @@ const check = (name, condition) => { assert.ok(condition, name); checks += 1; co
 try {
   browser = await chromium.launch({ ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, timezoneId: 'Asia/Shanghai', colorScheme: 'light', serviceWorkers: 'block' });
+  await context.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
   const page = await context.newPage();
   page.setDefaultTimeout(6500);
   const errors = [];

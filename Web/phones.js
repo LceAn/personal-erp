@@ -1,13 +1,17 @@
-import { calm, installSwipe } from './motion.js?v=20261231.9';
-import { digitalSnapshot, membershipMonthlyCost } from './digital-model.js?v=20261231.9';
-import { calendarDate } from './calendar.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { PHONE_KINDS, PHONE_STATUS } from './life-model.js?v=20261231.9';
-import { esc } from './life.js?v=20261231.9';
-import { nativeAmount } from './record-options.js?v=20261231.9';
-import { presetAttrs, starterHTML } from './record-scenes.js?v=20261231.9';
-import { inferCarrier } from './phone-carrier.js?v=20261231.9';
-import { PHONE_PERIODS,phoneCountry,phoneCity,phonePrice,phonePlanID,phonePlanRows,phoneIsUsable,phoneSubscriptionPrice,planRole } from './phone-plans.js?v=20261231.9';
+import {phonePayments} from './phone-payments.js?v=20270101.12';
+import {renewalButton} from './renewal-check.js?v=20270101.12';
+import {isPhoneBill,phoneBillName} from './billing-sources.js?v=20270101.12';
+import {localText as say} from './locale.js?v=20270101.12';
+import { calm, installSwipe } from './motion.js?v=20270101.12';
+import { digitalSnapshot, membershipMonthlyCost } from './digital-model.js?v=20270101.12';
+import { calendarDate } from './calendar.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { PHONE_KINDS, PHONE_STATUS } from './life-model.js?v=20270101.12';
+import { esc } from './life.js?v=20270101.12';
+import { nativeAmount } from './record-options.js?v=20270101.12';
+import { presetAttrs, starterHTML } from './record-scenes.js?v=20270101.12';
+import { inferCarrier } from './phone-carrier.js?v=20270101.12';
+import { PHONE_PERIODS,phoneCountry,phoneCity,phonePrice,phonePlanID,phonePlanRows,phoneIsUsable,phoneSubscriptionPrice,planRole } from './phone-plans.js?v=20270101.12';
 
 const filters=[['all','全部'],['active','在用'],['idle','闲置'],['attention','待处理'],['missing','待补充'],['inactive','已停用']];
 const inactive=new Set(['expired','unpaid','sold','retired']);
@@ -54,7 +58,7 @@ function billingSummary(independent,plans,subscriptions){
     totals.set(currency,(totals.get(currency)||0)+monthly);
     charges.push({title,context,number,linked:Boolean(subscription),fee:phoneFee(row),currency,monthly});
   }
-  for(const p of plans)include(p,p.title,'共享套餐 · '+p.members.length+' 个号码');
+  for(const p of plans)include(p,phoneBillName(p,'phonePlan'),'共享套餐 · '+p.members.length+' 个号码');
   for(const row of independent)include(row,'',joined(['独立计费',row.carrier]),row);
   for(const {sub,row,price} of subscriptions)include(price,'','关联订阅 · 已计入订阅预算',row,sub.member);
   return {charges,totals:[...totals].sort(([a],[b])=>Number(b==='CNY')-Number(a==='CNY')||a.localeCompare(b))};
@@ -63,13 +67,15 @@ function billingSummary(independent,plans,subscriptions){
 // A past billing date is still awaiting review. Never infer that it was paid.
 export function phoneSnapshot(state,today=calendarDate(),report=digitalSnapshot(state,today)){
   const subscriptions=new Map(report.subscriptions.filter(s=>s.member).map(s=>[s.member.id,s]));
-  const linked=new Map();
+  const linked=new Map(),payments=phonePayments(state,today);
   const plans=phonePlanRows(state),planByID=new Map(plans.map(p=>[p.id,p]));
   const groups=new Map(),schedule=[];
-  function add(kind,target,id,date,label,amount=''){
+  for(const plan of plans)plan.bill=payments.plan(plan);
+  function add(kind,target,id,date,label,amount='',bill=null){
     const days=(dateValue(date)-dateValue(today))/86400000;
     if(date&&(!Number.isFinite(days)||days>30))return;
-    schedule.push({kind,target,id,date,label,amount,days,urgent:!date||days<=0});
+    schedule.push({kind,target,id,date,label,amount,days,urgent:!date||days<=0,
+      ...(bill?.period?{billingID:bill.subject.id,review:Boolean(bill.period.period?.candidates.length)}:{})});
   }
   const records=(state.phones||[]).map(row=>{
     const deadline=phoneDeadline(row,today),country=phoneCountry(row);
@@ -79,27 +85,30 @@ export function phoneSnapshot(state,today=calendarDate(),report=digitalSnapshot(
     if(row.status==='unpaid')add('欠费','number',row.id,'',label);
     if(deadline.attention||row.status==='expired')add('到期','number',row.id,row.status==='expired'&&!deadline.attention?'':row.expiresAt?.slice(0,10)||'',label);
     const plan=planByID.get(phonePlanID(row));
-    const sub=!plan&&row.membershipID?subscriptions.get(row.membershipID):null;
-    const price=phoneSubscriptionPrice(row,sub?.member);
-    const mismatch=Boolean(price&&phoneFee(row)&&phoneFee(price)&&phoneFee(row)!==phoneFee(price));
-    if(price&&sub.active&&phoneIsUsable(row)&&!linked.has(row.membershipID))linked.set(row.membershipID,{sub,row,price});
+    const bill=payments.line(row);
+    const sub=bill?.subject&&!isPhoneBill(bill.subject)?subscriptions.get(bill.subject.id):null;
+    const price=plan&&sub?{billingAmount:sub.member.price,billingCycle:sub.member.billingCycle,billingCurrency:'CNY'}:phoneSubscriptionPrice(row,sub?.member);
+    const mismatch=Boolean(bill?.conflict||price&&phoneFee(plan||row)&&phoneFee(price)&&phoneFee(plan||row)!==phoneFee(price));
+    if(price&&sub.active&&phoneIsUsable(row)&&!linked.has(sub.member.id))linked.set(sub.member.id,{sub,row,price,bill});
     const missing=phoneIsUsable(row)&&!sub&&phonePrice(plan||row).amount<=0;
-    return {row,plan,sub,price,mismatch,missing,region:country,deadline,attention:['unpaid','expired'].includes(row.status)||deadline.attention||mismatch};
+    return {row,plan,sub,bill,price,mismatch,missing,region:country,deadline,attention:['unpaid','expired'].includes(row.status)||deadline.attention||mismatch||
+      Boolean(bill?.due&&phoneIsUsable(row)&&(!plan||row.id===(plan.mainNumberID||plan.members.find(phoneIsUsable)?.id)))};
   });
-  const independent=records.filter(({row,plan,sub})=>phoneIsUsable(row)&&!plan&&!sub).map(r=>r.row);
-  const billedPlans=plans.filter(p=>p.members.some(phoneIsUsable));
+  const independent=records.filter(({row,plan,sub,bill})=>phoneIsUsable(row)&&!plan&&!sub&&!bill?.conflict).map(r=>r.row);
+  const billedPlans=plans.filter(p=>p.members.some(phoneIsUsable)&&!p.bill?.row.alias&&!p.bill?.conflict);
   for(const row of [...billedPlans,...independent]){
     if(!row.nextBillingDate)continue;
-    const {amount,currency}=phonePrice(row);
-    add('付款',row.members?'plan':'number',row.id,row.nextBillingDate.slice(0,10),row.members?row.title:shortName(row),amount>0?nativeAmount(amount,currency):'');
+    const {amount,currency}=phonePrice(row),bill=row.members?row.bill:payments.line(row);
+    add('付款',row.members?'plan':'number',row.id,bill?.period?.focus||row.nextBillingDate.slice(0,10),
+      row.members?phoneBillName(row,'phonePlan'):shortName(row),amount>0?nativeAmount(amount,currency):'',bill);
   }
-  for(const {sub,row,price} of linked.values()){
-    const date=sub.date||row.nextBillingDate,expiry=sub.date&&sub.dateLabel==='有效期至';
+  for(const {sub,row,price,bill} of linked.values()){
+    const date=bill?.period?.focus||sub.date||row.nextBillingDate,expiry=!bill?.period&&sub.date&&sub.dateLabel==='有效期至';
     if(date&&(!expiry||date!==row.expiresAt))add(expiry?'到期':'续费','number',row.id,date,shortName(row),
-      sub.price>0&&!expiry?nativeAmount(price.billingAmount):'');
+      sub.price>0&&!expiry?nativeAmount(price.billingAmount):'',expiry?null:bill);
   }
   schedule.sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label,'zh'));
-  return {records,groups,plans,billing:billingSummary(independent,billedPlans,linked.values()),schedule,
+  return {records,groups,plans,payments,billing:billingSummary(independent,billedPlans,linked.values()),schedule,
     missing:records.filter(r=>r.missing).length,mismatches:records.filter(r=>r.mismatch).length,
     active:records.filter(r=>r.row.status==='active').length,attention:records.filter(r=>r.attention).length};
 }
@@ -113,9 +122,10 @@ function displayNumber(row,mask){
 function datesHTML(entries,full=false){
   return entries.map(item=>{
     const {days,kind,amount,date}=item;
+    const kindLabel=({付款:say('付款','Due'),到期:say('到期','Expiry'),续费:say('续费','Renew'),欠费:say('欠费','Past due')})[kind]||kind;
     const when=!date?'待处理':days<0?(kind==='付款'||kind==='续费'?'待核对':'已到期'):days===0?'今天':days===1?'明天':date.slice(5).replace('-','/');
-    return `<button type="button" class="sim-event" data-phone-target="${item.target}" data-phone-id="${esc(item.id)}">
-      <span class="sim-when${item.urgent?' urgent':''}" title="${esc(date)}">${when}</span><span>${esc(item.label)}${full&&date?`<small>${esc(date)}</small>`:''}</span><b>${kind}${amount?' '+esc(amount):''}</b>${uiIcon('chevron')}</button>`;
+    return `<button type="button" class="sim-event" ${item.billingID?`data-renewal-check="${esc(item.billingID)}" data-renewal-day="${esc(date)}"`:`data-phone-target="${item.target}" data-phone-id="${esc(item.id)}"`}>
+      <span class="sim-when${item.urgent?' urgent':''}" title="${esc(date)}">${when}</span><span>${esc(item.label)}${full&&date?`<small>${esc(date)}</small>`:''}</span><b>${item.review?say('核对流水','Review'):kindLabel}${amount&&!item.review?' '+esc(amount):''}</b>${uiIcon('chevron')}</button>`;
   }).join('');
 }
 const dialogHeader=(id,title)=>`<header><h2 id="${id}">${title}</h2><form method="dialog"><button type="submit" aria-label="关闭${title}">关闭</button></form></header>`;
@@ -199,12 +209,14 @@ export function bindPhoneDeck(root,selected){
   draw();
 }
 
-function overview({records,groups,billing,schedule,active,attention,missing,mismatches},mask){
+function overview({records,groups,billing,schedule,active,attention,missing,mismatches,payments},mask){
+  const ytd=payments.totals.map(([code,value])=>nativeAmount(value,code));
   const {charges,totals}=billing;
   const amounts=totals.map(([currency,sum])=>nativeAmount(sum,currency));
   const sums=totals.map(([currency,sum])=>`<span>${esc(currency)}<b>${esc(nativeAmount(sum,currency))}</b>年估算 ${esc(nativeAmount(sum*12,currency))}</span>`).join('');
   const annual=totals.map(([currency,sum])=>nativeAmount(sum*12,currency)).join(' · ');
-  const openIssues=attention?`<button type="button" class="sim-task" data-phone-attention><i></i>${mismatches===attention?'费用不一致':'待处理号码'}<b>${attention}</b>${uiIcon('chevron')}</button>`:'';
+  const issueCount=records.filter(r=>r.attention&&!r.bill?.due||r.mismatch).length;
+  const openIssues=issueCount?`<button type="button" class="sim-task" data-phone-attention><i></i>${mismatches===issueCount?'费用不一致':'待处理号码'}<b>${issueCount}</b>${uiIcon('chevron')}</button>`:'';
   const openMissing=missing?`<button type="button" class="sim-task" data-phone-missing><i></i>费用待补充<b>${missing}</b>${uiIcon('chevron')}</button>`:'';
   return `<section class="phone-overview" aria-label="号码概览">
     <div class="sim-summary">
@@ -214,6 +226,9 @@ function overview({records,groups,billing,schedule,active,attention,missing,mism
         ${amounts.length>1?`<b>${esc(amounts.slice(1,3).join(' · '))}${amounts.length>3?' 等':''}</b>`:''}
         <small>${amounts.length>1?'各币种明细与年估算':annual?'全年预估 '+esc(annual):'查看费用明细'}</small>
       </button>
+      ${payments.journal.length?`<button type="button" class="ph-history-trigger" data-phone-history title="${say('只统计已关联的缴费与退款','Linked payments and refunds only')}" aria-haspopup="dialog">
+        <span>${ytd.length?say('本年实付','Linked YTD'):say('历史缴费','Past bills')}</span>
+        <strong>${ytd.length?esc(ytd[0])+(ytd.length>1?' +'+(ytd.length-1):''):payments.journal.length}</strong>${uiIcon('chevron')}</button>`:''}
       <div class="sim-counts"><span>在用 <b>${active}</b><small> / ${records.length}</small></span><span>地区 <b>${groups.size}</b></span></div>
     </div>
     ${stackMarkup()}
@@ -223,14 +238,31 @@ function overview({records,groups,billing,schedule,active,attention,missing,mism
       ${!schedule.length?'<p>未来 30 天暂无付款或到期安排</p>':''}
     </section>
   </section>
+  <dialog class="sim-dialog ph-actual-dialog" aria-labelledby="phone-actual-title"></dialog>
   <dialog class="sim-dialog sim-schedule" aria-labelledby="phone-schedule-title">${dialogHeader('phone-schedule-title','近期事项')}
-    <p>欠费、已到期、待核对和未来 30 天内的安排。点选一项查看对应的号码或套餐。</p>
+    <p>近 30 天的缴费与到期安排。点选缴费可直接核对账本。</p>
     ${datesHTML(schedule,true)}</dialog>
   <dialog class="sim-dialog ph-fee-dialog" aria-labelledby="phone-fee-title">${dialogHeader('phone-fee-title','通信费用明细')}
   ${charges.length?`<div class="ph-fee-totals">${sums}</div><p>按在用和闲置号码的周期费用折算，按币种分列。共享套餐整组计一次，单次付款除外。${charges.some(r=>r.linked)?'关联话费已包含在订阅预算中，请勿相加。':''}实际支出以账本为准。</p>${mismatches?`<p class="sim-diff">${mismatches} 个号码与订阅的费用不同，可在「待处理」中核对。</p>`:''}${missing?`<p>另有 ${missing} 个号码未填费用，未计入估算。</p>`:''}
     <ul>${charges.map(r=>`<li><div><b>${esc(r.number?displayNumber(r.number,mask):r.title)}</b><small>${esc(r.context)}</small></div><div><b>${esc(nativeAmount(r.monthly,r.currency))} / 月</b><small>${esc(r.fee)}</small></div></li>`).join('')}</ul>`:'<p>为在用或闲置号码、关联套餐登记周期费用后，可在这里核对。</p>'}</dialog>`;
 }
-function phoneRowHTML({row,plan,deadline,attention,sub,price,mismatch},writable,mask){
+function paymentAction(bill,wide=false){
+  if(!bill)return '';
+  if(bill.conflict)return `<small class="sim-diff">${say('核对订阅绑定','Check subscription link')}</small>`;
+  const {subject,period,last,day,due}=bill;
+  if(!day)return '';
+  const evidence=period?.period?.candidates||[];
+  const label=due?(evidence.length?say('核对流水','Review receipt'):say('核对缴费','Review bill')):
+    last?say('缴费记录','Payments'):say('缴费设置','Billing settings');
+  const actual=evidence.length===1?evidence[0]:!due?last:null;
+  const detail=actual?nativeAmount(actual.net,actual.account.currency):'';
+  const hint=due?period.focus:last?last.actual:period?.first;
+  const text=wide?`<span>${esc(hint)} · ${evidence.length?say('找到付款记录','Payment found'):
+    last&&!due?say('最近实付','Last payment'):subject.receiptMatching==='exact'?say('自动关联已开启','Auto-match on'):say('手动核对','Manual review')} ${esc(detail)}</span><b>${label}</b>`:
+    `<span>${label}${detail?' '+esc(detail):''}</span>`;
+  return renewalButton(subject.id,day,text+uiIcon('chevron'),'ph-bill'+(wide?' ph-bill-wide':'')+(due?' is-due':''));
+}
+function phoneRowHTML({row,plan,bill,deadline,attention,sub,price,mismatch},writable,mask){
   const number=displayNumber(row,mask);
   const label=row.title&&row.title!==row.number&&(!mask||!/[0-9]{4}/.test(row.title))?row.title:'';
   const carrier=row.carrier||inferCarrier(row.number,phoneCountry(row));
@@ -238,35 +270,43 @@ function phoneRowHTML({row,plan,deadline,attention,sub,price,mismatch},writable,
   const fee=phoneFee(row);
   let charge='<span class="ph-muted">费用待补</span>';
   if(plan){
-    charge=`<button type="button" class="ph-plan-link" data-phone-view-plan="${esc(plan.id)}"><span>${esc(plan.title)}</span>${uiIcon('chevron')}</button><small>${esc(joined([planRole(row,plan),phoneFee(plan)&&'全组 '+phoneFee(plan)]))}</small>`;
+    charge=`<button type="button" class="ph-plan-link" data-phone-view-plan="${esc(plan.id)}"><span>${esc(mask?phoneBillName(plan,'phonePlan'):plan.title)}</span>${uiIcon('chevron')}</button><small>${esc(joined([planRole(row,plan),price?'关联订阅 '+phoneFee(price):phoneFee(plan)&&'全组 '+phoneFee(plan)]))}</small>`;
   }else if(sub){
     const label=price&&phoneFee(price)?phoneFee(price):'含在会员内';
     const detail=joined([sub.active?'关联订阅':'订阅已停用',mismatch?'号码档案 '+fee:'']);
     charge=writable?`<button type="button" class="ph-plan-link" data-edit-record="${esc(sub.member.id)}" data-record-type="membership">${esc(label)} ${uiIcon('chevron')}</button>`:`<strong>${esc(label)}</strong>`;
     charge+=`<small class="${mismatch?'sim-diff':''}">${esc(detail)}</small>`;
   }
-  else if(fee||row.nextBillingDate)charge=`<strong>${esc(fee||'费用待补')}</strong>${row.nextBillingDate?`<small>${esc(row.nextBillingDate)} 付款</small>`:''}`;
+  else if(fee||row.nextBillingDate)charge=`<strong>${esc(fee||'费用待补')}</strong>${row.nextBillingDate?`<small>${esc(row.nextBillingDate)} ${say('付款','Due')}</small>`:''}`;
   return `<div class="phone-row${attention?' is-attention':''}" tabindex="-1" data-phone-row="${esc(row.id)}"
     data-deck-carrier="${esc(carrier||'手机号码')}" data-deck-code="${esc(displayNumber(row,true))}" data-deck-type="${row.kind==='esim'?'eSIM':row.kind==='virtual'?'虚拟卡':'SIM'}">
     <div class="phone-main"><span class="phone-sim" data-sim-kind="${esc(row.kind||'physical')}">${row.kind==='physical'||!row.kind?contacts:uiIcon(row.kind==='esim'?'wifi':'cloud')}</span>
     <div><button class="ph-copy" type="button" data-phone-copy="${esc(row.id)}" title="复制号码" aria-label="复制号码 ${esc(number)}"><bdi class="phone-number">${esc(number)}</bdi>${uiIcon('copy')}</button>
     ${label||phoneCity(row)?`<small class="phone-line-label">${esc(joined([label,phoneCity(row)]))}</small>`:''}</div></div>
     <div class="phone-plan"><strong>${esc(carrier||'运营商待补')}</strong><small>${esc(PHONE_KINDS[row.kind]||'实体卡')}${!row.carrier&&carrier?' · 号段推测':''}${iccid?` · <span class="phone-iccid" title="ICCID ${esc(iccid)}">尾号 ${esc(iccid.slice(-4))}</span>`:''}</small></div>
-    <div class="phone-cost">${charge}</div>
+    <div class="phone-cost">${charge}${phoneIsUsable(row)&&(!plan||row.id===(plan.mainNumberID||plan.members.find(phoneIsUsable)?.id))?paymentAction(bill):''}</div>
     <div class="phone-status"><span class="phone-badge" data-phone-tone="${esc(row.status||'idle')}">${esc(PHONE_STATUS[row.status]||'状态待补')}</span>${deadline.text?`<small class="${deadline.attention?'is-due':''}" title="${esc(row.expiresAt)}">${esc(deadline.text)}</small>`:''}</div>
     ${writable?`<button type="button" class="phone-edit" aria-label="编辑号码 ${esc(number)}" data-life-edit="phone" data-life-id="${esc(row.id)}" title="编辑号码">${uiIcon('edit')}</button>`:''}
   </div>`;
 }
 function planCard(plan,writable,mask){
+  const label=mask?phoneBillName(plan,'phonePlan'):plan.title;
+  const linked=plan.bill?.row.alias&&plan.bill?.subject;
+  const date=linked?linked.nextBillingDate:plan.nextBillingDate;
+  const linkedFee=linked?phoneFee({billingAmount:linked.price,billingCycle:linked.billingCycle}):'';
+  const fee=linkedFee||phoneFee(plan);
+  const mismatch=linkedFee&&phoneFee(plan)&&linkedFee!==phoneFee(plan);
   const members=plan.members.slice().sort((a,b)=>Number(b.id===plan.mainNumberID)-Number(a.id===plan.mainNumberID));
   const included=[['流量',plan.dataAllowance],['通话',plan.voiceAllowance],['短信',plan.smsAllowance]].filter(([,value])=>value);
   const content=members.map(row=>{
     const body=`<bdi>${esc(displayNumber(row,mask))}</bdi><small>${planRole(row,plan)}</small>`;
     return writable?`<button type="button" data-life-edit="phone" data-life-id="${esc(row.id)}">${body}${uiIcon('chevron')}</button>`:`<span>${body}</span>`;
   }).join('');
-  return `<article class="phone-plan-card" data-phone-plan-card="${esc(plan.id)}" tabindex="-1" data-deck-carrier="${esc(plan.title)}" data-deck-type="套餐" data-deck-code="${esc(phoneFee(plan)||'待补充')}">
-    <header><span class="ph-plan-emblem">${signal}</span><div><small>${esc(plan.carrier||'运营商待补')}</small><h3>${esc(plan.title)}</h3></div></header>
-    <div class="ph-plan-price"><strong>${esc(phoneFee(plan)||'费用待补')}</strong>${plan.nextBillingDate?`<small>下次付款 ${esc(plan.nextBillingDate)}</small>`:''}</div>
+  return `<article class="phone-plan-card" data-phone-plan-card="${esc(plan.id)}" tabindex="-1" data-deck-carrier="${esc(label)}" data-deck-type="套餐" data-deck-code="${esc(fee||'待补充')}">
+    <header><span class="ph-plan-emblem">${signal}</span><div><small>${esc(plan.carrier||'运营商待补')}</small><h3>${esc(label)}</h3></div></header>
+    <div class="ph-plan-price"><strong>${esc(fee||'费用待补')}</strong>${linked?`<small>${say('由订阅计费','Billed via subscription')} · ${esc(linked.name)}</small>`:date&&!plan.bill?.due?`<small>${say('下次付款','Next due')} ${esc(date)}</small>`:''}</div>
+    ${mismatch?`<small class="sim-diff">${say('套餐原价','Plan price')} ${esc(phoneFee(plan))} · ${say('按订阅计算','Using subscription price')}</small>`:''}
+    ${paymentAction(plan.bill,true)}
     ${included.length?`<dl>${included.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:''}
     ${plan.notes&&!mask?`<p class="phone-plan-notes">${esc(plan.notes)}</p>`:''}
     <div class="ph-members-label">绑定号码 <b>${members.length}</b></div><div class="phone-plan-members">${content||'<small>尚未绑定号码</small>'}</div>
@@ -312,4 +352,44 @@ export function phonesHTML(state,filter='all',query='',{region='',city='',tab='n
   }).join('');
   return summary+tabs+`<section class="sim-book">${toolbar}${count?`<div class="phone-column-head" aria-hidden="true"><span>手机号码</span><span>运营商</span><span>费用与套餐</span><span>状态与有效期</span></div><div class="phone-groups">${rows}</div>`:
     `<div class="phone-empty">${uiIcon('search')}<h3>${records.length?'没有匹配的号码':'还没有手机号档案'}</h3>${records.length?'<button type="button" class="secondary-button" data-phone-reset>清除筛选</button>':''}</div>`}</section>`;
+}
+
+// Details are created only when requested. The overview never renders a
+// second ledger or a separate action for each line of a shared payment.
+export function openPhoneJournal(root,state){
+  return openBillingJournal(root,phonePayments(state).journal,say('通信缴费记录','Phone payments'));
+}
+export function openBillingJournal(root,journal,title){
+  const dialog=root.querySelector('.ph-actual-dialog');
+  if(!dialog)return;
+  const years=[...new Set(journal.map(r=>r.when.slice(0,4)))];
+  if(!years.length)return;
+  dialog.innerHTML=dialogHeader(dialog.getAttribute('aria-labelledby'),title)+
+    `<label class="ph-year">${say('入账年份','Year posted')}
+      <select>${years.map(year=>`<option>${esc(year)}</option>`).join('')}</select></label>
+      <div class="ph-fee-totals" aria-live="polite"></div>
+      <p>${say('只计入关联流水，退款按实际退回日抵扣。','Linked entries only. Refunds reduce the total on the date received.')}</p>
+      <div class="ph-actual-lines"></div>
+      <button type="button" data-ph-more>${say('显示更多','Show more')}</button>`;
+  const filter=dialog.querySelector('select'),more=dialog.querySelector('[data-ph-more]');
+  const list=dialog.querySelector('.ph-actual-lines');
+  let offset=0,rows=[];
+  function page(){
+    const data=rows.slice(offset,offset+20);
+    list.insertAdjacentHTML('beforeend',data.map(r=>`<button type="button" data-log-id="${esc(r.id)}">
+      <span><strong translate="no">${esc(r.title)}</strong>
+      <small>${esc(r.when)} · ${r.refund?say('退款','Refund'):say('实付','Paid')}</small></span>
+      <b>${esc(nativeAmount(r.value,r.currency))}</b>${uiIcon('chevron')}</button>`).join(''));
+    if(offset)list.children[offset]?.focus();
+    offset+=data.length;more.hidden=offset>=rows.length;
+  }
+  function update(){
+    rows=journal.filter(r=>r.when.startsWith(filter.value));
+    const totals=new Map();
+    for(const r of rows)totals.set(r.currency,(totals.get(r.currency)||0)+Math.round(r.value*100));
+    dialog.querySelector('.ph-fee-totals').innerHTML=[...totals].map(([code,cents])=>
+      `<span>${esc(code)} <b>${esc(nativeAmount(cents/100,code))}</b></span>`).join('');
+    list.replaceChildren();offset=0;page();
+  }
+  more.onclick=page;filter.onchange=update;update();dialog.showModal();
 }

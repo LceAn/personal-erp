@@ -1,9 +1,9 @@
-import {MOVIE_STATES,MOVIE_KINDS,MOVIE_FORMATS} from './life-model.js?v=20261231.9';
-import {formatMoney} from './model.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {collectionArt} from './collection-art.js?v=20261231.9';
-import {starterHTML,presetAttrs} from './record-scenes.js?v=20261231.9';
+import {MOVIE_STATES,MOVIE_KINDS,MOVIE_FORMATS} from './life-model.js?v=20270101.12';
+import {formatMoney} from './model.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {collectionArt} from './collection-art.js?v=20270101.12';
+import {starterHTML,presetAttrs} from './record-scenes.js?v=20270101.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=value=>String(value||'').normalize('NFKC').toLowerCase().trim();

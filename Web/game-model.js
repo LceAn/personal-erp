@@ -1,5 +1,5 @@
-import {linkGamePayment,paymentReview} from './game-payments.js?v=20261231.9';
-import {installHistory,steamReconcile} from './steam-history.js?v=20261231.9';
+import {linkGamePayment,paymentReview} from './game-payments.js?v=20270101.12';
+import {installHistory,steamReconcile} from './steam-history.js?v=20270101.12';
 // Game-library metadata and supplementary costs never create ledger entries.
 export const GAME_PLATFORMS={steam:'Steam',epic:'Epic Games',ubisoft:'Ubisoft Connect / Uplay',gog:'GOG',ea:'EA app',xbox:'微软 / Xbox',googleplay:'Google Play',ios:'App Store',mobile:'手机游戏',playstation:'PlayStation',nintendo:'Nintendo',other:'其他平台'};
 export const GAME_STATUSES={backlog:'待开玩',playing:'正在玩',completed:'已通关',paused:'暂放',dropped:'已搁置',wishlist:'愿望单'};

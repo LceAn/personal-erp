@@ -1,5 +1,8 @@
-import {uiIcon} from './icons.js?v=20261231.9';
-import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20261231.9';
+import {managedPeriod} from './schedule-links.js?v=20270101.12';
+import {renewalBook,resolvedRenewal} from './renewal-match.js?v=20270101.12';
+import {duplicatePlan} from './schedule-index.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {financeDay,addFinanceDays,pendingOccurrences} from './recurrence.js?v=20270101.12';
 
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const when=at=>at?new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'暂无记录';
@@ -155,11 +158,27 @@ export function calendarFile(state,start=financeDay()){
   const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
   const clean=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\r\n?|\n/g,'\\n');
   const date=s=>s.replaceAll('-','');
+  const end=addFinanceDays(start,89);
+  const included=new Set();
   for(const row of state.commitments||[]){
-    for(const day of pendingOccurrences(state,row,start,addFinanceDays(start,89))){
+    const entries=[];
+    if(row.billingDelegate){
+      const months=new Set([0,28,56,84,89].map(offset=>addFinanceDays(start,offset).slice(0,7)));
+      for(const month of months){
+        const managed=managedPeriod(state,row,month);
+        if(managed&&managed.period.day>=start&&managed.period.day<=end)
+          entries.push({day:managed.period.day,bill:managed.bill});
+      }
+    }else for(const day of pendingOccurrences(state,row,start,end))entries.push({day,bill:duplicatePlan(state,row,day)?.bill});
+    for(const {day,bill} of entries){
+      if(bill){
+        const key=JSON.stringify([bill.id,day]);
+        if(included.has(key)||resolvedRenewal(renewalBook(state).get(bill.id),day))continue;
+        included.add(key);
+      }
       lines.push('BEGIN:VEVENT','UID:'+encodeURIComponent(row.id)+'-'+day+'@jiadice','DTSTAMP:'+stamp,
         'DTSTART;VALUE=DATE:'+date(day),'DTEND;VALUE=DATE:'+date(addFinanceDays(day,1)),
-        'SUMMARY:'+clean(row.name),'TRANSP:TRANSPARENT','END:VEVENT');
+        'SUMMARY:'+clean(bill?.name||row.name),'TRANSP:TRANSPARENT','END:VEVENT');
     }
   }
   if(!lines.includes('BEGIN:VEVENT'))return '';

@@ -1,4 +1,4 @@
-import {calm,tick} from './motion.js?v=20261231.9';
+import {calm,tick} from './motion.js?v=20270101.12';
 
 // 时间尺：一天一根刻度，高低是当天花了多少，顶上的点是有收入的日子。
 // 拨动尺子，列表跟着跳到那天；滚动列表，尺子也跟着走。

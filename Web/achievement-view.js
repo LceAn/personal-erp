@@ -1,6 +1,6 @@
-import { achievementReport, ACHIEVEMENT_CATEGORIES, TIERS } from './achievements.js?v=20261231.9';
-import { medalHTML, medalLibrary } from './medal-art.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
+import { achievementReport, ACHIEVEMENT_CATEGORIES, TIERS } from './achievements.js?v=20270101.12';
+import { medalHTML, medalLibrary } from './medal-art.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const fmt = (value) => Number(value || 0).toLocaleString('zh-CN', { maximumFractionDigits: 2 });

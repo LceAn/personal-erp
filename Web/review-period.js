@@ -1,4 +1,4 @@
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
 export const REVIEW_PERIODS={week:'周',month:'月',year:'年'};
 export function validReviewDay(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(day))||day<'1900-01-01')return false;const d=new Date(day+'T12:00:00Z');return Number.isFinite(+d)&&d.toISOString().slice(0,10)===day;}
 export function reviewPeriod(input={},reference=new Date()){
@@ -40,3 +40,15 @@ export function shiftReviewPeriod(input,offset,reference=new Date()){
  const d=new Date(p.start+'T12:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return reviewPeriod({period:'month',month:d.toISOString().slice(0,7)},reference);
 }
 export function reviewMatches(row,p){return row.periodKey===p.key||p.period==='year'&&(!row.period||row.period==='year')&&Number(row.year)===p.year;}
+
+// Calendar days are stable for immutable ledger rows across period switches.
+const postingDays=new WeakMap();
+export function postingDay(log){
+  if(!log?.occurredAt)return '';
+  const prior=postingDays.get(log);
+  if(prior?.at===log.occurredAt)return prior.day;
+  const value=financeDay(log.occurredAt);
+  const day=validReviewDay(value)?value:'';
+  postingDays.set(log,{at:log.occurredAt,day});
+  return day;
+}

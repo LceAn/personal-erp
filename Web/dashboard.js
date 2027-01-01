@@ -1,23 +1,20 @@
-import { summarizeLogs,formatMoney,formatCompact } from './model.js?v=20261231.9';
-import { workspaceHash } from './workspace.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
+import { flowContribution,monthWindow,summarizeLogs,formatMoney,formatCompact } from './model.js?v=20270101.12';
+import { workspaceHash } from './workspace.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
 
 export const cashFlowLabels={income:'入账收入',expense:'入账支出',net:'收支结余',cashChange:'现金净变动'};
 
 // 用汇总所用的逐笔净额判断归属。退款冲减支出，银行卡之间的等额划转不产生现金净变动。
 export function inCashFlow(state,item,key){
   if(!Object.hasOwn(cashFlowLabels,key))return true;
-  const report=summarizeLogs(state,[item]);
-  return key==='net'?Boolean(report.income||report.expense):report[key]!==0;
+  return flowContribution(state,item,key)!==0;
 }
 
 export function dashboardMonth(state,month){
   const startDate=Date.parse(month+'-01T00:00:00+08:00');
   const [year,number]=month.split('-').map(Number);
   const endDate=Date.UTC(year,number,1,-8)-1;
-  const logs=state.logs.filter(row=>{
-    const date=Date.parse(row.occurredAt);return date>=startDate&&date<=endDate;
-  });
+  const logs=monthWindow(state,month);
   return {startDate,endDate,...summarizeLogs(state,logs)};
 }
 

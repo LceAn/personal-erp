@@ -1,9 +1,9 @@
-import {toEnglish} from './ui-copy.js?v=20261231.9';
-import { RECORD_ORDERS } from './record-orders.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { chinaHolidayYears } from './china-holidays.js?v=20261231.9';
-import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20261231.9';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.9';
+import {toEnglish} from './ui-copy.js?v=20270101.12';
+import { RECORD_ORDERS } from './record-orders.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { chinaHolidayYears } from './china-holidays.js?v=20270101.12';
+import { calendarDateLabel, supportsLunar } from './calendar-labels.js?v=20270101.12';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20270101.12';
 
 const select = (key,label,options,initial='all') => ({key,label,options,default:initial});
 const toggle = (key,label,initial=true) => ({key,label,type:'check',default:initial});

@@ -1,5 +1,5 @@
-import { networkDetailHTML, networkHTML, networkSiteMeta } from './network-view.js?v=20261231.9';
-import { networkLocation, networkSiteNames } from './life-model.js?v=20261231.9';
+import { networkDetailHTML, networkHTML, networkSiteMeta } from './network-view.js?v=20270101.12';
+import { networkLocation, networkSiteNames } from './life-model.js?v=20270101.12';
 
 export function createNetworkUI({ getState, getOwner, isReady, canEdit, showAddress, openEditor, openSiteEditor, onRouteChange }) {
   const root = document.querySelector('#network-content');

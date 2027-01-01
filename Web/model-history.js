@@ -1,4 +1,4 @@
-import {activitySearch,activityEmpty,searchRequest} from './activity-tools.js?v=20261231.9';
+import {activitySearch,activityEmpty,searchRequest} from './activity-tools.js?v=20270101.12';
 const stages={capture:'记账提取',workflow:'复合动作拆解',fallback:'备用模型回退',vision:'截图识别',route:'意图识别',analysis:'账本分析',test:'连接测试'};
 const channels={web:'网页助手',settings:'设置',mcp:'MCP',telegram:'Telegram',wecom:'企业微信',feishu:'飞书',dingtalk:'钉钉'};
 const providers={ollama:'本地 Ollama',openai:'OpenAI',anthropic:'Anthropic',openrouter:'OpenRouter',deepseek:'DeepSeek',compat:'兼容服务'};

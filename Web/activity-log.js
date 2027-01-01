@@ -1,5 +1,5 @@
-import { CHAT_CHANNELS } from './quick-entry.js?v=20261231.9';
-import { activityEmpty, activitySearch, searchRequest } from './activity-tools.js?v=20261231.9';
+import { CHAT_CHANNELS } from './quick-entry.js?v=20270101.12';
+import { activityEmpty, activitySearch, searchRequest } from './activity-tools.js?v=20270101.12';
 
 const actions={screenshot:'钉钉识图',menu:'快捷菜单',drafts:'待确认列表',inspect:'查看草稿',revise:'修改草稿',account:'选择账户',probe:'到达探测',chat:'私聊消息',capture:'登记收支',preview:'生成草稿',confirm:'确认草稿',cancel:'取消草稿',invalid:'无效请求'};
 const labels={menu:'已打开菜单',drafts:'待确认列表',images:'待处理图片',image_review:'图片待核对',image_dismissed:'原图已移除',saved:'已保存',probe_ok:'身份校验通过',recorded:'已入账',pending_confirmation:'待确认',needs_input:'需要补充',answered:'已生成回复',help:'使用提示',permission_required:'权限限制',cancelled:'已取消',rejected:'处理失败',not_found:'未找到',empty:'暂无数据',handled:'已处理'};

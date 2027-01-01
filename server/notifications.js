@@ -60,7 +60,7 @@ export function reminderWindowOpen(settings,reference=new Date()){
 }
 export async function dispatchReminders(runtime,userID,state,{reference=new Date(),fetchImpl=fetch,dingtalk}={}){
  if(!reminderWindowOpen(state.notificationSettings,reference))return [];
- const day=financeDay(reference),events=reminderEvents(state,reference),reports=[];
+ const day=financeDay(reference),events=reminderEvents(state,reference,{local:false}),reports=[];
  for(const channel of notificationChannels(state.notificationSettings).filter(c=>c.enabled)){
   const chosen=events.filter(e=>(channel.eventTypes||Object.keys(REMINDER_TYPES)).includes(e.eventType));
   const key=e=>channel.id+':'+createHash('sha256').update(e.id).digest('hex').slice(0,32);

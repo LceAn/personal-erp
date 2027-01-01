@@ -1,6 +1,6 @@
-import {account,bankProfileOf} from './model.js?v=20261231.9';
-import {paymentAccountLabel,isBankCard} from './record-options.js?v=20261231.9';
-import {faceNames,validPhoto,validFace,faceOption,faceOptions} from './card-art.js?v=20261231.9';
+import {account,bankProfileOf} from './model.js?v=20270101.12';
+import {paymentAccountLabel,isBankCard} from './record-options.js?v=20270101.12';
+import {faceNames,validPhoto,validFace,faceOption,faceOptions} from './card-art.js?v=20270101.12';
 
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 const scenes = {

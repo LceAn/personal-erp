@@ -1,8 +1,8 @@
-import {t} from './ui-copy.js?v=20261231.9';
-import {DOCUMENT_TYPES} from './life-model.js?v=20261231.9';
-import {starterHTML,presetAttrs} from './record-scenes.js?v=20261231.9';
-import {archiveOrders,archiveYear,catalog,credential,evidenceLabel,exportInfo,initialCatalog,typeLabel,validity} from './document-catalog.js?v=20261231.9';
-import {art,artKey,icon} from './document-art.js?v=20261231.9';
+import {t} from './ui-copy.js?v=20270101.12';
+import {DOCUMENT_TYPES} from './life-model.js?v=20270101.12';
+import {starterHTML,presetAttrs} from './record-scenes.js?v=20270101.12';
+import {archiveOrders,archiveYear,catalog,credential,evidenceLabel,exportInfo,initialCatalog,typeLabel,validity} from './document-catalog.js?v=20270101.12';
+import {art,artKey,icon} from './document-art.js?v=20270101.12';
 
 export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const fileURL=(file,action)=>'/api/document-files/'+encodeURIComponent(file.id)+'/'+action;

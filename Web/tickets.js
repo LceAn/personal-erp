@@ -1,4 +1,4 @@
-import {resolvePlace,coordsOf} from './geo-places.js?v=20261231.9';
+import {resolvePlace,coordsOf} from './geo-places.js?v=20270101.12';
 
 // 行程里的机票、车票。时间是票面上的当地时间；花费只关联已有流水，不另记一笔。
 export const TICKET_MODES={flight:'飞机',rail:'火车',bus:'汽车',ship:'轮船',car:'自驾'};
@@ -94,12 +94,12 @@ const FORM=`<form><div class="dialog-heading"><div><h2 id="ticket-editor-title" 
 export function createTicketEditor({save,choices,onSaved}){
   const dialog=document.createElement('dialog');dialog.className='record-dialog ticket-editor';dialog.id='ticket-editor';dialog.setAttribute('aria-labelledby','ticket-editor-title');dialog.innerHTML=FORM;document.body.append(dialog);
   const form=dialog.querySelector('form'),field=name=>form.elements[name],error=form.querySelector('.form-error'),submit=form.querySelector('[type=submit]'),remove=form.querySelector('[data-ticket-delete]'),hint=form.querySelector('.ticket-hint'),paste=form.querySelector('.ticket-paste');
-  let trip=null,ticket=null,busy=false;
+  let trip=null,ticket=null,draftID='',busy=false;
   const check=()=>{const missing=['from','to'].filter(key=>field(key).value.trim()&&!stationPoint(field(key).value)).map(key=>field(key).value.trim());hint.textContent=missing.length?`地图上还认不出「${missing.join('」「')}」，可以保存，但不会出现在路线动画里。填城市名更容易识别。`:'';};
   const fill=values=>{for(const [key,value] of Object.entries(values))if(field(key))field(key).value=value??'';check();};
   const run=async(record,message)=>{
     if(busy)return;busy=true;submit.disabled=remove.disabled=true;error.textContent='';
-    try{await save(record);dialog.close();onSaved(message);}catch(e){error.textContent=e.message||'保存失败，请稍后再试';}finally{busy=false;submit.disabled=remove.disabled=false;}
+    try{await save(record,trip);dialog.close();onSaved(message);}catch(e){error.textContent=e.message||'保存失败，请稍后再试';}finally{busy=false;submit.disabled=remove.disabled=false;}
   };
   form.addEventListener('input',check);
   dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
@@ -110,10 +110,10 @@ export function createTicketEditor({save,choices,onSaved}){
   });
   form.addEventListener('submit',event=>{
     event.preventDefault();
-    try{const row=normalizeTicket(Object.fromEntries(new FormData(form)));run({recordType:'tripTicket',id:trip.id,ticketID:ticket?.id||newTicketID(),...row},'票据已保存');}catch(e){error.textContent=e.message;}
+    try{const row=normalizeTicket(Object.fromEntries(new FormData(form)));run({recordType:'tripTicket',id:trip.id,ticketID:draftID,...row},'票据已保存');}catch(e){error.textContent=e.message;}
   });
   return {open(nextTrip,current=null){
-    trip=nextTrip;ticket=current;form.reset();error.textContent='';paste.open=false;paste.querySelector('small').textContent='';delete remove.dataset.sure;remove.textContent='删除';remove.hidden=!ticket;
+    trip=nextTrip;ticket=current;draftID=ticket?.id||newTicketID();form.reset();error.textContent='';paste.open=false;paste.querySelector('small').textContent='';delete remove.dataset.sure;remove.textContent='删除';remove.hidden=!ticket;
     dialog.querySelector('h2').textContent=ticket?'修改票据':'添加票据';dialog.querySelector('[data-ticket-trip]').textContent=trip.title;
     field('logID').innerHTML=choices(trip,ticket);
     const last=sortTickets(trip.tickets).at(-1);

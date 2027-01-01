@@ -1,7 +1,7 @@
-import { NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, NETWORK_SITE_KINDS, networkGraph, networkLocation, networkSiteNames } from './life-model.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { deviceObject, objectImg, objectURL } from './objects.js?v=20261231.9';
-import { starterHTML } from './record-scenes.js?v=20261231.9';
+import { NETWORK_KINDS, NETWORK_LINKS, NETWORK_STATUS, NETWORK_SITE_KINDS, networkGraph, networkLocation, networkSiteNames } from './life-model.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { deviceObject, objectImg, objectURL } from './objects.js?v=20270101.12';
+import { starterHTML } from './record-scenes.js?v=20270101.12';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const siteIcons = { home:'home', hometown:'home', office:'grid', datacenter:'server', other:'globe' };

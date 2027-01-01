@@ -1,5 +1,5 @@
-import {t} from './ui-copy.js?v=20261231.9';
-import {calm,tick} from './motion.js?v=20261231.9';
+import {t} from './ui-copy.js?v=20270101.12';
+import {calm,tick} from './motion.js?v=20270101.12';
 
 // 水面：横轴是日子，水位就是那天的数额。手指划过会推起波纹，水位本身始终等于真实数据，
 // 波纹只有几个像素，停手后几秒内平静下来，也不再占用电量。

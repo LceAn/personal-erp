@@ -1,6 +1,6 @@
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {formatMoney} from './model.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {formatMoney} from './model.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 // 第四项为 true 的字段组保留在表单里。新增时可按需打开，有历史信息时默认展开。
 export const EDIT_SECTIONS = {
@@ -20,7 +20,7 @@ export const EDIT_SECTIONS = {
   ],
   policy:[
     ['shield','保障信息',['title','insType','status','insured','coverage']],
-    ['calendar','缴费与效期',['cycle','premium','nextDueDate','effectiveAt','expiresAt']],
+    ['calendar','缴费与效期',['cycle','premium','nextDueDate','singlePaidOn','paymentAccountID','effectiveAt','expiresAt']],
     ['file','保险公司与合同',['insurer','policyNumber','beneficiary','notes'],true],
   ],
   holding:[
@@ -152,8 +152,11 @@ export function bindRecordEditor(root,type,item,state){
       toggle('rating',status==='watched');
     }else if(type==='policy'){
       const recurring=value('cycle')!=='single'&&status==='active';
-      toggle('nextDueDate',recurring);required('nextDueDate',recurring);
-      hint.textContent=recurring&&n('premium')>0?'按缴费周期折合每年 '+formatMoney(n('premium')*(value('cycle')==='monthly'?12:1)):'保费和保障额度至少填写一项。';
+      const complete=item?.billingAnchor&&item.cycle===value('cycle')&&!item.nextDueDate&&item.expiresAt&&item.expiresAt===value('expiresAt');
+      toggle('nextDueDate',recurring);required('nextDueDate',recurring&&!complete);
+      toggle('singlePaidOn',value('cycle')==='single');field('singlePaidOn').max=financeDay();
+      hint.textContent=value('cycle')==='single'?'填实付日期后可关联已有流水。留空不会推算付款。':
+        complete?'合同内的缴费已处理完毕。':recurring&&n('premium')>0?'按缴费周期折合每年 '+formatMoney(n('premium')*(value('cycle')==='monthly'?12:1)):'保费和保障额度至少填写一项。';
     }else if(type==='healthRecord'){
       const self=n('costSelf'),repaid=n('costReimbursed');
       hint.textContent=self+repaid>0?`医疗总花费 ${formatMoney(self+repaid)} · 已报销 ${Math.round(repaid/(self+repaid)*100)}%`:'自付和已报销金额分开填，至少填一项。';

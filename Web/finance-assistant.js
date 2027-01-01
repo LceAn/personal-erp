@@ -1,10 +1,10 @@
-import {toEnglish} from './ui-copy.js?v=20261231.9';
-import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20261231.9';
-import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { mountCube } from './assistant-cube.js?v=20261231.9';
-import { createCompanion } from './companion.js?v=20261231.9';
-import { calm, rollText } from './motion.js?v=20261231.9';
+import {toEnglish} from './ui-copy.js?v=20270101.12';
+import { captureReviewBody,captureReviewFields,cardReferenceLabel } from './chat-activity.js?v=20270101.12';
+import { WORKSPACE_VIEWS, workspaceHash } from './workspace.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { mountCube } from './assistant-cube.js?v=20270101.12';
+import { createCompanion } from './companion.js?v=20270101.12';
+import { calm, rollText } from './motion.js?v=20270101.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),value=>value.toString(16).padStart(2,'0')).join('');
@@ -150,7 +150,7 @@ export function matchCommands(text){
     .some(name=>name.toLowerCase().includes(key)));
 }
 // 开源的 AutoAnimate（MIT）：消息增减时其余内容自动让位。取不到时照常使用，只是少了这段动画。
-const smooth=node=>{if(!calm())import('./vendor/auto-animate.js?v=20261231.9').then(module=>module.default(node,{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})).catch(()=>{});};
+const smooth=node=>{if(!calm())import('./vendor/auto-animate.js?v=20270101.12').then(module=>module.default(node,{duration:260,easing:'cubic-bezier(.16,1,.3,1)'})).catch(()=>{});};
 
 export function createFinanceAssistantUI({getState,getUser,getContext,isReady,onExpired,onOpen,onRecorded,onActivity,commit,notify}){
   const $=selector=>document.querySelector(selector);

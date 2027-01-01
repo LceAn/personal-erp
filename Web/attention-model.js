@@ -1,11 +1,16 @@
-import {hasPremiumDue} from './life-model.js?v=20261231.9';
-import {financeDay,addFinanceDays,pendingOccurrences,membershipOccurrence} from './recurrence.js?v=20261231.9';
-import {creditCardSnapshots,benefitQuantity,rateFor,formatMoney,logDisplayAmount,possessionValuation} from './model.js?v=20261231.9';
-import {hobbyAccessCards,hobbyCardStatus} from './hobby-profile.js?v=20261231.9';
-import {travelBenefitFit} from './attention-rules.js?v=20261231.9';
-import {taskOccurrences,eventMark} from './tasks.js?v=20261231.9';
-import {quietAdjustedTime,heldOvernight} from './reminder-options.js?v=20261231.9';
-export const ATTENTION_TYPES={task:'个人待办',income:'收入已记账',payday:'工资预计到账',repayment:'信用卡还款',loanRepayment:'贷款还款',statement:'账单日',membership:'会员续费',hobbyCard:'兴趣卡券到期',recurringIncome:'固定收入',recurringExpense:'固定支出',benefit:'权益到期',insurance:'保险续保',document:'证件到期',warranty:'实物保修到期',medication:'用药提醒',annualFee:'年费核对',travel:'出行准备'};
+import {duplicatePlan,scheduleEvent} from './schedule-index.js?v=20270101.12';
+import {policyIndex,policyTerm} from './policy-terms.js?v=20270101.12';
+import {billingSources,isPolicyBill,isPhoneBill,billEstimate,phoneBillNote} from './billing-sources.js?v=20270101.12';
+import {renewalBook,resolvedRenewal,renewalPeriod,renewalNote} from './renewal-match.js?v=20270101.12';
+import {receiptReview,receiptNote} from './recurring-match.js?v=20270101.12';
+import {hasPremiumDue} from './life-model.js?v=20270101.12';
+import {financeDay,addFinanceDays,pendingOccurrences,membershipOccurrence} from './recurrence.js?v=20270101.12';
+import {creditCardSnapshots,benefitQuantity,rateFor,formatMoney,logDisplayAmount,possessionValuation} from './model.js?v=20270101.12';
+import {hobbyAccessCards,hobbyCardStatus} from './hobby-profile.js?v=20270101.12';
+import {travelBenefitFit} from './attention-rules.js?v=20270101.12';
+import {taskOccurrences,eventMark} from './tasks.js?v=20270101.12';
+import {quietAdjustedTime,heldOvernight} from './reminder-options.js?v=20270101.12';
+export const ATTENTION_TYPES={task:'个人待办',income:'收入已记账',payday:'工资预计到账',repayment:'信用卡还款',loanRepayment:'贷款还款',statement:'账单日',membership:'会员续费',phoneBill:'通信缴费',hobbyCard:'兴趣卡券到期',recurringIncome:'固定收入',recurringExpense:'固定支出',benefit:'权益到期',insurance:'保费缴纳',policyExpiry:'保障到期',document:'证件到期',warranty:'实物保修到期',medication:'用药提醒',annualFee:'年费核对',travel:'出行准备'};
 export const validAttentionDay=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&v>='1900-01-01'&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 const advanceDays=row=>Math.min(180,Math.max(1,Number(row.remindBefore)||30));
 // 证件与药品可以各自设置提前天数，扫描范围要覆盖最长的那一项。
@@ -32,7 +37,7 @@ export function tripBenefitAdvice(state,trip,reference=new Date()){
 export function attentionEvents(state,{from=financeDay(),to=addFinanceDays(from,62),reference=new Date(),includeOverdue=false}={}){
  if(!validAttentionDay(from)||!validAttentionDay(to)||from>to||to>addFinanceDays(from,366))throw Error('待办区间须为有效日期且不超过一年');
  const today=financeDay(reference),all=[],monthRows=months(from,to);
- const add=e=>{if(!validAttentionDay(e.day))return;if(includeOverdue&&['benefit','statement','document','medication','travel','warranty','hobbyCard'].includes(e.eventType)&&e.day<today)return;if(e.day>to||e.day<from&&!(includeOverdue&&e.day<today&&e.eventType!=='statement'&&e.day>=addFinanceDays(today,-366)))return;all.push({...e,overdue:e.day<today,id:e.id||e.eventType+':'+e.sourceID+':'+e.day});};
+ const add=e=>{if(!validAttentionDay(e.day))return;if(includeOverdue&&['benefit','statement','document','medication','travel','warranty','hobbyCard'].includes(e.eventType)&&e.day<today)return;if(e.day>to||e.day<from&&!(includeOverdue&&e.day<today&&e.eventType!=='statement'&&e.day>=addFinanceDays(today,-366)))return;all.push({...scheduleEvent(state,e),overdue:e.day<today,id:e.id||e.eventType+':'+e.sourceID+':'+e.day});};
  for(const card of creditCardSnapshots(state,reference)){
   if(['closed','cancelled'].includes(card.status))continue;
   if(card.statement.dueAmount>0)add({id:'repayment:'+card.id+':'+financeDay(card.statement.dueDate),sourceID:card.id,day:financeDay(card.statement.dueDate),eventType:'repayment',title:card.name,amount:card.statement.dueAmount*rateFor(state,card.currency),certainty:'confirmed',direction:'out',target:'cards-billing',note:'本次账单剩余待还，核对实际还款后自动更新'});
@@ -48,23 +53,58 @@ export function attentionEvents(state,{from=financeDay(),to=addFinanceDays(from,
     direction:'in',certainty:'planned',target:'income-monthly',note:'今天是预定发薪日，请核对银行实际到账。'});
  }
  for(const row of state.commitments||[])for(const day of pendingOccurrences(state,row,includeOverdue&&!(row.totalTerms>0)?addFinanceDays(from,-62):from>today.slice(0,7)+'-01'?today.slice(0,7)+'-01':from,to)){
-  const loan=row.kind==='debtService',income=row.kind==='income';
+  if(duplicatePlan(state,row,day))continue;
+  const loan=row.kind==='debtService',income=row.kind==='income',review=receiptReview(state,row,day);
   const amount=Number(loan?row.monthlyPayment??row.amount:row.amount);
   add({id:'recurring:'+row.id+':'+day,sourceID:row.id,day,eventType:loan?'loanRepayment':income?'recurringIncome':'recurringExpense',
-    title:row.name,amount:Number.isFinite(amount)&&amount>0?amount*rateFor(state,state.accounts.find(a=>a.id===row.cashAccountID)?.currency):null,
-    direction:income?'in':'out',certainty:loan?'estimated':'planned',target:'commitments',
-    note:loan?'按贷款档案预计扣款，请核对扣款账户余额及银行实际记录。':'计划金额，关联实际记录后结束本次待办'});
+    ...(review?{needsReceiptReview:true,candidateCount:review.candidates.length}:{}),
+    title:row.name,amount:!review&&Number.isFinite(amount)&&amount>0?amount*rateFor(state,state.accounts.find(a=>a.id===row.cashAccountID)?.currency):null,
+    direction:review?'none':income?'in':'out',certainty:loan?'estimated':'planned',target:'commitments',
+    note:review?receiptNote(review):loan?'按贷款档案预计扣款，请核对扣款账户余额及银行实际记录。':'计划金额，关联实际记录后结束本次待办'});
  }
- for(const row of state.memberships||[]){
-  if(row.status!=='active')continue;
+ const charges=renewalBook(state);
+ for(const row of billingSources(state).values()){
+  const phone=isPhoneBill(row),policy=isPolicyBill(row)?policyIndex(state).byID.get(row.sourceID):null;
+  if(policy&&!hasPremiumDue(policy,today))continue;
+  if(row.status!=='active'||phone&&(!row.autoRenew||!charges.has(row.id)))continue;
   for(const term of row.entitlements||[]){
-   if(validAttentionDay(term.end))add({id:'member-term:'+row.id+':'+term.name+':'+term.end,sourceID:row.id,day:term.end,eventType:'membership',title:row.name+' · '+term.name+'到期',amount:null,direction:'none',certainty:'confirmed',target:'memberships',note:term.time?'权益至北京时间 '+term.time:'权益有效期结束'});
+   if(validAttentionDay(term.end))add({termExpiry:true,id:'member-term:'+row.id+':'+term.name+':'+term.end,sourceID:row.id,day:term.end,eventType:'membership',title:row.name+' · '+term.name+'到期',amount:null,direction:'none',certainty:'confirmed',target:'memberships',note:term.time?'权益至北京时间 '+term.time:'权益有效期结束'});
   }
   if(row.entitlements?.length&&!row.nextBillingDate)continue;
   const anchor=financeDay(row.nextBillingDate||row.renewalDate||'');if(!validAttentionDay(anchor))continue;
-  for(const month of [...new Set([anchor.slice(0,7),...monthRows])]){
-   const day=membershipOccurrence(row,month);if(!day)continue;
-   add({sourceID:row.id,day,eventType:'membership',title:row.name,amount:row.autoRenew?Number(row.price||0):null,direction:row.autoRenew?'out':'none',certainty:day===anchor?'confirmed':'estimated',target:'memberships',note:row.autoRenew?'自动续费计划，需核对实际扣费；未扣费不视为已续费':'当前有效期将结束，按需决定是否续费'});
+  const charge=charges.get(row.id),expiry=financeDay(row.renewalDate||'');
+  if(!row.entitlements?.length&&row.nextBillingDate&&validAttentionDay(expiry)&&expiry!==anchor)
+   add({termExpiry:true,id:'member-term:'+row.id+':'+expiry,sourceID:row.id,day:expiry,eventType:'membership',title:row.name+' · 权益到期',amount:null,direction:'none',certainty:'confirmed',target:'memberships',note:'权益有效期结束，与实际扣费分开核对。'});
+  const chargeMonths=new Set([anchor.slice(0,7),...monthRows]);
+  if(includeOverdue&&charge){
+   for(const date of charge.reviews.keys())if(date<today)chargeMonths.add(date.slice(0,7));
+   // Surface the latest missed occurrence even if the first charge is years old.
+   if(anchor<addFinanceDays(today,-366)){
+    const before=addFinanceDays(today,-1);
+    const current=before.slice(0,7);
+    for(let i=0;i<=12;i++){
+     const m=new Date(Date.UTC(+current.slice(0,4),+current.slice(5)-1-i,1)).toISOString().slice(0,7);
+     const date=membershipOccurrence(row,m);
+     if(date&&date<=before&&!resolvedRenewal(charge,date)){chargeMonths.add(m);break;}
+    }
+   }
+  }
+  for(const month of chargeMonths){
+   const day=membershipOccurrence(row,month);if(!day||resolvedRenewal(charge,day))continue;
+   const period=renewalPeriod(charge,day),review=period&&period.candidates.length>0;
+   if(policy){
+    add({sourceID:policy.id,day,eventType:'insurance',title:row.name,target:'insurance',
+      ...(period?{renewalDay:day}:{}),...(review?{needsReceiptReview:true,candidateCount:period.candidates.length}:{}),
+      amount:review||policy.premium===undefined?null:Number(policy.premium),direction:review?'none':'out',
+      certainty:review?'unknown':day===anchor?'planned':'estimated',
+      note:review?renewalNote(period,row):'按保单约定核对本期保费，记录缴费不改变保障期限。'});
+    continue;
+   }
+   add({sourceID:row.id,day,eventType:phone?'phoneBill':'membership',title:row.name,
+    ...(period?{renewalDay:day}:{}),...(review?{needsReceiptReview:true,candidateCount:period.candidates.length}:{}),
+    amount:!review&&row.autoRenew?billEstimate(state,row):null,direction:!review&&row.autoRenew?'out':'none',
+    certainty:review?'unknown':day!==anchor?'estimated':phone?'planned':'confirmed',target:phone?'phones':'memberships',
+    note:phone&&!review?phoneBillNote(row):row.autoRenew?renewalNote(period,row):'当前有效期将结束，按需决定是否续费'});
   }
  }
  for(const hobby of state.hobbies||[]){
@@ -80,7 +120,12 @@ export function attentionEvents(state,{from=financeDay(),to=addFinanceDays(from,
   if(b.expiresAt)add({sourceID:b.id,day:financeDay(b.expiresAt),eventType:'benefit',title:b.name,amount:null,remaining:quantity,direction:'none',target:'benefits',note:'已录入剩余 '+quantity+' 次 · 到期；结合实际需要使用'});
   for(const month of monthRows){const [y,m]=month.split('-').map(Number);if(!['每月','每季度','每年'].includes(b.resetCycle)||b.resetCycle==='每季度'&&m%3||b.resetCycle==='每年'&&m!==12)continue;const day=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);if(b.expiresAt&&financeDay(b.expiresAt)<=day)continue;if(month!==today.slice(0,7))continue;add({id:'benefit-reset:'+b.id+':'+day,sourceID:b.id,day,eventType:'benefit',title:b.name,amount:null,remaining:quantity,direction:'none',target:'benefits',note:'本周期剩余 '+quantity+' 次，周期结束后重置；不是权益永久失效'});}
  }
- for(const row of state.insurancePolicies||[])if(hasPremiumDue(row,today))add({sourceID:row.id,day:financeDay(row.nextDueDate),eventType:'insurance',title:row.title,amount:row.premium===undefined?null:Number(row.premium),direction:'out',target:'insurance',note:'以保单下次缴费日为准，实际缴费后更新保单日期'});
+ for(const row of state.insurancePolicies||[]){
+  const term=policyTerm(state,row);
+  if(!term.open||includeOverdue&&row.expiresAt<addFinanceDays(today,-30))continue;
+  add({sourceID:row.id,day:row.expiresAt,eventType:'policyExpiry',title:row.title,amount:null,direction:'none',
+    certainty:'confirmed',target:'policyExpiry',note:term.changed?'后续保单有变化，请核对保障安排。':'保障期限到期，核对后续保单或登记本次不续保。'});
+ }
  for(const row of state.documents||[])if(row.status!=='archived'&&row.expiresAt)add({sourceID:row.id,day:financeDay(row.expiresAt),eventType:'document',remindBefore:advanceDays(row),title:row.title,amount:null,direction:'none',target:'documents',note:'证件有效期，请按实际更新日期核对'});
  for(const row of state.possessions||[])if(row.warrantyUntil&&possessionValuation(row,reference).owned)
   add({sourceID:row.id,day:financeDay(row.warrantyUntil),eventType:'warranty',title:row.name,amount:null,direction:'none',target:'possessions',note:'实物保修到期，保修凭证可在档案与购买流水中核对'});
@@ -109,7 +154,7 @@ export function normalizeAttentionPolicy(input={},reference=new Date()){
  const fail=msg=>{throw Error(msg);},p=input||{};if(typeof p!=='object'||Array.isArray(p))fail('提醒设置格式无效');
  const time=p.time||'09:00';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))fail('请填写有效提醒时间');
  const leadDays=p.leadDays===undefined?2:Number(p.leadDays);if(![1,2,3,7].includes(leadDays))fail('提前提醒请选择 1、2、3 或 7 天');
- const categories=p.categories===undefined?Object.keys(ATTENTION_TYPES):p.categories;if(!Array.isArray(categories)||categories.some(t=>!Object.hasOwn(ATTENTION_TYPES,t)))fail('请选择有效提醒类型');
+ const categories=p.categories===undefined?Object.keys(ATTENTION_TYPES).filter(type=>!['phoneBill','policyExpiry'].includes(type)):p.categories;if(!Array.isArray(categories)||categories.some(t=>!Object.hasOwn(ATTENTION_TYPES,t)))fail('请选择有效提醒类型');
  const enabledAt=new Date(p.enabledAt||reference);if(!Number.isFinite(enabledAt.getTime()))fail('提醒启用时间无效');
  let payday=null;
  if(p.payday!==undefined&&p.payday!==null){

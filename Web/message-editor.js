@@ -1,16 +1,16 @@
-import {paydayBreakdown,comparePayday} from './payday.js?v=20261231.9';
-import {templates,templateGroups,templateFor,validateTemplateChanges,formatReminder} from './message-templates.js?v=20261231.9';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
-import {notificationChannels} from './reminder-options.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {paydayBreakdown,comparePayday} from './payday.js?v=20270101.12';
+import {templates,templateGroups,templateFor,validateTemplateChanges,formatReminder} from './message-templates.js?v=20270101.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
+import {notificationChannels} from './reminder-options.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const examples={
   income:['项目收入',680,'请核对收入记录与实际到账凭证。'],
   repayment:['示例银行 · 1234',1268.50],loanRepayment:['住房贷款',3200],statement:['示例银行 · 1234'],
-  recurringIncome:['每月津贴',500],recurringExpense:['家庭宽带',99],membership:['云存储会员',18,'自动续费计划，需核对实际扣费。'],
+  recurringIncome:['每月津贴',500],recurringExpense:['家庭宽带',99],phoneBill:['家庭共享套餐',59,'整组计费，请按实际扣费核对。'],membership:['云存储会员',18,'自动续费计划，需核对实际扣费。'],
   hobbyCard:['游泳 · 次卡',null,'卡券有效期最后一天，可在兴趣档案里核对'],
-  benefit:['高铁休息室',null,'本周期剩余 2 次，月底重置。'],insurance:['家庭保险',480],document:['驾驶证'],
+  benefit:['高铁休息室',null,'本周期剩余 2 次，月底重置。'],insurance:['家庭保险',480],policyExpiry:['家庭保险',null,'核对后续保单或登记本次不续保。'],document:['驾驶证'],
   warranty:['笔记本电脑'],medication:['家庭药箱',null,'请查看药品包装上的有效期。'],annualFee:['示例银行 · 1234',null,'请核对年费减免条件。'],
   travel:['杭州之行 · 高铁休息室',null,'出发前请核对可用车站和预约要求。'],
   budget:['餐饮预算',null,'本月已使用 85% 的预算。'],profile:['账户信息',null,'请补充开户机构和账户尾号。'],

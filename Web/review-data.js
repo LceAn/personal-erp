@@ -1,6 +1,7 @@
-import {formatMoney,summarizeLogs,incomeMonthSummary,incomeYearSummary} from './model.js?v=20261231.9';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
-import {reviewPeriod,reviewMatches,shiftReviewPeriod,validReviewDay} from './review-period.js?v=20261231.9';
+import {tripActivity} from './trip-activity.js?v=20270101.12';
+import {formatMoney,ledgerSpan,summarizeLogs,incomeMonthSummary,incomeYearSummary} from './model.js?v=20270101.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
+import {reviewPeriod,reviewMatches,shiftReviewPeriod,validReviewDay,postingDay} from './review-period.js?v=20270101.12';
 
 // Use the completion date, including for records moved to the archive later.
 export const reviewCollections = [
@@ -100,13 +101,15 @@ function lifeSummary(state,p){
 export function reviewData(state,input={},reference=new Date()){
   const p=reviewPeriod(input,reference),prior=priorPeriod(p);
   const logs=[],previousLogs=[],groups=new Map(),days=new Set();
-  // Resolve each time zone once per log instead of once per chart column.
-  let latestEarlierDay='';
-  for(const log of state.logs){
-    const day=recordDay(log.occurredAt);
+  // Only resolve days inside the comparison window. The date index also
+  // supplies the latest earlier entry when multiple months were skipped.
+  const span=ledgerSpan(state,prior?.start||p.start,p.cutoff);
+  let latestEarlierDay=postingDay(span.previous);
+  for(const log of span.logs){
+    const day=postingDay(log);
     if(!day||day>p.cutoff)continue;
     if(day<p.start){
-      if(day>latestEarlierDay)latestEarlierDay=day;
+      latestEarlierDay=day;
       if(prior&&day>=prior.start&&day<=prior.cutoff)previousLogs.push(log);
       continue;
     }
@@ -146,5 +149,5 @@ export function reviewData(state,input={},reference=new Date()){
   return {...p,summary,logs,buckets,comparison,activeDays:days.size,longestRun:longestRun(days),latestEarlierDay,
     budget:reviewBudget(state,p),
     activeMonths:p.period==='year'?groups.size:undefined,payroll:payrollFor(state,p,logs),
-    ...life,moments,milestones:p.future?[]:lifeSummary(state,p),review,monthlyNotes,previousPlan:previousPlan||''};
+    ...life,moments,travel:tripActivity(state,p),milestones:p.future?[]:lifeSummary(state,p),review,monthlyNotes,previousPlan:previousPlan||''};
 }

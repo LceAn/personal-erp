@@ -1,6 +1,6 @@
-import {spendingAmount, refundAmount} from './model.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {AI_SPEND_TAG, AI_SKIP_TAG} from './record-options.js?v=20261231.9';
+import {spendingAmount, refundAmount} from './model.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {AI_SPEND_TAG, AI_SKIP_TAG} from './record-options.js?v=20270101.12';
 
 // Specific services only. An AI-enabled device, an app store, or the channel
 // that captured the transaction is not evidence of paying for AI.
@@ -58,7 +58,7 @@ function identify(log, profiles, commitment) {
   if(!manual&&(!knownService.test(text)||excludedProduct.test(text)))return null;
   const service=services.find(([,pattern])=>pattern.test(text))?.[0];
   if(!manual&&!service)return null;
-  const type=usage.test(text)?types[1]:subscription.test(text)||log.purchaseAutomation?.kind==='membership'||
+  const type=usage.test(text)?types[1]:subscription.test(text)||log.renewalReceipt||log.purchaseAutomation?.kind==='membership'||
     log.purchaseLink?.kind==='membership'||profiles.some(p=>p.billing==='subscription')?types[0]:
     ['硅基流动','OpenRouter','火山方舟'].includes(service)?types[1]:types[2];
   return {service:service||'其他 AI',type,manual};
@@ -83,7 +83,18 @@ function summarize(rows){
     types:types.filter(type=>byType.has(type)).map(type=>({type,net:byType.get(type)}))};
 }
 
+const reports=new WeakMap();
 export function aiSpending(state, today=financeDay()){
+  // The same immutable ledger feeds the overview, subscriptions and receipts.
+  // Discard groupings on day rollover, account/rate corrections or new arrays.
+  const refs=[state.logs,state.logs?.length,state.memberships,state.commitments,state.digitalAssets,state.accounts,state.exchangeRates];
+  const cached=reports.get(state);
+  if(cached?.today===today&&refs.every((value,i)=>cached.refs[i]===value))return cached.data;
+  const data=buildReport(state,today);
+  reports.set(state,{today,refs,data});
+  return data;
+}
+function buildReport(state,today){
   const members=new Map((state.memberships||[]).map(m=>[m.id,m]));
   const plans=new Map((state.commitments||[]).map(p=>[p.id,p]));
   const sources=new Map();
@@ -105,7 +116,7 @@ export function aiSpending(state, today=financeDay()){
     const plan=plans.get(log.commitmentID);
     if(log.kind==='commitmentTrigger'&&(plan?.kind==='income'||plan?.kind==='debtService'||log.tags?.includes('debtService')))continue;
     const profiles=sources.get(log.id)||[];
-    const member=log.purchaseAutomation?.kind==='membership'&&members.get(log.purchaseAutomation.profileID);
+    const member=members.get(log.renewalReceipt?.memberID)||log.purchaseAutomation?.kind==='membership'&&members.get(log.purchaseAutomation.profileID);
     if(member&&!profiles.includes(member))profiles.push(member);
     const match=identify(log,profiles,plan);
     if(!match)continue;

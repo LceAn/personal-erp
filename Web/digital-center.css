@@ -321,3 +321,50 @@
   .dc-pass .dc-edit { min-height:35px; }
   .dc-pass footer:empty { display:none; }
 }
+
+/* Show cash evidence next to its scheduled charge, apart from tier expiry. */
+.dc-grid .dc-pass footer {flex-wrap:wrap;justify-content:flex-end}
+.dc-pass .dc-payment-log {
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;max-width:100%;width:100%;
+  padding:3px 0;color:var(--text-soft);border:0;background:none;text-align:left;
+  font:inherit;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums
+}
+.dc-pass .dc-payment-log strong {color:var(--text);font-size:13px}
+.dc-pass .dc-payment-log svg {align-self:center}
+.dc-pass .dc-payment-log:hover strong {color:var(--primary)}
+.dc-pass .dc-review-due,.dc-pass .dc-edit.dc-check {color:var(--primary);font-weight:610}
+.dc-pass .dc-edit.dc-check.is-pending {
+  border-radius:10px;padding:6px 10px;color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 11%,transparent)
+}
+.digital-center .dc-edit.dc-check {max-width:100%;overflow-wrap:anywhere;text-align:center}
+.digital-center .dc-review-due time {white-space:nowrap}
+.receipt-check :is([data-rn-reload],.rc-status)[hidden] {display:none!important}
+#renewal-check .rc-profile .link-button {justify-self:start;padding:2px 0;font-size:13px}
+#renewal-check .rc-profile .rc-badge {max-width:50%}
+#renewal-check .rc-split {flex-wrap:wrap}
+#renewal-check .rc-candidate .rc-ledger {flex:1 1 120px}
+#renewal-check .rc-candidate .rc-buttons button {max-width:100%;white-space:normal}
+#renewal-check .rc-candidate > small {font-size:13px}
+#renewal-check[aria-busy="true"] :is(button,select,input) {pointer-events:none;opacity:.65}
+#renewal-check :is(.rn-period,.rn-payment label) {display:grid;gap:6px;min-width:0;color:var(--text-soft);font-size:13px}
+#renewal-check .rn-period {grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}
+#renewal-check :is(input,select) {
+  box-sizing:border-box;font:inherit;font-size:14px;line-height:1.35;color:var(--text);
+  background:var(--surface-soft);border:1px solid var(--line);width:100%;min-width:0;
+  border-radius:11px;padding:10px;min-height:42px;font-variant-numeric:tabular-nums
+}
+#renewal-check .rn-payment {border:1px solid var(--line);border-radius:15px;padding:0 14px}
+#renewal-check .rn-payment summary {font-size:14px;font-weight:620;padding:13px 0;cursor:pointer;color:var(--primary)}
+#renewal-check .rn-payment form {display:grid;gap:12px;margin:1px 0 14px}
+#renewal-check .rn-payment form>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(153px,1fr);gap:10px}
+#renewal-check .rn-payment button {padding:10px;min-height:42px;border-radius:12px}
+@container (min-width:851px) {
+  .dc-grid .dc-pass:has(.dc-check) {grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.18fr) minmax(88px,auto);column-gap:clamp(17px,2.75cqi,42px)}
+  .dc-grid .dc-pass footer:has(.dc-check) {flex-direction:column;align-items:flex-end;gap:5px}
+}
+@media(max-width:520px) {
+  #renewal-check :is(input,select) {font-size:16px}
+  #renewal-check .rn-payment form>div,#renewal-check .rn-period {grid-template-columns:minmax(0,1fr)}
+  #renewal-check .rc-buttons button {min-height:42px}
+}

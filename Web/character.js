@@ -1,8 +1,8 @@
-import { objectImg, objectFor, rarityOf, rarityName, RARITIES } from './objects.js?v=20261231.9';
-import { flyObject } from './motion.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {inventoryIcon} from './inventory-icons.js?v=20261231.9';
-import {possessionValuation} from './model.js?v=20261231.9';
+import { objectImg, objectFor, rarityOf, rarityName, RARITIES } from './objects.js?v=20270101.12';
+import { flyObject } from './motion.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {inventoryIcon} from './inventory-icons.js?v=20270101.12';
+import {possessionValuation} from './model.js?v=20270101.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/gu,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export const SLOTS=[
@@ -173,7 +173,7 @@ export function characterHTML(state,{displayName='',editable=true,view={}}={}){
       <div class="ch-stage">
         <div class="ch-slot-column">${column(['hat','top','pants'])}</div>
         <div class="ch-model">
-          <img class="ch-portrait" src="./character-portrait.webp?v=20261231.9" width="640" height="960" alt="">
+          <img class="ch-portrait" src="./character-portrait.webp?v=20270101.12" width="640" height="960" alt="">
         </div>
         <div class="ch-slot-column">${column(['watch','bag','shoes'])}</div>
       </div>

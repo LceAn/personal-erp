@@ -1,7 +1,7 @@
-import {annualBudgetSummary,formatMoney,formatCompact,roundMoney} from './model.js?v=20261231.9';
-import {recordCSV} from './record-tools.js?v=20261231.9';
-import {workspaceHash} from './workspace.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {annualBudgetSummary,formatMoney,formatCompact,roundMoney} from './model.js?v=20270101.12';
+import {recordCSV} from './record-tools.js?v=20270101.12';
+import {workspaceHash} from './workspace.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const total=(rows,key)=>roundMoney(rows.reduce((n,r)=>n+(Number(r[key])||0),0));
@@ -21,6 +21,7 @@ function gauge(value,limit){
 
 function totalsPanel(d){
   const {ytd,savingsGoal,expenseBudget,months,monthsElapsed,remainingMonths,requiredMonthly}=d;
+  const audit=(value,flow)=>monthsElapsed?`<a class="ap-ledger" data-annual-flow="${flow}" href="${esc(workspaceHash('logs',{from:d.year+'-01-01',to:d.cutoff,flow}))}">${value}${uiIcon('chevron')}</a>`:value;
   const counted=months.filter(r=>r.logCount).length,planned=months.filter(r=>r.budgetTotal!=null);
   const showProjection=monthsElapsed<12&&monthsElapsed>=2&&monthsElapsed===counted;
   const savingsGap=roundMoney(savingsGoal-ytd.net),left=roundMoney(expenseBudget-ytd.expense);
@@ -29,8 +30,8 @@ function totalsPanel(d){
   const metric=(name,value,note,body,icon,tone='')=>`<article class="ap-metric ${tone}"><header>${uiIcon(icon)} ${name}</header>
     <div><strong>${value}</strong><span>${note}</span></div>${body}</article>`;
   return `<div class="ap-metrics">
-    ${metric('已记账结余',counted?formatCompact(ytd.net):'—',description,
-      `<div class="ap-figures"><span>收入 <b>${counted?formatCompact(ytd.income):'—'}</b></span><span>支出 <b>${counted?formatCompact(ytd.expense):'—'}</b></span></div>`,'wallet','ap-total')}
+    ${metric('已记账结余',audit(counted?formatCompact(ytd.net):'—','net'),description,
+      `<div class="ap-figures"><span>收入 <b>${audit(counted?formatCompact(ytd.income):'—','income')}</b></span><span>支出 <b>${audit(counted?formatCompact(ytd.expense):'—','expense')}</b></span></div>`,'wallet','ap-total')}
     ${metric('年度储蓄目标',savingsGoal?formatCompact(savingsGoal):'未设目标',
       savingsGoal?(!counted?'等有流水后核算进度':savingsGap<=0?`已达标 · 多结余 ${formatMoney(-savingsGap)}`:`差 ${formatMoney(savingsGap)} · 达成 ${percent(ytd.net/savingsGoal)}`):
         planned.length?`${planned.length} 个月计划储蓄 ${formatMoney(total(planned,'savingsGoal'))}`:'按本年收入减去支出衡量',
@@ -49,15 +50,15 @@ export function annualPlanHTML(d,writable=true){
   const row=(m,i)=>{
     const budget=m.budgetTotal,over=budget!==null&&m.expense>budget,remaining=roundMoney(budget-m.expense);
     const bar=`<i class="ap-bar"><i style="width:${Math.max(0,m.expense)/scale*100}%"></i>${budget===null?'':`<b style="left:${budget/scale*100}%"></b>`}</i>`;
-    const monthURL=workspaceHash('budget',{month:m.month}),logsURL=workspaceHash('logs',{month:m.month});
+    const monthURL=workspaceHash('budget',{month:m.month}),logsURL=workspaceHash('logs',m.isCurrent?{from:m.month+'-01',to:d.cutoff}:{month:m.month});
     return `<article class="ap-month ${m.isCurrent?'ap-current':''} ${over?'ap-over':''}">
       <div><strong>${i+1} 月</strong>${m.isCurrent?'<small>本月</small>':''}</div>
-      <a href="${logsURL}" aria-label="${i+1} 月账本，${m.logCount} 笔" class="ap-flow">
+      ${m.happened?`<a href="${esc(logsURL)}" aria-label="${i+1} 月账本，${m.logCount} 笔" class="ap-flow">`:'<div class="ap-flow">'}
         <span>${m.logCount?formatMoney(m.income):'—'}</span>
         <span>${m.logCount?formatMoney(m.expense):'—'}</span>
         <b>${m.logCount?formatMoney(m.net):'—'}</b>
         <small>${!m.happened?'未开始':m.logCount?m.logCount+' 笔':'无流水'}</small>
-      </a>
+      ${m.happened?'</a>':'</div>'}
       <a class="ap-plan" href="${monthURL}" aria-label="${i+1} 月预算">
         ${bar}<div><span>${budget===null?(writable?'设月预算':'未分配'):formatMoney(budget)}</span>
         ${budget!==null&&m.logCount?`<small>${over?'超支':'剩余'} ${formatMoney(Math.abs(remaining))}</small>`:''}</div>${uiIcon('chevron')}

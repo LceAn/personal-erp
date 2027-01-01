@@ -318,3 +318,40 @@
  .rv-living a {padding:12px}
  .rv-living a strong {font-size:16px}
 }
+
+/* Three readings for the same journey, all anchored to this review period. */
+.rv-trips { margin-top:var(--rv-gap); color:var(--text); }
+.rv-trips .rv-heading { margin-bottom:6px; }
+.rv-trips .rv-heading strong { font-size:16px; overflow-wrap:anywhere; }
+.rv-trips p,.rv-trips small { color:var(--text-soft); font-size:12px; line-height:1.5; }
+.rv-trips>ol { margin-top:14px; }
+.rv-trips ol {
+  border:1px solid var(--line); border-radius:var(--radius-card); background:var(--surface);
+}
+.rv-trips li {
+  display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr);
+  gap:14px; padding:15px 19px; align-items:center; overflow-wrap:anywhere;
+}
+.rv-trips li+li { border-top:1px solid var(--line); }
+.rv-trips li>div { display:grid; min-width:0; gap:3px; font-size:14px; }
+.rv-trips li a { display:inline-flex; gap:6px; align-items:center; width:fit-content; min-height:30px; max-width:100%; }
+.rv-trips .rv-trip-place a { color:var(--text); font-weight:630; font-size:15px; }
+.rv-trips li a:hover,.rv-trips .rv-trip-place .ui-icon { color:var(--primary); }
+.rv-trips .rv-trip-period b { color:var(--text); font-size:17px; font-weight:630; }
+.rv-trips .rv-trip-sum { justify-items:end; text-align:end; }
+.rv-trips .rv-trip-sum:empty { display:none; }
+.rv-trips .rv-trip-sum .is-over { color:var(--danger,var(--text)); font-weight:600; }
+.rv-trips .rv-trip-check { background:var(--primary-soft); color:var(--primary); border-radius:12px; padding:7px 11px; white-space:normal; }
+.rv-trips summary { padding:13px 0; }
+@container recap (max-width:660px){
+  .rv-trips li { grid-template-columns:repeat(2,minmax(0,1fr)); padding:14px; align-items:start; gap:10px; }
+  .rv-trips .rv-trip-place { grid-column:1/-1; }
+  .rv-trips .rv-trip-place a { min-height:34px; }
+  .rv-trips .rv-trip-period b { font-size:15px; }
+  .rv-trips .rv-trip-sum a { font-size:13px; }
+  .rv-trips li a,.rv-trips .rv-trip-check { min-height:38px; }
+}
+@container recap (max-width:315px){
+  .rv-trips li { grid-template-columns:minmax(0,1fr); }
+  .rv-trips .rv-trip-sum { justify-items:start; text-align:start; }
+}

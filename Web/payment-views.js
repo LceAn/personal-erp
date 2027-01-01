@@ -1,16 +1,16 @@
-import {localText} from './locale.js?v=20261231.9';
-import {faceHTML,isPrintedFace} from './card-faces.js?v=20261231.9';
-import {cardJournalHTML} from './credit-limit.js?v=20261231.9';
-import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20261231.9';
-import {mealCardSummary,bankProfileOf,creditCardSnapshots,currentBalance,formatMoney,formatCompact,paymentAccountRemoval} from './model.js?v=20261231.9';
-import {isWalletBalanceAccount,paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {workspaceHash} from './workspace.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {accountDashboard,accountStrip,knownPaymentRate} from './account-activity.js?v=20261231.9';
-import {recurringDesk} from './recurring-desk.js?v=20261231.9';
-import {starterHTML} from './record-scenes.js?v=20261231.9';
-import {cardStackHTML} from './card-stack.js?v=20261231.9';
+import {localText} from './locale.js?v=20270101.12';
+import {faceHTML,isPrintedFace} from './card-faces.js?v=20270101.12';
+import {cardJournalHTML} from './credit-limit.js?v=20270101.12';
+import { cardPurchaseInstallment, purchaseRefundStatus, formatDate } from './model.js?v=20270101.12';
+import {mealCardSummary,bankProfileOf,creditCardSnapshots,currentBalance,formatMoney,formatCompact,paymentAccountRemoval} from './model.js?v=20270101.12';
+import {isWalletBalanceAccount,paymentType,nativeAmount,bankCardSuffix,isBankCard,paymentAccountLabel,paymentRegion,ACCOUNT_REGIONS} from './record-options.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
+import {workspaceHash} from './workspace.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {accountDashboard,accountStrip,knownPaymentRate} from './account-activity.js?v=20270101.12';
+import {recurringDesk} from './recurring-desk.js?v=20270101.12';
+import {starterHTML} from './record-scenes.js?v=20270101.12';
+import {cardStackHTML} from './card-stack.js?v=20270101.12';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kinds = {
   credit:['信用卡','当前待还','cards','card'],

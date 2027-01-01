@@ -25,10 +25,24 @@ export function recurrenceDates(row,from,to){
  }
  return row.skippedPeriods?.length ? dates.filter(day=>!row.skippedPeriods.includes(recurrencePeriod(row,day))) : dates;
 }
+const recordedIndexes=new WeakMap();
+function planRecords(logs,id){
+ let index=recordedIndexes.get(logs);
+ if(!index||index.length!==logs.length){
+  const plans=new Map();
+  for(const log of logs){
+   if(!log.commitmentID)continue;
+   if(!plans.has(log.commitmentID))plans.set(log.commitmentID,[]);
+   plans.get(log.commitmentID).push(log);
+  }
+  index={plans,length:logs.length};recordedIndexes.set(logs,index);
+ }
+ return index.plans.get(id)||[];
+}
 export function recurrenceRecord(state,row,day,{through}={}){
  const period=recurrencePeriod(row,day);
  const actualKind=row.kind==='income'?'income':row.kind==='fixedCost'?'expense':null;
- return state.logs.find(log=>log.commitmentID===row.id
+ return planRecords(state.logs,row.id).find(log=>log.commitmentID===row.id
    && (!through||financeDay(log.occurredAt)<=through)
    && (log.kind==='commitmentTrigger'||log.kind===actualKind)
    && (log.recurrencePeriod||recurrencePeriod(row,log.occurredAt))===period);
@@ -64,10 +78,23 @@ export function recurringMonthAmount(row,month){const [y,m]=month.split('-').map
 export function membershipOccurrence(member, month) {
   const anchor = financeDay(member.nextBillingDate || member.renewalDate || '');
   if (!anchor || !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month) || month < anchor.slice(0,7)) return '';
-  if (month === anchor.slice(0,7)) return anchor;
-  if (!member.autoRenew || !['monthly','yearly'].includes(member.billingCycle)) return '';
+  if (month === anchor.slice(0,7)) return member.coverageThrough&&anchor>member.coverageThrough?'':anchor;
+  if (!member.autoRenew || !['monthly','yearly','quarterly'].includes(member.billingCycle)) return '';
+  if (member.billingCycle === 'quarterly' && (Number(month.slice(5))-Number(anchor.slice(5,7)))%3) return '';
   if (member.billingCycle === 'yearly' && month.slice(5) !== anchor.slice(5,7)) return '';
   const [year, number] = month.split('-').map(Number);
   const last = new Date(Date.UTC(year,number,0)).getUTCDate();
-  return month + '-' + String(Math.min(last,Number(anchor.slice(8)))).padStart(2,'0');
+  // A paid January 31 rolls to February 28, then back to March 31.
+  const original = financeDay(member.billingAnchor || '') || anchor;
+  const day=month + '-' + String(Math.min(last,Number(original.slice(8)))).padStart(2,'0');
+  return member.coverageThrough&&day>member.coverageThrough?'':day;
+}
+
+// Payment previews and actual writes share one UTC+08 financial day.
+// Never preview a different balance because a browser is in a different zone.
+export function entryMoment(day,kind,now=new Date()){
+  const today=financeDay(now);
+  if(kind==='benefitRedemption')return day===today?now.toISOString():day+'T23:59:59+08:00';
+  const at=day+'T09:00:00+08:00';
+  return day===today&&Date.parse(at)>now.getTime()?now.toISOString():at;
 }

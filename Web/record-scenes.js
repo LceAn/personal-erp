@@ -1,7 +1,11 @@
-import {hasPremiumDue} from './life-model.js?v=20261231.9';
-import {recordIntro} from './record-start.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { formatMoney, formatCompact } from './model.js?v=20261231.9';
+import {english,localText as say} from './locale.js?v=20270101.12';
+import {membershipOccurrence} from './recurrence.js?v=20270101.12';
+import {policyKey} from './billing-sources.js?v=20270101.12';
+import {resolvedRenewal} from './renewal-match.js?v=20270101.12';
+import {hasPremiumDue} from './life-model.js?v=20270101.12';
+import {recordIntro} from './record-start.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { formatMoney, formatCompact } from './model.js?v=20270101.12';
 
 // 档案类页面的主视觉。每一页对应一件真实的东西：证件、药板、就诊年历、宠物牌、
 // 捐赠票据、保障格、持仓色块、还款格子墙、书脊、愿景时间线。
@@ -19,6 +23,7 @@ const money0=value=>formatMoney(value).replace(/\.00$/,'');
 // 保障格只有七八十像素宽：按「万 / 亿」取短，完整金额放在悬停提示里。
 export const shortAmount=value=>{
   const n=Math.abs(Number(value)||0),trim=(x,digits)=>Number(x.toFixed(digits)).toLocaleString('zh-CN');
+  if(english())return n>=1e9?trim(n/1e9,2)+'B':n>=1e6?trim(n/1e6,2)+'M':n>=1e3?trim(n/1e3,1)+'K':trim(n,0);
   return n>=1e8?trim(n/1e8,2)+' 亿':n>=1e4?trim(n/1e4,n>=1e7?0:n>=1e6?1:2)+' 万':trim(n,0);
 };
 // 一年以内说天数，更久说年月：「还有 1050 天」没人能心算。
@@ -186,31 +191,43 @@ export function coverGridHTML(people,types,core){
     if(!core.includes(type)||row.unnamed&&people.length>1)return '<td class="is-none"><span class="rc-sr">未投保</span></td>';
     return `<td class="is-gap"><button type="button" ${presetAttrs('policy',{insType:type,insured:row.unnamed?'':row.name})} aria-label="给${esc(row.name)}补一份${label}"><small>${label}</small><span>未登记</span></button></td>`;
   };
-  return `<section class="rc-cover"><header><h2>家庭保障格</h2><p>点击保额查看对应的保单，未登记的险种可以直接建档。</p></header><div class="rc-cover-scroll" tabindex="0" role="group" aria-label="家庭保障格"><table style="--cols:${columns.length+1}"><thead><tr><th scope="col">被保人</th>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">合计</th></tr></thead><tbody>${people.map(row=>`<tr><th scope="row"><strong>${esc(row.name)}</strong><small><span>${row.policies} 张保单，</span><span>${row.unnamed&&people.length>1?'先补被保人':row.annualPremium>0?`每年 ${money0(row.annualPremium)}`:'不用再缴费'}</span></small></th>${columns.map(([type,label])=>cell(row,type,label)).join('')}<td class="is-total" title="${formatMoney(row.totalCoverage)}"><small>合计</small><strong>${shortAmount(row.totalCoverage)}</strong></td></tr>`).join('')}</tbody></table></div></section>`;
+  return `<section class="rc-cover"><header><h2>家庭保障格</h2><p>点击保额查看对应的保单，未登记的险种可以直接建档。</p></header><div class="rc-cover-scroll" tabindex="0" role="group" aria-label="家庭保障格"><table style="--cols:${columns.length+1}"><thead><tr><th scope="col">被保人</th>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}<th scope="col">合计</th></tr></thead><tbody>${people.map(row=>`<tr><th scope="row"><strong>${esc(row.name)}</strong><small><span>${say(`${row.policies} 张保单，`,`${row.policies} ${row.policies===1?'policy':'policies'} · `)}</span><span>${row.unnamed&&people.length>1?'先补被保人':row.annualPremium>0?say(`每年 ${money0(row.annualPremium)}`,`${money0(row.annualPremium)}/yr`):'不用再缴费'}</span></small></th>${columns.map(([type,label])=>cell(row,type,label)).join('')}<td class="is-total" title="${formatMoney(row.totalCoverage)}"><small>合计</small><strong>${shortAmount(row.totalCoverage)}</strong></td></tr>`).join('')}</tbody></table></div></section>`;
 }
 // 按缴费周期推算未来 12 个月每月要缴多少；只看生效中的保单，保障到期后不再计。
-export function premiumMonths(policies,today){
-  const months=Array.from({length:12},(_,i)=>({key:monthOffset(today,i),total:0,names:[],ids:[]}));
+export function premiumMonths(policies,today,book){
+  const months=Array.from({length:12},(_,i)=>({key:monthOffset(today,i),total:0,names:[],ids:[],occurrences:[]}));
   for(const row of policies){
     if(!hasPremiumDue(row,today)||!(row.premium>0))continue;
     const first=row.nextDueDate<today?today.slice(0,7):row.nextDueDate.slice(0,7);
+    const item=row.id&&book?.get(policyKey(row.id));
+    const schedule={nextBillingDate:row.nextDueDate,billingAnchor:row.billingAnchor,
+      billingCycle:row.cycle,coverageThrough:row.expiresAt,autoRenew:true};
     for(const month of months){
-      if(month.key<first||row.expiresAt&&month.key>row.expiresAt.slice(0,7))continue;
-      if(row.cycle!=='monthly'&&month.key!==first)continue;
-      if(row.expiresAt&&month.key===row.expiresAt.slice(0,7)&&month.key!==first){
-        const [year,number]=month.key.split('-').map(Number);
-        const day=Math.min(Number(row.nextDueDate.slice(8)),new Date(Date.UTC(year,number,0)).getUTCDate());
-        if(day>Number(row.expiresAt.slice(8)))continue;
-      }
-      if(month.key===first&&row.nextDueDate<today)month.overdue=true;
-      month.total+=row.premium;month.names.push(row.title);month.ids.push(row.id);
+      if(month.key<first||row.cycle!=='monthly'&&month.key!==first)continue;
+      // Overdue entries appear once, in the current month. Keep the original
+      // scheduled day so selecting the bar never opens another period.
+      const day=month.key===first?row.nextDueDate:membershipOccurrence(schedule,month.key);
+      if(!day||resolvedRenewal(item,day)||item?.reviews.has(day))continue;
+      if(day<today)month.overdue=true;
+      month.total=(Math.round(month.total*100)+Math.round(row.premium*100))/100;
+      month.names.push(row.title);month.ids.push(row.id);
+      month.occurrences.push({id:row.id,day});
     }
   }
   return months;
 }
 export function premiumStripHTML(months,selected=''){
   const max=Math.max(1,...months.map(m=>m.total)),total=months.reduce((sum,m)=>sum+m.total,0);
-  return `<section class="card rc-premium"><header class="rc-section-head"><h2>未来 12 个月缴费</h2><p>${total?`预计 ${money0(total)}${months.some(m=>m.overdue)?'，含待核对的逾期保费':''}`:'没有待缴的保费'}</p></header><ol>${months.map((m,i)=>`<li class="${m.total?'is-due':''}"${m.total?` title="${esc(m.names.join('、'))}"`:''}><span class="rc-premium-bar" aria-hidden="true"><i style="height:${m.total?Math.max(10,m.total/max*100).toFixed(0):0}%"></i></span><strong>${m.total?formatCompact(m.total):''}</strong><small>${i===0?'本月':Number(m.key.slice(5))+' 月'}</small>${m.total?monthPick(m.key,'预计缴费 '+formatMoney(m.total),selected):''}</li>`).join('')}</ol></section>`;
+  const overdue=months.some(m=>m.overdue);
+  const summary=total?say(`预计 ${money0(total)}${overdue?'，含待核对的逾期保费':''}`,
+    `Estimated ${money0(total)}${overdue?', including overdue premiums':''}`):say('没有待缴的保费','No premiums due');
+  const label=(m,i)=>english()?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m.key.slice(5))-1]:
+    i===0?'本月':Number(m.key.slice(5))+' 月';
+  return `<section class="card rc-premium"><header class="rc-section-head"><h2>未来 12 个月缴费</h2><p>${summary}</p></header>
+    <ol>${months.map((m,i)=>`<li class="${m.total?'is-due':''}"${m.total?` title="${esc(m.names.join('、'))}"`:''}>
+      <span class="rc-premium-bar" aria-hidden="true"><i style="height:${m.total?Math.max(10,m.total/max*100).toFixed(0):0}%"></i></span>
+      <strong>${m.total?formatCompact(m.total):''}</strong><small>${label(m,i)}</small>
+      ${m.total?monthPick(m.key,say('预计缴费 ','Premiums due ')+formatMoney(m.total),selected):''}</li>`).join('')}</ol></section>`;
 }
 
 /* ── 持仓色块 ─────────────────────────────────────── */

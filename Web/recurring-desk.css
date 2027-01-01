@@ -99,3 +99,144 @@
  .rp-card footer {gap:8px}
  .rp-card footer .link-button {font-size:12px}
 }
+
+/* Receipt review uses the same period and real entries as the plan cards. */
+.rp-card footer,.rp-event {flex-wrap:wrap}
+.rp-card .rp-event[data-needs-review]>span {color:var(--primary);font-weight:620}
+.rp-card footer .link-button {white-space:normal;min-height:30px}
+dialog.receipt-check {
+  box-sizing:border-box;width:min(490px,calc(100vw - 24px));max-width:none;max-height:min(86dvh,800px);
+  color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:22px;
+  overflow:auto;overscroll-behavior:contain;padding:22px;box-shadow:0 24px 88px #0003;
+}
+.receipt-check[open] {display:grid;gap:16px}
+.receipt-check :is(h2,h3,p,.dialog-heading) {margin:0}
+.receipt-check h2 {font-size:19px}
+.receipt-check h3 {font-size:15px;font-weight:640}
+.receipt-check strong,.receipt-check time {font-variant-numeric:tabular-nums}
+.receipt-check :is(p,small,time) {color:var(--text-soft);font-size:13px;line-height:1.55}
+.receipt-check :is(h2,h3,strong,small,p) {overflow-wrap:anywhere;min-width:0}
+.rc-split,.rc-buttons {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rc-profile,.rc-candidate,.rc-rule,.rc-occurrence {display:grid;gap:9px;min-width:0}
+.rc-profile {background:var(--surface-soft);padding:16px;border:1px solid var(--line);border-radius:16px}
+.rc-profile strong {font-size:19px}
+.rc-profile small {line-height:1.5}
+.rc-profile .rc-badge {font-size:12px;font-weight:650;color:var(--primary);flex-shrink:0}
+.rc-occurrence .rc-candidate {padding:13px 15px;border-radius:15px;border:1px solid var(--line)}
+.rc-ledger {border:0;background:none;color:var(--text);padding:2px 0;display:flex;align-items:center;text-align:left;
+  font-size:14px;font-family:inherit;gap:4px;min-width:0;max-width:100%;width:fit-content}
+.rc-ledger:hover {color:var(--primary)}
+.rc-ledger svg {width:14px;height:14px;flex-shrink:0;color:var(--muted)}
+.rc-buttons {justify-content:flex-end;margin-top:4px;flex-wrap:wrap;gap:8px}
+.rc-buttons button {padding:8px 13px;min-height:36px;border-radius:11px;font-size:13px}
+.rc-rule,.rc-history {border-top:1px solid var(--line);padding-top:16px}
+.rc-rule button[role=switch] {border:0;flex:none;width:43px;height:26px;display:flex;align-items:center;background:var(--muted);padding:3px;border-radius:30px}
+.rc-rule button[role=switch] i {width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 3px #0002}
+.rc-rule button[aria-checked=true] {justify-content:flex-end;background:#137458}
+.rc-history summary {font-size:14px;font-weight:620;cursor:pointer}
+.rc-history>div {margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;font-size:13px}
+.rc-history>div>*:nth-child(n+3) {grid-column:1 / -1}
+.rc-history button {justify-self:start}
+.rc-history button strong {font-size:13px;font-weight:500}
+.receipt-check .rc-status {font-size:13px;color:var(--text);border-left:3px solid var(--primary);padding:7px 10px;background:var(--surface-soft)}
+.receipt-check[aria-busy=true] {cursor:progress}
+@media(max-width:540px){
+  dialog.receipt-check {padding:17px;max-height:92dvh}
+  .rc-candidate .rc-split,.rc-profile .rc-split {flex-wrap:wrap;gap:6px}
+  .rc-buttons button {min-height:40px}
+  .rp-card footer {row-gap:3px}
+}
+
+
+.receipt-check .rc-evidence {display:grid;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);font-size:14px}
+.receipt-check [data-rc-reload][hidden] {display:none!important}
+
+/* One decision for a recurring plan and its matching billing record. */
+.sl-banner,.sl-summary,.sl-board,.sl-list,.sl-compare,.sl-results {min-width:0;overflow-wrap:anywhere}
+.sl-banner,.sl-banner>span,.sl-results,.sl-list label,.sl-open>strong {
+  display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;
+}
+.sl-banner {
+  justify-content:space-between;border-radius:12px;
+  background:var(--surface-soft);padding:8px 12px;margin-block:4px;font-size:13px;
+}
+.sl-banner[data-sl-state=pending],.sl-banner[data-sl-state=missing],.sl-board {
+  background:color-mix(in srgb,var(--primary) 6%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--primary) 22%,var(--line));
+}
+.sl-banner>span {color:var(--text-soft);line-height:1.5}
+.sl-banner>span b {font-weight:560;color:var(--text)}
+.sl-banner svg,.sl-open svg,#schedule-check>.link-button svg {width:16px;height:16px;flex:none}
+.sl-banner button {min-height:34px;white-space:normal;text-align:start}
+.sl-board {border-radius:16px;padding:14px 18px;margin:12px 0}
+.sl-board h3,.sl-summary h3 {font-size:15px;font-weight:650;margin:0}
+.sl-board p,.sl-summary p {font-size:13px;color:var(--text-soft);line-height:1.6;margin:5px 0 9px}
+.sl-board summary {font-size:13px;cursor:pointer;padding:8px 0}
+.sl-open {
+  width:100%;appearance:none;border:0;border-top:1px solid var(--line);color:var(--text);
+  padding:11px 0;background:transparent;font-family:inherit;min-height:47px;cursor:pointer;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,1fr) auto;
+  gap:6px 14px;align-items:center;font-size:14px;text-align:start;
+}
+.sl-open>span {font-weight:600}
+.sl-open>strong {color:var(--primary);font-size:13px;gap:4px;flex-wrap:nowrap}
+.sl-open small {font-size:13px;color:var(--text-soft)}
+.sl-open:hover span,.sl-open:focus-visible span {text-decoration:underline;text-underline-offset:3px}
+.sl-summary,.sl-list {display:grid;gap:8px}
+.sl-summary .rc-split {flex-wrap:wrap;gap:3px 14px}
+.sl-summary .rc-split small {font-weight:600;color:var(--primary)}
+.sl-compare {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);
+  border-radius:16px;background:var(--surface-soft);padding:16px 0;
+}
+.sl-compare>div {display:grid;gap:5px;align-content:start;padding-inline:15px;font-size:13px}
+.sl-compare>div+div {border-inline-start:1px solid var(--line)}
+.sl-compare b {font-size:clamp(16px,5.4vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.sl-compare small {font-size:12px;line-height:1.45}
+.sl-list label {min-height:36px;cursor:pointer;font-size:14px;font-weight:600}
+.sl-list input {height:18px;width:18px;accent-color:var(--primary);margin:0}
+.sl-payment {
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;
+  align-items:center;padding:9px 0;border-block-start:1px solid var(--line);
+  font-size:13px;font-variant-numeric:tabular-nums;
+}
+.sl-payment time {color:var(--text-soft);font-size:12px}
+.sl-payment button {min-height:32px}
+.sl-results {justify-content:space-between}
+#schedule-check [hidden] {display:none!important}
+#schedule-check>.link-button {justify-self:start;display:inline-flex;align-items:center;gap:6px}
+#schedule-check[aria-busy=true] .rc-buttons {opacity:.65;pointer-events:none}
+@media(max-width:540px){
+  .sl-board {padding:14px}
+  .sl-compare>div {padding-inline:12px}
+  .sl-open {grid-template-columns:minmax(0,1fr) auto}
+  .sl-open small {grid-column:1;grid-row:2}
+  .sl-open>strong {grid-column:2;grid-row:1/3}
+  .sl-payment {grid-template-columns:minmax(0,1fr) auto}
+  .sl-payment time {grid-column:1 / -1}
+  #schedule-check .rc-buttons>button {min-height:44px;flex:1 1 auto}
+  .sl-banner button {min-height:40px}
+}
+
+/* The ticket remains a document. Only the linked payment contributes to cost. */
+.tr-banner,.tr-line {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.tr-banner {padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft);margin:12px 0}
+.tr-banner strong,.tr-banner small {display:block;line-height:1.5;color:var(--text);font-size:14px}
+.tr-banner small {font-size:12px;color:var(--text-soft)}
+.tr-banner button {display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.tr-banner svg {width:15px;height:15px}
+#trip-check [hidden] {display:none!important}
+#trip-check :is(select,.rc-ledger,.rn-period) {min-width:0;max-width:100%}
+#trip-check .tr-line :is(small,time,b) {overflow-wrap:anywhere}
+#trip-check .tr-line b {font-variant-numeric:tabular-nums}
+#trip-check .tr-paid {background:color-mix(in srgb,var(--primary) 6%,var(--surface))}
+#trip-check .tr-station {display:flex;align-items:center;gap:9px;line-height:1.6;font-size:13px;color:var(--text-soft);cursor:pointer;overflow-wrap:anywhere}
+#trip-check input[type=checkbox] {appearance:auto;width:17px;height:17px;min-height:0;flex:none;margin:0;accent-color:var(--primary)}
+#trip-check summary {cursor:pointer;font-size:13px;padding:5px 0}
+#trip-check [role=status] {color:var(--text);padding:10px 12px;border-inline-start:3px solid var(--primary);background:var(--surface-soft)}
+#trip-check[aria-busy=true] {pointer-events:none}
+@media (max-width:560px){
+  #trip-check .rc-buttons button,.tr-banner button {min-height:44px}
+  #trip-check .rc-buttons button {flex:1 1 auto}
+  #trip-check .tr-station {min-height:40px}
+}

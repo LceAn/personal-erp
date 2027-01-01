@@ -1,10 +1,10 @@
-import {attentionPeriod,attentionEvents,attentionHorizon,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20261231.9';
-import {quietAdjustedTime} from './reminder-options.js?v=20261231.9';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
-import {formatMoney} from './model.js?v=20261231.9';
+import {attentionPeriod,attentionEvents,attentionHorizon,normalizeAttentionPolicy,validAttentionDay} from './attention-model.js?v=20270101.12';
+import {quietAdjustedTime} from './reminder-options.js?v=20270101.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
+import {formatMoney} from './model.js?v=20270101.12';
 
 export const ATTENTION_FILTERS=[['all','全部事项'],['money','财务事项'],['benefits','权益与出行'],['info','资料提醒']];
-const financial=new Set(['repayment','loanRepayment','payday','statement','membership','recurringIncome','recurringExpense','insurance','annualFee']);
+const financial=new Set(['repayment','loanRepayment','payday','statement','membership','phoneBill','recurringIncome','recurringExpense','insurance','annualFee']);
 export const attentionCategory=event=>financial.has(event.eventType)?'money':['benefit','travel'].includes(event.eventType)?'benefits':'info';
 const known=e=>typeof e.amount==='number'&&Number.isFinite(e.amount);
 export const attentionTime=value=>{
@@ -23,22 +23,25 @@ export function attentionEventView(event,reference=new Date()){
  const urgent=delta<0||delta<=3&&(event.direction==='out'&&known(event)&&event.amount>0&&event.certainty!=='estimated'||event.eventType==='travel');
  const tone=confirmedDebt&&delta<0?'danger':urgent&&delta>=0?'attention':'neutral';
  const timing=delta<0?(confirmedDebt?'账单已逾期':event.certainty==='unknown'?'日期已过，金额待核对':'计划日已过'):delta===0?'今天':delta===1?'明天':delta<=3?`${delta}天后`:'待安排';
- const actions={repayment:'核对还款',loanRepayment:'登记本期还款',payday:'核对工资到账',statement:'查看账单',membership:'管理续费',hobbyCard:'查看卡券',recurringIncome:'登记本期收入',recurringExpense:'登记本期支出',benefit:'查看权益',insurance:'核对保单',document:'查看证件',warranty:'核对保修',medication:'查看药品',annualFee:'核对年费',travel:'查看行程'};
- const icons={repayment:'card',loanRepayment:'wallet',payday:'incoming',statement:'card',membership:'repeat',hobbyCard:'ticket',recurringIncome:'incoming',recurringExpense:'outgoing',benefit:'ticket',insurance:'shield',document:'book',warranty:'shield',medication:'pill',annualFee:'card',travel:'travel'};
+ const actions={repayment:'核对还款',loanRepayment:'登记本期还款',payday:'核对工资到账',statement:'查看账单',phoneBill:'核对缴费',membership:'管理续费',hobbyCard:'查看卡券',recurringIncome:'登记本期收入',recurringExpense:'登记本期支出',benefit:'查看权益',insurance:'核对保费',policyExpiry:'核对保障',document:'查看证件',warranty:'核对保修',medication:'查看药品',annualFee:'核对年费',travel:'查看行程'};
+ const icons={repayment:'card',loanRepayment:'wallet',payday:'incoming',statement:'card',phoneBill:'phone',membership:'repeat',hobbyCard:'ticket',recurringIncome:'incoming',recurringExpense:'outgoing',benefit:'ticket',insurance:'shield',policyExpiry:'shield',document:'book',warranty:'shield',medication:'pill',annualFee:'card',travel:'travel'};
  let value='',valueLabel='',note=event.note||'';
  if(known(event)){
    value=formatMoney(event.amount);
    valueLabel=event.certainty==='confirmed'?'已知金额':event.direction==='in'?'预计收入':event.certainty==='estimated'?'估算金额':'计划金额';
  }
+ else if(event.needsReceiptReview){value='待匹配';valueLabel='核对已有流水';}
  else if(event.remaining!==undefined){value=event.remaining+' 次';valueLabel='已录入剩余';note=String(event.note).includes('重置')?'本周期结束后重置，按实际需要使用':'权益将到期，结合真实计划按需使用';}
  else if(event.eventType==='payday'){value='预定发薪日';valueLabel='按实际流水核对';}
  else if(event.eventType==='repayment'){value='待出账';valueLabel='金额尚未确认';}
  else if(event.eventType==='annualFee'){value='待核验';valueLabel='以减免条件为准';}
  else if(event.eventType==='travel'){value='待预约';valueLabel='已加入出行清单';note=event.dueAt?'预约截止 '+attentionTime(event.dueAt)+'，尚未确认预约':'出行当天核对权益资料，尚未确认实际使用';}
  else if(event.eventType==='hobbyCard'){value='有效期截止';valueLabel='';}
+ else if(event.eventType==='policyExpiry'){value='保障到期';valueLabel='核对续保安排';}
+ else if(event.eventType==='phoneBill'){value='待核对';valueLabel='通信缴费';}
  else if(event.eventType==='membership'){value='按需续费';valueLabel='当前有效期将结束';}
  else{value='日期提醒';valueLabel='查看资料安排';}
- return {event,category,delta,urgent,tone,timing,value,valueLabel,note,action:actions[event.eventType]||'查看详情',icon:icons[event.eventType]||'calendar'};
+ return {event,category,delta,urgent,tone,timing,value,valueLabel,note,action:event.schedulePlanID?'核对重复安排':event.needsReceiptReview?'核对已有流水':event.eventType==='insurance'?'核对保费':event.eventType==='phoneBill'?'核对缴费':event.renewalDay?'核对扣费':actions[event.eventType]||'查看详情',icon:icons[event.eventType]||'calendar'};
 }
 export function attentionBoardView(snapshot,filter='all',reference=new Date(),focusedDay=''){
  const range=attentionRangeLabel(snapshot.range,reference);

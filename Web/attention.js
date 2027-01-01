@@ -1,14 +1,14 @@
-import {reviewQueue} from './monthly-review.js?v=20261231.9';
-import {paydayBreakdown} from './payday.js?v=20261231.9';
-import {reminderBatch} from './message-templates.js?v=20261231.9';
-import {reminderPreviewHTML} from './message-editor.js?v=20261231.9';
-import {attentionCategory,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20261231.9';
-import {createTodoBoard} from './todo-board.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
-import {notificationChannels} from './reminder-options.js?v=20261231.9';
-import {attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20261231.9';
-import {financeDay,addFinanceDays} from './recurrence.js?v=20261231.9';
-import {formatMoney} from './model.js?v=20261231.9';
+import {reviewQueue} from './monthly-review.js?v=20270101.12';
+import {paydayBreakdown} from './payday.js?v=20270101.12';
+import {reminderBatch} from './message-templates.js?v=20270101.12';
+import {reminderPreviewHTML} from './message-editor.js?v=20270101.12';
+import {attentionCategory,attentionTime,safeAttentionPolicy} from './attention-view.js?v=20270101.12';
+import {createTodoBoard} from './todo-board.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
+import {notificationChannels} from './reminder-options.js?v=20270101.12';
+import {attentionEvents,attentionReminderGroups,normalizeAttentionPolicy,tripBenefitAdvice,ATTENTION_TYPES,validAttentionDay} from './attention-model.js?v=20270101.12';
+import {financeDay,addFinanceDays} from './recurrence.js?v=20270101.12';
+import {formatMoney} from './model.js?v=20270101.12';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=v=>`${Number(v.slice(5,7))}月${Number(v.slice(8,10))}日`;
 export function tripAdviceHTML(state,trip){
@@ -19,7 +19,7 @@ export function tripAdviceHTML(state,trip){
 export function benefitRuleFormHTML(){
  return `<fieldset class="benefit-rule-form span-two" data-record-group="benefit"><legend>出行适用规则（可选）</legend><label>适用场景<select id="record-benefit-scene"><option value="none">普通生活权益</option><option value="rail">高铁贵宾厅</option><option value="flight">机场贵宾厅</option></select></label><div id="benefit-travel-fields" hidden><label>适用站点 / 机场<textarea id="record-benefit-locations" rows="2" placeholder="按权益说明填写，多个站点用逗号分隔"></textarea></label><div class="attention-form-grid"><label>每次使用费用（元）<input id="record-benefit-usage-cost" type="number" min="0" max="1000000000" step="0.01" placeholder="未知留空，免费填0" /></label><label>最多适用人数（含本人）<input id="record-benefit-travelers" type="number" min="0" max="20" step="1" placeholder="未知留空，仅本人填1" /></label><label>需提前预约（小时）<input id="record-benefit-booking-hours" type="number" min="0" max="720" step="1" placeholder="未知留空，无需提前填0" /></label><label>预约入口（可选）<input id="record-benefit-booking-url" type="url" placeholder="https://" /></label></div><label>其他适用条件<textarea id="record-benefit-rule-notes" rows="2" placeholder="如支付卡、身份证件、开放时段等；复杂条件未确认时不要勾选下方核验"></textarea></label><label class="check-field"><input id="record-benefit-rule-verified" type="checkbox" />已核对本权益的适用条件及额外限制</label><p class="attention-note">未核验的资料只作为候选，不会判定免费或保证可用；次数沿用该权益库存，不重复创建资产。</p></div></fieldset>`;
 }
-export function createAttentionUI({getState,getOwner,isReady=()=>true,canEdit=()=>true,onSave,commitRecord,onChange,openSource,openBenefit,onRouteChange,notify}){
+export function createAttentionUI({getState,getOwner,isReady=()=>true,canEdit=()=>true,onSave,commitRecord,onChange,openSource,openBenefit,onRouteChange,notify,onReview}){
  const root=document.querySelector('#attention-root'),workspace=root.closest('.view');
  const dialog=document.createElement('dialog');dialog.id='attention-workspace-dialog';dialog.className='attention-dialog';dialog.setAttribute('aria-labelledby','attention-dialog-title');document.body.append(dialog);
  let owner='',period='week',activeTab='tasks',mode=null,draft=null,saving=false,returnToSettings=false,previewKind='week',previewChannel='',opener=null;
@@ -117,6 +117,7 @@ export function createAttentionUI({getState,getOwner,isReady=()=>true,canEdit=()
   if(owner!==getOwner()){owner=getOwner();board.reset();if(dialog.open)dialog.close();resetDialog();}
   for(const button of workspace.querySelectorAll('[data-attention-tab]'))button.setAttribute('aria-pressed',String(button.dataset.attentionTab===activeTab));
   for(const pane of workspace.querySelectorAll('[data-attention-pane]'))pane.hidden=pane.dataset.attentionPane!==activeTab;
+  if(activeTab==='review')onReview?.();
   if(activeTab!=='tasks')return;
   if(!isReady()){root.innerHTML='<div class="attention-loading" role="status">正在载入待办…</div>';return;}
   board.render();

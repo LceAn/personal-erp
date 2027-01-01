@@ -124,7 +124,7 @@
 .tp-dialog .tp-tags button{white-space:normal;overflow-wrap:anywhere}
 .tp-dialog form[aria-busy] button{pointer-events:none;opacity:.6}
 .tp-active :is(.travel-map-frame,.tp-left,.tp-right){min-width:0}
-body[data-readonly-ledger] :is(.tp-foot,[data-edit-route],.tp-active [data-tp]:not([data-tp=route]),[data-trip-link],[data-trip-expense],[data-trip-unlink]){display:none!important}
+body[data-readonly-ledger] :is(.tp-foot,[data-edit-route],.tp-active [data-tp]:not([data-tp=route],[data-tp=daily],[data-tp=station]),[data-trip-link],[data-trip-expense],[data-trip-unlink]){display:none!important}
 @container atlas (max-width:985px){
  #view-travel .tp-active .travel-map{height:auto;grid-template-columns:minmax(215px,28%) minmax(0,1fr);grid-template-rows:auto auto clamp(420px,57dvh,620px) auto;grid-template-areas:"title title" "days days" "rail map" "detail detail"}
  #view-travel .tp-active .travel-map-frame{height:auto}
@@ -164,3 +164,19 @@ body[data-readonly-ledger] :is(.tp-foot,[data-edit-route],.tp-active [data-tp]:n
 @media(prefers-reduced-motion:no-preference){
  .tp-active .tp-step,.tp-active .tp-days button{transition:background-color .18s,border-color .18s}
 }
+
+.tr-period-ledger{display:inline-flex;align-items:center;gap:5px;min-height:38px;align-self:start}
+.tr-period-ledger .ui-icon{width:15px;height:15px}
+.tp-dialog .tp-ledger-item{width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere;color:var(--text);background:var(--surface-soft);min-height:48px}
+.tp-dialog .tp-ledger-item:is(:hover,:focus-visible){background:var(--primary-soft);color:var(--primary)}
+.tp-ledger-item>span{min-width:0}
+.tp-ledger-item>b{flex:none;max-width:45%}
+
+.tp-entry-buttons button,.tp-assign>span,.tp-assign b,.tp-assign small{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.tp-assign .minor{flex:none;max-width:36%;white-space:normal;min-height:38px}
+.tp-assign [disabled]{opacity:.62}
+.tp-other-payments>summary{padding:12px 0;cursor:pointer;font-size:13px;color:var(--text-soft)}
+.tp-other-payments[open]>summary{border-bottom:1px solid var(--line)}
+#log-visit,#trip-link-visit{max-width:100%;min-width:0;text-overflow:ellipsis}
+#log-visit-field,#trip-visit-field{min-width:0}
+#log-visit-status,#trip-visit-status{overflow-wrap:anywhere}

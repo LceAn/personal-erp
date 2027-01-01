@@ -1,4 +1,4 @@
-import {financeDay} from './recurrence.js?v=20261231.9';
+import {financeDay} from './recurrence.js?v=20270101.12';
 
 // Money is in hundredths of the ORIGINAL currency. Never convert foreign receipts 1:1.
 const words=s=>String(s??'').replace(/&amp;/gi,'&').replace(/&trade;|[®™©]/gi,'').normalize('NFKC').trim();

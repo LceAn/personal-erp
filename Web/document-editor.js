@@ -1,7 +1,7 @@
-import {ARCHIVE_CREDENTIALS, DOCUMENT_TYPES} from './life-model.js?v=20261231.9';
-import {art,icon} from './document-art.js?v=20261231.9';
-import {esc,fileInput,fileSize} from './document-archive.js?v=20261231.9';
-import {validity} from './document-catalog.js?v=20261231.9';
+import {ARCHIVE_CREDENTIALS, DOCUMENT_TYPES} from './life-model.js?v=20270101.12';
+import {art,icon} from './document-art.js?v=20270101.12';
+import {esc,fileInput,fileSize} from './document-archive.js?v=20270101.12';
+import {validity} from './document-catalog.js?v=20270101.12';
 
 const sources={personal:'自行登记',original:'持有原件',timeline:'文字记录',check:'待核实'};
 const examples={

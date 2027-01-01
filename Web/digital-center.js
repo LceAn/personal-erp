@@ -1,17 +1,20 @@
-import { aiSpending } from './ai-spending.js?v=20261231.9';
-import { softwareReceipts } from './software-receipts.js?v=20261231.9';
-import { digitalSnapshot } from './digital-model.js?v=20261231.9';
-import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20261231.9';
-import { formatMoney } from './model.js?v=20261231.9';
-import { receiptCenterHTML } from './digital-receipts.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { esc } from './life.js?v=20261231.9';
-import { nudgeHTML } from './record-scenes.js?v=20261231.9';
-import { nativeAmount } from './record-options.js?v=20261231.9';
-import { phoneSnapshot, phonesHTML } from './phones.js?v=20261231.9';
-import { phonePlanRows } from './phone-plans.js?v=20261231.9';
-import { workspaceHash } from './workspace.js?v=20261231.9';
-import { financeDay } from './recurrence.js?v=20261231.9';
+import {renewalButton} from './renewal-check.js?v=20270101.12';
+import {paymentAccountLabel} from './record-options.js?v=20270101.12';
+import {localText as say} from './locale.js?v=20270101.12';
+import { aiSpending } from './ai-spending.js?v=20270101.12';
+import { softwareReceipts } from './software-receipts.js?v=20270101.12';
+import { digitalSnapshot } from './digital-model.js?v=20270101.12';
+import { DIGITAL_BILLING, DIGITAL_KINDS, DIGITAL_STATUS } from './life-model.js?v=20270101.12';
+import { formatMoney } from './model.js?v=20270101.12';
+import { receiptCenterHTML } from './digital-receipts.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { esc } from './life.js?v=20270101.12';
+import { nudgeHTML } from './record-scenes.js?v=20270101.12';
+import { nativeAmount } from './record-options.js?v=20270101.12';
+import { phoneSnapshot, phonesHTML } from './phones.js?v=20270101.12';
+import {billingSources,isPhoneBill} from './billing-sources.js?v=20270101.12';
+import { workspaceHash } from './workspace.js?v=20270101.12';
+import { financeDay } from './recurrence.js?v=20270101.12';
 
 const tabs = [
   ['all','资产概览','grid'], ['subscriptions','订阅会员','ticket'],
@@ -136,7 +139,7 @@ function termRow(term,today){
   return `<div class="dc-deadline"><span>${esc(term.name)}</span><a href="${calendarURL(term.end)}" title="打开到期日历"><time datetime="${esc(term.end+(term.time?'T'+term.time+':00+08:00':''))}">${esc(term.end+(term.time?' '+term.time:''))}</time></a><small class="${urgency>=0&&urgency<=30?'dc-soon':''}">${remaining(term.end,today)}</small></div>`;
 }
 function subscriptionList(report,state,preview,readOnly){
-  const accounts=new Map((state.accounts||[]).map(a=>[a.id,a.name]));
+  const accounts=new Map((state.accounts||[]).map(a=>[a.id,paymentAccountLabel(a)]));
   const receipts=new Map();
   for(const log of state.logs||[]){
     const ref=log.purchaseAutomation;
@@ -144,9 +147,14 @@ function subscriptionList(report,state,preview,readOnly){
     const last=receipts.get(ref.profileID);
     if(!last||Date.parse(log.occurredAt)>Date.parse(last.occurredAt))receipts.set(ref.profileID,log);
   }
-  const numbers=new Set(phonePlanRows(state).flatMap(p=>p.members.map(row=>String(row.number||'').replace(/\s/g,''))));
+  const phones=new Map();
+  for(const subject of billingSources(state).values()){
+    if(!isPhoneBill(subject)||!subject.alias||subject.conflict)continue;
+    const member=billingSources(state).get(subject.alias);
+    if(member&&!isPhoneBill(member))phones.set(member.id,subject.sourceType);
+  }
   const first=s=>s.terms.find(t=>t.end>=report.today)?.end||'9999';
-  const ordered=report.subscriptions.slice().sort((a,b)=>Number(b.active)-Number(a.active)||first(a).localeCompare(first(b))||a.title.localeCompare(b.title,'zh-CN'));
+  const ordered=report.subscriptions.slice().sort((a,b)=>Number(Boolean(b.window?.pending))-Number(Boolean(a.window?.pending))||Number(b.active)-Number(a.active)||first(a).localeCompare(first(b))||a.title.localeCompare(b.title,'zh-CN'));
   const cards=(preview?ordered.slice(0,3):ordered).map(s=>{
     const {member,asset}=s;
     const status=member?memberStates[member.status]:DIGITAL_STATUS[asset.status];
@@ -156,24 +164,35 @@ function subscriptionList(report,state,preview,readOnly){
     const source=member?.provider||asset?.platform;
     const subline=joined([category,member?.level,source&&!s.title.includes(source)&&source]);
     const renewal=member?.autoRenew?'自动续费':member&&!member.renewUnknown?'手动续费':'续费方式待确认';
-    const billing=member?.nextBillingDate?s.date:'';
+    const billing=member?.nextBillingDate&&member.status==='active'?s.date:'';
+    const review=s.window,latest=s.billing?.payments[0];
+    const due=review?.pending;
+    const checkDay=due?review.focus:latest?.day||review?.first;
+    const checkLabel=due?say('核对扣费','Review'):latest?say('扣费记录','Payments'):say('扣费核对','Matching');
+    const check=checkDay?renewalButton(member.id,checkDay,checkLabel,'dc-edit dc-check'+(due?' is-pending':'')):'';
+    const payment=latest?`<button class="dc-payment-log" type="button" data-log-id="${esc(latest.log.id)}">
+      <span>${latest.refund?say('退款后净额','After refund'):say('最近实付','Last paid')}</span>
+      <time>${esc(latest.actual)}</time><strong>${esc(nativeAmount(latest.net,latest.account.currency))}</strong>${uiIcon('chevron')}</button>`:'';
     const term=s.purchaseTerm;
     const period=term?(term.unit==='day'?`${term.count} 天`:`${term.count} 个月`)+(term.estimated?'（估）':''):cycles[s.cycle];
     const price=Number(s.price)>0&&period?formatMoney(s.price)+' / '+period:'';
     const account=accounts.get(member?.paymentAccountID);
     const receipt=receipts.get(member?.id);
-    const duplicate=member?.linkedNumbers?.some(n=>numbers.has(String(n).replace(/\s/g,'')));
-    const details=joined([member?.memberAccount&&'账号 '+member.memberAccount,...(member?.benefits||[]),duplicate&&'与手机套餐重复']);
+    const phone=phones.get(member?.id);
+    const details=joined([member?.memberAccount&&'账号 '+member.memberAccount,...(member?.benefits||[]),
+      phone&&say('与手机号共用缴费记录','Payments shared with phone directory')]);
     const keywords=joined([s.title,source,member?.plan,subline,details,renewal,...s.terms.map(t=>t.name)]);
     return `<li class="dc-pass dc-tile" data-dc-key="${esc(keywords)}">
       <div class="dc-identity"><header class="dc-card-head">${mark(joined([category,s.title,source]))}<div><h4>${esc(s.title)}</h4><small>${esc(subline)}</small></div>${statusBadge(label,s.active&&!staleTerm)}</header>
       ${details?`<p class="dc-meta">${esc(details)}</p>`:''}</div>
       <div class="dc-expiries"><small class="dc-caption">权益到期</small>${s.terms.length?s.terms.map(t=>termRow(t,report.today)).join(''):'<p class="dc-missing">尚未填写到期日</p>'}</div>
       <div class="dc-renewal"><span>${uiIcon('repeat')}${renewal}</span><b>${esc(price)}</b>
-        ${billing?`<small>下次扣费 <a href="${calendarURL(billing)}">${esc(billing)}</a></small>`:member?.autoRenew?'<small>扣费日待确认</small>':''}
+        ${payment}
+        ${due?`<small class="dc-review-due"><span>${review.period?.candidates.length?say('已有流水待核对','Check existing payment'):say('扣费待核对','Review charge')}</span> <time>${esc(review.focus)}</time></small>`:''}
+        ${billing?due&&billing===review.focus?'':`<small><span>${member.autoRenew?say('预计下次扣费','Next projected charge'):say('续费提醒','Renewal reminder')}</span> <a href="${calendarURL(billing)}">${esc(billing)}</a></small>`:member?.autoRenew&&member.status==='active'?'<small>扣费日待确认</small>':''}
         ${account?`<small>扣费账户 ${esc(account)}</small>`:''}
         ${member?.acquisitionPrice!=null?`<small>购入实付 <b>${formatMoney(member.acquisitionPrice)}</b></small>`:''}</div>
-      <footer>${receipt?`<button type="button" class="dc-edit" data-log-id="${esc(receipt.id)}">购买流水</button>`:''}${asset&&!readOnly?editRight(asset):''}${member&&!readOnly?`<button type="button" class="dc-edit" data-edit-record="${esc(member.id)}" data-record-type="membership">订阅设置${uiIcon('chevron')}</button>`:''}</footer></li>`;
+      <footer>${check}${receipt?`<button type="button" class="dc-edit" data-log-id="${esc(receipt.id)}">购买流水</button>`:''}${asset&&!readOnly?editRight(asset):''}${member&&!readOnly?`<button type="button" class="dc-edit" data-edit-record="${esc(member.id)}" data-record-type="membership">订阅设置${uiIcon('chevron')}</button>`:''}</footer></li>`;
   });
   const actions=preview&&ordered.length?tabLink('subscriptions','查看全部'):readOnly?'':addMember;
   return `<section class="dc-section">${directoryHead('订阅会员',ordered.length,actions)}
@@ -188,10 +207,13 @@ function phoneSection(state,report){
   const {records,active,billing,plans,schedule,missing,mismatches}=phoneSnapshot(state,report.today,report);
   const total=billing.totals.map(([currency,sum])=>nativeAmount(sum,currency)).join(' · ');
   const hasData=records.length||plans.length;
+  const next=schedule.find(row=>row.review)||schedule[0];
+  const action=next?.billingID?renewalButton(next.billingID,next.date,
+    esc(next.label)+' · '+(next.review?say('核对流水','Review receipt'):say('核对缴费','Review bill')),'link-button'):'';
   return `<section class="dc-sim" aria-label="手机号与套餐">
     <a class="dc-sim-main" href="${workspaceHash('phones')}"><i aria-hidden="true" class="dc-phone-chip"></i><div><b>手机号</b><small>${hasData?`${active} 在用 · 共 ${records.length} 个`:'管理独立号码和共享套餐'}</small></div>${uiIcon('chevron')}</a>
     ${hasData?`<div class="dc-sim-cost"><small>月均通信费${missing?' · 已登记':''}</small><b>${esc(total||'暂无周期费用')}</b></div>
-    <div class="dc-sim-next"><small>近期事项</small><b>${schedule.length?`${schedule.length} 项 · ${esc(schedule[0].label)} ${schedule[0].kind}`:mismatches?mismatches+' 个费用差异待核对':missing?missing+' 个号码未填费用':'暂无近期安排'}</b></div>`:''}
+    <div class="dc-sim-next"><small>近期事项</small><b>${action|| (next?`${schedule.length} 项 · ${esc(next.label)} ${next.kind}`:mismatches?mismatches+' 个费用差异待核对':missing?missing+' 个号码未填费用':'暂无近期安排')}</b></div>`:''}
     <a class="dc-more" href="${workspaceHash('phones',{tab:'plans'})}">套餐管理 ${plans.length||''}${uiIcon('chevron')}</a></section>`;
 }
 function rightsList(report,state,preview,readOnly){

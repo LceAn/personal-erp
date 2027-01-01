@@ -1,4 +1,4 @@
-import {uiIcon} from './icons.js?v=20261231.9';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 export function clientLabel(agent=''){
   const os=/iPhone/.test(agent)?'iPhone':/iPad/.test(agent)?'iPad':/Android/.test(agent)?'Android':/Windows/.test(agent)?'Windows':/Macintosh|Mac OS/.test(agent)?'macOS':/Linux/.test(agent)?'Linux':'';
@@ -163,7 +163,7 @@ export function createAccountCenter({getUser,setMfa,online,expire,notify,esc,con
         $('totp-setup').hidden=false;$('totp-toggle').hidden=true;
         $('totp-secret-display').value=data.secret;
         try{
-          const {default:qrcode}=await import('./qr-code.js?v=20261231.9');
+          const {default:qrcode}=await import('./qr-code.js?v=20270101.12');
           if(!active()||version!==generation)return;
           drawCode(qrcode,data.otpauth);
         }catch{$('totp-setup').querySelector('details').open=true;text('ac-mfa-error','二维码生成失败，请手动添加密钥。');}

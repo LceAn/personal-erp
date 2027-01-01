@@ -1,8 +1,11 @@
-import {quote as e,journey,travelCosts,legKey,roadMode} from './travel-board.js?v=20261231.9';
-import {editableVisits,LEG_MODES,validVisitDate,normalizeTravelStops} from './travel-route.js?v=20261231.9';
-import {CITY_COORDS} from './geo-places.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
-import {formatMoney,logDisplayAmount} from './model.js?v=20261231.9';
+import {visitRequest} from './trip-assignment.js?v=20270101.12';
+import {tripSuggestions} from './trip-suggestions.js?v=20270101.12';
+import {workspaceHash} from './workspace.js?v=20270101.12';
+import {localText as say} from './locale.js?v=20270101.12';
+import {quote as e,journey,travelCosts,legKey,roadMode} from './travel-board.js?v=20270101.12';
+import {editableVisits,LEG_MODES,validVisitDate,normalizeTravelStops} from './travel-route.js?v=20270101.12';
+import {CITY_COORDS} from './geo-places.js?v=20270101.12';
+import {formatMoney} from './model.js?v=20270101.12';
 
 const choices=(items,current)=>items.map(([v,l])=>`<option value="${e(v)}" ${current===v?'selected':''}>${e(l)}</option>`).join('');
 const button=(label,action,primary=false)=>`<button type="button" data-plan-action="${action}" class="${primary?'primary':'minor'}">${label}</button>`;
@@ -19,6 +22,9 @@ export function createTravelActions({ui,selected,getState,commit,refresh,changeD
   document.body.append(dialog);
   let generation=0,busy=false,dispose;
   const close=()=>{generation++;dispose?.();dispose=null;dialog.close();dialog.replaceChildren();};
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open&&dialog.childElementCount)close();
+  });
   dialog.addEventListener('cancel',ev=>{ev.preventDefault();if(!busy)close();});
   function modal(title,content,submitText,onSubmit,onClick){
     generation++;dispose?.();dispose=null;
@@ -50,6 +56,7 @@ export function createTravelActions({ui,selected,getState,commit,refresh,changeD
     await commit({recordType:'tripRoute',id:trip.id,routeStops,tripIdeas,expectedVersion:trip.planVersion||0});
     ui.undo=undo?null:{...before,after:selected()?.planVersion};
     if(focus){
+      ui.focusVisit=focus.visitID||'';
       ui.stop=routeStops.findIndex(s=>s.visitID===focus.visitID)+1;
       if(ui.day)ui.day=focus.day||'pending';
     }
@@ -105,7 +112,7 @@ export function createTravelActions({ui,selected,getState,commit,refresh,changeD
         box.hidden=false;box.innerHTML='<p>点击地图标记位置。加载街道图会向 OpenFreeMap 请求该区域的图块。</p><div class="tp-picker-map"></div>';
         box.scrollIntoView({block:'nearest'});
         const ticket=generation;
-        const {mountPointPicker}=await import('./travel-streets.js?v=20261231.9');
+        const {mountPointPicker}=await import('./travel-streets.js?v=20270101.12');
         const v=fields(form,'place').value.trim(),pt=fields(form,'point');
         const center=pt.value?normalizeTravelStops(['地点 | '+pt.value])[0]:journey({ ...trip,routeStops:[{name:v||trip.destination}] },{}).current?.point;
         if(ticket!==generation)return;
@@ -144,41 +151,81 @@ export function createTravelActions({ui,selected,getState,commit,refresh,changeD
   function receipts(trip,scope){
     const {day,current}=journey(trip,ui);
     const station=scope==='station';
-    const title=station?current.name+' · 本站开销':day==='pending'?'待安排开销':day+' · 当日开销';
+    const title=station?current.name+' · '+say('本站开销','Stop expenses'):day==='pending'?say('待安排开销','Unscheduled expenses'):day+' · '+say('当日开销','Daily expenses');
     const items=travelCosts(getState(),trip).filter(r=>station?r.visit?.visitID===current.visitID:r.day===day);
-    modal(title, items.map(r=>`<div class="tp-choice"><span><b>${e(r.title)}</b><small>${e(r.paid)} 付款 · ${e(r.visit?.name||'未分配站点')}${r.refunded?' · 已扣退款':''}</small></span><b>${formatMoney(r.amount)}</b></div>`).join('')||'<p>暂未关联账单</p>','',null,null);
+    const all=station&&current?.visitID&&items.length?`<a class="link-button tr-period-ledger" data-tr-ledger href="${e(workspaceHash('logs',{trip:trip.id,visit:current.visitID}))}">${say('在账本查看本站收支','View stop in ledger')}</a>`:'';
+    const form=modal(title,all+(items.map(r=>`<button type="button" class="tp-choice tp-ledger-item" data-log-id="${e(r.id)}"><span><b>${e(r.title)}</b>
+      <small>${e(r.paid)} ${say('付款','paid')} · ${e(r.visit?.name||say('未分配站点','No stop'))}${r.refunded?' · '+say('退款','Refund')+' '+formatMoney(r.refunded):''}</small></span>
+      <b>${formatMoney(r.amount)}</b></button>`).join('')||'<p>暂未关联账单</p>'),'',null,null);
+    form.addEventListener('click',event=>{if(event.target.closest('[data-log-id]'))close();});
   }
   function expenses(trip,proposal){
-    const state=getState(),model=journey(trip,ui),rows=travelCosts(state,trip);
-    const stops=(trip.routeStops||[]).filter(s=>s.visitID);
-    const selected=model.current?.visitID;
-    const start=trip.startDate,end=trip.endDate||model.dates.filter(validVisitDate).at(-1)||start;
-    const names=[...new Set([trip.destination,...model.full.stops.map(s=>s.name)].filter(s=>s&&s.length>=2))];
-    const others=proposal&&start?state.logs.filter(x=>x.kind==='expense'&&!x.tripID&&financeDay(x.occurredAt)>=start&&financeDay(x.occurredAt)<=end)
-      .map(x=>({id:x.id,title:x.title,paid:financeDay(x.occurredAt),amount:Math.abs(logDisplayAmount(state,x)),match:names.find(n=>[x.title,x.memo,x.counterparty].join(' ').includes(n))}))
-      .sort((a,b)=>Number(!!b.match)-Number(!!a.match)||a.paid.localeCompare(b.paid)):[];
-    const list=proposal?others:rows;
-    const rowHTML=(row,i)=>`<div class="tp-choice"><span><b>${e(row.title)}</b>
-      <small>${e(row.paid)} · ${formatMoney(row.amount)}${row.refunded?' · 已扣退款':''} · ${proposal?e(row.match?'地点匹配 '+row.match:'仅日期相同'):e(row.visit?[row.visit.name,row.visit.day||'待安排'].join(' · '):'未分配')}</small></span>
-      ${button(proposal?'确认关联':'分配','map/'+i)}</div>`;
-    const form=modal(proposal?'核对行程期间的账单':'分配行程开销',`
-      <p>${proposal?'仅显示日期范围内尚未归属旅行的消费。日期相同不能确定用途，请逐笔确认。':'支付日期保持不变。分配后按站点到访日汇总，退款跟随原消费。'}</p>
-      <label>归属位置<select name="assign">${choices([['','仅归属本次旅行'],...stops.map((s,i)=>[s.visitID,`${i+1} · ${s.name}  ${s.day||'待安排'}`])],selected)}</select></label>
-      ${!stops.length?'<small>先编辑站点并保存，即可按站分配。</small>':''}
-      ${list.length?`<input type="search" placeholder="按名称或支付日期搜索" aria-label="筛选支出"><div data-tp-list></div>`:
-        `<p>${proposal?start?'当前日期范围内没有未归属的消费。':'请先填写行程日期。':'这趟行程尚未关联账单。'}</p>`}`,
-      '',null,async key=>{
-        const row=list[Number(key.split('/')[1])];
-        await commit({recordType:'tripLogLink',tripID:trip.id,logID:row.id,expectedTrip:proposal?'':trip.id,visitID:fields(form,'assign').value});
-        ui.undo=null;close();refresh();notify('已更新旅行归属，未新增流水');
-      });
-    const q=form.querySelector('[type=search]');
+    const state=getState(),stops=(trip.routeStops||[]).filter(s=>s.visitID);
+    const list=proposal?tripSuggestions(state,trip):travelCosts(state,trip);
+    const unique=proposal?list.filter(row=>row.rank===2).length:0;
+    const group=say('仅归入行程','Trip only');
+    const labels=new Map(stops.map((s,i)=>[s.visitID,`${i+1} · ${s.name}  ${s.day||say('待安排','Unscheduled')}${s.time?' · '+s.time:''}`]));
+    const auto=proposal&&unique?'@suggest':'';
+    const initial=proposal?auto:labels.has(ui.focusVisit)?ui.focusVisit:'@choose';
+    const targets=[...(auto?[[auto,say('优先使用建议站点','Use suggested stops')]]:[]),
+      ...(!proposal?[['@choose',say('请选择站点或仅归入行程','Choose a stop or trip only')]]:[]),['',group],...labels];
+    const title=proposal?say('核对行程开销','Find trip payments'):say('分配行程开销','Assign trip payments');
+    const explanation=proposal?say('站点名称和到访日都相符时提供建议。确认只改变归属，不会重复记账。',
+      'Suggestions use the place name and visit date. Confirmation only links a payment.'):
+      say('按站点到访日汇总，付款日期不变，退款跟随原单。','Stops use visit dates. Payment dates are unchanged and refunds stay with their purchase.');
+    const toVisit=r=>fields(form,'assign').value==='@suggest'?r.visitID:fields(form,'assign').value;
+    const rowHTML=(row,i)=>{
+      const id=toVisit(row),visit=labels.get(id),current=row.visit;
+      const reason=proposal?row.rank===2?say('地点与日期相符','Place and date match'):row.rank?say('请核对地点','Check place'):say('仅日期相同','Date only'):
+        current?labels.get(current.visitID):say('未分配站点','No stop');
+      const unchanged=!proposal&&id===(current?.visitID||'');
+      const label=unchanged?say('已分配','Assigned'):id==='@choose'?say('请选择','Choose'):visit?say('关联站点','Link stop'):say('仅行程','Trip only');
+      const destination=visit||(id==='@choose'?'':group);
+      return `<div class="tp-choice tp-assign" data-tp-payment="${e(row.id)}"><span><b translate="no">${e(row.title)}</b>
+        <small>${e(row.paid)} · ${formatMoney(row.amount)}${row.refunded?' · '+say('已退 ','Refunded ')+formatMoney(row.refunded):''}</small>
+        <small>${e(reason)}${destination&&!unchanged?' → '+e(destination):''}</small></span>
+        <button type="button" class="minor" data-plan-action="map/${i}" ${unchanged||id==='@choose'?'disabled':''}
+          aria-label="${e([label,row.title,destination].filter(Boolean).join(' · '))}">${label}</button></div>`;
+    };
+    const form=modal(title,`<p>${explanation}</p>
+      <label>${say('归属位置','Assign to')}<select name="assign">${choices(targets,initial)}</select></label>
+      ${!stops.length?`<small>${say('先编辑站点并保存，即可按站分配。','Save a stop to assign costs to it.')}</small>`:''}
+      ${list.length?`<input type="search" placeholder="${say('按名称或支付日期搜索','Search by title or payment date')}" aria-label="${say('筛选支出','Filter payments')}">
+        <div data-tp-list></div><button type="button" class="minor" data-plan-action="more" hidden></button>`:
+        `<p>${proposal?trip.startDate?say('当前日期内没有未归属的消费。','No unlinked payments on these dates.'):say('请先填写行程日期。','Set the travel dates first.'):
+          say('这趟行程尚未关联账单。','No payments linked yet.')}</p>`}`,'',null,async key=>{
+      if(key==='more'){limit+=60;refreshList();return;}
+      if(!key.startsWith('map/'))return;
+      const row=list[Number(key.split('/')[1])];
+      if(!row||selected()?.id!==trip.id)throw Error(say('行程已切换，请重新操作。','Trip changed. Reopen this list.'));
+      const log=row.log||state.logs.find(l=>l.id===row.id);
+      const visit=toVisit(row);
+      if(!log||visit==='@choose'||(visit&&!labels.has(visit)))throw Error(say('请重新选择站点','Choose a stop again.'));
+      await commit(visitRequest(state,trip,log,visit));
+      ui.undo=null;close();refresh();notify(say('已更新旅行归属，未新增流水','Trip updated. No new entry.'));
+    });
+    const q=form.querySelector('[type=search]'),more=form.querySelector('[data-plan-action=more]');
+    let limit=60;
+    function refreshList(){
+      const text=q.value.trim().toLowerCase(),subset=list.map((row,i)=>({row,i})).filter(({row})=>
+        !text||[row.title,row.paid,row.match,row.log?.counterparty,row.visit?.name].join(' ').toLowerCase().includes(text));
+      const box=form.querySelector('[data-tp-list]'),shown=subset.slice(0,limit);
+      const html=items=>items.map(({row,i})=>rowHTML(row,i)).join('');
+      if(!shown.length)box.innerHTML=`<p>${say('没有匹配的支出。','No matching expenses.')}</p>`;
+      else if(!proposal)box.innerHTML=html(shown);
+      else{
+        const primary=shown.filter(x=>x.row.rank===2),other=shown.filter(x=>x.row.rank!==2);
+        const expanded=text||box.querySelector('details')?.open;
+        box.innerHTML=`${primary.length?html(primary):`<p>${say('没有可直接建议的站点。','No clear stop matches.')}</p>`}
+          ${other.length?`<details class="tp-other-payments" ${expanded?'open':''}><summary>${say('同日其他消费','Other payments on these days')} · ${other.length}</summary>${html(other)}</details>`:''}`;
+      }
+      more.hidden=subset.length<=limit;
+      more.textContent=say('查看更多','Show more')+' · '+shown.length+' / '+subset.length;
+    }
     if(q){
-      q.oninput=()=>{
-        const text=q.value.trim().toLowerCase();
-        form.querySelector('[data-tp-list]').innerHTML=list.map((x,i)=>(x.title+' '+x.paid).toLowerCase().includes(text)?rowHTML(x,i):'').filter(Boolean).slice(0,100).join('')||'<p>没有匹配的支出。</p>';
-      };
-      q.oninput();
+      q.oninput=()=>{limit=60;refreshList();};
+      fields(form,'assign').onchange=refreshList;
+      refreshList();
     }
   }
   function routePreview(trip,a,b){

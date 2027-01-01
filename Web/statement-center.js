@@ -1,13 +1,24 @@
-import {t} from './ui-copy.js?v=20261231.9';
-import {language,localText as say} from './locale.js?v=20261231.9';
-import {tableTemplate} from './statement-template.js?v=20261231.9';
-import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20261231.9';
-import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20261231.9';
-import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20261231.9';
-import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20261231.9';
-import {readStatementFile} from './statement-files.js?v=20261231.9';
-import {categoryOptions} from './log-editor.js?v=20261231.9';
-import {uiIcon} from './icons.js?v=20261231.9';
+import {MAX_PAYMENT_CHOICES} from './payment-sources.js?v=20270101.12';
+import {sourceBatchButton,sourceReason} from './source-review.js?v=20270101.12';
+import {previewAutoTickets,ticketExpectation} from './trip-receipts.js?v=20270101.12';
+import {matchingClassificationRule} from './assistant-rules.js?v=20270101.12';
+import {scheduleIndex} from './schedule-index.js?v=20270101.12';
+import {scheduleButton} from './schedule-check.js?v=20270101.12';
+import {receiptQueue} from './receipt-queue.js?v=20270101.12';
+import {isArchiveBill} from './billing-sources.js?v=20270101.12';
+import {memberSnapshot} from './renewal-match.js?v=20270101.12';
+import {ledgerHeaders,ledgerContext} from './ledger-context.js?v=20270101.12';
+import {batchPlanChoices,previewAutoPlans,previewAutoRenewals} from './statement-reconcile.js?v=20270101.12';
+import {t} from './ui-copy.js?v=20270101.12';
+import {language,localText as say} from './locale.js?v=20270101.12';
+import {tableTemplate} from './statement-template.js?v=20270101.12';
+import {financeDay,addFinanceDays,pendingOccurrences,recurrenceLabel} from './recurrence.js?v=20270101.12';
+import {mealFundingAccount,paymentAccountLabel,nativeAmount} from './record-options.js?v=20270101.12';
+import {applyImportRules,importStatementRows,currentBalance,statementCommitment} from './model.js?v=20270101.12';
+import {statementArchive,statementMonthsHTML,STATEMENT_SOURCES as names,planStatement,statementSelection,monthlyCandidates} from './statement-import.js?v=20270101.12';
+import {readStatementFile} from './statement-files.js?v=20270101.12';
+import {categoryOptions} from './log-editor.js?v=20270101.12';
+import {uiIcon} from './icons.js?v=20270101.12';
 
 const $=id=>document.getElementById(id);
 const txt=(id,value)=>{$(id).textContent=value;};
@@ -28,9 +39,10 @@ function nextDue(state,row){
   const today=financeDay(),from=row.frequency==='weekly'?addFinanceDays(today,-6):today.slice(0,7)+'-01';
   return pendingOccurrences(state,row,from,addFinanceDays(today,66))[0]||'';
 }
-export function createStatementCenter({context,esc,confirm,notify,expire,commit,record,card,savePlan,rules}){
+export function createStatementCenter({context,esc,confirm,notify,expire,commit,record,card,savePlan,rules,onReviewPayments,requireLedgerSupport}){
   const dialog=$('statement-dialog'),file=$('import-statement-file'),scroll=dialog.querySelector('.statement-dialog-scroll');
   const root=document.querySelector('[data-settings-subpage-panel="access"]');
+  let reviewChoices=[];
   let year='',version=0,draft=null,selection=null,page=0,review=false,busy=false,owner='',channelRequest=0;
   const channels=async()=>{
     const ticket=++channelRequest;
@@ -49,6 +61,20 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       txt('im-shortcuts',mobile.length?mobile.length+' 个写入授权':'配置 iPhone 自动化');
     }catch{/* Keep navigation available offline. */}
   };
+  function reviewButton(state,batch){
+    if(!onReviewPayments||!batch||batch.undoneAt)return '';
+    const queue=receiptQueue(state);
+    const count=(queue.byImport.get(batch.id)?.length||0)+(queue.importsByPlan.get(batch.id)?.size||0)+(queue.ticketImports.get(batch.id)?.length||0);
+    return count?`<button type="button" class="link-button" data-im-payments="${esc(batch.id)}">${say('核对本批 '+count+' 项','Review '+count+(count===1?' match':' matches'))}</button>`:'';
+  }
+  function openPayments(b){
+    if(!b||busy||!onReviewPayments)return;
+    if(!onReviewPayments(b.dataset.imPayments)){
+      notify(say('请先核实上次批量处理的结果','Check the previous batch result first.'),'error');
+      return;
+    }
+    if(dialog.open)dialog.close();
+  }
   function history(state,user){
     const batches=state.statementBatches||[];
     const archive=statementArchive(state.logs),today=financeDay().slice(0,4);
@@ -58,9 +84,9 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     $('import-archive-year').value=year;
     $('import-archive-body').innerHTML=statementMonthsHTML(year,archive.get(year));
     $('im-history').innerHTML=!batches.length?'':`<details class="im-batches"><summary>导入记录 · ${batches.length} 批 <span>最近 ${esc(financeDay(batches[0].at))} · ${Number(batches[0].applied)} 笔${batches[0].undoneAt?' · 已撤销':''}</span></summary>
-      ${batches.map((b,i)=>`<div class="im-row"><div><strong>${esc(b.sources.map(k=>names[k]).join('、'))} · ${Number(b.applied)} 笔</strong>
-      <small>${esc(b.first)} 至 ${esc(b.last)} · ${b.preserve?'保留余额':'更新余额'} · ${esc(new Date(b.at).toLocaleString('zh-CN'))} 导入</small>
-      <small>收入 ${money(b.income)} · 支出 ${money(b.expense)}${b.adjustments?' · 校准 '+Number(b.adjustments)+' 笔':''}</small></div>
+      ${batches.map((b,i)=>`<div class="im-row"><div><strong>${esc(b.sources.map(k=>names[k]).join('、'))} · ${Number(b.applied)} 笔${b.matched?say(' · 关联 '+Number(b.matched)+' 笔',' · '+Number(b.matched)+' matched'):''}</strong>
+      <small>${esc(b.first)} 至 ${esc(b.last)} · ${b.preserve?'保留余额':'更新余额'} · ${esc(new Date(b.at).toLocaleString(say('zh-CN','en-GB'),{timeZone:'Asia/Shanghai'}))} 导入</small>
+      <small>收入 ${money(b.income)} · 支出 ${money(b.expense)}${b.adjustments?' · 校准 '+Number(b.adjustments)+' 笔':''}</small>${reviewButton(state,b)}${sourceBatchButton(b)}</div>
       ${b.undoneAt?'已撤销':i===0&&user&&state.statementUndo?.user===user.id&&state.statementUndo.id===b.id&&user.sharedRole!=='read'?'<button class="link-button" data-im-undo>撤销本批</button>':''}</div>`).join('')}
       <small>保留最近 30 批摘要。仅操作人可在账本未变更时撤销最近一批。</small></details>`;
     const count=state.logs.filter(l=>/^(alipay|wechat|table):/.test(l.importKey||'')).length;
@@ -71,20 +97,21 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
   }
   function automations(state,user,online){
     const readonly=user?.sharedRole==='read';
+    const schedules=scheduleIndex(state);
     const rows=(state.commitments||[]).filter(c=>c.isActive!==false&&!(c.totalTerms>0&&c.paidTerms>=c.totalTerms))
-      .map(c=>({c,due:nextDue(state,c)})).sort((a,b)=>Number(!!b.c.autoTrigger)-Number(!!a.c.autoTrigger)||(a.due||'z').localeCompare(b.due||'z'));
-    const active=rows.filter(r=>r.c.autoTrigger).length;
+      .map(c=>({c,due:nextDue(state,c),overlap:schedules.byPlan.get(c.id)?.find(p=>p.status==='pending')})).sort((a,b)=>Number(!!b.c.autoTrigger)-Number(!!a.c.autoTrigger)||(a.due||'z').localeCompare(b.due||'z'));
+    const active=rows.filter(r=>r.c.autoTrigger&&!r.overlap).length;
     txt('im-auto-caption','云盘拉取与待核对文件');
     txt('im-auto-detail',online?'已开启 '+active+' / '+rows.length+' 项 · 服务端按计划登记，不发起真实扣款。':'连接服务器后可自动登记周期收支。');
     txt('im-rules',(state.importRules||[]).length+' 条自定义规则');
     $('im-create-plan').disabled=readonly;
-    const rowHTML=({c,due})=>{
+    const rowHTML=({c,due,overlap})=>{
       const target=state.accounts.find(a=>a.id===c.cashAccountID);
       return `<div class="im-row"><i>${uiIcon(c.kind==='income'?'incoming':'outgoing')}</i>
       <div><button type="button" class="link-button" data-im-plan="${esc(c.id)}" ${readonly?'disabled':''}>${esc(c.name)}</button>
       <small>${esc(recurrenceLabel(c))} · ${esc(target?paymentAccountLabel(target):'缺少账户')} · ${due?(due<=financeDay()?'本期未记 '+due:'下次 '+due):'近期无待记'}</small></div>
       <strong>${c.kind==='income'?'+':'−'}${money(c.amount)}</strong>
-      <button type="button" role="switch" class="im-switch" aria-label="${esc(c.name)}自动入账" data-im-toggle="${esc(c.id)}" aria-checked="${!!c.autoTrigger}" ${readonly||!online?'disabled':''}></button></div>`;
+      ${overlap?scheduleButton(overlap):`<button type="button" role="switch" class="im-switch" aria-label="${esc(c.name)}自动入账" data-im-toggle="${esc(c.id)}" aria-checked="${!!c.autoTrigger}" ${readonly||!online?'disabled':''}></button>`}</div>`;
     };
     const ideas=readonly?[]:monthlyCandidates(state);
     const expanded=$('im-plans').querySelector('details:not(.im-suggestions)')?.open;
@@ -112,7 +139,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     const enabled=!c.autoTrigger,due=nextDue(state,c);
     const when=!due?'近期没有待记期次。':due<=financeDay()?'本期 '+due+' 尚未登记，开启后可能立即补记。':'下一次预计 '+due+'。';
     if(!await confirm({title:enabled?'开启自动入账':'暂停自动入账',text:c.name+' · '+recurrenceLabel(c)+' · '+money(c.amount)+'。'+(enabled?when+'请检查是否已经手动记过这笔。':'保留历史流水和计划，以后需要手动登记。'),confirmLabel:enabled?'确认开启':'确认暂停'}))return;
-    if(user?.id!==context().user?.id||busy)return;
+    if(ledgerContext(user)!==ledgerContext(context().user)||busy)return;
     button.disabled=true;
     try{await savePlan({recordType:'commitmentAutomation',commitmentID:c.id,enabled});notify(context().online?(enabled?'已开启自动入账':'已暂停自动入账'):'操作待联网同步');}
     catch(e){notify(e.message,'error');}
@@ -130,7 +157,8 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       if(payload.action)throw Error('请先恢复连接。');
       return importStatementRows(state,payload.rows,null,payload);
     }
-    const res=await fetch('/api/import/transactions',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
+    requireLedgerSupport('import',payload);
+    const res=await fetch('/api/import/transactions',{method:'POST',headers:{...ledgerHeaders(context().user),'content-type':'application/json'},body:JSON.stringify(payload)});
     const result=await res.json().catch(()=>null);
     if(res.status===401){expire();throw Error('请重新登录');}
     if(!res.ok||!result?.state)throw Error(result?.error||'未收到入账结果，请先刷新账本再重试。');
@@ -138,12 +166,12 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
   }
   async function undo(button){
     const {state,user}=context(),last=state.statementBatches[0];
-    if(!await confirm({title:'撤销最近一次导入',text:'移除本批 '+last.applied+' 笔收支和 '+last.adjustments+' 笔余额校准，同时撤销本批自动生成的游戏记录。',confirmLabel:'确认撤销',danger:true}))return;
-    if(busy||user?.id!==context().user?.id)return;
+    if(!await confirm({title:'撤销最近一次导入',text:'移除本批 '+last.applied+' 笔收支和 '+last.adjustments+' 笔余额校准，同时撤销本批自动生成的游戏记录。'+(last.matched?say('解除 '+last.matched+' 笔账单来源，保留原流水。','Unlink '+last.matched+' sources and keep the originals.'):''),confirmLabel:'确认撤销',danger:true}))return;
+    if(busy||ledgerContext(user)!==ledgerContext(context().user))return;
     button.disabled=busy=true;
     try{
       const result=await submit({action:'undo',batchID:last.id});
-      if(user.id===context().user?.id){commit(result.state);if(dialog.open)dialog.close();notify('已撤销本批导入');}
+      if(ledgerContext(user)===ledgerContext(context().user)){commit(result.state);if(dialog.open)dialog.close();notify('已撤销本批导入');}
     }catch(e){notify(e.message,'error');}
     finally{button.disabled=busy=false;}
   }
@@ -164,6 +192,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     if(b.dataset.imPlan)record('commitment',b.dataset.imPlan);
     if(b.dataset.imToggle)toggle(b);
     if(b.hasAttribute('data-im-undo'))undo(b);
+    if(b.hasAttribute('data-im-payments'))openPayments(b);
     if(b.hasAttribute('data-im-history')||b.dataset.fillMonth)open({history:true,month:b.dataset.fillMonth,source:b.dataset.fillSource});
   };
   document.addEventListener('click',e=>{
@@ -172,7 +201,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
   });
 
   function reset(){
-    version++;draft=selection=null;page=0;review=false;file.value='';
+    version++;reviewChoices=[];draft=selection=null;page=0;review=false;file.value='';
     for(const id of ['statement-counts','statement-issues','statement-preview','im-mapping','im-review','statement-result','statement-error'])txt(id,'');
     for(const id of ['statement-body','statement-confirm','statement-reselect','im-back','im-review'])hide(id);
     for(const id of ['im-options','statement-drop','im-empty-tools','statement-rules-settings'])hide(id,false);
@@ -200,7 +229,7 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     const {user,state,ready}=context();
     if(busy||dialog.open)return;
     if(!ready||user?.sharedRole==='read'){notify(ready?'当前账本为只读':'正在读取账本','error');return;}
-    reset();owner=user?.id||'';
+    reset();owner=ledgerContext(user);
     $('im-start').value=month?month+'-01':'';
     $('im-end').value=month?monthEnd(month):'';
     $('im-source').value=source;
@@ -238,6 +267,14 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       }
       if(ticket!==version)return;
       const plan=planStatement(context().state,rows);
+      const pending=plan.entries.filter(e=>e.status==='suspect');
+      const matches=batchPlanChoices(context().state,pending.map(e=>({...e.row,accountID:plan.groups.get(e.group)?.id})));
+      for(const [i,item] of pending.entries()){
+        if(!matches[i]?.auto||item.crossPlatform)continue;
+        item.selected=true;
+        item.suggestedAccount=plan.groups.get(item.group)?.id;
+        item.note=say('已有相符流水，下一步核对来源','Matching entry found. Review the source next.');
+      }
       const dates=plan.entries.map(e=>e.day).sort();
       draft={...plan,issues:[...errors,...ignored.sort((a,b)=>Number(b.review)-Number(a.review))],errors:errors.length,
         summary:[[...sources].map(s=>t(names[s])).join(say('、',', ')),t(files.length+' 份文件'),t(rows.length+' 行可核对'),dates.length?dates[0]+say(' 至 ',' – ')+dates.at(-1):''].filter(Boolean).join(' · ')};
@@ -331,9 +368,13 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     const eligible=shown.filter(e=>e.status==='ready');
     const all=eligible.length&&eligible.every(e=>e.selected);
     const state=context().state;
+    const suggested=selection.visible.filter(item=>item.suggestedAccount);
+    const picked=suggested.filter(item=>item.selected).length;
     $('statement-preview').innerHTML=`<div class="im-heading"><strong>交易明细 · ${rows.length} 笔</strong>
       ${flagged.length?`<button type="button" class="link-button" data-im-review-export>${t('下载筛选内待核对 '+flagged.length+' 笔')}</button>`:''}
       ${eligible.length?`<button type="button" class="link-button" data-im-page-check>${all?'取消勾选':'勾选'}本页常规流水</button>`:''}</div>
+      ${suggested.length?`<div class="im-match-summary"><small>${say('原单建议已选 ','Matching entries selected ')}${picked} / ${suggested.length} · ${say('下一步核对来源','Review sources next')}</small>
+        <button type="button" class="link-button" data-im-pick-sources>${picked?say('清空建议','Clear suggestions'):say('采用建议','Use suggestions')}</button></div>`:''}
       <div class="statement-table"><div class="statement-tr statement-th"><span>选择</span><span>交易时间</span><span>交易对方 / 商品</span><span>分类</span><span>金额</span></div>
       ${shown.map(({row:r,day,index,status,selected,note,source})=>{
         const date=new Date(Date.parse(r.occurredAt)+8*3600000).toISOString();
@@ -346,6 +387,11 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
       }).join('')}${!shown.length?'<p class="im-hint">所选范围没有对应流水。</p>':''}</div>
       <div class="im-pages" ${pages===1?'hidden':''}><button type="button" class="link-button" data-im-page="-1" ${page?'':'disabled'}>上一页</button>
       ${page+1} / ${pages}<button type="button" class="link-button" data-im-page="1" ${page===pages-1?'disabled':''}>下一页</button></div>`;
+    const suggestions=$('statement-preview').querySelector('[data-im-pick-sources]');
+    if(suggestions)suggestions.onclick=()=>{
+      for(const item of suggested)item.selected=!picked;
+      update();
+    };
     const report=$('statement-preview').querySelector('[data-im-review-export]');
     if(report)report.onclick=()=>{
       const lines=[say(
@@ -363,6 +409,14 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
   function update(){
     effect();
     if(!draft?.entries.length)return;
+    // A suggestion applies to the original payment account only. If a
+    // mapping changes, require an explicit choice before posting elsewhere.
+    for(const item of draft.entries){
+      if(!item.suggestedAccount||item.suggestedAccount===draft.groups.get(item.group)?.id)continue;
+      delete item.suggestedAccount;
+      item.selected=false;
+      item.note=say('账户已改变，请核对是否需要新增','Account changed. Check before posting a new transaction.');
+    }
     const start=$('im-start').value,end=$('im-end').value,source=$('im-source').value;
     selection=statementSelection(draft,{start,end,source,preserve:$('im-mode').value==='history'});
     const {visible,selected,duplicate,suspect,conflict,groups,income,expense}=selection;
@@ -376,70 +430,204 @@ export function createStatementCenter({context,esc,confirm,notify,expire,commit,
     txt('statement-error',error);$('statement-confirm').disabled=!!error;
     txt('statement-confirm',unassigned.length?'待匹配 '+unassigned.length+' 组账户':selected.length?'核对入账 · '+selected.length+' 笔':'未选择流水');
   }
+  // The preview and submission share these decisions. An attached statement
+  // changes neither cash nor the historical balance adjustment.
+  function reviewEffects(){
+    const rows=selection.selected,changes=new Map(),chosen=new Set();
+    let error='',matched=0,income=0,expense=0;
+    for(const select of $('im-review').querySelectorAll('[data-im-existing]')){
+      const choice=reviewChoices[select.dataset.imExisting];
+      const hit=choice.hits[Number(select.value)];
+      choice.pick=select.value==='separate'?'separate':select.value&&hit?.sameAmount?hit.log.id:null;
+      if(!choice.pick)error='请选择已有流水或确认是另一笔交易';
+      else if(choice.pick!=='separate'){
+        if(chosen.has(choice.pick))error='同一笔流水只能关联一个账单来源';
+        else chosen.add(choice.pick);
+        matched++;
+      }
+    }
+    const periods=new Set();
+    for(const input of $('im-review').querySelectorAll('[data-im-plan-link]:checked')){
+      const key=input.dataset.period;
+      if(periods.has(key))error='同一计划本期只能关联一笔流水';
+      periods.add(key);
+    }
+    for(const [i,row] of rows.entries()){
+      if(reviewChoices[i]&&reviewChoices[i].pick!=='separate')continue;
+      const delta=Math.round(Number(row.amount)*100)*(row.direction==='收入'?1:-1);
+      if(delta>0)income+=delta;else expense-=delta;
+      changes.set(row.accountID,(changes.get(row.accountID)||0)+delta);
+    }
+    const {state}=context(),{preserve}=selection;
+    const count=rows.length-matched;
+    const tally=error?say('请核对账单归属','Review matching transactions'):matched?
+      say(`新增 ${count} 笔 · 关联原单 ${matched} 笔`,`${count} new · ${matched} matched`):
+      say(count+' 笔计入收支',count+' transactions to post');
+    txt('statement-summary',say('3 / 3　最后核对 · ','3 / 3　Review · ')+tally);
+    txt('statement-error',error);$('statement-confirm').disabled=!!error;
+    txt('statement-confirm',matched?say('确认处理','Confirm'):say('确认入账 · '+count+' 笔','Post '+count+' transactions'));
+    const mode=$('im-review').querySelector('[data-im-impact]');
+    mode.textContent=error?say('待核对','Review needed'):!count?say('仅关联 · 余额不变','Match only · No balance change'):
+      preserve?say('历史补录 · 保留余额','Historical import · Keep balances'):say('追加流水 · 更新余额','New transactions · Update balances');
+    const stats=[[say('新增','New'),count],[say('新增收入','New income'),money(income/100)],[say('新增支出','New spending'),money(expense/100)],[say('关联原单','Matched'),matched]];
+    $('statement-counts').innerHTML=stats.map(([name,value])=>`<div><span>${esc(name)}</span><strong>${error?'—':esc(value)}</strong></div>`).join('');
+    const summary=$('im-review').querySelector('[data-im-balances]');
+    summary.innerHTML=error?'':[...changes].map(([id,net])=>{
+      const a=state.accounts.find(a=>a.id===id),card=a.kind==='creditCard',before=currentBalance(state,id);
+      const delta=(card?-net:net)/100;
+      return `<div class="im-row"><div><strong>${esc(paymentAccountLabel(a))}</strong>
+        <small>${card?'信用卡待还':'账户余额'} · ${money(before)} → ${money(before+(preserve?0:delta))}</small></div>
+        <strong>${preserve?'校准 '+money(-delta):'变化 '+money(delta)}</strong></div>`;
+    }).join('')+(matched?' <p class="im-hint">'+say('仅为已入账交易补充账单来源，关联部分不改变余额。','Matched receipts only add the statement source. Balances are unchanged.')+'</p>':'');
+  }
   function reviewStep(show){
     review=show;
     for(const id of ['statement-body','im-options','statement-reselect','statement-rules-settings'])hide(id,show);
     for(const id of ['im-review','im-back'])hide(id,!show);
     scroll.scrollTop=0;
     if(!show){txt('statement-summary','2 / 3　'+draft.summary);update();return;}
-    const {state}=context(),{selected,changes,preserve}=selection;
-    txt('statement-summary','3 / 3　最后核对 · '+selected.length+' 笔计入收支');
-    const entries=[...changes].map(([id,b])=>{
-      const a=state.accounts.find(a=>a.id===id),card=a.kind==='creditCard',before=currentBalance(state,id);
-      const delta=(card?b.expense:b.income-b.expense)/100;
-      return `<div class="im-row"><div><strong>${esc(paymentAccountLabel(a))}</strong>
-        <small>${card?'信用卡待还':'账户余额'} · ${money(before)} → ${money(before+(preserve?0:delta))}</small></div>
-        <strong>${preserve?'校准 '+money(-delta):'变化 '+money(delta)}</strong></div>`;
-    });
-    const matches=selected.map((r,i)=>({r,i,plan:statementCommitment(state,r)})).filter(m=>m.plan);
+    const {state}=context(),{selected,preserve}=selection;
+    reviewChoices=batchPlanChoices(state,selected);
+    const posted=reviewChoices.map((choice,i)=>{
+      if(!choice)return '';
+      const r=selected[i];
+      const first=choice.hits[0];
+      const payment=first?.payment;
+      const account=state.accounts.find(a=>a.id===r.accountID);
+      const cap=choice.hits.length>=MAX_PAYMENT_CHOICES&&choice.hits.filter(h=>h.payment).length>=MAX_PAYMENT_CHOICES?
+        `<small>${say('普通收支最多列出','Showing up to')} ${MAX_PAYMENT_CHOICES} ${say('笔，找不到原单时请返回取消勾选。','ordinary entries. If yours is missing, go back and deselect this row.')}</small>`:'';
+      const hint=payment?`<small>${esc(account?paymentAccountLabel(account):'—')} · ${choice.hits.length>1?
+        say('有多笔同额记录，请选择原单','Several entries share this amount. Choose one.'):sourceReason(first.reason)}
+        ${first.refunded?say(' · 已有退款，按原付款核对',' · Refund found. Check the original amount.') : ''}
+        ${first.trip?' · '+esc(first.trip)+' '+esc(first.ticket):''}</small>`:'';
+      const options=choice.hits.map(({log,sameAmount,amount},j)=>
+        `<option value="${j}" ${log.id===choice.suggested?'selected':''} ${sameAmount?'':'disabled'}>${sameAmount?say('关联原单','Match'):say('金额不同','Different amount')} · ${esc(log.title)} · ${money(amount)}${choice.hits.length>1?' · '+esc(new Date(log.occurredAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit'})):''}</option>`).join('');
+      return `<label><span translate="no">${esc(financeDay(r.occurredAt))} · ${esc(r.counterparty||t(r.direction))} · ${money(r.amount)}</span>${hint}${cap}
+        <select data-im-existing="${i}"><option value="">${say('请选择处理方式','Choose how to handle this')}</option>${options}
+        <option value="separate">${say('确实是另一笔，新增流水','Separate purchase, post a new entry')}</option></select></label>`;
+    }).join('');
+    const hasSubscription=reviewChoices.some(c=>c?.hits.some(h=>h.member||h.payment));
+    const hasIncome=reviewChoices.some((c,i)=>c&&selected[i].direction==='收入');
+    const picks=reviewChoices.filter(c=>c?.suggested).length;
+    const controls=picks?`<div class="im-picks"><button type="button" class="link-button" data-im-set-picks>${say('采用唯一匹配','Use unique matches')} · ${picks}</button>
+      <button type="button" class="link-button" data-im-clear-picks>${say('取消预选','Clear suggestions')}</button></div>`:'';
+    const evidence=posted?`<div class="im-link-plans im-previous"><h3>${hasIncome?say('同日已有收支记录','Transactions already recorded'):hasSubscription?say('同日已有付款记录','Existing payments on this day'):say('同日已有周期流水','Recurring entries on this day')}</h3>
+      <p class="im-hint">${say('关联原单会保留已有金额和分类。金额不同时，请先核对原单。','Matching preserves the amount and category. Check price differences first.')}</p>${controls}${posted}</div>`:'';
+    const incoming=selected.filter((_,i)=>!reviewChoices[i]);
+    const predicted=previewAutoPlans(state,incoming);
+    const renewals=previewAutoRenewals(state,incoming);
+    for(const r of incoming)if(renewals.has(r.importKey))r.expectedMember=memberSnapshot(renewals.get(r.importKey));
+    const renewalLinks=!renewals.size?'':`<div class="im-link-plans"><h3>${[...renewals.values()].some(isArchiveBill)?say('核对周期扣费','Match billing periods'):say('核对订阅扣费','Match subscription payments')}</h3>
+      <p class="im-hint">${say('沿用本次实付推进扣费计划。权益到期日不变，取消勾选会保留待核对。','Use the posted amount to advance the billing schedule. Entitlement dates stay unchanged. Uncheck to review later.')}</p>
+      ${selected.map((r,i)=>{
+        const member=renewals.get(r.importKey);
+        return !member?'':`<label><input type="checkbox" data-im-renewal="${i}" value="${esc(member.id)}" checked>
+          <span translate="no">${esc(financeDay(r.occurredAt))} · ${esc(r.counterparty)} · ${money(r.amount)} → ${esc(member.name)}</span></label>`;
+      }).join('')}</div>`;
+    const matches=selected.map((r,i)=>({r,i,auto:predicted.get(r.importKey),plan:predicted.get(r.importKey)||statementCommitment(state,r)}))
+      .filter(m=>!reviewChoices[m.i]&&m.plan);
+    const tickets=previewAutoTickets(state,incoming);
+    const planned=new Set(matches.map(m=>m.r.importKey));
+    const ticketRows=selected.map((r,i)=>{
+      const key=r.importKey,item=tickets.get(key);
+      if(!item||planned.has(key)||renewals.has(key)||matchingClassificationRule(state.importRules,r.counterparty,r.counterparty,r.memo)?.link==='none')return '';
+      const {trip,ticket}=item;
+      return `<label><input type="checkbox" data-im-ticket="${i}" checked>
+        <span translate="no">${esc(item.paid)} · ${money(r.amount)} → ${esc(trip.title)} · ${esc(ticket.code)} · ${esc(ticket.from)} → ${esc(ticket.to)}</span></label>`;
+    }).join('');
+    const ticketLinks=!ticketRows?'':`<div class="im-link-plans"><h3>${say('核对旅行票据','Check travel tickets')}</h3>
+      <p class="im-hint">${say('按班次、方向和票价关联原行程。取消勾选会保留待核对。','Match service, direction and fare. Uncheck to review later.')}</p>
+      ${ticketRows}</div>`;
+    selection.ticketMatches=tickets;
     const links=!matches.length?'':`<div class="im-link-plans"><h3>核对周期收支</h3>
-      <p class="im-hint">发现日期、方向、金额和账户都相同的计划。勾选后，这条流水将核销本期，避免再次自动登记。</p>
-      ${matches.map(({r,i,plan})=>`<label><input type="checkbox" data-im-plan-link="${i}" value="${esc(plan.id)}">
-      <span>${esc(financeDay(r.occurredAt))} · ${esc(r.counterparty||r.direction)} · ${money(r.amount)} → ${esc(plan.name)}${plan.autoTrigger?'（已开启自动入账）':''}</span></label>`).join('')}</div>`;
-    $('im-review').innerHTML=`<h3>${preserve?'历史补录 · 保留余额':'追加流水 · 更新余额'}</h3>
-      <p class="im-hint">${esc($('im-effect').textContent)}</p>${entries.join('')}${links}
+      <p class="im-hint">${say('勾选后用本次流水核销计划。自动匹配已预选，取消勾选只登记流水。','Checked transactions settle the plan. Automatic matches are preselected. Uncheck to only post the transaction.')}</p>
+      ${matches.map(({r,i,plan,auto})=>`<label><input type="checkbox" data-im-plan-link="${i}" data-period="${esc(JSON.stringify([plan.id,financeDay(r.occurredAt)]))}" value="${esc(plan.id)}" ${auto?'checked data-im-auto':''}>
+      <span>${esc(financeDay(r.occurredAt))} · ${esc(r.counterparty||t(r.direction))} · ${money(r.amount)} → ${esc(plan.name)}${auto?' · '+say('自动关联','Automatic match'):''}</span></label>`).join('')}</div>`;
+    $('im-review').innerHTML=`<h3 data-im-impact></h3>
+      <div data-im-balances aria-live="polite"></div>${evidence}${links}${renewalLinks}${ticketLinks}
       <p class="im-hint">${say(
-        `只写入勾选的 ${selected.length} 笔。其余 ${draft.entries.length-selected.length} 笔及清单内 ${draft.issues.length} 行不会写入。原始文件保留在本机。`,
-        `Only ${t(selected.length+' 笔')} will be posted. Unselected: ${draft.entries.length-selected.length}. Excluded: ${draft.issues.length}. Original files stay on this device.`)}</p>`;
-    txt('statement-confirm','确认入账 · '+selected.length+' 笔');
+        `只处理勾选的 ${selected.length} 笔。其余 ${draft.entries.length-selected.length} 笔及清单内 ${draft.issues.length} 行不会写入。原始文件保留在本机。`,
+        `Only ${t(selected.length+' 笔')} will be processed. Unselected: ${draft.entries.length-selected.length}. Excluded: ${draft.issues.length}. Original files stay on this device.`)}</p>`;
+    const setPicks=enabled=>{
+      for(const select of $('im-review').querySelectorAll('[data-im-existing]')){
+        const choice=reviewChoices[select.dataset.imExisting];
+        if(!choice.suggested)continue;
+        const id=String(choice.hits.findIndex(h=>h.log.id===choice.suggested));
+        if(enabled&&!select.value)select.value=id;
+        if(!enabled&&select.value===id)select.value='';
+      }
+      reviewEffects();
+    };
+    const restorePicks=$('im-review').querySelector('[data-im-set-picks]');
+    if(restorePicks){
+      restorePicks.onclick=()=>setPicks(true);
+      $('im-review').querySelector('[data-im-clear-picks]').onclick=()=>setPicks(false);
+    }
+    $('im-review').onchange=reviewEffects;
+    reviewEffects();
   }
 
   async function finish(){
     if(busy||!draft||!selection||$('statement-confirm').disabled)return;
     if(!review){reviewStep(true);return;}
     const ticket=version;
-    if(owner!==(context().user?.id||'')){clear();return;}
+    if(owner!==ledgerContext(context().user)){clear();return;}
     busy=true;
     const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')];
     controls.forEach(el=>{el.disabled=true;});
     txt('statement-error','');txt('statement-confirm','正在入账…');
     try{
       const rows=selection.selected.map(({file,...r})=>({...r,category:r.category||(r.direction==='支出'?$('statement-category').value:'')}));
-      for(const b of $('im-review').querySelectorAll('[data-im-plan-link]:checked'))rows[b.dataset.imPlanLink].linkPlan=b.value;
+      // Submit only associations shown in the preview, even if the ledger
+      // changed while the file was open on another device.
+      for(const [i,row] of rows.entries()){
+        row.skipAutoMatch=true;
+        row.skipRenewalMatch=true;
+        row.skipTripMatch=true;
+        const choice=reviewChoices[i];
+        if(choice)row.existingReceipt=choice.pick==='separate'?{action:'separate',expected:choice.snapshot}:
+          {action:'attach',logID:choice.pick,expected:choice.snapshot};
+      }
+      for(const b of $('im-review').querySelectorAll('[data-im-plan-link]:checked')){
+        const row=rows[b.dataset.imPlanLink];
+        if(b.hasAttribute('data-im-auto')){row.skipAutoMatch=false;row.expectedAutoPlan=b.value;}
+        else row.linkPlan=b.value;
+      }
+      for(const b of $('im-review').querySelectorAll('[data-im-renewal]:checked')){
+        const row=rows[b.dataset.imRenewal];
+        row.skipRenewalMatch=false;row.expectedRenewal=b.value;
+      }
+      for(const b of $('im-review').querySelectorAll('[data-im-ticket]:checked')){
+        const row=rows[b.dataset.imTicket];
+        row.skipTripMatch=false;row.expectedTicket=ticketExpectation(selection.ticketMatches.get(row.importKey));
+      }
       const result=await submit({rows,batch:true,preserve:selection.preserve});
-      if(ticket!==version||owner!==(context().user?.id||''))return;
+      if(ticket!==version||owner!==ledgerContext(context().user))return;
       commit(result.state);
       for(const failure of result.failed){
         const r=selection.selected[failure.position-1];
         draft.issues.unshift({file:r?.file,row:r?.sourceRow,reason:failure.error});draft.errors++;
       }
       issues();
-      txt('statement-summary','导入完成 · '+(selection.preserve?'保留当前余额':'更新账户余额'));
+      txt('statement-summary',!result.applied&&result.matched?say('已关联 · 余额不变','Matched · No balance change'):'导入完成 · '+(selection.preserve?'保留当前余额':'更新账户余额'));
       txt('statement-result',say(result.applied+' 笔入账，'+(selection.duplicate+result.skipped)+' 笔重复跳过。其余 '+(draft.entries.length-rows.length-selection.duplicate)+' 笔未选中或不在范围，'+draft.issues.length+' 行见核对清单。',
         `Posted ${t(result.applied+' 笔')} · Duplicates skipped ${selection.duplicate+result.skipped} · Unselected or out of range ${draft.entries.length-rows.length-selection.duplicate} · Review ${t(draft.issues.length+' 行')}`));
       for(const id of ['statement-confirm','im-back','im-review','statement-counts'])hide(id);
       hide('statement-reselect',false);txt('statement-reselect','继续导入');
       const area=$('im-review');
-      if(result.applied&&context().online){
+      if(result.matched)$('statement-result').textContent+=say(` 已为 ${result.matched} 笔原单补充账单来源。`,` Matched ${result.matched} existing transactions.`);
+      if((result.applied||result.matched)&&context().online){
         const source=result.state.statementBatches[0].sources;
         const b=result.state.statementBatches[0];
-        area.innerHTML=`<div class="im-heading"><a href="#logs?month=${esc(b.last.slice(0,7))}${source.length===1?'&amp;source='+esc(source[0]):''}" data-im-done>查看 ${esc(b.last.slice(0,7))} 流水</a><button type="button" class="link-button" data-im-revert>撤销本批</button></div>`;
+        area.innerHTML=`<div class="im-heading"><a href="#logs?month=${esc(b.last.slice(0,7))}${source.length===1?'&amp;source='+esc(source[0]):''}" data-im-done>查看 ${esc(b.last.slice(0,7))} 流水</a>${reviewButton(result.state,b)}${sourceBatchButton(b)}<button type="button" class="link-button" data-im-revert>撤销本批</button></div>`;
         area.querySelector('a').onclick=()=>dialog.close();
-        const undoButton=area.querySelector('button');
+        const next=area.querySelector('[data-im-payments]');
+        if(next)next.onclick=()=>openPayments(next);
+        const undoButton=area.querySelector('[data-im-revert]');
         undoButton.onclick=()=>undo(undoButton);
         hide('im-review',false);
       }
-      scroll.scrollTop=0;draft=selection=null;
+      scroll.scrollTop=0;reviewChoices=[];draft=selection=null;
     }catch(e){
       if(ticket!==version)return;
       txt('statement-error',e.message);txt('statement-confirm','重试入账');

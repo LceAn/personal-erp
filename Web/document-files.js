@@ -1,9 +1,9 @@
-import {language} from './locale.js?v=20261231.9';
-import {t} from './ui-copy.js?v=20261231.9';
-import {documentPage,exportReview,inspector,viewer,maskedNumber} from './document-archive.js?v=20261231.9';
-import {catalog,catalogCSV,exportInfo,initialCatalog,resumeText} from './document-catalog.js?v=20261231.9';
-import {icon} from './document-art.js?v=20261231.9';
-import {financeDay} from './recurrence.js?v=20261231.9';
+import {language} from './locale.js?v=20270101.12';
+import {t} from './ui-copy.js?v=20270101.12';
+import {documentPage,exportReview,inspector,viewer,maskedNumber} from './document-archive.js?v=20270101.12';
+import {catalog,catalogCSV,exportInfo,initialCatalog,resumeText} from './document-catalog.js?v=20270101.12';
+import {icon} from './document-art.js?v=20270101.12';
+import {financeDay} from './recurrence.js?v=20270101.12';
 
 const endpoint='/api/document-files';
 const post=data=>({method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});

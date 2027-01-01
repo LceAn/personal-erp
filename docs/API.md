@@ -136,3 +136,24 @@ MCP 客户端使用 Streamable HTTP 地址 `$ERP_URL/mcp`，请求头为 `Author
 - 合购未提供逐项金额时保留整单。外币按原币汇总，送礼单独统计。能找到同名同额原订单的全额退款扣减净开销。部分退款、缺少总计或未识别的币种需要另外核对。
 - 通过 `GET /api/v1/records/game-costs` 查询已归到具体游戏的人民币开销。同一订单的多项可共享 `orderID` 和 `logID`，不要把原流水再加到开销上。
 - 清除 Steam 同步记录会同时清除同步的价格和许可匹配，手动登记的开销和原始流水保持不变。
+
+<a id="receipt-matching"></a>
+## 账本会话与流水核对
+
+本节适用于使用同一服务端的已登录账本客户端。公开集成仍按 `GET /api/v1/catalog` 返回的权限调用。核对只更新已有流水的归属和计划状态，不发起真实扣款。
+
+- **能力协商**。已登录的 `GET /api/auth/me` 在 `serverVersion` 旁返回 `ledgerCapabilities`。产品版本用于显示，客户端按 [supportsLedger](../Web/ledger-context.js) 检查具体能力的正整数版本。当前 `ledgerContext`、`receiptRevision`、`recurringMatch`、`renewalMatch`、`phoneBilling`、`phonePlanMembers`、`policyDecision`、`receiptBatch`、`scheduleLink`、`statementMatch`、`paymentSource`、`tripReceipt`、`tripVisit` 的合约版本均为 1。`statementMatch` 包含导入关联与撤销，`tripVisit` 包含按站记账和改派。能力不代替用户权限。服务未声明所需能力时保留待处理请求，勿丢弃关联字段降级写入，或将同一笔拆成两笔。恢复连接后先核对会话和能力，再按原顺序重试。
+- **账本身份**。写入建议带上 [ledgerHeaders](../Web/ledger-context.js) 生成的 `X-Ledger-Context`，值为 `encodeURIComponent(JSON.stringify([user.id, !!user.sharedLedger]))`。服务器仍检查会话和角色。会话过期返回 401，只读写入返回 403，账本身份不符返回 409。切换用户或账本后不可重放上一账本的操作。
+- **核对操作**。`POST /api/record` 返回更新后的账本。快照由下面的模块根据用户看到的数据生成。请求丢失时复用原操作号和完全相同的内容，检查返回的操作记录。快照过期、权限变化或重试仍无回执时，重新拉取数据核实结果。禁止静默刷新快照并替用户确认。
+- **变更通知**。`GET /api/prompts?changes=1` 的 `activity.receiptRevision` 用作刷新提示。无本地待同步或未保存编辑时再加载最新账本。变更提示本身不参与鉴权。
+
+| 业务 | 入口和合约 | 结果与边界 |
+| --- | --- | --- |
+| 周期收支、订阅、话费和保费 | [核对队列](../Web/receipt-queue.js) 提供建议。用 `receiptBatchRequest(rows,id)` 构建 `recordType: "receiptBatch"`，只选 1 至 50 个可确认项 | 服务器按来源、日期、账户和原单重新校验，任一项变化即整批拒绝。`undoReceiptBatchRequest` 仅解除仍符合条件的整批关联，保留原流水 |
+| 绑定手机套餐 | `phonePlan` 的 `memberIDs` 可带同序 `expectedMembers`，用 [phoneLineStamp](../Web/billing-sources.js) 生成。新套餐 `expectedPhone` 为空字符串 | 只核对选中号码的版本与缴费状态。改绑已有套餐继续核对原成员。登记套餐不生成付款 |
+| 同一月费登记多次 | [scheduleRequest](../Web/schedule-links.js) 生成 `scheduleLink` | 将周期计划关联到档案，保留付款明细。存在冲突时需核对 |
+| 导入碰到已记过的消费或收入 | `POST /api/import/transactions` 的 [batchPlanChoices](../Web/statement-reconcile.js) 候选可带 `existingReceipt`。`attach` 传 `logID` 和 `expected`，`separate` 传 `expected` | 附加账单来源不会再次改变余额。确认另一笔才新增。普通收支用 [sourceRequest](../Web/payment-sources.js) 生成 `paymentSource` 解除来源 |
+| 票据匹配 | [ticketRequest](../Web/trip-receipts.js) 构造 `tripReceipt`，包含独立操作号和行程快照 | 核对班次、方向和票价，退款跟随原单。票价不自动记为消费 |
+| 站点归属 | `POST /api/log` 的支出可带 `tripID` 和 [entryVisit](../Web/trip-assignment.js) 生成的 `tripVisit`。已有支出用 `visitRequest` 构造 `tripLogLink` 并加唯一 `tripOperation` | 前者按流水 `id` 重试，后者在行程最近 60 项 `recentEdits` 核对回执。按 `visitID` 归属，付款与退款日保持不变。只传 `tripID` 的原有记账方式继续可用 |
+
+合成数据回归可运行 `npm run test:web-links`。浏览器部分需要本机 Chromium，可将 `CHROMIUM_PATH` 指向测试浏览器可执行文件。

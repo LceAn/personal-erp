@@ -1,6 +1,6 @@
-import {statementColumn,tableTemplate} from './statement-template.js?v=20261231.9';
+import {statementColumn,tableTemplate} from './statement-template.js?v=20270101.12';
 // Only read worksheet XML and shared strings, never external links, macros or formulas.
-import {parseStatementCSV,parseStatementTable} from './model.js?v=20261231.9';
+import {parseStatementCSV,parseStatementTable} from './model.js?v=20270101.12';
 
 const invalid=()=>{throw Error('无法读取工作簿，请用已解密、未损坏的原始 XLSX 或导出 CSV。');};
 const decode=(data,label='utf-8')=>new TextDecoder(label,{fatal:true}).decode(data);

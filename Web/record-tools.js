@@ -1,14 +1,17 @@
-import { RECORD_ORDERS } from './record-orders.js?v=20261231.9';
-import {premiumMonths} from './record-scenes.js?v=20261231.9';
-import { uiIcon } from './icons.js?v=20261231.9';
-import { financeDay, addFinanceDays } from './recurrence.js?v=20261231.9';
-import { investmentSnapshot } from './investment-view.js?v=20261231.9';
-import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20261231.9';
+import {policyKey} from './billing-sources.js?v=20270101.12';
+import {renewalBook,renewalWindow} from './renewal-match.js?v=20270101.12';
+import {policyTerm} from './policy-terms.js?v=20270101.12';
+import { RECORD_ORDERS } from './record-orders.js?v=20270101.12';
+import {premiumMonths} from './record-scenes.js?v=20270101.12';
+import { uiIcon } from './icons.js?v=20270101.12';
+import { financeDay, addFinanceDays } from './recurrence.js?v=20270101.12';
+import { investmentSnapshot } from './investment-view.js?v=20270101.12';
+import { formatMoney, possessionSavingsSnapshot } from './model.js?v=20270101.12';
 import {
   POLICY_STATUS, POLICY_TYPES, POLICY_CYCLES, HOLDING_TYPES, MEDICATION_UNITS, MEDICATION_STATES,
   HEALTH_TYPES, DONATION_CAUSES, PET_COST_TYPES, VEHICLE_COST_TYPES, LOAN_TYPES,
   VISION_STATES, policyPhase, hasPremiumDue, medicationSnapshot, medicationStockDays,
-} from './life-model.js?v=20261231.9';
+} from './life-model.js?v=20270101.12';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalized=value=>String(value??'').normalize('NFKC').trim().toLocaleLowerCase();
@@ -72,22 +75,30 @@ export function recordSelection(view,state,filter='all',options={},reference=new
       budget?'进行中预算 '+formatMoney(budget):'');
   }
   if(view==='insurance'){
-    const all=(state.insurancePolicies||[]).map(row=>({...row,status:policyPhase(row,today)}));
-    const due=row=>hasPremiumDue(row,today);
+    const book=renewalBook(state);
+    const all=(state.insurancePolicies||[]).map(row=>{
+      const bill=row.id&&book.get(policyKey(row.id)),period=bill&&renewalWindow(bill,today);
+      return {...row,status:policyPhase(row,today),term:policyTerm(state,row),period,
+        checking:Boolean(period?.reviewDays.length),receipt:bill?.payments[0]};
+    });
+    const due=row=>hasPremiumDue(row,today)&&!row.period?.reviewDays.includes(row.nextDueDate);
     const until=addFinanceDays(today,90);
-    result.premiums=premiumMonths(state.insurancePolicies||[],today);
+    result.premiums=premiumMonths(state.insurancePolicies||[],today,book);
     const dueThisMonth=result.premiums.find(row=>row.key===result.month);
+    result.periodDays=new Map(dueThisMonth?.occurrences.map(r=>[r.id,r.day]));
     if(options.member&&options.insType)result.group=options.member+' · '+(POLICY_TYPES[options.insType]||'其他');
     const rows=all.filter(r=>(filter==='all'||filter===r.status)&&
       (!result.month||dueThisMonth?.ids.includes(r.id))&&
       (!result.group||r.insType===options.insType&&(r.insured?.trim()||'未填写被保人')===options.member)&&
       matches(r.title,r.insured,r.insurer,r.beneficiary,r.notes,POLICY_TYPES[r.insType])&&
-      (mode==='overdue'?due(r)&&r.nextDueDate<today:mode==='upcoming'?due(r)&&r.nextDueDate>=today&&r.nextDueDate<=until:mode==='unnamed'?!r.insured:true));
-    select('mode','缴费与资料',[['all','所有保单'],['upcoming','90 天内待缴'],['overdue','缴费日已过'],['unnamed','待补被保人']]);
+      (mode==='checking'?r.checking:mode==='expiring'?r.term.open&&(r.term.changed||r.expiresAt<=until):
+        mode==='overdue'?due(r)&&r.nextDueDate<today:mode==='upcoming'?due(r)&&r.nextDueDate>=today&&r.nextDueDate<=until:mode==='unnamed'?!r.insured:true));
+    select('mode','缴费与资料',[['all','所有保单'],['checking','保费待核对'],['expiring','保障待处理'],['upcoming','90 天内待缴'],['overdue','缴费日已过'],['unnamed','待补被保人']]);
     sortBy(rows,{default:(a,b)=>(due(a)?a.nextDueDate:'9999').localeCompare(due(b)?b.nextDueDate:'9999'),coverage:(a,b)=>b.coverage-a.coverage,expires:byDate('expiresAt')});
     result.all=all;
-    return finish(rows,'保单','搜索保单、被保人、保险公司',['名称','被保人','险种','保险公司','状态','缴费周期','保费','保额','下一缴费日','保障到期日'],
-      r=>[r.title,r.insured,POLICY_TYPES[r.insType],r.insurer,statuses[r.status],POLICY_CYCLES[r.cycle],r.premium,r.coverage,due(r)?r.nextDueDate:'',r.expiresAt],
+    return finish(rows,'保单','搜索保单、被保人、保险公司',['名称','被保人','险种','保险公司','状态','缴费周期','保费','保额',result.month?'所选缴费日':'下一缴费日','保障到期日','实付核对','后续保障'],
+      r=>[r.title,r.insured,POLICY_TYPES[r.insType],r.insurer,statuses[r.status],POLICY_CYCLES[r.cycle],r.premium,r.coverage,result.month?result.periodDays.get(r.id):due(r)?r.nextDueDate:'',r.expiresAt,
+        r.checking?'保费待核对':r.receipt?.resolved?'已关联流水':'',r.term.linked?'已续保':r.term.ended?'本次不续保':r.term.changed?'待核对':''],
       result.month?'预计缴费 '+formatMoney(sum(rows,'premium')):'生效保额 '+formatMoney(sum(rows.filter(r=>r.status==='active'),'coverage')));
   }
   if(view==='investments'){
